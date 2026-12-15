@@ -4,7 +4,11 @@
     <fields columns="2">
       <edit name="Number" label="Numer" readonly="true"/>
       <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
-      <choice name="Customer" label="Nabywca" source="Customers" required="true"/>
+      <lookup name="Customer" label="Nabywca" required="true" placeholder="nazwa, NIP albo miasto" hint="Zacznij pisać albo naciśnij strzałkę w dół.">
+        <column field="Name" label="Nazwa"/>
+        <column field="NIP" label="NIP"/>
+        <column field="City" label="Miasto"/>
+      </lookup>
       <date name="DueDate" label="Termin płatności" hint="Domyślnie 14 dni od daty wystawienia."/>
       <choice name="Currency" label="Waluta" source="Currencies" onchange="CurrencyChange"/>
       <number name="Rate" label="Kurs" decimals="4" visible="{IsForeignCurrency}"/>

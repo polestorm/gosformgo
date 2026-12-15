@@ -148,3 +148,13 @@ zaczyna zwinięta i rozwija się po kliknięciu tytułu, zaznaczenie dwóch pozy
 i grupa zostaje rozwinięta po odpowiedzi, pozycja wyłączona jest nieaktywna, znaczek stanu ma kolor ostrzeżenia,
 jednostka stoi za polem. Kliknięcia wysyłał skrypt. Nie sprawdzono: motywu ciemnego, czytnika ekranu,
 wpisywania daty z godziną z klawiatury.
+
+## 2026-12-15: wybór zapisu `<lookup>`
+
+Drzewo robocze na commicie 4dc78da. `go test -race -count=1 ./...` przechodzi; 47 wymagań przyjętych. Faktura
+z `cmd/sformdemo` (nabywca z 12 zapisów, kolumny nazwa, NIP, miasto) w Chrome bez okna: pisanie „gda” pokazuje
+dwa zapisy i kursor zostaje w polu, dopisany znak trafia do następnego szukania, strzałki wskazują wiersz, Enter
+wybiera, Esc zamyka listę i wraca poprzedni wybór, opuszczenie pustego pola zdejmuje wybór, strzałka w dół przy
+pustym polu pokazuje wszystkie zapisy, wybór myszą działa. Znaleziony i poprawiony błąd: Esc przy otwartej liście
+uruchamiał też przycisk „Anuluj” formularza; rdzeń pomija teraz klawisz, który element obsłużył sam. Klawisze
+i kliknięcia wysyłał skrypt. Nie sprawdzono: czytnika ekranu, listy dłuższej niż okno, wolnego szukania.

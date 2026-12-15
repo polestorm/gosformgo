@@ -322,7 +322,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		}
 		switch {
 		case as.kind == kindEvent:
-			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: vocabulary[n.Kind].rowScope || p.scope != nil})
+			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: (vocabulary[n.Kind].rowScope && !vocabulary[n.Kind].plainEvents) || p.scope != nil})
 		case as.kind == kindSource:
 			p.sources = append(p.sources, declared{name: raw, line: n.Line})
 		case n.Kind == "form":

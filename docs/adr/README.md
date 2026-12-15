@@ -18,5 +18,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0010](0010-app-windows-progress-themes.md) | program z wieloma formularzami, okna modalne, postęp, motywy | — |
 | [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników, `Ask`, „od nowa” | — |
 | [0012](0012-table-component.md) | komponent tabeli: zapis, nazwy atrybutów, kontrakt, etapy | 19 |
+| [0013](0013-lookup.md) | wybór zapisu `<lookup>`: kolumny listy w pliku, `Lookup[R]`, zachowanie | 6 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

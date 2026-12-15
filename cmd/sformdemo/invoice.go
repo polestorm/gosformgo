@@ -26,7 +26,7 @@ type InvoiceLine struct {
 type InvoiceForm struct {
 	Number            sform.Edit
 	IssueDate         sform.Date
-	Customer          sform.Choice
+	Customer          sform.Lookup[InvoiceCustomer]
 	DueDate           sform.Date
 	Currency          sform.Choice
 	Rate              sform.Number
@@ -54,6 +54,7 @@ func (f *InvoiceForm) FormShow() {
 	f.IssueDate.Value = now
 	f.DueDate.Value = now.AddDate(0, 0, 14)
 	f.Currency.Value = "PLN"
+	f.Customer.Find = findCustomers
 	f.Lines.Rows = []InvoiceLine{newLine()}
 	f.Lines.Selected = -1
 	f.recalculate()
@@ -61,8 +62,31 @@ func (f *InvoiceForm) FormShow() {
 
 func (f *InvoiceForm) MaxIssueDate() time.Time { return time.Now() }
 
-func (f *InvoiceForm) Customers() []sform.Item {
-	return []sform.Item{{Value: "1", Label: "Acme sp. z o.o."}, {Value: "2", Label: "Borealis S.A."}, {Value: "3", Label: "Cumulus GmbH"}}
+// InvoiceCustomer to zapis kartoteki nabywców pokazywany w polu wyboru.
+type InvoiceCustomer struct {
+	ID              int
+	Name, NIP, City string
+}
+
+var invoiceCustomers = []InvoiceCustomer{
+	{1, "Acme sp. z o.o.", "5260001246", "Warszawa"}, {2, "Borealis S.A.", "7010002137", "Gdańsk"},
+	{3, "Cumulus GmbH", "DE811907980", "Berlin"}, {4, "Delta Transport sp.k.", "6770065406", "Kraków"},
+	{5, "Epsilon Logistics", "8992367273", "Wrocław"}, {6, "Fregata s.c.", "5862014478", "Gdynia"},
+	{7, "Gamma Med sp. z o.o.", "7792369887", "Poznań"}, {8, "Helios Druk", "7251801126", "Łódź"},
+	{9, "Iskra Narzędzia S.A.", "6570008363", "Kielce"}, {10, "Jantar Bursztyn", "5830003993", "Gdańsk"},
+	{11, "Kormoran Meble", "7390207757", "Olsztyn"}, {12, "Łąka i Synowie", "9462068994", "Lublin"},
+}
+
+// findCustomers szuka nabywców po fragmencie nazwy, NIP-u albo miasta.
+func findCustomers(text string) []InvoiceCustomer {
+	text = strings.ToLower(strings.TrimSpace(text))
+	var out []InvoiceCustomer
+	for _, c := range invoiceCustomers {
+		if strings.Contains(strings.ToLower(c.Name+" "+c.NIP+" "+c.City), text) {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 func (f *InvoiceForm) Currencies() []sform.Item {
@@ -112,7 +136,7 @@ func (f *InvoiceForm) SaveClick() {
 	f.Lines.ClearErrors()
 	f.Customer.Error = ""
 	ok := true
-	if f.Customer.Value == "" {
+	if !f.Customer.Chosen {
 		f.Customer.Error, ok = "Wybierz nabywcę", false
 	}
 	for i, line := range f.Lines.Rows {
@@ -130,7 +154,8 @@ func (f *InvoiceForm) SaveClick() {
 }
 
 func (f *InvoiceForm) CancelClick() {
-	f.Customer.Value, f.Customer.Error = "", ""
+	f.Customer.Clear()
+	f.Customer.Error = ""
 	f.SplitPayment.Value = false
 	f.Status.Visible = false
 	f.Lines.ClearErrors()

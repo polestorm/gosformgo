@@ -34,3 +34,5 @@
   **Breaking:** `Item` has more fields, so unkeyed literals no longer compile.
 - `<date as="datetime|time">`, `unit` on `<number>`, `<choice multiple="true">` with `Choice.Values`,
   `<group collapsible collapsed>`, `tone` on `<note>` and `<note as="badge">`.
+- `<lookup>`: a field that picks one record from a long list, with the columns of its list defined in the
+  file and `sform.Lookup[R]` on the program side.

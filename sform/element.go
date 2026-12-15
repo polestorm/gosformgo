@@ -65,7 +65,9 @@ type element struct {
 	flow     bool     // może stać wprost w formularzu, zakładce i grupie
 	control  bool     // kontrolka z wartością
 	rowScope bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
-	check    func(p *parser, n *Node)
+	// plainEvents: element z rowScope, którego własne procedury nie dostają numeru wiersza.
+	plainEvents bool
+	check       func(p *parser, n *Node)
 
 	// Strona programu.
 	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
