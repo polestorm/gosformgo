@@ -347,11 +347,11 @@ func TestSkeletonBinds(t *testing.T) {
 
 const tableForm = `<form name="TableForm">
   <table name="Lines" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" label="Nazwa"><edit/></column>
-    <column field="Quantity" label="Ilość"><number/></column>
-    <column field="Unit" label="J.m."><choice source="Units"/></column>
-    <column field="Total" label="Razem"><number readonly="true"/></column>
-    <column field="Done" label="Gotowe"><check/></column>
+    <column field="Name" label="Nazwa"/>
+    <column field="Quantity" label="Ilość" type="number"/>
+    <column field="Unit" label="J.m." type="choice" source="Units"/>
+    <column field="Total" label="Razem" type="number" readonly="true"/>
+    <column field="Done" label="Gotowe" type="check"/>
   </table>
   <button name="Add" caption="Dodaj" onclick="AddClick"/>
   <button name="Remove" caption="Usuń" enabled="{HasLine}" onclick="RemoveClick"/>
@@ -515,8 +515,8 @@ const typedForm = `<form name="TypedForm">
   <date name="Day" label="Dzień" value="2026-01-31"/>
   <date name="Month" label="Miesiąc" precision="month"/>
   <table name="Lines" onchange="LineChange" editable="true" editing="always">
-    <column field="Net" label="Cena"><number decimals="2"/></column>
-    <column field="Due" label="Dzień"><date/></column>
+    <column field="Net" label="Cena" type="number" decimals="2"/>
+    <column field="Due" label="Dzień" type="date"/>
   </table>
 </form>`
 

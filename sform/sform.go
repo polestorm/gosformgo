@@ -211,15 +211,23 @@ func (p *parser) read(r io.Reader) *Node {
 // element sprawdza element znany ze słownika: atrybuty, treść i elementy potomne.
 func (p *parser) element(n *Node) {
 	spec := vocabulary[n.Kind]
+	specAttrs := spec.attrs
+	if spec.attrsFor != nil {
+		specAttrs = spec.attrsFor(n.raw)
+	}
 	n.attrs = map[string]Value{}
 	for _, ra := range n.raw {
 		key := ra.Name.Local
 		if ra.Name.Space != "" {
 			key = ra.Name.Space + ":" + key
 		}
-		as, ok := spec.attrs[key]
+		as, ok := specAttrs[key]
 		if !ok {
-			p.fail(n.Line, CodeUnknownAttribute, "<%s> has no attribute %q", n.Kind, key)
+			hint := ""
+			if spec.attrHint != nil {
+				hint = spec.attrHint(key)
+			}
+			p.fail(n.Line, CodeUnknownAttribute, "<%s> has no attribute %q%s", n.Kind, key, hint)
 			continue
 		}
 		if _, dup := n.attrs[key]; dup {
@@ -231,7 +239,7 @@ func (p *parser) element(n *Node) {
 		}
 	}
 	n.raw = nil
-	for key, as := range spec.attrs {
+	for key, as := range specAttrs {
 		if _, ok := n.attrs[key]; as.required && !ok {
 			p.fail(n.Line, CodeMissingAttribute, "<%s> requires attribute %q", n.Kind, key)
 		}

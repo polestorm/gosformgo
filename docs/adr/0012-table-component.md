@@ -135,11 +135,28 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
     samo `<table name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
     nie tabelę, w której każdy może zmieniać dane. To ta sama reguła opt-in co przy `sortable` i `filterable`.
     Z `editable="true"` reszta ma wartości domyślne: tryb `row`, edytory z typów pól.
-27. **[P] Odstępstwa od przedstawionego kontraktu.** (a) Opcje edytora (`required`, `decimals`, `min`,
-    `maxlength`…) stoją na kontrolce wpisanej w kolumnę, nie na kolumnie: `<column field="Quantity"><number
-    decimals="3"/></column>`. Kolumna nie zna typu pola, więc nie umiałaby ich sprawdzić, a kontrolka ma już
-    swoje reguły. Kolumna bez kontrolki dostaje edytor z typu pola: tekst, `Decimal`, data, tak/nie; pola
-    innych typów (liczby całkowite, typy z `String()`) są tylko pokazywane. (b) Pole ze znacznikiem
-    `sform:"key"` nie jest edytowalne. (c) Wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona
-    by go schowały. (d) Enter i dwuklik otwierają wiersz, gdy tabela ma `onopen`, a w przeciwnym razie
-    zaczynają edycję; F2 zawsze edytuje.
+27. **[U] Edytor kolumny: zapis C** (decyzja Michała z 2026-12-15, po porównaniu trzech zapisów). Wszystko
+    stoi na kolumnie jako atrybuty, bez elementu w środku:
+
+    ```xml
+    <column field="Name" label="Nazwa" required="true"/>
+    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" label="J.m." type="choice" source="Units"/>
+    ```
+
+    `type` nazywa rodzaj edytora (`edit`, `number`, `date`, `check`, `choice`) i jest potrzebne tylko wtedy,
+    gdy kolumna ma opcje zależne od rodzaju (`decimals`, `min`, `max`, `maxlength`, `format`, `source`…);
+    parser sprawdza je regułami tej kontrolki, a szkielet zna typ pola. Bez `type` edytor wynika z typu pola
+    w programie (tekst, `Decimal`, data, tak/nie; inne typy są tylko pokazywane), a z opcji edytora wolno
+    napisać tylko `required`. Opcja bez wymaganego `type` to błąd pliku z podpowiedzią, którego rodzaju
+    potrzebuje. Lista z pozycjami w pliku ma `<item>` wprost w kolumnie z `type="choice"`.
+
+    Odrzucone: A (opcje na kolumnie bez `type`: parser nie wie, czy `min="0"` to liczba, czy błędna data,
+    a szkielet nie zna typu pola) i B (kontrolka bez nazwy w środku kolumny: w pełni sprawdzalne nawet w XSD
+    1.0, ale rozwlekłe i z atrybutami w dwóch miejscach). Znany koszt C: lista atrybutów kolumny zależy od
+    wartości `type`, czego XSD 1.0 nie wyrazi (XSD 1.1 tak, przez `xs:alternative` albo `xs:assert`). Dziś
+    plik sprawdza parser, nie schemat (ADR 0004 pkt 22 zostaje propozycją); przy powrocie do XSD trzeba
+    sprawdzić, czy `goxsdgo` obsługuje te konstrukcje.
+28. **[P] Pozostałe szczegóły wykonania.** (a) Pole ze znacznikiem `sform:"key"` nie jest edytowalne.
+    (b) Wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona by go schowały. (c) Enter i dwuklik
+    otwierają wiersz, gdy tabela ma `onopen`, a w przeciwnym razie zaczynają edycję; F2 zawsze edytuje.

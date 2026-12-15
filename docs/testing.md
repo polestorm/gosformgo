@@ -117,3 +117,9 @@ przelicza wartość netto, „Usuń” usuwa wiersz. Znaleziony i poprawiony bł
 ten sam atrybut co przycisk przerwania postępu (`data-sf-cancel`) i strona wołała nie to zdarzenie; test na
 poziomie programu tego nie widział. Klawisze i kliknięcia wysyłał skrypt. Nie sprawdzono: klawiszy Insert
 i Delete, przycisku formularza przy wierszu z błędem (tylko test programu), czytnika ekranu.
+
+## 2026-12-15: edytor kolumny w zapisie C
+
+Drzewo robocze na commicie 8f135ba. `go test -race -count=1 ./...` przechodzi; wzorzec `invoice.golden.html`
+bez zmian po przepisaniu pliku na nowy zapis. Faktura i rejestr z `cmd/sformdemo` w Chrome bez okna: pola
+liczbowe z trzema i dwoma miejscami, listy ze źródła, pole wymagane z gwiazdką, edycja nabywcy z `maxlength`.

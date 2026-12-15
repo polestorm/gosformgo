@@ -2,6 +2,7 @@ package sform
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"reflect"
 	"sort"
 )
@@ -83,6 +84,10 @@ type element struct {
 	keep     func(rt *Runtime, n *Node, b *binding) (layout, view any)
 	restore  func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
 	settable func(n *Node) bool
+	// attrsFor zastępuje attrs, gdy lista atrybutów zależy od wartości innego atrybutu (rodzaj edytora
+	// kolumny); attrHint dopowiada, czego brakuje, gdy atrybut nie jest dozwolony.
+	attrsFor func(raw []xml.Attr) map[string]attrSpec
+	attrHint func(key string) string
 	// after działa po procedurach zmian i przed kliknięciem przycisku; false wstrzymuje kliknięcie.
 	after     func(rt *Runtime, n *Node, b *binding, click bool) bool
 	aside     bool // nazwany element w tabeli, który nie jest polem wiersza

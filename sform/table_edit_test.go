@@ -10,14 +10,14 @@ import (
 const editForm = `<form name="EditForm">
   <table name="Items" editable="true" insertable="true" deletable="true" readonly="{Locked}"
          onnewrow="ItemNew" onchange="ItemChange" onpost="ItemPost" ondelete="ItemDelete">
-    <column field="Name" label="Nazwa"><edit required="true"/></column>
+    <column field="Name" label="Nazwa" required="true"/>
     <column field="Amount" label="Kwota"/>
     <column field="Issued" label="Data" editable="false"/>
     <column field="Paid" label="Zapłacona" readonly="{PaidLocked}"/>
   </table>
   <table name="All" editable="true"/>
   <table name="Lines" editing="always" editable="true" onpost="LinePost">
-    <column field="Name" label="Nazwa"><edit required="true"/></column>
+    <column field="Name" label="Nazwa" required="true"/>
     <column field="Amount" label="Kwota"/>
   </table>
   <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>

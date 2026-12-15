@@ -459,6 +459,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		num, filter                bool
 		resize, hide, move         bool
 		editor                     *Node
+		required                   bool
 	}
 	var cols []column
 	sortOf := func(field string) string {
@@ -501,6 +502,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			label = field
 		}
 		add(field, label, strings.TrimSpace(r.sizing(col)), func(able string) bool { return columnAllows(n, col, able) })
+		cols[len(cols)-1].required = r.lit(col, "required") == "true" && columnAllows(n, col, "editable")
 	}
 	if len(declared) == 0 {
 		for _, field := range info.fields {
@@ -584,7 +586,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		} else {
 			r.esc(co.label)
 		}
-		if co.editor != nil && co.editor.attrs["required"].Raw == "true" {
+		if co.required {
 			r.b.WriteString(` <span class="sf-req" aria-hidden="true">*</span>`)
 		}
 		if co.resize {

@@ -141,7 +141,7 @@ func TestInvoiceContract(t *testing.T) {
 	for _, f := range c.Tables[0].Columns {
 		cols = append(cols, f.Name+":"+f.Element)
 	}
-	if got, want := strings.Join(cols, " "), "Name:edit Quantity:number Unit:choice NetPrice:number VatRate:choice NetValue:number"; got != want {
+	if got, want := strings.Join(cols, " "), "Name:column Quantity:number Unit:choice NetPrice:number VatRate:choice NetValue:number"; got != want {
 		t.Errorf("row fields:\n got  %s\n want %s", got, want)
 	}
 	// Nazwy z kolumn należą do wiersza, nie do formularza.
@@ -223,14 +223,17 @@ func TestErrors(t *testing.T) {
 		{"bad sort direction", wrap(`<table name="T"><column field="A" sorted="up"/></table>`), CodeBadValue},
 		{"field named twice", wrap(`<table name="T"><column field="A"/><column field="A"/></table>`), CodeDuplicateName},
 		{"table without name", wrap(`<table><column field="A"/></table>`), CodeMissingAttribute},
-		{"column with two controls", wrap(`<table name="T"><column field="A"><edit/><edit/></column></table>`), CodeConflict},
-		{"named control in a column", wrap(`<table name="T"><column field="A"><edit name="B"/></column></table>`), CodeConflict},
-		{"cell with its own onchange", wrap(`<table name="T"><column field="A"><edit onchange="X"/></column></table>`), CodeConflict},
+		{"control in a column", wrap(`<table name="T"><column field="A"><edit/></column></table>`), CodeMisplacedElement},
+		{"editor option without a type", wrap(`<table name="T"><column field="A" decimals="2"/></table>`), CodeUnknownAttribute},
+		{"option of another editor", wrap(`<table name="T"><column field="A" type="date" decimals="2"/></table>`), CodeUnknownAttribute},
+		{"bad value of an editor option", wrap(`<table name="T"><column field="A" type="date" min="5"/></table>`), CodeBadValue},
+		{"unknown editor", wrap(`<table name="T"><column field="A" type="file"/></table>`), CodeBadValue},
+		{"items without a choice", wrap(`<table name="T"><column field="A"><item value="a"/></column></table>`), CodeConflict},
+		{"choice without items in a column", wrap(`<table name="T"><column field="A" type="choice"/></table>`), CodeMissingAttribute},
 		{"procedure with and without a row", wrap(`<table name="T" onchange="X"><column field="A"/></table><edit name="B" onchange="X"/>`), CodeNameConflict},
 		{"sorting a table edited in place", wrap(`<table name="T" editing="always" sortable="true"><column field="A"/></table>`), CodeConflict},
 		{"pages in a table edited in place", wrap(`<table name="T" editing="always" pagesize="5"><column field="A"/></table>`), CodeConflict},
 		{"bad editing mode", wrap(`<table name="T" editing="cells"><column field="A"/></table>`), CodeBadValue},
-		{"file in a column", wrap(`<table name="T"><column field="F"><file/></column></table>`), CodeMisplacedElement},
 		{"file with an update mode", wrap(`<file name="F" update="typing"/>`), CodeUnknownAttribute},
 		{"note of an unknown kind", wrap(`<note as="html">x</note>`), CodeBadValue},
 		{"two default buttons", wrap(`<button caption="a" default="true"/><button caption="b" default="true"/>`), CodeConflict},

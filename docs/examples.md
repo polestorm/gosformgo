@@ -60,12 +60,12 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
   </group>
 
   <table name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" label="Nazwa" grow="true"><edit required="true"/></column>
-    <column field="Quantity" label="Ilość"><number decimals="3" min="0"/></column>
-    <column field="Unit" label="J.m."><choice source="Units"/></column>
-    <column field="NetPrice" label="Cena netto"><number decimals="2"/></column>
-    <column field="VatRate" label="VAT"><choice source="VatRates"/></column>
-    <column field="NetValue" label="Wartość netto"><number decimals="2" readonly="true"/></column>
+    <column field="Name" label="Nazwa" grow="true" required="true"/>
+    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" label="J.m." type="choice" source="Units"/>
+    <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
+    <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
+    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
   </table>
   <row>
     <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
@@ -128,11 +128,11 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 
   <split>
     <table name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
-      <column field="Name" label="Nazwa" grow="true"><edit/></column>
-      <column field="NIP" label="NIP"><edit/></column>
-      <column field="City" label="Miejscowość"><edit/></column>
-      <column field="Since" label="Klient od"><date/></column>
-      <column field="Active" label="Aktywny"><check/></column>
+      <column field="Name" label="Nazwa" grow="true"/>
+      <column field="NIP" label="NIP"/>
+      <column field="City" label="Miejscowość"/>
+      <column field="Since" label="Klient od" type="date"/>
+      <column field="Active" label="Aktywny" type="check"/>
     </table>
     <group caption="Szczegóły" visible="{HasSelection}">
       <fields>

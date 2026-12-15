@@ -13,7 +13,7 @@ Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
 Krok 4b wykonany: filtr kolumn, magazyn ustawień `App.Settings`, układ kolumn użytkownika, pinezka (ADR 0012
 pkt 16–20).
 Strona do prób formatu: `sformdemo`, adres `/play/` (pierwsza wersja; reszta w pytaniach otwartych).
-Krok 4c (edycja w tabeli, ADR 0012 pkt 21–27) wykonany; pkt 26–27 czekają na potwierdzenie.
+Krok 4c (edycja w tabeli, ADR 0012 pkt 21–28) wykonany; edytor kolumny w zapisie C (`type` na kolumnie, pkt 27).
 Następny: 4d (zaznaczanie wielu, podsumowanie, eksport), potem krok 5 (próba na ksefbridge). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 

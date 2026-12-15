@@ -152,7 +152,13 @@ func tableEditors(rt *Runtime, table *Node) map[string]*Node {
 		if col != nil && len(col.Children) == 1 {
 			st.editors[field] = col.Children[0]
 		} else if kind := inferEditor(f.Type); kind != "" {
-			st.editors[field] = &Node{Kind: kind, Key: table.Key + "." + field, Line: table.Line, attrs: map[string]Value{"name": {Raw: field}}}
+			ed := &Node{Kind: kind, Key: table.Key + "." + field, Line: table.Line, attrs: map[string]Value{"name": {Raw: field}}}
+			if col != nil {
+				if v, ok := col.attrs["required"]; ok {
+					ed.attrs["required"] = v // jedyna opcja edytora, która nie zależy od jego rodzaju
+				}
+			}
+			st.editors[field] = ed
 		}
 	}
 	return st.editors

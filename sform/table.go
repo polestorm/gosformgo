@@ -2,8 +2,10 @@ package sform
 
 import (
 	_ "embed"
+	"encoding/xml"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -150,34 +152,54 @@ func init() {
 		js:     tableJS,
 	})
 	register("column", &element{
-		attrs: attrs(hints, map[string]attrSpec{
-			"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
-			"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": boolRef,
-		}),
-		children: []string{"@control"},
-		check: func(p *parser, n *Node) {
-			// Kolumna może mieć jedną kontrolkę: edytor pola. Pole nazywa kolumna, nie kontrolka.
-			if len(n.Children) > 1 {
-				p.fail(n.Line, CodeConflict, "<column> holds at most one control, the editor of its field")
+		attrs:    columnAttrs,
+		attrsFor: columnAttrsFor,
+		attrHint: func(key string) string {
+			// Opcja edytora bez rodzaju edytora: podpowiedz, którego rodzaju potrzebuje.
+			var kinds []string
+			for _, kind := range editorKinds {
+				if _, ok := editorAttrs(kind)[key]; ok {
+					kinds = append(kinds, `type="`+kind+`"`)
+				}
 			}
+			if len(kinds) == 0 {
+				return ""
+			}
+			return "; it needs " + strings.Join(kinds, " or ")
+		},
+		children: []string{"item"},
+		check: func(p *parser, n *Node) {
+			// Edytor kolumny: rodzaj z atrybutu type, opcje z atrybutów kolumny. Bez type edytor wynika
+			// z typu pola w programie. Edytor jest elementem potomnym kolumny, żeby rysowanie i wiązanie
+			// traktowały go jak każdą kontrolkę.
 			field := n.attrs["field"]
-			for _, cell := range n.Children {
-				if vocabulary[cell.Kind].noCell {
-					p.fail(cell.Line, CodeMisplacedElement, "<%s> is not allowed in a column", cell.Kind)
+			kind := n.attrs["type"].Raw
+			items := n.Children
+			n.Children = nil
+			if kind == "" {
+				if len(items) > 0 {
+					p.fail(n.Line, CodeConflict, `<item> in a column needs type="choice"`)
 				}
-				if _, ok := cell.attrs["onchange"]; ok {
-					p.fail(cell.Line, CodeConflict, "a control in a column cannot have its own onchange; use the table's onchange")
+				return
+			}
+			editor := &Node{Kind: kind, Line: n.Line, Children: items, attrs: map[string]Value{"name": field}}
+			for key := range editorAttrs(kind) {
+				if v, ok := n.attrs[key]; ok {
+					editor.attrs[key] = v
 				}
-				if _, ok := cell.attrs["name"]; ok {
-					p.fail(cell.Line, CodeConflict, "a control in a column has no name of its own; the column's field names it")
-				}
-				cell.attrs["name"] = field
-				// Typ pola wiersza wynika z kontrolki.
-				if p.scope != nil {
-					for i := range p.scope.columns {
-						if p.scope.columns[i].Name == field.Raw {
-							p.scope.columns[i].Element = cell.Kind
-						}
+			}
+			if v, ok := n.attrs["required"]; ok {
+				editor.attrs["required"] = v
+			}
+			if check := vocabulary[kind].check; check != nil {
+				check(p, editor)
+			}
+			n.Children = []*Node{editor}
+			// Typ pola wiersza wynika z rodzaju edytora.
+			if p.scope != nil {
+				for i := range p.scope.columns {
+					if p.scope.columns[i].Name == field.Raw {
+						p.scope.columns[i].Element = kind
 					}
 				}
 			}
@@ -190,6 +212,42 @@ func init() {
 		},
 		aside: true,
 	})
+}
+
+// editorKinds to rodzaje edytorów, które kolumna może nazwać atrybutem type.
+var editorKinds = []string{"edit", "number", "date", "check", "choice"}
+
+// columnAttrs to atrybuty każdej kolumny; "required" nie zależy od rodzaju edytora.
+var columnAttrs = attrs(hints, map[string]attrSpec{
+	"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
+	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": boolRef,
+	"type": enum(editorKinds...), "required": boolLit,
+})
+
+// editorAttrs to opcje edytora danego rodzaju, które wolno napisać na kolumnie: atrybuty tej kontrolki
+// bez tych, które w komórce nie mają sensu albo należą do kolumny.
+func editorAttrs(kind string) map[string]attrSpec {
+	out := map[string]attrSpec{}
+	for key, as := range vocabulary[kind].attrs {
+		switch key {
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required":
+			continue
+		}
+		if _, own := columnAttrs[key]; !own {
+			out[key] = as
+		}
+	}
+	return out
+}
+
+// columnAttrsFor dokłada do atrybutów kolumny opcje edytora nazwanego przez type.
+func columnAttrsFor(raw []xml.Attr) map[string]attrSpec {
+	for _, ra := range raw {
+		if ra.Name.Local == "type" && ra.Name.Space == "" && slices.Contains(editorKinds, ra.Value) {
+			return attrs(editorAttrs(ra.Value), columnAttrs)
+		}
+	}
+	return columnAttrs
 }
 
 // cellType to typ pola wiersza dla kontrolki w kolumnie.

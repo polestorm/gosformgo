@@ -13,12 +13,12 @@
 
   <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always"
          onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete">
-    <column field="Name" label="Nazwa" grow="true"><edit required="true"/></column>
-    <column field="Quantity" label="Ilość"><number decimals="3" min="0"/></column>
-    <column field="Unit" label="J.m."><choice source="Units"/></column>
-    <column field="NetPrice" label="Cena netto"><number decimals="2"/></column>
-    <column field="VatRate" label="VAT"><choice source="VatRates"/></column>
-    <column field="NetValue" label="Wartość netto"><number decimals="2" readonly="true"/></column>
+    <column field="Name" label="Nazwa" grow="true" required="true"/>
+    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" label="J.m." type="choice" source="Units"/>
+    <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
+    <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
+    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
   </table>
   <group caption="Podsumowanie">
     <fields>
