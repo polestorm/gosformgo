@@ -26,6 +26,7 @@ Status: przyjęte
 | CTL-020 | Sprawdzanie wartości (ADR 0019): `required`, `min`, `max`, `maxlength` i `format` sprawdza program, w polu po wyjściu z niego, w całym formularzu przed przyciskiem domyślnym, tak samo w komórkach tabeli. Niepoprawna wartość zostaje w polu z komunikatem, a przycisk domyślny nie działa; anulowanie działa zawsze. NIP, PESEL, REGON i IBAN mają sprawdzaną cyfrę kontrolną, a program dostaje zapis bez kresek i odstępów. Komunikatu ustawionego przez program biblioteka nie zmienia. |
 | CTL-021 | Lista do ułożenia `<sortlist>` (ADR 0020): użytkownik zmienia kolejność pozycji przeciąganiem, klawiszami albo przyciskami, także kilku naraz; program dostaje listę w nowej kolejności i `onchange` tylko przy rzeczywistej zmianie. Pozycja wyłączona stoi na swoim miejscu. Żadna pozycja nie ginie ani się nie powtarza. |
 | CTL-022 | Dwa panele `<transfer>` (ADR 0020): użytkownik przenosi pozycje między „Dostępne” i „Wybrane”; program dostaje wartości wybranych, przy `ordered` w kolejności użytkownika, bez niego w kolejności wszystkich pozycji. Wartości spoza listy strona nie doda, a podana przez program jest widoczna. `required` znaczy co najmniej jedną wybraną, a `filterable` daje pole szukania nad dostępnymi. |
+| CTL-023 | Tekst markdown w notatce (ADR 0021): `<note format="markdown">` pokazuje HTML z funkcji podłączonej przez program (`App.Markdown`), także dla tekstu od programu. Formularz z takim tekstem bez tej funkcji jest błędem przy dodawaniu do `App`; sam plik bez programu pokazuje źródło jako zwykły tekst. |
 
 Status: szkic
 

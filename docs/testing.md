@@ -243,3 +243,6 @@ Safari i Firefoksa.
 
 Pole szukania w `<transfer filterable="true">` (commit b8ad3f6 i zmiany robocze), Chrome, prawdziwe klawisze: słowa
 w innej kolejności, „lodz” znajduje „Łódź”, Enter przenosi, Esc czyści, strzałka w dół i Ctrl+A biorą tylko widoczne pozycje.
+
+`<note format="markdown">` (commit 3f760aa i zmiany robocze, gomdgo v0.1.1 w demo): przykład „Tekst markdown” w Chrome,
+lista, tabela, cytat, pola zadań, odnośnik w nowej karcie; `<script>` w źródle widać jako tekst.

@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/polestorm/gohighlightgo/highlight"
+	"github.com/polestorm/gomdgo/markdown"
 	"github.com/polestorm/gosformgo/sform"
 )
 
@@ -140,7 +141,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 		resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
 		return resp, nil
 	}
-	rt.Lang = "pl"
+	rt.Lang, rt.Markdown = "pl", markdown.Render
 	run.handler = rt.Handler()
 
 	c, defaults := form.Contract, preview.Defaults(form)

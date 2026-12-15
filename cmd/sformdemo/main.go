@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/polestorm/gomdgo/markdown"
 	"github.com/polestorm/gosformgo/sform"
 )
 
@@ -36,6 +37,7 @@ func main() {
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes
+	app.Markdown = markdown.Render
 	app.MaxPerOwner = 1000 // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy
 	if *settings != "" {
 		app.Settings = sform.FileSettings(*settings)

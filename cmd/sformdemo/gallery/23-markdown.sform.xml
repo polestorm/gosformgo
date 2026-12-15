@@ -1,0 +1,28 @@
+<form name="MarkdownForm" caption="Tekst markdown">
+  <!-- Konwerter podłącza program: app.Markdown = markdown.Render. Znak < pisze się w pliku jako &lt; -->
+  <note format="markdown">
+    Wybierz **datę audytu**, a potem _audytorów_:
+
+    1. Zaznacz osoby po lewej.
+    2. Przenieś je do „Wybranych”.
+
+    Więcej w [opisie CommonMark](https://commonmark.org/help/).
+  </note>
+  <note format="markdown" tone="warning">Po zatwierdzeniu **nie można** zmienić daty.</note>
+  <note format="markdown" as="document">
+    # Postępowanie z niezgodnością
+
+    Termin zależy od wagi:
+
+    | Waga | Termin |
+    |---|---|
+    | duża | 7 dni |
+    | mała | 30 dni |
+
+    > Surowy HTML nie działa: &lt;script>alert(1)&lt;/script>
+
+    - [x] zgłoszenie
+    - [ ] przyczyna
+    - [ ] działanie, kod `CAPA`
+  </note>
+</form>

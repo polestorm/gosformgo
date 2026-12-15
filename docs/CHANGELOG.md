@@ -68,3 +68,4 @@
 - `<transfer>`: two panels, available and chosen items, with `ordered` and `required`; `sform.Transfer`.
 - `<sortlist>` and `<transfer>`: the dragged item follows the pointer, with the number of items when there are several.
 - `<transfer filterable="true">`: a search field above the available items.
+- `<note format="markdown">`: the program plugs in the converter with `App.Markdown`, for example gomdgo.

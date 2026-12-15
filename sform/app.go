@@ -27,6 +27,11 @@ type App struct {
 	// Icons replaces drawings of icons: the key is a meaning from IconNames, the value the content of an <svg>
 	// with a 24 by 24 view box, drawn with lines. It goes to the page as it is.
 	Icons map[string]string
+	// Markdown turns the text of <note format="markdown"> into HTML. sform has no converter of its own; plug one
+	// in, for example markdown.Render of github.com/polestorm/gomdgo, before adding forms: a form that needs it
+	// is refused without it. The result goes to the page as it is, so the function must escape raw HTML and
+	// refuse links such as javascript:, as gomdgo does by default.
+	Markdown func(src []byte) []byte
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -109,6 +114,9 @@ func (a *App) addClass(cl *formClass) error {
 	if _, dup := a.classes[cl.name]; dup {
 		return &BindError{[]string{"the application already has a form named " + cl.name}}
 	}
+	if a.Markdown == nil && needsMarkdown(cl.form.Root) {
+		return &BindError{[]string{"the form " + cl.name + " has a text with format=\"markdown\": set App.Markdown before adding it"}}
+	}
 	a.classes[cl.name] = cl
 	if a.main == "" && cl.name != askFormName {
 		a.main = cl.name
@@ -143,6 +151,9 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 	}
 	if a.Icons != nil {
 		rt.Icons = a.Icons
+	}
+	if a.Markdown != nil {
+		rt.Markdown = a.Markdown
 	}
 }
 

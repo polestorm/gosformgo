@@ -15,3 +15,25 @@
   display: inline-block; width: fit-content; padding: 0.1rem 0.6rem; font-size: 0.85rem; font-weight: 600;
   border: 1px solid currentColor; border-radius: 999px; background: var(--sf-surface);
 }
+
+/* Tekst markdown: nagłówki są mniejsze niż tytuł formularza, bo to jego część. */
+.sf-plain { white-space: pre-wrap; }
+.sf-markdown { white-space: normal; overflow-wrap: anywhere; }
+.sf-markdown:not([class*="sf-tone-"]) { color: var(--sf-text); }
+.sf-note.sf-markdown:not(:first-child), .sf-markdown + .sf-note { margin-top: var(--sf-gap); }
+.sf-markdown li:has(> input[type="checkbox"]) { margin-left: -1.25rem; list-style: none; }
+.sf-markdown > :first-child { margin-top: 0; }
+.sf-markdown > :last-child { margin-bottom: 0; }
+.sf-markdown :is(p, ul, ol, pre, blockquote, table) { margin: 0 0 0.6rem; }
+.sf-markdown :is(h1, h2, h3, h4, h5, h6) { margin: 1rem 0 0.4rem; font-size: 1rem; line-height: 1.35; }
+.sf-markdown h1 { font-size: 1.2rem; }
+.sf-markdown h2 { font-size: 1.1rem; }
+.sf-markdown :is(ul, ol) { padding-left: 1.5rem; }
+.sf-markdown a { color: var(--sf-accent); }
+.sf-markdown img { max-width: 100%; }
+.sf-markdown :is(code, pre) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
+.sf-markdown pre { padding: 0.5rem 0.75rem; overflow: auto; background: var(--sf-bg); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
+.sf-markdown blockquote { padding-left: 0.75rem; color: var(--sf-muted); border-left: 3px solid var(--sf-line); }
+.sf-markdown table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.sf-markdown :is(th, td) { padding: 0.25rem 0.6rem; border: 1px solid var(--sf-line); }
+.sf-markdown hr { border: 0; border-top: 1px solid var(--sf-line); }
