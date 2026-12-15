@@ -1,12 +1,22 @@
 package sform
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"html"
 	"net/http"
+	"strings"
+	"sync"
+	"time"
 )
 
-// App is a program with several forms, like the list of forms of a Delphi application. Every form is created
-// once and keeps its state; the first form added is the main one. A form struct that has a field of type
-// Window can open and close forms from its event procedures.
+// App is a program with several forms. A form is either added as one ready object (Add: the global Form1 of
+// a Delphi program) or registered as a class with a constructor (Register, RegisterSingle); every form
+// opened from a registered class is an instance of its own, with its own state and its own address, like
+// TForm1.Create. The first form added or registered is the main one.
 type App struct {
 	// Lang is the language of the windows, for example "pl". Set it before adding forms.
 	Lang string
@@ -16,46 +26,415 @@ type App struct {
 	// CSS is appended to the shared style sheet: the place for themes and the program's own variables.
 	CSS string
 
-	forms map[string]*Runtime
-	main  string
+	// Owner tells whose request this is. key tells owners apart, value (for example the signed-in user) is
+	// handed to form constructors, and ok == false means that nobody is signed in. An instance answers only
+	// its owner. Without Owner the program has one owner and serves the local machine only.
+	Owner func(r *http.Request) (key string, value any, ok bool)
+	// Login is the address a request without an owner is sent to; when empty the answer is 401.
+	Login string
+	// IdleTimeout is how long an instance lives without requests; the default is 30 minutes. An instance
+	// whose procedure is running, or that waits for a modal window, does not expire.
+	IdleTimeout time.Duration
+	// MaxPerOwner limits the instances one owner may have open; the default is 50.
+	MaxPerOwner int
+	// MaxInstances limits the instances of the whole program; 0 means no limit.
+	MaxInstances int
+
+	mu        sync.Mutex
+	classes   map[string]*formClass
+	main      string
+	instances map[string]*Runtime
+	gone      map[string]string // zamknięte przez Close: dokąd prowadziło zamknięcie
+	goneOrder []string
+	now       func() time.Time
 }
+
+// Create is what a form constructor receives.
+type Create struct {
+	// Owner is the value App.Owner returned for the request, or nil in a program without owners.
+	Owner any
+	// Arg is the argument given to Open or ShowModal, or nil.
+	Arg any
+}
+
+type formClass struct {
+	name     string
+	form     *Form
+	create   func(*Create) (any, error)
+	single   bool     // jeden egzemplarz na właściciela
+	fixed    *Runtime // dodany przez Add: jeden na cały program
+	internal bool     // otwierany tylko z procedury (okno pytania)
+}
+
+type ownerInfo struct {
+	key   string
+	value any
+}
+
+type ownerCtxKey struct{}
+
+// userError to błąd, którego treść jest przeznaczona dla użytkownika.
+type userError string
+
+func (e userError) Error() string  { return string(e) }
+func (e userError) String() string { return string(e) }
+
+const maxGone = 1000
 
 // NewApp returns an empty application with windows in the given language.
 func NewApp(lang string) *App {
-	return &App{Lang: lang, forms: map[string]*Runtime{}}
+	a := &App{Lang: lang, classes: map[string]*formClass{}, instances: map[string]*Runtime{}, gone: map[string]string{}, now: time.Now}
+	registerAsk(a)
+	return a
 }
 
-// Add binds form to target (see Bind) and makes it a form of the application under the form's name.
+func (a *App) idleTimeout() time.Duration {
+	if a.IdleTimeout > 0 {
+		return a.IdleTimeout
+	}
+	return 30 * time.Minute
+}
+
+func (a *App) addClass(cl *formClass) error {
+	if _, dup := a.classes[cl.name]; dup {
+		return &BindError{[]string{"the application already has a form named " + cl.name}}
+	}
+	a.classes[cl.name] = cl
+	if a.main == "" && cl.name != askFormName {
+		a.main = cl.name
+	}
+	return nil
+}
+
+// Add binds form to target (see Bind) and makes it a form of the application under the form's name. There is
+// one such form in the whole program, shared by everyone who can reach it.
 func (a *App) Add(form *Form, target any) (*Runtime, error) {
 	name := form.Contract.FormName
-	if _, dup := a.forms[name]; dup {
-		return nil, &BindError{[]string{"the application already has a form named " + name}}
-	}
 	rt, err := Bind(form, target)
 	if err != nil {
 		return nil, err
 	}
-	rt.app = a
-	if a.Lang != "" {
-		rt.Lang = a.Lang
+	cl := &formClass{name: name, form: form, fixed: rt}
+	if err := a.addClass(cl); err != nil {
+		return nil, err
 	}
-	a.forms[name] = rt
-	if a.main == "" {
-		a.main = name
-	}
+	a.adopt(rt, cl)
+	rt.path, rt.base = name+"/", "../"
 	return rt, nil
 }
 
-// Handler serves every form under its name, for example /CustomerForm/, and sends "/" to the main form.
-func (a *App) Handler() http.Handler {
-	mux := http.NewServeMux()
-	for name, rt := range a.forms {
-		mux.Handle("/"+name+"/", http.StripPrefix("/"+name, rt.Handler()))
+func (a *App) adopt(rt *Runtime, cl *formClass) {
+	rt.app, rt.class = a, cl
+	if a.Lang != "" {
+		rt.Lang = a.Lang
 	}
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+}
+
+// Register makes form a class of the application: every opening of the form calls create and gets an
+// instance of its own, with its own address. T is checked against the form at once, so a mismatch between
+// the program and the form is reported here and not when a user opens the form.
+func Register[T any](a *App, form *Form, create func(c *Create) (*T, error)) error {
+	return register2(a, form, create, false)
+}
+
+// RegisterSingle is Register for a form that an owner has only one of, like a main form or a settings
+// window: opening it again shows the instance that exists.
+func RegisterSingle[T any](a *App, form *Form, create func(c *Create) (*T, error)) error {
+	return register2(a, form, create, true)
+}
+
+func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), single bool) error {
+	if _, err := bind(form, new(T)); err != nil { // sam kształt; procedur programu tu nie wołamy
+		return err
+	}
+	return a.addClass(&formClass{name: form.Contract.FormName, form: form, single: single,
+		create: func(c *Create) (any, error) { return create(c) }})
+}
+
+// instance zwraca egzemplarz klasy dla właściciela: istniejący (formularz dodany albo jednoegzemplarzowy)
+// albo nowy.
+func (a *App) instance(cl *formClass, owner ownerInfo, arg any) (*Runtime, error) {
+	if cl.fixed != nil {
+		return cl.fixed, nil
+	}
+	a.mu.Lock()
+	a.sweep()
+	mine := 0
+	for _, rt := range a.instances {
+		if rt.owner.key != owner.key {
+			continue
+		}
+		if cl.single && rt.class == cl {
+			a.mu.Unlock()
+			return rt, nil
+		}
+		mine++
+	}
+	limit := a.MaxPerOwner
+	if limit <= 0 {
+		limit = 50
+	}
+	full := mine >= limit || (a.MaxInstances > 0 && len(a.instances) >= a.MaxInstances)
+	a.mu.Unlock()
+	if full {
+		return nil, userError(locale{a.Lang}.msg("too-many"))
+	}
+	rt, err := a.build(cl, owner, arg, newID())
+	if err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	a.instances[rt.id] = rt
+	a.mu.Unlock()
+	return rt, nil
+}
+
+// build woła konstruktor programu i wiąże nowy egzemplarz.
+func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtime, error) {
+	target, err := cl.create(&Create{Owner: owner.value, Arg: arg})
+	if err != nil {
+		return nil, userError(err.Error())
+	}
+	rt, err := bind(cl.form, target)
+	if err != nil {
+		return nil, err
+	}
+	a.adopt(rt, cl)
+	rt.id, rt.arg, rt.owner = id, arg, owner
+	rt.path, rt.base = cl.name+"/"+id+"/", "../../"
+	rt.lastUsed.Store(a.now().UnixNano())
+	rt.created()
+	return rt, nil
+}
+
+func newID() string {
+	b := make([]byte, 12)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// sweep usuwa egzemplarze, których nikt nie używał dłużej niż IdleTimeout. Woła się pod a.mu.
+func (a *App) sweep() {
+	deadline := a.now().Add(-a.idleTimeout()).UnixNano()
+	for _, rt := range a.instances {
+		if rt.lastUsed.Load() > deadline {
+			continue
+		}
+		rt.st.Lock()
+		waiting := rt.waiting != nil
+		rt.st.Unlock()
+		if waiting || !rt.mu.TryLock() {
+			continue // trwa procedura albo czeka na okno modalne
+		}
+		rt.mu.Unlock()
+		a.drop(rt, "", false)
+	}
+}
+
+// drop usuwa egzemplarz. Porzucone okno modalne oddaje pusty wynik, żeby czekająca procedura mogła
+// się skończyć. remember zapamiętuje, dokąd prowadziło zamknięcie (dla „wstecz” w przeglądarce).
+// Woła się pod a.mu.
+func (a *App) drop(rt *Runtime, to string, remember bool) {
+	if rt.id == "" || rt.closed.Swap(true) {
+		return
+	}
+	delete(a.instances, rt.id)
+	rt.st.Lock()
+	back, result := rt.opener, rt.result
+	rt.result, rt.modal = nil, false
+	rt.st.Unlock()
+	if result != nil {
+		back.st.Lock()
+		back.waiting = nil
+		back.st.Unlock()
+		result <- ""
+	}
+	if remember {
+		a.gone[rt.id] = to
+		a.goneOrder = append(a.goneOrder, rt.id)
+		if len(a.goneOrder) > maxGone {
+			delete(a.gone, a.goneOrder[0])
+			a.goneOrder = a.goneOrder[1:]
+		}
+	}
+}
+
+// CloseOwner closes every instance of the owner, for example when the user signs out.
+func (a *App) CloseOwner(key string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, rt := range a.instances {
+		if rt.owner.key == key {
+			a.drop(rt, "", false)
+		}
+	}
+}
+
+// Handler serves the forms: an added form at /Name/, an instance of a registered form at /Name/id/, and
+// sends "/" to the main form.
+func (a *App) Handler() http.Handler { return http.HandlerFunc(a.serve) }
+
+func (a *App) serve(w http.ResponseWriter, r *http.Request) {
+	var owner ownerInfo
+	if a.Owner == nil {
+		// Bez właścicieli program jest oknem lokalnym jednej osoby; w sieci byłby otwarty dla każdego.
+		if !localRequest(r) {
+			http.Error(w, "this program has no App.Owner, so it serves the local machine only", http.StatusForbidden)
+			return
+		}
+	} else {
+		key, value, ok := a.Owner(r)
+		if !ok {
+			if a.Login != "" {
+				http.Redirect(w, r, a.Login, http.StatusSeeOther)
+			} else {
+				http.Error(w, locale{a.Lang}.msg("sign-in"), http.StatusUnauthorized)
+			}
+			return
+		}
+		owner = ownerInfo{key, value}
+	}
+	r = r.WithContext(context.WithValue(r.Context(), ownerCtxKey{}, owner))
+
+	if r.URL.Path == "/" {
 		relativeRedirect(w, a.main+"/")
-	})
-	return mux
+		return
+	}
+	name, rest, slash := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+	cl := a.classes[name]
+	switch {
+	case cl == nil:
+		http.NotFound(w, r)
+	case !slash:
+		relativeRedirect(w, name+"/")
+	case cl.fixed != nil:
+		http.StripPrefix("/"+name, cl.fixed.Handler()).ServeHTTP(w, r)
+	case rest == "":
+		// Adres klasy: jej egzemplarz dla tego właściciela, nowy albo (jednoegzemplarzowy) istniejący.
+		if cl.internal {
+			relativeRedirect(w, "../")
+			return
+		}
+		rt, err := a.instance(cl, owner, nil)
+		if err != nil {
+			a.messagePage(w, "../", http.StatusOK, locale{a.Lang}.msg("cannot-open"), messageOf(err))
+			return
+		}
+		rt.reshow.Store(true)
+		relativeRedirect(w, rt.id+"/")
+	default:
+		id, rest, slash := strings.Cut(rest, "/")
+		if !slash {
+			relativeRedirect(w, id+"/")
+			return
+		}
+		a.mu.Lock()
+		rt := a.instances[id]
+		to, closed := a.gone[id]
+		a.mu.Unlock()
+		if rt == nil || rt.class != cl || rt.owner.key != owner.key {
+			a.serveGone(w, r, rest, to, closed)
+			return
+		}
+		rt.lastUsed.Store(a.now().UnixNano())
+		switch {
+		case rest == "touch" && r.Method == http.MethodPost:
+			if rt.authorized(w, r) {
+				w.WriteHeader(http.StatusNoContent)
+			}
+		case rest == "startover" && r.Method == http.MethodPost:
+			a.startOver(w, r, rt)
+		default:
+			http.StripPrefix("/"+name+"/"+id, rt.Handler()).ServeHTTP(w, r)
+		}
+	}
+}
+
+func messageOf(err error) string {
+	if u, ok := err.(userError); ok {
+		return string(u)
+	}
+	return err.Error()
+}
+
+// serveGone odpowiada pod adresem egzemplarza, którego nie ma. Po Close strona idzie tam, dokąd prowadziło
+// zamknięcie; po wygaśnięciu albo ponownym uruchomieniu programu dostaje komunikat, nigdy goły błąd.
+func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string, closed bool) {
+	switch {
+	case rest == "sform.css":
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		fmt.Fprint(w, Stylesheet(), "\n", a.CSS)
+	case rest != "" || r.Method != http.MethodGet:
+		// Zdarzenie albo pytanie ze starej strony: niech załaduje się od nowa i zobaczy, co dalej.
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(eventResponse{Go: "./"})
+	case closed:
+		relativeRedirect(w, "../../"+to)
+	default:
+		loc := locale{a.Lang}
+		a.messagePage(w, "../../", http.StatusGone, "", loc.msg("gone"))
+	}
+}
+
+// messagePage to strona zastępcza z komunikatem i przyciskiem powrotu do formularza głównego.
+func (a *App) messagePage(w http.ResponseWriter, home string, status int, title, text string) {
+	loc := locale{a.Lang}
+	esc := html.EscapeString
+	theme := ""
+	if a.Theme != "" {
+		theme = ` data-sf-theme="` + esc(a.Theme) + `"`
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", esc(a.Lang), theme)
+	fmt.Fprint(w, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n</head>\n<body class=\"sf-page sf-modal\">\n<div class=\"sf-form\">\n", esc(title))
+	if title != "" {
+		fmt.Fprintf(w, "<h1 class=\"sf-title\">%s</h1>\n", esc(title))
+	}
+	fmt.Fprintf(w, "<p class=\"sf-note\">%s</p>\n<div class=\"sf-buttons\"><a class=\"sf-button sf-primary\" href=\"%s\">%s</a></div>\n</div>\n</body>\n</html>\n",
+		esc(text), esc(home), esc(loc.msg("home")))
+}
+
+// startOver tworzy egzemplarz ponownie tym samym konstruktorem i z tym samym argumentem („od nowa”).
+// Gdy strona przysłała już jakieś zmiany, wymaga potwierdzenia.
+func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
+	if !old.authorized(w, r) {
+		return
+	}
+	if old.form.Root.attrs["startover"].Raw != "true" {
+		http.NotFound(w, r)
+		return
+	}
+	if old.dirty.Load() && r.URL.Query().Get("confirm") != "1" {
+		http.Error(w, "confirm", http.StatusConflict)
+		return
+	}
+	if !old.mu.TryLock() {
+		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		return
+	}
+	defer old.mu.Unlock()
+	fresh, err := a.build(old.class, old.owner, old.arg, old.id)
+	if err != nil {
+		http.Error(w, messageOf(err), http.StatusInternalServerError)
+		return
+	}
+	old.st.Lock()
+	fresh.opener, fresh.modal, fresh.result = old.opener, old.modal, old.result
+	old.st.Unlock()
+	a.mu.Lock()
+	if old.closed.Load() {
+		a.mu.Unlock()
+		http.NotFound(w, r)
+		return
+	}
+	old.closed.Store(true)
+	a.instances[old.id] = fresh
+	a.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Window gives a form's event procedures access to the program's windows. Declare a field of this type in
@@ -64,44 +443,61 @@ type Window struct {
 	rt *Runtime
 }
 
-func (w *Window) target(form string) (*Runtime, *Runtime) {
+func (w *Window) app() *Runtime {
 	if w.rt == nil || w.rt.app == nil {
 		panic("sform: this form is not part of an App, so it cannot open or close forms")
 	}
-	target := w.rt.app.forms[form]
-	if target == nil {
-		panic("sform: the application has no form named " + form)
-	}
-	return w.rt, target
+	return w.rt
 }
 
-// Open shows another form of the application in place of this one, like Show in Delphi. The other form keeps
-// the state it had; its onshow procedure runs again. The procedure that called Open continues at once.
-func (w *Window) Open(form string) {
-	rt, target := w.target(form)
+// target zwraca egzemplarz formularza, który procedura chce pokazać.
+func (w *Window) target(form string, arg []any) (*Runtime, *Runtime) {
+	rt := w.app()
+	cl := rt.app.classes[form]
+	if cl == nil {
+		panic("sform: the application has no form named " + form)
+	}
+	var one any
+	if len(arg) > 0 {
+		one = arg[0]
+	}
+	target, err := rt.app.instance(cl, rt.owner, one)
+	if err != nil {
+		panic(userError(messageOf(err)))
+	}
+	return rt, target
+}
+
+// Open shows another form of the application in place of this one, like Show in Delphi. For a registered
+// form it creates a new instance and hands the optional argument to its constructor; for an added or
+// single form it shows the one that exists, with the state it has, and runs its onshow procedure again.
+// The procedure that called Open continues at once.
+func (w *Window) Open(form string, arg ...any) {
+	rt, target := w.target(form, arg)
 	target.st.Lock()
-	target.opener, target.modal, target.result = rt.app.nameOf(rt), false, nil
+	target.opener, target.modal, target.result = rt, false, nil
 	target.st.Unlock()
 	target.reshow.Store(true)
 	rt.st.Lock()
-	rt.nav = "../" + form + "/"
+	rt.nav = rt.base + target.path
 	rt.st.Unlock()
 }
 
 // ShowModal shows another form as a modal window and waits until that form closes; it returns the result the
 // form gave to CloseWith, or "" for Close. While the modal window is open this form cannot be used. Call it
 // only from an event procedure.
-func (w *Window) ShowModal(form string) string {
-	rt, target := w.target(form)
+func (w *Window) ShowModal(form string, arg ...any) string {
+	rt := w.app()
 	if !rt.inEvent {
 		panic("sform: ShowModal can be called only from an event procedure")
 	}
+	rt, target := w.target(form, arg)
 	if target == rt {
 		panic("sform: a form cannot show itself as a modal window")
 	}
 	result := make(chan string, 1)
 	target.st.Lock()
-	target.opener, target.modal, target.result = rt.app.nameOf(rt), true, result
+	target.opener, target.modal, target.result = rt, true, result
 	target.st.Unlock()
 	target.reshow.Store(true)
 	// Po zamknięciu okna strona tego formularza otworzy się, zanim procedura dobiegnie końca:
@@ -111,37 +507,36 @@ func (w *Window) ShowModal(form string) string {
 	rt.livePage = page
 	rt.liveMu.Unlock()
 	rt.st.Lock()
-	rt.waiting = form
+	rt.waiting = target
 	rt.st.Unlock()
-	rt.modalCh <- "../" + form + "/" // strona przechodzi do okna; procedura czeka niżej
+	rt.modalCh <- rt.base + target.path // strona przechodzi do okna; procedura czeka niżej
 	return <-result
 }
 
-// Close closes this form and returns to the form that opened it (or to the main form).
+// Close closes this form and returns to the form that opened it (or to the main form). An instance of a
+// registered form ceases to exist; an added form keeps its state.
 func (w *Window) Close() { w.CloseWith("") }
 
 // CloseWith closes this form like Close; when the form was shown with ShowModal, result is what ShowModal
 // returns to the procedure that is waiting.
 func (w *Window) CloseWith(result string) {
-	if w.rt == nil || w.rt.app == nil {
-		panic("sform: this form is not part of an App, so it cannot open or close forms")
-	}
-	rt := w.rt
+	rt := w.app()
 	rt.st.Lock()
 	back, waiting := rt.opener, rt.result
-	rt.modal, rt.result = false, nil
-	if back == "" {
-		back = rt.app.main
+	rt.modal, rt.result, rt.opener = false, nil, nil
+	to := "" // korzeń programu prowadzi do formularza głównego
+	if back != nil && !back.closed.Load() {
+		to = back.path
 	}
-	rt.nav = "../" + back + "/"
+	rt.nav = rt.base + to
 	rt.st.Unlock()
 	if waiting != nil {
-		opener := rt.app.forms[back]
-		opener.st.Lock()
-		opener.waiting = ""
-		opener.st.Unlock()
+		back.st.Lock()
+		back.waiting = nil
+		back.st.Unlock()
 		waiting <- result
 	}
+	rt.app.mu.Lock()
+	rt.app.drop(rt, to, true)
+	rt.app.mu.Unlock()
 }
-
-func (a *App) nameOf(rt *Runtime) string { return rt.form.Contract.FormName }

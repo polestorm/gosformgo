@@ -16,6 +16,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0008](0008-decimal-and-time.md) | liczba dziesiętna i data po stronie programu | — |
 | [0009](0009-secret-file-document.md) | hasło, wybór pliku, dłuższy tekst; fragmenty skryptu | — |
 | [0010](0010-app-windows-progress-themes.md) | program z wieloma formularzami, okna modalne, postęp, motywy | — |
-| [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników (przyjęte, niewykonane) | — |
+| [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników, `Ask`, „od nowa” | — |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

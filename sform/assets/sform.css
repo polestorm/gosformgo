@@ -104,3 +104,13 @@
   width: min(32rem, calc(100% - 2rem)); margin: 12vh 0 2rem; padding: 1.25rem 1.5rem; background: var(--sf-surface);
   border: 1px solid var(--sf-line); border-radius: calc(var(--sf-radius) * 2); box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
 }
+
+/* Pasek komunikatów okna (inne okno, wygaśnięcie), narzędzia okna i strona zastępcza. */
+.sf-notice {
+  position: sticky; top: 0; z-index: 2; margin: 0 auto 0.75rem; padding: 0.5rem 0.75rem; max-width: 44rem;
+  background: var(--sf-surface); border: 1px solid var(--sf-accent); border-radius: var(--sf-radius);
+}
+.sf-notice[hidden] { display: none; }
+.sf-window-tools { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0 auto 0.5rem; max-width: 72rem; }
+.sf-form[inert] { opacity: 0.5; }
+a.sf-button { display: inline-flex; align-items: center; text-decoration: none; }

@@ -72,6 +72,8 @@ type liveClient struct {
 	token   string
 	version int64
 	path    string // adres formularza w programie z wieloma formularzami, np. "/MainForm"
+	user    string // właściciel w programie z App.Owner (nagłówek X-User)
+	view    string // numer widoku strony; pusty znaczy „klient bez przeglądarki”
 }
 
 func newLive(t *testing.T) *liveClient {
@@ -117,6 +119,12 @@ func (c *liveClient) send(kind, name string, values map[string]any) eventRespons
 	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name}})
 	req, _ := http.NewRequest("POST", c.srv.URL+c.path+"/event", bytes.NewReader(body))
 	req.Header.Set("X-Sform-Token", c.token)
+	if c.user != "" {
+		req.Header.Set("X-User", c.user)
+	}
+	if c.view != "" {
+		req.Header.Set("X-Sform-View", c.view)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		c.t.Fatal(err)
@@ -1163,7 +1171,7 @@ func TestThemeIsOneAttributeAndVariables(t *testing.T) {
 	defer srv.Close()
 	c := &liveClient{t: t, srv: srv}
 	page := c.get("/DetailsForm/")
-	if !strings.Contains(page, `<html lang="pl" data-sf-theme="coffee">`) || strings.Contains(page, `class="sf-button coffee`) {
+	if !strings.Contains(page, `<html lang="pl" data-sf-view="1" data-sf-theme="coffee">`) || strings.Contains(page, `class="sf-button coffee`) {
 		t.Errorf("the theme should be one attribute of the page:\n%s", page)
 	}
 	css := c.get("/DetailsForm/sform.css")

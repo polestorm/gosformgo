@@ -38,9 +38,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
   dla komponentu tabeli, który ma być osobnym pakietem.
 
-- **Sesje i wielu użytkowników.** Dziś stan formularza jest jeden na proces: to okno lokalne jednego
-  użytkownika. Program sieciowy (np. QMS.Studio) potrzebuje stanu na sesję: fabryki formularzy zamiast
-  gotowych struktur, czasu życia sesji, miejsca na dane zalogowanego użytkownika. Propozycja do dyskusji: ADR 0011.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 

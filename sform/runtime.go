@@ -23,6 +23,9 @@ import (
 //go:embed assets/sform.js
 var script string
 
+//go:embed assets/window.js
+var windowJS string
+
 // MaxUpload is the largest file, in bytes, a <file> control accepts.
 const MaxUpload = 32 << 20
 
@@ -42,14 +45,28 @@ type Runtime struct {
 	inEvent bool        // trwa procedura zdarzenia (a nie samo pokazanie strony)
 	reshow  atomic.Bool // formularz otwarto ponownie: onshow ma się wykonać jeszcze raz
 
-	// Program z wieloma formularzami (app.go). Pola pod st zmienia także inny formularz.
-	app     *App
+	// Program z wieloma formularzami (app.go): ten Runtime to jeden egzemplarz formularza.
+	app      *App
+	class    *formClass
+	id       string // identyfikator egzemplarza; pusty dla formularza dodanego przez Add
+	path     string // adres względem korzenia programu, np. "InvoiceForm/7f3a/"
+	base     string // droga od strony formularza do korzenia programu: "../" albo "../../"
+	arg      any    // argument otwarcia, potrzebny do „od nowa”
+	owner    ownerInfo
+	lastUsed atomic.Int64
+	closed   atomic.Bool
+	dirty    atomic.Bool  // strona przysłała jakąś zmianę
+	view     atomic.Int64 // numer ostatnio załadowanej strony; tylko ona jest aktywna
+	handler  http.Handler
+	once     sync.Once
+
+	// Pola pod st zmienia także inny formularz.
 	st      sync.Mutex
 	nav     string      // dokąd strona ma przejść po tym zdarzeniu
-	opener  string      // formularz, który otworzył ten
+	opener  *Runtime    // egzemplarz, który otworzył ten
 	modal   bool        // otwarty modalnie
 	result  chan string // tu trafia wynik okna modalnego
-	waiting string      // okno modalne, na które czeka procedura tego formularza
+	waiting *Runtime    // okno modalne, na które czeka procedura tego formularza
 	modalCh chan string // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
 
 	// Stan pokazywany w trakcie długiej procedury (postęp).
@@ -81,7 +98,27 @@ var (
 // Bind connects form with target, a pointer to a struct that has a field for every named control and a
 // method for every event procedure, supplied value and source the form declares. The command
 // "sform skeleton" prints such a struct. Every mismatch is reported at once in a *BindError.
+//
+// When the form names an oncreate procedure, Bind calls it once, after the controls have the values the
+// form file gives them: the place to fill the form in, like OnCreate in Delphi.
 func Bind(form *Form, target any) (*Runtime, error) {
+	rt, err := bind(form, target)
+	if err != nil {
+		return nil, err
+	}
+	rt.created()
+	return rt, nil
+}
+
+// created woła procedurę oncreate formularza.
+func (rt *Runtime) created() {
+	if h, ok := rt.form.Root.attrs["oncreate"]; ok {
+		rt.call(h.Raw)
+	}
+}
+
+// bind wiąże formularz ze strukturą, nie wołając jeszcze żadnej procedury programu.
+func bind(form *Form, target any) (*Runtime, error) {
 	v := reflect.ValueOf(target)
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
 		return nil, &BindError{[]string{"the form value must be a pointer to a struct"}}
@@ -321,8 +358,9 @@ type hiddenPatch struct {
 
 type eventResponse struct {
 	Version int64         `json:"version"`
-	Form    string        `json:"form,omitempty"` // cały formularz, gdy strona ma nieaktualny stan
-	Go      string        `json:"go,omitempty"`   // adres formularza, do którego strona ma przejść
+	Form    string        `json:"form,omitempty"`  // cały formularz, gdy strona ma nieaktualny stan
+	Go      string        `json:"go,omitempty"`    // adres formularza, do którego strona ma przejść
+	Stale   bool          `json:"stale,omitempty"` // formularz załadowano później w innym oknie
 	Nodes   []nodePatch   `json:"nodes,omitempty"`
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
 	Error   string        `json:"error,omitempty"`
@@ -352,8 +390,8 @@ func (rt *Runtime) enter(ctx context.Context) (redirect string, ok bool) {
 		rt.st.Lock()
 		waiting := rt.waiting
 		rt.st.Unlock()
-		if waiting != "" {
-			return "../" + waiting + "/", false
+		if waiting != nil {
+			return rt.base + waiting.path, false
 		}
 		if rt.mu.TryLock() {
 			return "", true
@@ -372,6 +410,10 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 	redirect, ok := rt.enter(ctx)
 	if !ok {
 		return eventResponse{Go: redirect}
+	}
+	// Formularz wspólny (Add) w programie z właścicielami: procedura działa w imieniu tego, kto kliknął.
+	if o, ok := ctx.Value(ownerCtxKey{}).(ownerInfo); ok && rt.id == "" {
+		rt.owner = o
 	}
 	done := make(chan eventResponse, 1)
 	modal := make(chan string, 1)
@@ -419,6 +461,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	prev := rt.snap
 
 	changed, touched := rt.accept(req.Values, prev)
+	if len(changed) > 0 || req.hasFile {
+		rt.dirty.Store(true)
+	}
 	if req.hasFile {
 		// Plik przyjmuje element wskazany zdarzeniem, o ile strona mogła go w tej chwili zmienić.
 		if n := rt.form.byKey[req.Event.Name]; n != nil && prev.editable[n.Key] {
@@ -539,6 +584,11 @@ var pageTexts = map[string][2]string{
 // Handler serves the form: the page at "/", its stylesheet and script, and the event endpoint.
 // It answers only requests addressed to this machine.
 func (rt *Runtime) Handler() http.Handler {
+	rt.once.Do(func() { rt.handler = rt.newHandler() })
+	return rt.handler
+}
+
+func (rt *Runtime) newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", rt.servePage)
 	mux.HandleFunc("GET /sform.css", func(w http.ResponseWriter, r *http.Request) {
@@ -552,21 +602,28 @@ func (rt *Runtime) Handler() http.Handler {
 	mux.HandleFunc("POST /cancel", rt.serveCancel)
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		fmt.Fprint(w, script+elementJS())
+		fmt.Fprint(w, script+elementJS()+windowJS)
 	})
 	mux.HandleFunc("POST /event", rt.serveEvent)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host := r.Host
-		if h, _, err := net.SplitHostPort(host); err == nil {
-			host = h
-		}
-		if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		// Program z właścicielami sam mówi, komu wolno; bez nich formularz jest oknem tej maszyny.
+		if !(rt.app != nil && rt.app.Owner != nil) && !localRequest(r) {
 			http.Error(w, "this form is served to the local machine only", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// localRequest mówi, czy żądanie jest skierowane do tej maszyny.
+func localRequest(r *http.Request) bool {
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
 }
 
 func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
@@ -578,10 +635,10 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 	rt.liveMu.Lock()
 	interim := rt.livePage
 	rt.liveMu.Unlock()
-	if waiting == "" && interim != nil && !rt.mu.TryLock() {
+	if waiting == nil && interim != nil && !rt.mu.TryLock() {
 		rt.writePage(w, interim, true)
 		return
-	} else if waiting == "" && interim != nil {
+	} else if waiting == nil && interim != nil {
 		rt.mu.Unlock()
 	}
 	redirect, ok := rt.enter(r.Context())
@@ -602,7 +659,10 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 }
 
 // writePage wypisuje stronę wokół HTML formularza; interim oznacza stan pośredni z trwającej procedury.
+// Każde załadowanie dostaje numer widoku: aktywna jest tylko strona załadowana jako ostatnia.
 func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool) {
+	loc := rt.locale()
+	esc := html.EscapeString
 	texts, ok := pageTexts[rt.Lang]
 	if !ok {
 		texts = pageTexts["en"]
@@ -613,26 +673,37 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 		class += " sf-modal"
 	}
 	rt.st.Unlock()
-	attrs := ""
+	attrs := fmt.Sprintf(` data-sf-view="%d"`, rt.view.Add(1))
 	if rt.app != nil && rt.app.Theme != "" {
-		attrs = ` data-sf-theme="` + html.EscapeString(rt.app.Theme) + `"`
+		attrs += ` data-sf-theme="` + esc(rt.app.Theme) + `"`
+	}
+	if rt.id != "" {
+		attrs += fmt.Sprintf(` data-sf-idle="%d"`, int(rt.app.idleTimeout().Seconds()))
 	}
 	if interim {
 		attrs += " data-sf-sync"
 	}
-	title := html.EscapeString(snap.title)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'")
 	w.Header().Set("Cache-Control", "no-store")
-	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", html.EscapeString(rt.Lang), attrs)
+	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", esc(rt.Lang), attrs)
 	fmt.Fprint(w, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
-	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"%s\">\n", title, class)
-	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n",
-		html.EscapeString(texts[0]), html.EscapeString(texts[1]))
+	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"%s\">\n", esc(snap.title), class)
+	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n", esc(texts[0]), esc(texts[1]))
+	// Pasek komunikatów okna: przejęcie przez inne okno i zbliżające się wygaśnięcie.
+	fmt.Fprintf(w, "<div class=\"sf-notice\" role=\"alert\" hidden data-other=\"%s\" data-use=\"%s\" data-expires=\"%s\" data-extend=\"%s\"></div>\n",
+		esc(loc.msg("other-window")), esc(loc.msg("use-here")), esc(loc.msg("expires")), esc(loc.msg("extend")))
+	// „Od nowa”: tylko gdy formularz tego chce i program umie utworzyć egzemplarz ponownie.
+	if rt.id != "" && rt.form.Root.attrs["startover"].Raw == "true" {
+		fmt.Fprintf(w, "<div class=\"sf-window-tools\" data-confirm=\"%s\" data-yes=\"%s\" data-no=\"%s\"><button type=\"button\" class=\"sf-button\" data-sf-startover>%s</button></div>\n",
+			esc(loc.msg("discard")), esc(loc.msg("yes")), esc(loc.msg("no")), esc(loc.msg("start-over")))
+	}
 	fmt.Fprint(w, snap.html)
 	fmt.Fprint(w, "</body>\n</html>\n")
 }
 
+// relativeRedirect odsyła pod adres względny bez przerabiania go na bezwzględny (http.Redirect to robi),
+// żeby program dało się zamontować pod dowolną ścieżką.
 func relativeRedirect(w http.ResponseWriter, to string) {
 	w.Header().Set("Location", to)
 	w.Header().Set("Cache-Control", "no-store")
@@ -702,6 +773,12 @@ func (rt *Runtime) serveCancel(w http.ResponseWriter, r *http.Request) {
 
 func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 	if !rt.authorized(w, r) {
+		return
+	}
+	// Strona załadowana wcześniej niż ostatnia nie jest już aktywna (ten sam egzemplarz w dwóch oknach).
+	if v := r.Header.Get("X-Sform-View"); v != "" && v != strconv.FormatInt(rt.view.Load(), 10) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(eventResponse{Stale: true})
 		return
 	}
 	var req eventRequest

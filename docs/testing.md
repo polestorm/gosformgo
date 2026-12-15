@@ -53,3 +53,13 @@ prowadzi do formularza głównego w motywie; „Wyślij” otwiera pytanie jako 
 pokazuje stan pośredni i pasek rośnie w trakcie procedury (odczyty 4, 7, 9 z 20); „Przerwij” kończy ją po 13
 z 20; bez przerwania kończy się na 20 z 20. Konsola bez błędów. Przejść `Open`/`Close` w przeglądarce nie
 klikano (pokrywają je testy na poziomie HTTP; ten sam mechanizm strony co przy oknie modalnym).
+
+## 2026-12-15: egzemplarze formularzy (krok 3b, ADR 0011)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie f4f196f. `go test -race -count=1 ./...` przechodzi (testy
+pakietu powtórzone trzykrotnie z `-race`); 38 wymagań przyjętych. `cmd/sformdemo` w Chromie: adres główny
+prowadzi do egzemplarza menu; „Faktura” otwiera nowy egzemplarz pod własnym adresem; „Od nowa” po wpisaniu
+tekstu pyta, a po „Tak” ten sam adres pokazuje świeży formularz; ten sam adres otwarty w drugiej karcie od razu
+wyłącza pierwszą z komunikatem „Formularz jest otwarty w innym oknie”; „Wyślij” pokazuje okno pytania `Ask`,
+a „Nie” wraca do menu bez wysyłki. Konsola bez błędów. Nie sprawdzono w przeglądarce: ostrzeżenia przed
+wygaśnięciem, strony po wygaśnięciu i pracy dwóch właścicieli (to pokrywają testy na poziomie HTTP).

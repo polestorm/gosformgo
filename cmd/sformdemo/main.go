@@ -16,6 +16,18 @@ import (
 //go:embed themes.css
 var themes string
 
+func parse(source []byte) *sform.Form {
+	form, err := sform.Parse(bytes.NewReader(source))
+	must(err)
+	return form
+}
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "address to listen on")
 	theme := flag.String("theme", "", "look of the program: coffee, rainy-day or empty for the default")
@@ -23,25 +35,12 @@ func main() {
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes
-	confirm := &ConfirmForm{}
-	for _, f := range []struct {
-		source []byte
-		target any
-	}{
-		{menuForm, &MenuForm{confirm: confirm}}, // pierwszy formularz jest główny
-		{confirmForm, confirm},
-		{customerForm, &CustomerForm{}},
-		{invoiceForm, &InvoiceForm{}},
-		{certificateForm, &CertificateForm{}},
-	} {
-		form, err := sform.Parse(bytes.NewReader(f.source))
-		if err != nil {
-			log.Fatal(err)
-		}
-		if _, err := app.Add(form, f.target); err != nil {
-			log.Fatal(err)
-		}
-	}
+	// Menu jest jedno (formularz główny); pozostałe formularze otwierają się jako osobne egzemplarze,
+	// więc dwie faktury w dwóch kartach nie wchodzą sobie w drogę.
+	must(sform.RegisterSingle(app, parse(menuForm), func(*sform.Create) (*MenuForm, error) { return &MenuForm{}, nil }))
+	must(sform.Register(app, parse(customerForm), func(*sform.Create) (*CustomerForm, error) { return &CustomerForm{}, nil }))
+	must(sform.Register(app, parse(invoiceForm), func(*sform.Create) (*InvoiceForm, error) { return &InvoiceForm{}, nil }))
+	must(sform.Register(app, parse(certificateForm), func(*sform.Create) (*CertificateForm, error) { return &CertificateForm{}, nil }))
 
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {

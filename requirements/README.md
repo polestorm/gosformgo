@@ -11,6 +11,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `SAFE` | `safety.md` | zależności, dostęp do serwera, wrogie wejście | przyjęte poza SAFE-003 |
 | `API` | `api.md` | repozytorium, układ kodu | przyjęte (API-001–004), reszta szkic |
 | `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | przyjęte CTL-001–006, reszta szkic |
+| `APP` | `app.md` | program z wieloma formularzami, egzemplarze, właściciel | przyjęte |
 
 ## Szkic a wymaganie przyjęte
 

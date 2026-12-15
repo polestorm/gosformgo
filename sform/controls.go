@@ -49,8 +49,20 @@ func (l locale) number(s string) string {
 
 // Zalążek katalogu komunikatów biblioteki (ADR 0005 pkt 26).
 var messages = map[string]map[string]string{
-	"en": {"bad-number": "Enter a number", "bad-file-type": "Choose a file of type: ", "stop": "Stop"},
-	"pl": {"bad-number": "Wpisz liczbę", "bad-file-type": "Wybierz plik typu: ", "stop": "Przerwij"},
+	"en": {"bad-number": "Enter a number", "bad-file-type": "Choose a file of type: ", "stop": "Stop",
+		"gone": "This form was closed after a long time without use, or the program was started again. Data that was not saved is lost.",
+		"home": "Back to the start", "too-many": "Too many open forms. Close one and try again.",
+		"other-window": "This form is open in another window.", "use-here": "Use here",
+		"expires": "This form will soon be closed because it is not being used.", "extend": "Keep it open",
+		"start-over": "Start over", "discard": "Discard what was entered?", "yes": "Yes", "no": "No",
+		"cannot-open": "The form cannot be opened", "sign-in": "Sign in to use this program."},
+	"pl": {"bad-number": "Wpisz liczbę", "bad-file-type": "Wybierz plik typu: ", "stop": "Przerwij",
+		"gone": "Ten formularz został zamknięty po dłuższej bezczynności albo program uruchomiono ponownie. Niezapisane dane nie zostały zachowane.",
+		"home": "Wróć do początku", "too-many": "Za dużo otwartych formularzy. Zamknij któryś i spróbuj ponownie.",
+		"other-window": "Formularz jest otwarty w innym oknie.", "use-here": "Użyj tutaj",
+		"expires": "Formularz zostanie wkrótce zamknięty z powodu bezczynności.", "extend": "Przedłuż",
+		"start-over": "Od nowa", "discard": "Odrzucić wpisane dane?", "yes": "Tak", "no": "Nie",
+		"cannot-open": "Nie można otworzyć formularza", "sign-in": "Zaloguj się, żeby używać programu."},
 }
 
 func (l locale) msg(code string) string {

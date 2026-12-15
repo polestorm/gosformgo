@@ -1,7 +1,29 @@
 # 0011 Egzemplarze formularzy: jeden program, wiele okien i wielu użytkowników
 
-Status: **przyjęte, niewykonane** · 2026-12-15 (kierunek i punkty 8–16 ustalone z Michałem; punkty 1–7 to
-szczegóły Claude'a zgodne z kierunkiem; nic z tego nie jest jeszcze w kodzie)
+Status: **przyjęte; wykonane poza punktami 15 i 16 (pinezka, ustawienia domyślne)** · 2026-12-15 (kierunek
+i punkty 8–16 ustalone z Michałem; punkty 1–7 to szczegóły Claude'a zgodne z kierunkiem)
+
+## Stan wykonania (2026-12-15)
+
+Wykonane i pokryte testami (`requirements/app.md`): egzemplarze z identyfikatorem w adresie, formularze
+jedno- i wieloegzemplarzowe, właściciel, wygasanie i limity, jeden aktywny widok, strony zastępcze, `Ask`,
+„od nowa”. Odstępstwa i dopowiedzenia z wykonania, potwierdzone przez Michała 2026-12-15:
+
+- **Rejestracja jest funkcją pakietu, nie metodą:** `sform.Register(app, form, func(c *sform.Create) (*InvoiceForm,
+  error) {…})` i `sform.RegisterSingle`. Dzięki typowi z konstruktora niezgodność programu z formularzem
+  wychodzi przy rejestracji (K3), a nie dopiero, gdy ktoś otworzy formularz.
+- **`oncreate`:** nowy atrybut formularza, odpowiednik `OnCreate`. Wczytanie pliku nadaje kontrolkom wartości
+  początkowe, więc to, co konstruktor wpisałby w pola kontrolek, zostałoby nadpisane. Konstruktor zapamiętuje
+  argument i zależności, a procedura `oncreate` wypełnia formularz, raz, po wczytaniu.
+- **Atrybut „od nowa” nazywa się `startover="true"`.**
+- **Jednoegzemplarzowy też znika po `Close`** (następne otwarcie tworzy go od nowa); formularz dodany przez
+  `Add` zachowuje stan.
+- **Porzucone okno modalne**, które wygasło, oddaje pusty wynik, żeby czekająca procedura mogła się skończyć.
+- **Ostrzeżenie przed wygaśnięciem** pojawia się 5 minut przed końcem (albo po 80% czasu, gdy jest krótszy).
+
+Niewykonane: magazyn ustawień, podział stanu tabeli (pkt 15), pinezka i „ustawienia domyślne” (pkt 16):
+czekają na komponent tabeli, bo dopiero on ma co zapamiętywać. Powiadomienia na żywo (pkt 13) czekają na kanał
+od programu do strony. Ostrzeżenia przed wygaśnięciem nie sprawdzono w przeglądarce (wymaga czekania).
 
 ## Problem
 

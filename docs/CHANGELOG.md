@@ -13,3 +13,6 @@
   (`<note as="document">`), and per-element fragments of the page script.
 - `App` with several forms, `Window` (`Open`, `ShowModal`, `Close`, `CloseWith`), the `<progress>` control with
   live updates and a stop request, and themes through `App.Theme` and the `--sf-*` variables.
+- Form instances: `Register` and `RegisterSingle` with a constructor, an address per instance, `App.Owner`,
+  idle expiry and limits, one active view per instance, `Window.Ask`, the `oncreate` procedure and the
+  `startover` attribute. `Window.Open` and `ShowModal` take an optional argument for the constructor.

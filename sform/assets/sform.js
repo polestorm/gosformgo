@@ -14,7 +14,7 @@
   var typingTimers = {};
   // Punkty zaczepienia dla skryptów elementów: values dokłada wartości do wysyłki, applied może wskazać
   // element, który po odpowiedzi programu ma dostać kursor.
-  var hooks = { values: [], applied: [] };
+  var hooks = { values: [], applied: [], done: [] };
 
   function current(el) {
     return el.type === "checkbox" ? el.checked : el.value;
@@ -37,6 +37,34 @@
     });
     hooks.values.forEach(function (fn) { fn(out, form); });
     return out;
+  }
+
+  // Ten sam formularz załadowany później w innym oknie przejmuje pracę; to okno pokazuje komunikat
+  // i przycisk powrotu. Okna tej samej przeglądarki dowiadują się o tym od razu.
+  var view = document.documentElement.getAttribute("data-sf-view") || "";
+  var notice = document.querySelector(".sf-notice");
+  function showNotice(text, label, action) {
+    if (!notice) return;
+    notice.textContent = text + " ";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "sf-button";
+    b.textContent = label;
+    b.addEventListener("click", action);
+    notice.appendChild(b);
+    notice.hidden = false;
+  }
+  function takenOver() {
+    var f = document.querySelector(".sf-form");
+    if (f) f.inert = true;
+    if (notice) showNotice(notice.getAttribute("data-other"), notice.getAttribute("data-use"), function () { location.reload(); });
+  }
+  if (window.BroadcastChannel && view) {
+    var channel = new BroadcastChannel("sform");
+    channel.postMessage({ path: location.pathname, view: Number(view) });
+    channel.onmessage = function (e) {
+      if (e.data && e.data.path === location.pathname && e.data.view > Number(view)) takenOver();
+    };
   }
 
   function showStatus(text, isError) {
@@ -81,7 +109,7 @@
         }, 250);
       }
       var payload = JSON.stringify({ version: version, values: sent, event: event });
-      var headers = { "X-Sform-Token": token };
+      var headers = { "X-Sform-Token": token, "X-Sform-View": view };
       var body = payload;
       if (file) {
         body = new FormData();
@@ -106,6 +134,7 @@
         })
         .finally(function () {
           pending--;
+          hooks.done.forEach(function (fn) { fn(); });
           if (pending === 0) {
             clearTimeout(busyTimer);
             busyTimer = null;
@@ -118,6 +147,10 @@
   }
 
   function apply(resp, sent) {
+    if (resp.stale) {
+      takenOver();
+      return;
+    }
     if (resp.go) {
       // Program otworzył albo zamknął formularz: strona przechodzi pod jego adres.
       location.assign(resp.go);
@@ -215,5 +248,5 @@
   // gdy procedura się skończy; do tego czasu postęp pokazuje pollLive).
   if (document.documentElement.hasAttribute("data-sf-sync")) send({ kind: "sync", name: "" });
 
-  window.sform = { form: function () { return form; }, send: send, post: post, hooks: hooks };
+  window.sform = { form: function () { return form; }, send: send, post: post, hooks: hooks, notice: showNotice };
 })();

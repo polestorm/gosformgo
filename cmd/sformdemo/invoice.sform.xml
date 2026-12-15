@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form name="InvoiceForm" caption="Faktura" onshow="FormShow">
+<form name="InvoiceForm" startover="true" caption="Faktura" onshow="FormShow">
   <group caption="Nagłówek">
     <fields columns="2">
       <edit name="Number" label="Numer" readonly="true"/>

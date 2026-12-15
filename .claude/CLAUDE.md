@@ -8,7 +8,8 @@ strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, 
 Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
 ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, data to `time.Time` (ADR 0008).
 Krok 3 (hasło, plik, dłuższy tekst; ADR 0009) wykonany;
-krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) też. Następny: krok 4 (komponent tabeli). Zacznij od `docs/adr/README.md`,
+krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) i 3b (egzemplarze formularzy, właściciel, `Ask`; ADR 0011) też.
+Następny: krok 4 (komponent tabeli) razem z magazynem ustawień użytkownika i pinezką (ADR 0011 pkt 15–16). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)

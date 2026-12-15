@@ -177,7 +177,8 @@ func bindPanel(field any) *binding { return &binding{ctl: &field.(*Panel).Contro
 func init() {
 	register("form", &element{
 		attrs: map[string]attrSpec{
-			"name": required(name), "caption": textRef, "onshow": event, "update": enum("commit", "typing"),
+			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
+			"startover": boolLit,
 		},
 		children: []string{"@flow"},
 	})
