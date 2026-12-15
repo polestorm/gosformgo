@@ -1,0 +1,12 @@
+<form name="EditForm" caption="Pole tekstowe" focus="Short">
+  <fields>
+    <edit name="Short" label="Zwykłe" value="tekst" hint="Podpowiedź pod polem."/>
+    <edit name="Limited" label="Wymagane, do 10 znaków" required="true" maxlength="10"/>
+    <edit name="Hint" label="Z podpowiedzią w polu" placeholder="wpisz coś"/>
+    <edit name="Live" label="Wysyłane podczas pisania" update="typing" onchange="LiveChange"/>
+    <edit name="Pass" label="Hasło" secret="true"/>
+    <edit name="Fixed" label="Tylko do odczytu" value="nie zmienisz" readonly="true"/>
+    <edit name="Off" label="Wyłączone" value="nieaktywne" enabled="false"/>
+    <edit name="Long" label="Kilka wierszy" lines="4"/>
+  </fields>
+</form>

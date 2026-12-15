@@ -117,8 +117,8 @@ func TestBrowseTableShowsRowsOfTheSource(t *testing.T) {
 		`<th scope="col" class="sf-grow" aria-sort="none"><button type="button" class="sf-sort" data-sf-sort="Name">Nazwa</button></th>`,
 		`<th scope="col" aria-sort="descending"><button type="button" class="sf-sort" data-sf-sort="Issued">Data</button></th>`,
 		`<th scope="col" class="sf-num">Kwota</th>`, // sortable="false": bez przycisku
-		`<tr data-sf-row="1" id="sf-ListForm-Items-row-1" tabindex="0"><td>alfa</td><td>2026-12-05</td><td class="sf-num">20</td><td>nie</td>`,
-		`<td class="sf-num">1500,50</td><td>tak</td>`,
+		`<tr data-sf-row="1" id="sf-ListForm-Items-row-1" tabindex="0"><td>alfa</td><td>05.12.2026</td><td class="sf-num">20</td><td><span class="sf-bool"><span class="sf-hidden-text">nie</span></span></td>`,
+		`<td class="sf-num">1500,50</td><td><span class="sf-bool" data-sf-on><span class="sf-hidden-text">tak</span></span></td>`,
 		`<span class="sf-pager-count">1–3 z 5</span>`,
 		`<span class="sf-pager-page">1 / 2</span>`,
 		`data-sf-page="2" aria-label="Następna strona">›</button>`,
@@ -205,7 +205,7 @@ func TestBrowseTableRowEvents(t *testing.T) {
 	if !slices.Equal(target.paid, []int{2}) || !target.Items.Rows[1].Paid {
 		t.Fatalf("the action did not run: %v", target.paid)
 	}
-	if h, ok := patch(resp, "Items"); !ok || !strings.Contains(h, `<td>tak</td><td class="sf-actions"><button type="button" class="sf-button" data-sf-action="Pay" disabled>`) {
+	if h, ok := patch(resp, "Items"); !ok || !strings.Contains(h, `<td><span class="sf-bool" data-sf-on><span class="sf-hidden-text">tak</span></span></td><td class="sf-actions"><button type="button" class="sf-button" data-sf-action="Pay" disabled>`) {
 		t.Errorf("the table should come back with the paid row: %+v", resp.Nodes)
 	}
 	// Tabela wyłączona przez program nie przyjmuje zdarzeń; ukryta kolumna znika.

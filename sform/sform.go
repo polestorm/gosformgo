@@ -134,7 +134,7 @@ func Parse(r io.Reader) (*Form, error) {
 			p.fail(root.Line, CodeMisplacedElement, "root element must be <form>, found <%s>", root.Kind)
 		} else {
 			p.element(root)
-			p.finish()
+			p.finish(root)
 		}
 	}
 	if len(p.errs) > 0 {
@@ -407,7 +407,7 @@ func (p *parser) single(n *Node, key, message string) {
 
 // finish sprawdza nazwy w skali całego formularza i układa kontrakt. Pola, procedury, źródła i wartości
 // podawane przez program trafiają po stronie programu do jednej przestrzeni nazw, więc nie mogą się pokrywać.
-func (p *parser) finish() {
+func (p *parser) finish(root *Node) {
 	role := map[string]string{}
 	claim := func(d declared, as string) bool {
 		prev, taken := role[d.name]
@@ -428,6 +428,13 @@ func (p *parser) finish() {
 		}
 		role[d.name] = "control name"
 		p.contract.Fields = append(p.contract.Fields, Field{Name: d.name, Element: d.detail})
+	}
+	// Kursor po otwarciu: kontrolka tego formularza, która może go dostać.
+	if v, ok := root.attrs["focus"]; ok {
+		kind, named := element[v.Raw]
+		if spec := vocabulary[kind]; !named || !(spec.control || spec.clickable || spec.event != nil) {
+			p.fail(root.Line, CodeBadReference, "focus=%q: expected the name of a control of this form that can have the cursor", v.Raw)
+		}
 	}
 	withRow := map[string]bool{}
 	for _, d := range p.handlers {

@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 )
@@ -63,4 +64,17 @@ func recordFields(n *Node, rec reflect.Type, service ...int) []string {
 		}
 	}
 	return []string{rec.Field(service[0]).Name}
+}
+
+// recordText to tekst zapisu w komórce: metoda String() albo pole ze znacznikiem `sform:"text"`.
+func recordText(v reflect.Value) (string, bool) {
+	if s, ok := v.Interface().(fmt.Stringer); ok {
+		return s.String(), true
+	}
+	if v.Kind() == reflect.Struct {
+		if i := taggedField(v.Type(), "text"); i >= 0 {
+			return v.Field(i).String(), true
+		}
+	}
+	return "", false
 }

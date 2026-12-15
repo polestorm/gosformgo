@@ -22,5 +22,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0014](0014-files.md) | załączniki `<files>`: lista plików, otwieranie, usuwanie | 6 |
 | [0015](0015-tree.md) | drzewo `<tree>`: klucz i rodzic, `Tree[R]`, błędne dane | 6 |
 | [0016](0016-calendar.md) | plan miesiąca `<calendar>`: wpisy w dniach, `Calendar[R]`, zdarzenia dnia i wpisu | 6 |
+| [0017](0017-focus-and-preview.md) | kursor po otwarciu (`focus`, `SetFocus`), podgląd bez programu, strona kontrolek | 6 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

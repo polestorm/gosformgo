@@ -181,3 +181,29 @@ Drzewo robocze na commicie d576da3. `go test -race -count=1 ./...` przechodzi; 5
 zdarzeniami ze skryptu: wskazanie wpisu wypełnia pola, dwuklik i Enter na dniu dodają wpis, trzy szybkie
 strzałki od 31 grudnia trafiają na 3 stycznia, dwa razy PageDown na 3 marca, „Dziś” wraca do grudnia. Tak samo
 sprawdzony dwuklik w drzewie. Nie sprawdzono: czytnika ekranu, motywu ciemnego, wąskiego ekranu.
+
+## 2026-12-15: kursor po otwarciu, podgląd bez programu, strona kontrolek
+
+Drzewo robocze na commicie 84b1271. `go test -race -count=1 ./...` przechodzi; 52 wymagania przyjęte. Strona
+`/play/` w Chrome bez okna: 16 przykładów kontrolek i 7 formularzy programu rusza bez błędu; `focus` stawia
+kursor w polu, także na drugiej zakładce, która się wtedy otwiera; pisanie w edytorze nie traci kursora przy
+odświeżeniu podglądu; błąd w pliku podaje wiersz i zostawia ostatni poprawny podgląd; motywy zmieniają się bez
+ponownego uruchamiania formularza; szukanie w `<lookup>`, dodanie wiersza i zmiana miesiąca działają na danych
+przykładowych. Formularz kontrahenta: `SetFocus` stawia kursor w polu z błędem. Nie sprawdzono: innych
+przeglądarek, czytnika ekranu, wąskiego ekranu.
+
+## 2026-12-15: cofanie wiersza, wyjście z pola wyboru, kolory w edytorze strony
+
+Drzewo robocze na commicie 84b1271. `go test -race -count=1 ./...` w obu modułach przechodzi. Chrome bez okna, mysz
+i klawisze przeglądarki: nowy wiersz z pustym polem wymaganym cofa się przyciskiem; „Kod 1” i Tab zostawia
+wybór, także gdy Tab pada przed odpowiedzią programu; „Usuń” kliknięte wprost ze zmienionej komórki działa; lista
+z 20 zapisami przewija się za strzałką i mieści w oknie; w żadnym z 23 przykładów pole nie wychodzi poza grupę
+(okno 1600 px); sumy faktury wracają po cofnięciu pozycji. Edytor: tekst w kolorach jest równy tekstowi pola od
+razu po wpisaniu znaku. Nie sprawdzono: Safari i Firefoksa.
+
+Uzupełnienie tego samego dnia: w tabeli z kolumnami wszystkich rodzajów (tekst, liczba, lista, data, wybór zapisu,
+tak/nie) i z akcją programu położenie i rozmiar każdej komórki i przycisku przed wejściem w edycję i po nim są
+takie same (Chrome, zaokrąglenie do piksela). Komunikat o błędzie podwyższa wiersz, szerokości nie zmienia.
+
+Etykiety: w żadnym z 23 przykładów środek etykiety nie odbiega od środka pierwszego wiersza pola o więcej niż 2 px,
+także przy podpowiedzi pod polem (Chrome).

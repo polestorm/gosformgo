@@ -20,6 +20,10 @@ import (
 type App struct {
 	// Lang is the language of the windows, for example "pl". Set it before adding forms.
 	Lang string
+	// DateFormat is how dates are written in tables and lists, as a layout of the package time, for example
+	// "02.01.2006". When empty, the language decides. A date field being edited is drawn by the browser,
+	// which follows the user's own settings.
+	DateFormat string
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -131,7 +135,12 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 	if a.Lang != "" {
 		rt.Lang = a.Lang
 	}
+	if a.DateFormat != "" {
+		rt.DateFormat = a.DateFormat
+	}
 }
+
+func (a *App) locale() locale { return locale{lang: a.Lang, dates: a.DateFormat} }
 
 // Register makes form a class of the application: every opening of the form calls create and gets an
 // instance of its own, with its own address. T is checked against the form at once, so a mismatch between
@@ -180,7 +189,7 @@ func (a *App) instance(cl *formClass, owner ownerInfo, arg any) (*Runtime, error
 	full := mine >= limit || (a.MaxInstances > 0 && len(a.instances) >= a.MaxInstances)
 	a.mu.Unlock()
 	if full {
-		return nil, userError(locale{a.Lang}.msg("too-many"))
+		return nil, userError(a.locale().msg("too-many"))
 	}
 	rt, err := a.build(cl, owner, arg, newID())
 	if err != nil {
@@ -292,7 +301,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 			if a.Login != "" {
 				http.Redirect(w, r, a.Login, http.StatusSeeOther)
 			} else {
-				http.Error(w, locale{a.Lang}.msg("sign-in"), http.StatusUnauthorized)
+				http.Error(w, a.locale().msg("sign-in"), http.StatusUnauthorized)
 			}
 			return
 		}
@@ -321,7 +330,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		rt, err := a.instance(cl, owner, nil)
 		if err != nil {
-			a.messagePage(w, "../", http.StatusOK, locale{a.Lang}.msg("cannot-open"), messageOf(err))
+			a.messagePage(w, "../", http.StatusOK, a.locale().msg("cannot-open"), messageOf(err))
 			return
 		}
 		rt.reshow.Store(true)
@@ -375,14 +384,14 @@ func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string,
 	case closed:
 		relativeRedirect(w, "../../"+to)
 	default:
-		loc := locale{a.Lang}
+		loc := a.locale()
 		a.messagePage(w, "../../", http.StatusGone, "", loc.msg("gone"))
 	}
 }
 
 // messagePage to strona zastępcza z komunikatem i przyciskiem powrotu do formularza głównego.
 func (a *App) messagePage(w http.ResponseWriter, home string, status int, title, text string) {
-	loc := locale{a.Lang}
+	loc := a.locale()
 	esc := html.EscapeString
 	theme := ""
 	if a.Theme != "" {

@@ -1,16 +1,11 @@
-// Strona do prób formatu: plik formularza idzie do programu, wraca narysowany HTML, błędy i kontrakt.
-// Po drugiej stronie nie ma procedur, więc kliknięcia i zmiany trafiają do dziennika.
+// Strona kontrolek: plik formularza idzie do programu, który sprawdza go i uruchamia z przykładowymi danymi.
+// Podgląd to osobna, działająca strona formularza w ramce; tutaj jest tylko edytor i to, co wokół niego.
 (function () {
   "use strict";
-  var source = document.getElementById("source");
-  var preview = document.getElementById("preview");
-  var problems = document.getElementById("problems");
-  var values = document.getElementById("values");
-  var contract = document.getElementById("contract");
-  var log = document.getElementById("log");
-  var state = document.getElementById("state");
-  var sample = document.getElementById("sample");
-  var bools = {}, texts = {}, handlers = {}, timer = null, seq = 0;
+  function byId(id) { return document.getElementById(id); }
+  var source = byId("source"), preview = byId("preview"), problems = byId("problems"), values = byId("values");
+  var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme");
+  var bools = {}, texts = {}, timer = null, seq = 0, scroll = 0;
 
   function el(tag, text, cls) {
     var e = document.createElement(tag);
@@ -18,64 +13,119 @@
     if (cls) e.className = cls;
     return e;
   }
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* bez pamięci też działa */ } }
+  function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
-  function render() {
+  // Kolory składni liczy program. Do jego odpowiedzi wiersze bez zmian zostają w kolorach, a zmienione widać
+  // zwykłym tekstem, więc pisanie nie czeka na nic. Znaczniki kolorów nie przechodzą przez koniec wiersza.
+  var colored = byId("colored"), painted = { text: [], html: [] }, colorSeq = 0;
+  function escaped(line) { return line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function put(text, html) {
+    painted = { text: text, html: html };
+    colored.innerHTML = html.join("\n") + "\n";
+    follow();
+  }
+  function color() {
+    var mine = ++colorSeq;
+    var value = source.value, now = value.split("\n"), was = painted.text, top = 0, end = 0;
+    while (top < now.length && top < was.length && now[top] === was[top]) top++;
+    while (end < now.length - top && end < was.length - top && now[now.length - 1 - end] === was[was.length - 1 - end]) end++;
+    put(now, painted.html.slice(0, top).concat(now.slice(top, now.length - end).map(escaped), end ? painted.html.slice(-end) : []));
+    fetch("color", { method: "POST", headers: { "Content-Type": "text/plain" }, body: value })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) { if (html !== null && mine === colorSeq) put(now, html.split("\n")); })
+      .catch(function () { /* bez kolorów edytor działa dalej */ });
+  }
+  function follow() { colored.style.transform = "translate(" + -source.scrollLeft + "px," + -source.scrollTop + "px)"; }
+  source.addEventListener("scroll", follow);
+
+  // quiet: użytkownik pisze w edytorze, więc podgląd nie może zabrać mu kursora.
+  function render(quiet) {
     var mine = ++seq;
-    try { localStorage.setItem("sform-play", source.value); } catch (e) { /* bez pamięci też działa */ }
+    remember("sform-play", source.value);
     fetch("render", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ xml: source.value, bools: bools, texts: texts }) })
       .then(function (r) { return r.json(); })
-      .then(function (resp) { if (mine === seq) show(resp); })
+      .then(function (resp) { if (mine === seq) show(resp, quiet); })
       .catch(function () { state.textContent = "Brak połączenia z programem"; });
   }
 
-  function show(resp) {
-    problems.replaceChildren();
-    (resp.problems || []).forEach(function (p) {
+  function show(resp, quiet) {
+    problems.replaceChildren.apply(problems, (resp.problems || []).map(function (p) {
       var li = el("li");
       var b = el("button", (p.line ? "wiersz " + p.line + ": " : "") + p.message + (p.code ? " [" + p.code + "]" : ""));
       b.type = "button";
       b.addEventListener("click", function () { goToLine(p.line); });
       li.appendChild(b);
-      problems.appendChild(li);
-    });
-    if (resp.problems && resp.problems.length) {
-      // Formularz z błędem nie jest rysowany: zostaje ostatni poprawny, przygaszony.
-      state.textContent = "Błędów: " + resp.problems.length;
-      preview.classList.add("play-stale");
+      return li;
+    }));
+    preview.classList.toggle("play-stale", !resp.run);
+    if (!resp.run) {
+      // Formularz z błędem nie rusza: zostaje ostatni poprawny, przygaszony.
+      state.textContent = "Błędów: " + (resp.problems || []).length;
       return;
     }
     state.textContent = "Poprawny";
-    preview.classList.remove("play-stale");
-    handlers = resp.handlers || {};
-    // HTML pochodzi z odbiorcy sform, który wszystko, co z pliku, zapisuje jako tekst.
-    preview.innerHTML = resp.html;
+    try { scroll = quiet ? preview.contentWindow.scrollY : 0; } catch (e) { scroll = 0; }
+    preview.inert = quiet;
+    preview.src = "run/" + resp.run + "/";
     showValues(resp.values || []);
     contract.replaceChildren.apply(contract, (resp.contract || []).map(function (line) { return el("li", line); }));
+    attributes.replaceChildren();
+    (resp.elements || []).forEach(function (e) {
+      attributes.appendChild(el("h3", "<" + e.name + ">"));
+      var dl = el("dl");
+      (e.attributes || []).forEach(function (at) {
+        dl.appendChild(el("dt", at.name));
+        dl.appendChild(el("dd", at.note));
+      });
+      attributes.appendChild(dl);
+    });
+  }
+
+  function paint() {
+    document.documentElement.setAttribute("data-sf-theme", theme.value);
+    var doc = preview.contentDocument;
+    if (doc && doc.documentElement) doc.documentElement.setAttribute("data-sf-theme", theme.value);
+  }
+
+  preview.addEventListener("load", function () {
+    paint();
+    preview.inert = false;
+    preview.contentWindow.scrollTo(0, scroll);
+    var sform = preview.contentWindow.sform;
+    if (!sform) return;
+    sform.hooks.done.push(showCalls);
+    showCalls();
+  });
+
+  function showCalls() {
+    fetch(preview.contentWindow.location.pathname + "calls")
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (calls) { log.replaceChildren.apply(log, calls.reverse().map(function (c) { return el("li", c); })); })
+      .catch(function () { /* dziennik pojawi się przy następnym zdarzeniu */ });
   }
 
   function showValues(list) {
     values.replaceChildren();
-    if (!list.length) values.appendChild(el("p", "Ten formularz nie używa wartości w klamrach.", "play-none"));
+    byId("values-panel").hidden = !list.length;
     list.forEach(function (v) {
       var label = el("label");
       var input = el("input");
       if (v.type === "bool") {
         input.type = "checkbox";
-        input.checked = v.name in bools ? bools[v.name] : true;
-        input.addEventListener("change", function () { bools[v.name] = input.checked; render(); });
-        label.appendChild(input);
-        label.appendChild(document.createTextNode(" {" + v.name + "}"));
+        input.checked = v.name in bools ? bools[v.name] : v.on;
+        input.addEventListener("change", function () { bools[v.name] = input.checked; render(true); });
+        label.append(input, " {" + v.name + "}");
       } else {
         input.type = "text";
-        input.value = texts[v.name] || "";
+        input.value = v.name in texts ? texts[v.name] : "";
         input.placeholder = v.type;
         input.addEventListener("change", function () {
           if (input.value) texts[v.name] = input.value; else delete texts[v.name];
-          render();
+          render(true);
         });
-        label.appendChild(document.createTextNode("{" + v.name + "} "));
-        label.appendChild(input);
+        label.append("{" + v.name + "} ", input);
       }
       values.appendChild(label);
     });
@@ -90,30 +140,32 @@
     source.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(source).lineHeight));
   }
 
-  function note(text) {
-    log.insertBefore(el("li", text), log.firstChild);
-    while (log.children.length > 30) log.removeChild(log.lastChild);
+  function mark(button) {
+    document.querySelectorAll("[data-sample]").forEach(function (b) { b.removeAttribute("aria-current"); });
+    if (button) button.setAttribute("aria-current", "true");
   }
-
-  // Zdarzenie w podglądzie: który element i którą procedurę programu by wywołało.
-  function report(target, event) {
-    var node = target.closest && target.closest("[data-sf-node]");
-    while (node && preview.contains(node)) {
-      var h = handlers[node.getAttribute("data-sf-node")];
-      if (h && h[event]) { note(event + " na „" + node.getAttribute("data-sf-node") + "”: program wywołałby " + h[event] + "()"); return; }
-      node = node.parentElement && node.parentElement.closest("[data-sf-node]");
-    }
+  function open(button) {
+    mark(button);
+    remember("sform-play-sample", button.getAttribute("data-sample"));
+    fetch("sample/" + button.getAttribute("data-sample")).then(function (r) { return r.text(); }).then(function (text) {
+      source.value = text;
+      source.scrollTop = source.scrollLeft = 0;
+      color();
+      bools = {};
+      texts = {};
+      render(false);
+    });
   }
-  preview.addEventListener("click", function (e) {
-    if (e.target.closest("button")) { e.preventDefault(); report(e.target, "onclick"); }
+  byId("samples").addEventListener("click", function (e) {
+    var button = e.target.closest("[data-sample]");
+    if (button) open(button);
   });
-  preview.addEventListener("change", function (e) { report(e.target, "onchange"); });
-  preview.addEventListener("submit", function (e) { e.preventDefault(); });
 
   source.addEventListener("input", function () {
-    sample.value = "";
+    remember("sform-play-sample", ""); // od teraz to własny tekst, a nie przykład
+    color();
     clearTimeout(timer);
-    timer = setTimeout(render, 300);
+    timer = setTimeout(function () { render(true); }, 300);
   });
   // Tab w edytorze wstawia wcięcie; z pola wychodzi się przez Escape i Tab.
   var leaving = false;
@@ -126,18 +178,15 @@
     }
     leaving = false;
   });
-  sample.addEventListener("change", function () {
-    if (sample.value === "") return;
-    var chosen = sample.value;
-    fetch("sample/" + chosen).then(function (r) { return r.text(); }).then(function (text) {
-      source.value = text;
-      bools = {}; texts = {};
-      render();
-    });
-  });
 
-  var saved = null;
-  try { saved = localStorage.getItem("sform-play"); } catch (e) { /* jw. */ }
-  if (saved) { source.value = saved; render(); }
-  else { sample.value = "0"; sample.dispatchEvent(new Event("change")); }
+  byId("restart").addEventListener("click", function () { render(false); });
+  theme.addEventListener("change", function () { remember("sform-play-theme", theme.value); paint(); });
+
+  var savedTheme = recall("sform-play-theme");
+  if (savedTheme !== null) theme.value = savedTheme;
+  paint();
+  // Wraca ostatni przykład albo własny tekst, nad którym ktoś pracował.
+  var last = recall("sform-play-sample"), text = recall("sform-play");
+  if (last === "" && text) { source.value = text; color(); render(false); }
+  else open(document.querySelector('[data-sample="' + (last || "0") + '"]') || document.querySelector("[data-sample]"));
 })();

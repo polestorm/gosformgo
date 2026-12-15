@@ -98,6 +98,7 @@ func init() {
 		check:     func(p *parser, n *Node) { listColumns(p, n) },
 		rowFields: "Date time.Time `sform:\"date\"`\n",
 		bindField: bindCalendar,
+		preview:   previewCalendarField,
 		fieldType: func(form, name string) string { return "sform.Calendar[" + form + name + "Row]" },
 		init:      func(b *binding, n *Node, s staticState) { *b.ext.(calendarBinding).selected() = -1 },
 		event:     calendarEvent,
@@ -188,7 +189,7 @@ func calendarEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	verb, rest, _ := strings.Cut(arg, ":")
 	call := func(key string, args ...reflect.Value) {
 		if h, ok := n.attrs[key]; ok {
-			rt.target.MethodByName(h.Raw).Call(args)
+			rt.method(h.Raw).Call(args)
 		}
 	}
 	rt.force[n.Key] = true

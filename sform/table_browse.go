@@ -126,6 +126,9 @@ func showable(t reflect.Type) (ok, num bool) {
 		return true, false
 	case t.Implements(stringerType):
 		return true, false
+	case t.Kind() == reflect.Struct:
+		i := taggedField(t, "text")
+		return i >= 0 && t.Field(i).Type.Kind() == reflect.String, false
 	}
 	switch t.Kind() {
 	case reflect.String, reflect.Bool:
@@ -143,15 +146,10 @@ func showField(v reflect.Value, loc locale) string {
 	case Decimal:
 		return loc.number(x.String())
 	case time.Time:
-		switch {
-		case x.IsZero():
-			return ""
-		case x.Hour() == 0 && x.Minute() == 0 && x.Second() == 0:
-			return x.Format("2006-01-02")
-		}
-		return x.Format("2006-01-02 15:04")
-	case fmt.Stringer:
-		return x.String()
+		return loc.date(x)
+	}
+	if text, ok := recordText(v); ok {
+		return text
 	}
 	switch v.Kind() {
 	case reflect.String:
@@ -179,8 +177,10 @@ func compareField(a, b reflect.Value) int {
 		return x.Cmp(b.Interface().(Decimal))
 	case time.Time:
 		return x.Compare(b.Interface().(time.Time))
-	case fmt.Stringer:
-		return strings.Compare(x.String(), b.Interface().(fmt.Stringer).String())
+	}
+	if x, ok := recordText(a); ok {
+		y, _ := recordText(b)
+		return strings.Compare(x, y)
 	}
 	switch a.Kind() {
 	case reflect.String:
@@ -257,7 +257,7 @@ type browseInfo struct {
 
 	editors map[string]*Node // pole → edytor, dla kolumn, które wolno zmieniać
 	editing int
-	fresh   map[int]bool
+	undo    func(row int) bool // wiersz jest nowy albo zmieniony i można go cofnąć
 	checked map[int]bool
 	summary map[string]string // pole → tekst w wierszu podsumowania
 }
@@ -294,7 +294,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	st.page = max(st.page, 1)
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
 	info.order, info.hidden, info.width = st.order, st.hidden, st.width
-	info.editors, info.editing, info.fresh, info.checked = tableEditors(rt, table), st.editing, st.fresh, st.checked
+	info.editors, info.editing, info.undo, info.checked = tableEditors(rt, table), st.editing, st.undoable, st.checked
 	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
@@ -369,7 +369,18 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 
 func (rt *Runtime) browseCell(table *Node, row int, field string) string {
 	rows := rt.bound[table.Key].ext.(tableBinding).rowsValue()
-	return showField(rows.Index(row).FieldByName(field), rt.locale())
+	return rt.columnText(columnOf(table, field), rows.Index(row).FieldByName(field))
+}
+
+// columnText zamienia wartość na tekst; liczba ma tyle miejsc po przecinku, ile mówi kolumna.
+func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
+	if col != nil && len(col.Children) == 1 {
+		ed := col.Children[0]
+		if d, ok := v.Interface().(Decimal); ok && ed.attrs["decimals"].Raw != "" {
+			return showNumber(d, ed, rt.locale())
+		}
+	}
+	return showField(v, rt.locale())
 }
 
 // actionState liczy widoczność i dostępność akcji osobno dla wiersza: wartości w klamrach czytają Row().
@@ -394,7 +405,7 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		return
 	}
 	// Inne zdarzenie tabeli najpierw zatwierdza wiersz w edycji; wiersz z błędem je wstrzymuje.
-	if st.editing >= 0 || st.pending >= 0 {
+	if editorOf(rt, n).current() >= 0 {
 		if _, layout := map[string]bool{"width": true, "hide": true, "show": true, "move": true, "shift": true}[verb]; !layout && !editorOf(rt, n).post() {
 			return
 		}
@@ -550,7 +561,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	insertable := open && n.attrs["insertable"].Raw == "true"
 	deletable := open && n.attrs["deletable"].Raw == "true"
 	multi := n.attrs["multiselect"].Raw == "true"
-	rowTools := len(actions) > 0 || deletable || (editable && !always)
+	rowTools := len(actions) > 0 || deletable || (editable && (!always || insertable))
 	enter := ""
 	if _, ok := n.attrs["onopen"]; ok {
 		enter = "open"
@@ -563,7 +574,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 	}
 
-	r.tag("div", a("class", "sf-table-wrap sf-browse"), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
+	wrapClass := "sf-table-wrap sf-browse"
+	if editable && !always {
+		wrapClass += " sf-row-edit"
+	}
+	r.tag("div", a("class", wrapClass), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
 		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter), on("hidden", !visible))
 	if menu || insertable {
 		r.tag("div", a("class", "sf-table-tools"))
@@ -595,6 +610,10 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		width := ""
 		if w := info.width[co.field]; w > 0 && co.resize {
 			width = strconv.Itoa(w)
+		}
+		if editable && !always && co.editor != nil {
+			// Kolumna od początku ma miejsce na swój edytor.
+			co.class = strings.TrimSpace(co.class + " sf-for-" + co.editor.Kind)
 		}
 		r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order), opt("data-sf-width", width),
 			when(co.move, a("draggable", "true")), when(co.move, a("data-sf-move", co.field)))
@@ -674,6 +693,10 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				class = strings.TrimSpace(class + " sf-editing")
 			}
 		}
+		undo := inEdit && always && info.undo != nil && info.undo(i)
+		if undo {
+			class = strings.TrimSpace(class + " sf-pending")
+		}
 		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), opt("tabindex", tab), opt("class", class))
 		if multi {
 			r.tag("td", a("class", "sf-check-col"))
@@ -694,6 +717,12 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					err: st.cellError(n, i, co.editor), table: n, row: i,
 				}
 				r.tag("td", a("class", "sf-cell-edit"))
+				if !always && co.editor.Kind != "check" {
+					// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją.
+					r.tag("span", a("class", "sf-cell-size"), a("aria-hidden", "true"))
+					r.esc(st.browseCell(n, i, co.field))
+					r.b.WriteString("</span>")
+				}
 				vocabulary[co.editor.Kind].input(r, ct)
 				if ct.err != "" {
 					r.tag("div", a("class", "sf-error"), a("id", ct.id+"-err"), a("role", "alert"))
@@ -704,7 +733,15 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				continue
 			}
 			r.tag("td", when(co.num, a("class", "sf-num")))
-			r.esc(st.browseCell(n, i, co.field))
+			if text := st.browseCell(n, i, co.field); info.kind[co.field] == kindOfBool {
+				// Tak albo nie wygląda tak samo jak pole zaznaczenia w edycji; słowo zostaje dla czytnika ekranu.
+				r.tag("span", a("class", "sf-bool"), on("data-sf-on", text == loc.msg("cell-yes")))
+				r.tag("span", a("class", "sf-hidden-text"))
+				r.esc(text)
+				r.b.WriteString("</span></span>")
+			} else {
+				r.esc(text)
+			}
 			r.b.WriteString("</td>")
 		}
 		if rowTools {
@@ -714,21 +751,27 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				r.esc(text)
 				r.b.WriteString("</button>")
 			}
-			if inEdit && !always {
-				button("data-sf-post", "", loc.msg("save-row"), true)
-				button("data-sf-undo", "", loc.msg("cancel-row"), true)
-			} else {
-				for _, action := range actions {
-					if vis, on2 := st.actionState(n, action, i); vis {
-						button("data-sf-action", action.attrs["name"].Raw, r.text(action, "caption"), on2)
+			for _, action := range actions {
+				if vis, on2 := st.actionState(n, action, i); vis {
+					button("data-sf-action", action.attrs["name"].Raw, r.text(action, "caption"), on2)
+				}
+			}
+			if editable || deletable {
+				// Stałe miejsce na dwie ikony: przejście w edycję niczego nie przesuwa.
+				r.tag("span", a("class", "sf-row-tools"))
+				switch {
+				case undo || inEdit && !always:
+					rowIcon(r, "post", loc.msg("save-row"), enabled)
+					rowIcon(r, "undo", loc.msg("cancel-row"), enabled)
+				default:
+					if editable && !always {
+						rowIcon(r, "edit", loc.msg("edit-row"), enabled)
+					}
+					if deletable {
+						rowIcon(r, "delete", loc.msg("delete-row"), enabled)
 					}
 				}
-				if editable && !always {
-					button("data-sf-edit", "", loc.msg("edit-row"), true)
-				}
-				if deletable {
-					button("data-sf-delete", "", loc.msg("delete-row"), true)
-				}
+				r.end("span")
 			}
 			r.b.WriteString("</td>")
 		}
@@ -785,4 +828,17 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.end("div")
 	}
 	r.end("div")
+}
+
+// rowIcons to rysunki przycisków wiersza; nazwę niesie podpowiedź.
+var rowIcons = map[string]string{
+	"edit":   "M3 13l.7-2.9L10.8 3 13 5.2l-7.1 7.1z",
+	"delete": "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.9 7v3.7M9.1 7v3.7",
+	"post":   "M3.2 8.6l3 3 6.6-7",
+	"undo":   "M4 4l8 8M12 4l-8 8",
+}
+
+func rowIcon(r *renderer, verb, name string, enabled bool) {
+	r.tag("button", a("type", "button"), a("class", "sf-button sf-icon"), a("data-sf-"+verb, ""), a("title", name), a("aria-label", name), on("disabled", !enabled))
+	r.b.WriteString(`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="` + rowIcons[verb] + `"/></svg></button>`)
 }

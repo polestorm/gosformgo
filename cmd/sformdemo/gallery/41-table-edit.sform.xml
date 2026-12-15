@@ -1,0 +1,19 @@
+<form name="TableEditForm" caption="Tabela: edycja">
+  <table name="Lines" caption="Pola zawsze otwarte" editable="true" insertable="true" deletable="true" editing="always" onchange="LineChange">
+    <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
+      <column field="Code" label="Kod"/>
+      <column field="Name" label="Nazwa"/>
+    </column>
+    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" label="J.m." type="choice">
+      <item value="szt."/>
+      <item value="kg"/>
+    </column>
+    <column field="Due" label="Termin" type="date"/>
+  </table>
+  <table name="People" caption="Edycja wierszami (F2 albo dwuklik)" editable="true" insertable="true" deletable="true" onpost="PersonPost">
+    <column field="Name" label="Osoba" required="true"/>
+    <column field="Role" label="Rola"/>
+    <column field="Active" label="Aktywna" type="check"/>
+  </table>
+</form>

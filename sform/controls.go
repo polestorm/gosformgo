@@ -3,6 +3,8 @@ package sform
 import (
 	"reflect"
 	"strings"
+	"sync/atomic"
+	"time"
 )
 
 // Control is the state every named control and container has on the program side. An attribute written
@@ -12,7 +14,16 @@ type Control struct {
 	Enabled  bool
 	ReadOnly bool
 	Error    string // shown next to the control; empty means no error
+
+	focus int64 // kolejność ostatniego SetFocus; 0: nikt nie prosił o kursor
 }
+
+var focusOrder atomic.Int64
+
+// SetFocus moves the cursor to the control when the running procedure ends, like SetFocus in Delphi. The
+// last call wins; a control that is hidden or disabled by then does not get it. The control that has the
+// cursor when the form opens is named in the form file: <form focus="Name">.
+func (c *Control) SetFocus() { c.focus = focusOrder.Add(1) }
 
 // Panel is the program side of a named container.
 type Panel struct {
@@ -34,7 +45,33 @@ type binding struct {
 
 // locale to język okna: od niego zależy zapis liczb i komunikaty biblioteki.
 type locale struct {
-	lang string
+	lang  string
+	dates string // układ daty z ustawień programu; pusty znaczy zwyczaj języka
+}
+
+// Zwyczajowy zapis daty w językach; pozostałe dostają zapis ISO.
+var dateLayouts = map[string]string{"pl": "02.01.2006", "de": "02.01.2006", "cs": "02.01.2006", "sk": "02.01.2006",
+	"fr": "02/01/2006", "es": "02/01/2006", "it": "02/01/2006"}
+
+func (l locale) dateLayout() string {
+	switch {
+	case l.dates != "":
+		return l.dates
+	case dateLayouts[l.lang] != "":
+		return dateLayouts[l.lang]
+	}
+	return "2006-01-02"
+}
+
+// date zapisuje datę tak, jak widzi ją użytkownik w tekście; godzina jest wtedy, gdy wartość ją ma.
+func (l locale) date(t time.Time) string {
+	switch {
+	case t.IsZero():
+		return ""
+	case t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0:
+		return t.Format(l.dateLayout())
+	}
+	return t.Format(l.dateLayout() + " 15:04")
 }
 
 // Języki z przecinkiem dziesiętnym. Lista robocza; docelowo ustawienie programu (ADR 0004 pkt 20).
@@ -77,7 +114,7 @@ var messages = map[string]map[string]string{
 		"start-over": "Od nowa", "discard": "Odrzucić wpisane dane?", "yes": "Tak", "no": "Nie",
 		"cannot-open": "Nie można otworzyć formularza", "no-rows": "Brak wierszy", "cell-yes": "tak", "cell-no": "nie", "actions": "Akcje", "of": "z",
 		"prev-page": "Poprzednia strona", "next-page": "Następna strona",
-		"add-row": "Dodaj", "edit-row": "Edytuj", "save-row": "Zapisz", "cancel-row": "Anuluj", "delete-row": "Usuń", "required-cell": "Wypełnij to pole",
+		"add-row": "Dodaj", "edit-row": "Edytuj", "save-row": "Zatwierdź", "cancel-row": "Anuluj", "delete-row": "Usuń", "required-cell": "Wypełnij to pole",
 		"month-1": "styczeń", "month-2": "luty", "month-3": "marzec", "month-4": "kwiecień", "month-5": "maj", "month-6": "czerwiec", "month-7": "lipiec", "month-8": "sierpień", "month-9": "wrzesień", "month-10": "październik", "month-11": "listopad", "month-12": "grudzień",
 		"weekday-1": "pon.", "weekday-2": "wt.", "weekday-3": "śr.", "weekday-4": "czw.", "weekday-5": "pt.", "weekday-6": "sob.", "weekday-7": "niedz.",
 		"prev-month": "Poprzedni miesiąc", "next-month": "Następny miesiąc", "today": "Dziś",

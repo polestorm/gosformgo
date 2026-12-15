@@ -5,25 +5,49 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/polestorm/gohighlightgo/highlight"
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Strona do prób formatu: po lewej plik formularza, po prawej to, co narysuje z niego odbiorca. Po drugiej
-// stronie nie ma programu, więc wartości w klamrach ustawia się przełącznikami, a zdarzenia trafiają do
-// dziennika zamiast do procedur.
+// Strona kontrolek i prób formatu: po lewej spis i plik formularza, po prawej ten formularz, działający
+// naprawdę (sform.Preview). Programu po drugiej stronie nie ma: dane są przykładowe, wartości w klamrach
+// ustawia się przełącznikami, a wywołania procedur trafiają do dziennika.
 
 //go:embed play/play.html play/play.js play/play.css
 var playFiles embed.FS
 
-// playSamples to formularze demonstracji, od których można zacząć próbę.
-var playSamples = []struct {
+//go:embed gallery/*.sform.xml
+var galleryFiles embed.FS
+
+// playSample to formularz, od którego można zacząć próbę.
+type playSample struct {
 	name string
 	text []byte
-}{
+}
+
+// gallerySamples to formularze pokazujące kontrolki, w kolejności nazw plików; tytuł jest w formularzu.
+var gallerySamples = func() []playSample {
+	var out []playSample
+	files, err := galleryFiles.ReadDir("gallery")
+	must(err)
+	for _, f := range files {
+		text, err := galleryFiles.ReadFile("gallery/" + f.Name())
+		must(err)
+		caption, _ := parse(text).Root.Attr("caption")
+		out = append(out, playSample{caption.Raw, text})
+	}
+	return out
+}()
+
+// demoSamples to formularze programu demonstracyjnego; tutaj bez swoich procedur.
+var demoSamples = []playSample{
 	{"Klient", customerForm},
 	{"Faktura", invoiceForm},
 	{"Lista faktur", invoicesForm},
@@ -33,8 +57,8 @@ var playSamples = []struct {
 	{"Menu", menuForm},
 }
 
-// eventAttrs to atrybuty, które nazywają procedury programu.
-var eventAttrs = []string{"onclick", "onchange", "onselect", "onopen", "onshow", "oncreate", "onnewrow", "onpost", "ondelete", "onday", "ondayopen", "onmonth"}
+// playThemes to motywy do wyboru; pierwszy idzie za ustawieniem systemu.
+var playThemes = [][2]string{{"", "Jak w systemie"}, {"light", "Jasny"}, {"dark", "Ciemny"}, {"coffee", "Kawowy"}, {"rainy-day", "Deszczowy"}}
 
 type playRequest struct {
 	XML   string            `json:"xml"`
@@ -51,18 +75,48 @@ type playProblem struct {
 type playValue struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
+	On   bool   `json:"on"` // wartość tak/nie, od której zaczyna podgląd
+}
+
+type playAttribute struct {
+	Name string `json:"name"`
+	Note string `json:"note"`
+}
+
+type playElement struct {
+	Name       string          `json:"name"`
+	Attributes []playAttribute `json:"attributes"`
 }
 
 type playResponse struct {
-	HTML     string                       `json:"html"`
-	Problems []playProblem                `json:"problems"`
-	Values   []playValue                  `json:"values"`
-	Handlers map[string]map[string]string `json:"handlers"` // klucz elementu: zdarzenie: procedura
-	Contract []string                     `json:"contract"`
+	Run      int           `json:"run"` // numer działającego podglądu; 0 znaczy, że formularz ma błędy
+	Problems []playProblem `json:"problems"`
+	Values   []playValue   `json:"values"`
+	Contract []string      `json:"contract"`
+	Elements []playElement `json:"elements"`
 }
 
-func playRender(req playRequest) playResponse {
-	var resp playResponse
+// playRun to jeden działający podgląd razem z dziennikiem wywołań.
+type playRun struct {
+	handler http.Handler
+	mu      sync.Mutex
+	calls   []string
+}
+
+func (r *playRun) called(event, procedure string, row int) {
+	arg := ""
+	if row >= 0 {
+		arg = strconv.Itoa(row)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.calls = append(r.calls, event+": "+procedure+"("+arg+")"); len(r.calls) > 50 {
+		r.calls = r.calls[1:]
+	}
+}
+
+// playRender sprawdza plik i uruchamia formularz; run jest puste, gdy plik ma błędy.
+func playRender(req playRequest) (resp playResponse, run *playRun) {
 	form, err := sform.Parse(strings.NewReader(req.XML))
 	if err != nil {
 		var problems sform.Errors
@@ -77,22 +131,24 @@ func playRender(req playRequest) playResponse {
 		default:
 			resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
 		}
-		return resp
+		return resp, nil
 	}
-	c := form.Contract
-	vals := &sform.Values{Bools: req.Bools, Texts: req.Texts, Sources: map[string][]sform.Item{}}
-	for _, src := range c.Sources {
-		// Program podałby tu listę; do próby wystarczą trzy pozycje.
-		for i := 1; i <= 3; i++ {
-			vals.Sources[src] = append(vals.Sources[src], sform.Item{Value: fmt.Sprint(i), Label: fmt.Sprintf("%s %d", src, i)})
-		}
-		resp.Contract = append(resp.Contract, "lista "+src)
+	run = &playRun{}
+	preview := sform.Preview{Bools: req.Bools, Texts: req.Texts, Called: run.called}
+	rt, err := preview.Run(form)
+	if err != nil {
+		resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
+		return resp, nil
 	}
-	var html strings.Builder
-	form.HTML(&html, vals)
-	resp.HTML = html.String()
+	rt.Lang = "pl"
+	run.handler = rt.Handler()
+
+	c, defaults := form.Contract, preview.Defaults(form)
 	for _, v := range c.Values {
-		resp.Values = append(resp.Values, playValue{v.Name, v.Type})
+		resp.Values = append(resp.Values, playValue{v.Name, v.Type, defaults[v.Name]})
+	}
+	for _, src := range c.Sources {
+		resp.Contract = append(resp.Contract, "lista "+src)
 	}
 	for _, f := range c.Fields {
 		resp.Contract = append(resp.Contract, "pole "+f.Name+" ("+f.Element+")")
@@ -102,7 +158,10 @@ func playRender(req playRequest) playResponse {
 		for _, col := range t.Columns {
 			cols = append(cols, col.Name)
 		}
-		resp.Contract = append(resp.Contract, "wiersz tabeli "+t.Name+": "+strings.Join(cols, ", "))
+		resp.Contract = append(resp.Contract, "zapis "+t.Name+": "+strings.Join(cols, ", "))
+	}
+	for _, f := range c.Finders {
+		resp.Contract = append(resp.Contract, "szukanie "+f.Name+"(text string)")
 	}
 	for _, h := range c.Handlers {
 		arg := ""
@@ -111,59 +170,128 @@ func playRender(req playRequest) playResponse {
 		}
 		resp.Contract = append(resp.Contract, "procedura "+h.Name+"("+arg+")")
 	}
-	resp.Handlers = map[string]map[string]string{}
+	used := map[string]bool{}
 	var walk func(n *sform.Node)
 	walk = func(n *sform.Node) {
-		for _, ev := range eventAttrs {
-			if v, ok := n.Attr(ev); ok {
-				if resp.Handlers[n.Key] == nil {
-					resp.Handlers[n.Key] = map[string]string{}
-				}
-				resp.Handlers[n.Key][ev] = v.Raw
-			}
-		}
+		used[n.Kind] = true
 		for _, ch := range n.Children {
 			walk(ch)
 		}
 	}
 	walk(form.Root)
-	return resp
+	for _, e := range sform.Vocabulary() {
+		if used[e.Name] {
+			resp.Elements = append(resp.Elements, describe(e))
+		}
+	}
+	return resp, run
+}
+
+var typeNames = map[string]string{"text": "tekst", "bool": "true | false", "integer": "liczba całkowita", "number": "liczba", "date": "data",
+	"name": "nazwa", "event": "nazwa procedury", "source": "nazwa listy z programu"}
+
+func describe(e sform.ElementInfo) playElement {
+	out := playElement{Name: e.Name}
+	for _, at := range e.Attributes {
+		note := typeNames[at.Type]
+		if len(at.Values) > 0 {
+			note = strings.Join(at.Values, " | ")
+		}
+		if at.Program {
+			note += " albo {Nazwa}"
+		}
+		if at.Required {
+			note += ", wymagany"
+		}
+		out.Attributes = append(out.Attributes, playAttribute{at.Name, note})
+	}
+	return out
+}
+
+// playServer trzyma kilkanaście ostatnich podglądów; starsze znikają.
+type playServer struct {
+	mu   sync.Mutex
+	last int
+	runs map[int]*playRun
+}
+
+const playKept = 16
+
+func (s *playServer) add(r *playRun) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.last++
+	s.runs[s.last] = r
+	delete(s.runs, s.last-playKept)
+	return s.last
+}
+
+func (s *playServer) get(id string) *playRun {
+	n, _ := strconv.Atoi(id)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.runs[n]
+}
+
+func playPage(theme string) []byte {
+	var list, options strings.Builder
+	group := func(title string, first int, samples []playSample) {
+		fmt.Fprintf(&list, "<h2>%s</h2>\n", title)
+		for i, s := range samples {
+			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\">%s</button>\n", first+i, html.EscapeString(s.name))
+		}
+	}
+	group("Kontrolki", 0, gallerySamples)
+	group("Formularze programu", len(gallerySamples), demoSamples)
+	for _, t := range playThemes {
+		selected := ""
+		if t[0] == theme {
+			selected = " selected"
+		}
+		fmt.Fprintf(&options, "<option value=\"%s\"%s>%s</option>", t[0], selected, t[1])
+	}
+	page, _ := playFiles.ReadFile("play/play.html")
+	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", options.String(), "{{theme}}", theme).Replace(string(page)))
+}
+
+// colorsCSS to kolory składni dla motywów strony: ciemny motyw ma ciemne, pozostałe jasne, a motyw domyślny
+// idzie za ustawieniem systemu.
+func colorsCSS() []byte {
+	css := func(name string) string { s, _ := highlight.ThemeCSS(name); return s }
+	return []byte(css("auto") +
+		"[data-sf-theme]:not([data-sf-theme=\"\"]) {\n" + css("light") + "}\n" +
+		"[data-sf-theme=\"dark\"]:not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
 }
 
 // playHandler obsługuje adresy pod /play/.
 func playHandler(theme string) http.Handler {
+	server := &playServer{runs: map[int]*playRun{}}
 	mux := http.NewServeMux()
-	static := func(path, name, kind string) {
+	static := func(path, kind string, data []byte) {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			data, _ := playFiles.ReadFile("play/" + name)
-			if name == "play.html" {
-				var options strings.Builder
-				for i, s := range playSamples {
-					fmt.Fprintf(&options, "<option value=\"%d\">%s</option>", i, s.name)
-				}
-				data = []byte(strings.NewReplacer("{{samples}}", options.String(), "{{theme}}", theme).Replace(string(data)))
-			}
 			w.Header().Set("Content-Type", kind)
 			w.Header().Set("Content-Security-Policy", "default-src 'self'")
 			w.Header().Set("Cache-Control", "no-store")
 			w.Write(data)
 		})
 	}
-	static("/play/{$}", "play.html", "text/html; charset=utf-8")
-	static("/play/play.js", "play.js", "text/javascript; charset=utf-8")
-	static("/play/play.css", "play.css", "text/css; charset=utf-8")
-	mux.HandleFunc("GET /play/sform.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		io.WriteString(w, sform.Stylesheet()+themes)
-	})
+	file := func(name string) []byte { data, _ := playFiles.ReadFile("play/" + name); return data }
+	css := []byte(sform.Stylesheet() + themes)
+	static("/play/{$}", "text/html; charset=utf-8", playPage(theme))
+	static("/play/play.js", "text/javascript; charset=utf-8", file("play.js"))
+	static("/play/play.css", "text/css; charset=utf-8", file("play.css"))
+	static("/play/colors.css", "text/css; charset=utf-8", colorsCSS())
+	static("/play/sform.css", "text/css; charset=utf-8", css)
+	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // arkusz podglądu razem z motywami
+	samples := append(append([]playSample{}, gallerySamples...), demoSamples...)
 	mux.HandleFunc("GET /play/sample/{n}", func(w http.ResponseWriter, r *http.Request) {
-		var n int
-		if _, err := fmt.Sscan(r.PathValue("n"), &n); err != nil || n < 0 || n >= len(playSamples) {
+		n, err := strconv.Atoi(r.PathValue("n"))
+		if err != nil || n < 0 || n >= len(samples) {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write(playSamples[n].text)
+		w.Write(samples[n].text)
 	})
 	mux.HandleFunc("POST /play/render", func(w http.ResponseWriter, r *http.Request) {
 		var req playRequest
@@ -171,8 +299,43 @@ func playHandler(theme string) http.Handler {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
+		resp, run := playRender(req)
+		if run != nil {
+			resp.Run = server.add(run)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(playRender(req))
+		json.NewEncoder(w).Encode(resp)
+	})
+	// Plik formularza z kolorami składni; HTML jest bezpieczny, a znaczniki nie przechodzą przez koniec wiersza.
+	mux.HandleFunc("POST /play/color", func(w http.ResponseWriter, r *http.Request) {
+		text, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		colored, _ := highlight.HTML("xml", text)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(colored)
+	})
+	mux.HandleFunc("GET /play/run/{id}/calls", func(w http.ResponseWriter, r *http.Request) {
+		run := server.get(r.PathValue("id"))
+		if run == nil {
+			http.NotFound(w, r)
+			return
+		}
+		run.mu.Lock()
+		calls := append([]string{}, run.calls...)
+		run.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(calls)
+	})
+	mux.HandleFunc("/play/run/{id}/", func(w http.ResponseWriter, r *http.Request) {
+		run := server.get(r.PathValue("id"))
+		if run == nil {
+			http.NotFound(w, r)
+			return
+		}
+		http.StripPrefix("/play/run/"+r.PathValue("id"), run.handler).ServeHTTP(w, r)
 	})
 	return mux
 }

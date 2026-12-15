@@ -80,6 +80,12 @@ func (f *CustomerForm) SaveClick() {
 	f.Status.Visible = true
 	if f.Name.Error != "" || (f.IsCompany() && f.NIP.Error != "") {
 		f.Status.Text = "Popraw zaznaczone pola."
+		// Kursor w pierwszym polu do poprawy, jak SetFocus w Delphi.
+		if f.Name.Error != "" {
+			f.Name.SetFocus()
+		} else {
+			f.NIP.SetFocus()
+		}
 		return
 	}
 	f.Status.Text = fmt.Sprintf("Zapisano: %s (%s).", f.Name.Value, time.Now().Format("15:04:05"))

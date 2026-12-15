@@ -1,0 +1,7 @@
+<form name="TreeForm" caption="Drzewo" focus="Units">
+  <tree name="Units" caption="Jednostki" onselect="UnitSelect" onopen="UnitOpen">
+    <column field="Name" label="Nazwa"/>
+    <column field="Head" label="Kierownik"/>
+  </tree>
+  <tree name="Folders" caption="Zwinięte na start" collapsed="true"/>
+</form>

@@ -1,0 +1,19 @@
+<form name="ChoiceForm" caption="Wybór z listy">
+  <fields>
+    <choice name="Drop" label="Lista rozwijana">
+      <item value="low" label="Niski"/>
+      <item value="mid" label="Średni"/>
+      <item value="high" label="Wysoki" enabled="false" hint="niedostępny"/>
+    </choice>
+    <choice name="Radio" label="Przyciski opcji" as="radio" value="mail">
+      <item value="mail" label="E-mail"/>
+      <item value="phone" label="Telefon"/>
+    </choice>
+    <choice name="Open" label="Lista otwarta" as="list" source="Countries"/>
+    <choice name="Many" label="Kilka pozycji" multiple="true" onchange="ManyChange">
+      <item value="q" label="Jakość"/>
+      <item value="s" label="Bezpieczeństwo"/>
+      <item value="e" label="Środowisko"/>
+    </choice>
+  </fields>
+</form>

@@ -66,6 +66,9 @@ func init() {
 		attach: func(rt *Runtime, n *Node, b *binding) {
 			b.ext.(*Progress).publish = func() { rt.publish(n) }
 		},
+		preview: func(*previewer, *Node) any {
+			return &Progress{Value: 40, Max: 100, Text: "40 / 100"}
+		},
 		render: renderProgress,
 		css:    progressCSS, js: progressJS,
 	})

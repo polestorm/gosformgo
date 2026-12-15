@@ -16,7 +16,7 @@
   </group>
 
   <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always"
-         onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete">
+         onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete" oncancel="LinesCancel">
     <column field="Product" label="Towar" grow="true" required="true" type="lookup" source="FindProducts" placeholder="kod albo nazwa">
       <column field="Code" label="Kod"/>
       <column field="Name" label="Nazwa"/>

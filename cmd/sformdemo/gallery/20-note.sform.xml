@@ -1,0 +1,16 @@
+<form name="NoteForm" caption="Notatka, znaczek, dokument">
+  <note>Zwykły tekst objaśnienia.</note>
+  <note tone="success">Zapisano zmiany.</note>
+  <note tone="warning">Termin mija jutro.</note>
+  <note tone="danger">Brak podpisu.</note>
+  <note as="badge">szkic</note>
+  <note as="badge" tone="info">w toku</note>
+  <note as="badge" tone="success">zamknięta</note>
+  <note as="badge" tone="danger">po terminie</note>
+  <note as="document">
+    Dłuższy tekst do czytania.
+
+    1. Zachowuje podział na wiersze.
+    2. Przewija się, gdy jest długi.
+  </note>
+</form>

@@ -1,13 +1,20 @@
 /* Wybór zapisu: pole z listą podpowiedzi w kolumnach. */
-.sf-lookup { position: relative; display: inline-block; min-width: 16rem; }
-.sf-lookup > .sf-input { width: 100%; }
-.sf-lookup[data-sf-cell] { display: block; min-width: 9rem; }
+.sf-lookup { position: relative; display: inline-block; width: 16rem; max-width: 100%; }
+.sf-lookup > .sf-input { width: 100%; padding-right: 1.8rem; text-overflow: ellipsis; }
+.sf-lookup[data-sf-cell] { display: block; width: auto; min-width: 9rem; }
+/* Strzałka mówi, że wartość wybiera się z listy; kliknięcie otwiera całą listę. */
+.sf-lookup-arrow { position: absolute; top: 1px; right: 1px; width: 1.7rem; height: calc(var(--sf-control) - 2px); cursor: pointer; }
+.sf-lookup-arrow::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 0.4rem; height: 0.4rem; margin: -0.3rem 0 0 -0.25rem;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
 .sf-lookup-list {
-  position: absolute; z-index: 20; top: 100%; left: 0; min-width: 100%; margin-top: 2px; border-collapse: collapse;
+  position: absolute; z-index: 20; top: 100%; left: 0; min-width: 100%; max-height: min(20rem, 60vh); overflow-y: auto; margin-top: 2px;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.15);
 }
-.sf-lookup-list th { padding: 0.3rem 0.6rem; text-align: left; font-size: 0.85rem; color: var(--sf-muted); border-bottom: 1px solid var(--sf-line); white-space: nowrap; }
+.sf-lookup-list table { width: 100%; border-collapse: collapse; }
+.sf-lookup-list thead th { position: sticky; top: 0; background: var(--sf-surface); padding: 0.3rem 0.6rem; text-align: left; font-size: 0.85rem; color: var(--sf-muted); border-bottom: 1px solid var(--sf-line); white-space: nowrap; }
 .sf-lookup-list td { padding: 0.35rem 0.6rem; white-space: nowrap; }
 .sf-lookup-list tr[data-sf-pick] { cursor: pointer; }
 .sf-lookup-list tr[data-sf-pick]:hover, .sf-lookup-list tr.sf-lookup-at { background: var(--sf-accent); color: var(--sf-accent-text); }

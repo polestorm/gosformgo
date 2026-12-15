@@ -106,6 +106,19 @@
       .catch(function () { /* następne pytanie spróbuje ponownie */ });
   }
 
+  // Między naciśnięciem a puszczeniem przycisku myszy odpowiedź czeka: podmieniony w tym czasie przycisk
+  // nie dostałby kliknięcia (np. wyjście ze zmienionej komórki prosto na przycisk w jej wierszu).
+  var held = Promise.resolve();
+  document.addEventListener("pointerdown", function (e) {
+    if (!e.target.closest || !e.target.closest("button")) return;
+    held = new Promise(function (release) {
+      function up() { setTimeout(release, 0); }
+      document.addEventListener("pointerup", up, { once: true });
+      document.addEventListener("pointercancel", up, { once: true });
+      setTimeout(release, 2000);
+    });
+  }, true);
+
   function send(event, button, file) {
     queue = queue.then(function () {
       var sent = values();
@@ -133,6 +146,7 @@
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
         })
+        .then(function (resp) { return held.then(function () { return resp; }); })
         .then(function (resp) {
           if (button && button.isConnected) button.disabled = false;
           status.hidden = true;
@@ -206,7 +220,33 @@
         if (selection) { try { again.setSelectionRange(selection[0], selection[1]); } catch (e) { /* jak wyżej */ } }
       }
     }
+    focusOn(resp.focus);
     if (resp.error) showStatus(resp.error, true);
+  }
+
+  // Kursor w kontrolce wskazanej przez formularz albo program. Zwinięta grupa i zakładka, w których stoi,
+  // otwierają się; ukryta albo wyłączona kontrolka kursora nie dostaje.
+  function focusOn(key) {
+    // Strona w wyłączonej ramce (podgląd obok edytora) nie zabiera kursora temu, kto pisze obok.
+    if (window.frameElement && window.frameElement.inert) return;
+    var node = key && form.querySelector('[data-sf-node="' + key + '"]');
+    if (!node) return;
+    for (var up = node.parentElement; up && up !== form; up = up.parentElement) {
+      if (up.tagName === "DETAILS") up.open = true;
+      if (up.classList.contains("sf-tab-panel")) up.previousElementSibling.previousElementSibling.checked = true;
+    }
+    var usable = function (selector) {
+      return Array.prototype.filter.call(node.querySelectorAll(selector), function (el) {
+        return !el.disabled && el.getClientRects().length > 0;
+      });
+    };
+    var all = usable("[data-sf-value],[role=combobox],[tabindex='0']");
+    if (!all.length) all = usable("input,button");
+    var to = all.filter(function (el) { return el.type === "radio" && el.checked; })[0] || all[0];
+    if (node.matches("button:not([disabled])")) to = node;
+    if (!to) return;
+    to.focus();
+    if (to.select) to.select();
   }
 
   function updateMode(el) {
@@ -258,6 +298,8 @@
   // Stronę otwarto w trakcie procedury: pokazuje stan pośredni i prosi o końcowy (odpowiedź przyjdzie,
   // gdy procedura się skończy; do tego czasu postęp pokazuje pollLive).
   if (document.documentElement.hasAttribute("data-sf-sync")) send({ kind: "sync", name: "" });
+
+  focusOn(document.documentElement.getAttribute("data-sf-focus"));
 
   window.sform = { form: function () { return form; }, send: send, post: post, hooks: hooks, notice: showNotice };
 })();

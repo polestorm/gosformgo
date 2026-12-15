@@ -66,11 +66,11 @@ func summarize(rt *Runtime, table *Node, rows reflect.Value, shown []int) map[st
 			out[field] = showField(reflect.ValueOf(last), loc)
 		case dates:
 		case op == "sum":
-			out[field] = loc.number(sum.String())
+			out[field] = rt.columnText(col, reflect.ValueOf(sum))
 		case op == "min":
-			out[field] = loc.number(least.String())
+			out[field] = rt.columnText(col, reflect.ValueOf(least))
 		case op == "max":
-			out[field] = loc.number(most.String())
+			out[field] = rt.columnText(col, reflect.ValueOf(most))
 		case op == "avg":
 			decimals := 2
 			if d, err := strconv.Atoi(col.attrs["decimals"].Raw); err == nil {
@@ -90,7 +90,7 @@ func sourceSummary(rt *Runtime, table *Node, totals map[string]any) map[string]s
 		field := col.attrs["field"].Raw
 		if v, ok := totals[field]; ok && col.attrs["summary"].Raw != "" && v != nil {
 			if can, _ := showable(reflect.TypeOf(v)); can {
-				out[field] = showField(reflect.ValueOf(v), rt.locale())
+				out[field] = rt.columnText(col, reflect.ValueOf(v))
 			}
 		}
 	}

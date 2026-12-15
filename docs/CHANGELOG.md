@@ -40,3 +40,15 @@
 - `<files>`: a list of attachments to add, open and remove, with `sform.Files` and `Attachment`.
 - `<tree>`: records with a key and a parent key shown as a tree, with columns, and `sform.Tree[R]`.
 - `<calendar>`: a month plan with entries in days, also over several days, and `sform.Calendar[R]`.
+- Table with `editing="always"`: a new or changed row can be undone (button and Esc); `oncancel` tells the program.
+- Row buttons are icons with hints in fixed places, and entering a row does not move columns or rows.
+- A yes/no value in a table cell looks like a check box.
+- Dates in tables and lists follow the language, or `App.DateFormat` when the program sets it.
+- Labels stand on the text line of their field, also when a hint or an error is shown below it.
+- Fixed: a form button worked although an earlier changed row still had an error.
+- `<lookup>`: leaving the field keeps text that points at one record; an arrow opens the whole list.
+- `cmd/sformdemo` is a separate module; its page colours the source with `gohighlightgo`.
+- `<form focus="Name">` and `Control.SetFocus`: where the cursor starts and where a procedure moves it.
+- `Preview` runs a form without its program, with sample data; `Vocabulary` lists elements and attributes.
+- A record shown in a cell may mark its text with `sform:"text"` instead of having a `String` method.
+- `decimals` of a column now also applies to cells that are not being edited and to the summary row.

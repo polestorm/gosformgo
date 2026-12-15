@@ -1,0 +1,15 @@
+<form name="TabsForm" caption="Zakładki i panele" focus="Phone">
+  <!-- focus wskazuje pole na drugiej zakładce, więc ona się otwiera. -->
+  <tabs>
+    <tab caption="Dane">
+      <edit name="Name" label="Nazwa"/>
+    </tab>
+    <tab caption="Kontakt">
+      <edit name="Phone" label="Telefon"/>
+    </tab>
+  </tabs>
+  <panels>
+    <group caption="Panel lewy"><note>Panele stoją obok siebie.</note></group>
+    <group caption="Panel prawy"><note>W wąskim oknie ustawiają się jeden pod drugim.</note></group>
+  </panels>
+</form>

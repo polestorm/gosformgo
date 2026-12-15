@@ -48,10 +48,13 @@ func init() {
 	register("files", &element{
 		attrs: base,
 		flow:  true, control: true, leaf: true, noCell: true,
-		check:    checkAccept,
-		goType:   reflect.TypeFor[Files](),
-		bind:     func(field any) *binding { p := field.(*Files); return &binding{ctl: &p.Control, ext: p} },
-		upload:   uploadToFiles,
+		check:  checkAccept,
+		goType: reflect.TypeFor[Files](),
+		bind:   func(field any) *binding { p := field.(*Files); return &binding{ctl: &p.Control, ext: p} },
+		upload: uploadToFiles,
+		preview: func(p *previewer, n *Node) any {
+			return &Files{Items: []Attachment{{Name: "sample.txt", Data: []byte("sform\n")}}}
+		},
 		event:    filesEvent,
 		download: func(b *binding, i int) (Attachment, bool) { return b.ext.(*Files).at(i) },
 		input:    inputFiles,
@@ -108,7 +111,7 @@ func filesEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 	p.Items = append(p.Items[:i:i], p.Items[i+1:]...)
 	if h, ok := n.attrs["onchange"]; ok {
-		rt.target.MethodByName(h.Raw).Call(nil)
+		rt.method(h.Raw).Call(nil)
 	}
 }
 

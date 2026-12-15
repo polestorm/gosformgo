@@ -12,7 +12,10 @@ krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) i 3b (egzemplarze formu
 Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
 Krok 4b wykonany: filtr kolumn, magazyn ustawień `App.Settings`, układ kolumn użytkownika, pinezka (ADR 0012
 pkt 16–20).
-Strona do prób formatu: `sformdemo`, adres `/play/` (pierwsza wersja; reszta w pytaniach otwartych).
+`cmd/sformdemo` to osobny moduł (zależy od `gohighlightgo`): `go run -C cmd/sformdemo .`, a testy i `go vet` trzeba
+puścić także w nim, bo `./...` z katalogu głównego go nie obejmuje.
+Strona kontrolek: `sformdemo`, adres `/play/` (działający podgląd przez `sform.Preview`, ADR 0017); nowy element
+musi mieć przykład w `cmd/sformdemo/gallery/` (pilnuje tego test) i, gdy ma własny typ pola, hak `preview`.
 Krok 4c (edycja w tabeli, ADR 0012 pkt 21–28) wykonany; edytor kolumny w zapisie C (`type` na kolumnie, pkt 27).
 Krok 4d (podsumowanie i zaznaczanie wielu wierszy, pkt 29–30) wykonany; eksport CSV odłożony.
 Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); kandydatem

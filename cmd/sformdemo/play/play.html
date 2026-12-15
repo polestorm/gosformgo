@@ -3,27 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sform: próby formatu</title>
+<title>sform: kontrolki</title>
 <link rel="stylesheet" href="sform.css">
+<link rel="stylesheet" href="colors.css">
 <link rel="stylesheet" href="play.css">
 <script src="play.js" defer></script>
 </head>
 <body class="play">
 <header class="play-bar">
-  <strong>sform: próby formatu</strong>
-  <label>Przykład <select id="sample"><option value="">(mój tekst)</option>{{samples}}</select></label>
+  <strong>sform: kontrolki</strong>
   <span id="state" role="status"></span>
+  <label>Motyw <select id="theme">{{themes}}</select></label>
+  <button type="button" id="restart" title="Dane przykładowe i kursor wracają na początek">Uruchom od nowa</button>
 </header>
 <main class="play-main">
+  <nav class="play-list" id="samples" aria-label="Przykłady">
+{{samples}}  </nav>
   <section class="play-source">
-    <textarea id="source" spellcheck="false" autocomplete="off" aria-label="Plik formularza"></textarea>
+    <div class="play-editor">
+      <pre class="hl" aria-hidden="true"><code id="colored"></code></pre>
+      <textarea id="source" spellcheck="false" autocomplete="off" aria-label="Plik formularza"></textarea>
+    </div>
     <ul id="problems" class="play-problems"></ul>
   </section>
   <section class="play-view">
-    <div id="preview" class="sf-page play-preview"></div>
-    <details class="play-panel" open><summary>Wartości od programu</summary><div id="values" class="play-values"></div></details>
-    <details class="play-panel" open><summary>Dziennik zdarzeń</summary><ol id="log" class="play-log"></ol></details>
-    <details class="play-panel"><summary>Kontrakt: czego formularz wymaga od programu</summary><ul id="contract" class="play-contract"></ul></details>
+    <iframe id="preview" title="Podgląd formularza"></iframe>
+    <div class="play-panels">
+      <details class="play-panel" open><summary>Dziennik wywołań</summary><ol id="log" class="play-log"></ol></details>
+      <details class="play-panel" id="values-panel"><summary>Wartości od programu</summary><div id="values" class="play-values"></div></details>
+      <details class="play-panel"><summary>Atrybuty użytych elementów</summary><div id="attributes" class="play-attributes"></div></details>
+      <details class="play-panel"><summary>Czego formularz wymaga od programu</summary><ul id="contract" class="play-contract"></ul></details>
+    </div>
   </section>
 </main>
 </body>

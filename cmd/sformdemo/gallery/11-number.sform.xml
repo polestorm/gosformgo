@@ -1,0 +1,7 @@
+<form name="NumberForm" caption="Liczba">
+  <fields>
+    <number name="Count" label="Całkowita" value="3" min="0" max="10"/>
+    <number name="Price" label="Dwa miejsca" decimals="2" value="1234.5" unit="zł"/>
+    <number name="Rate" label="Procent" decimals="1" unit="%" onchange="RateChange"/>
+  </fields>
+</form>

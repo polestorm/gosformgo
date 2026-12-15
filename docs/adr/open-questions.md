@@ -46,11 +46,22 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   program zamienia wartość komórki na coś innego niż tekst, np. znaczek stanu albo obrazek SVG z liczby. Do
   rozstrzygnięcia razem z formatowaniem warunkowym: co procedura zwraca (znaczenie z listy, gotowy HTML, SVG),
   jak to się ma do zasady, że wygląd wybiera motyw, i jak rysuje to odbiorca inny niż HTML (wydruk).
-- **Strona do prób formatu** (Michał, 2026-12-15). Pierwsza wersja jest w `cmd/sformdemo` pod `/play/`: edytor,
-  podgląd, błędy z wierszem, przełączniki wartości w klamrach, dziennik zdarzeń, kontrakt. Zostaje do
-  ustalenia: przykładowe wiersze w tabelach (dziś puste, bo odbiorca bez programu nie ma skąd ich wziąć),
-  język podglądu (dziś angielski dla tekstów odbiorcy) i działanie skryptów elementów (sortowanie, filtr)
-  bez programu.
+- **Tekst, który nie wskazuje jednego zapisu.** Po wyjściu z `<lookup>` wraca poprzedni wybór, bez komunikatu. Czy
+  mówić wtedy „Wybierz pozycję z listy”? Trzeba by rozstrzygnąć, kiedy taki komunikat znika.
+- **Lista, której pozycje użytkownik układa** (Michał, 2026-12-15, wkrótce). Propozycja Claude'a: `<sortlist>`
+  z nazwanym źródłem pozycji; wartością jest kolejność, program dostaje `onchange`. Przeciąganie i odpowiednik
+  z klawiatury (Alt+strzałki).
+- **Przenoszenie pozycji między dwoma panelami** (Michał, 2026-12-15, wkrótce). Propozycja: `<transfer>` z dwoma
+  podpisami, „dostępne” i „wybrane”; wartością są wybrane pozycje w kolejności. Ten sam kod przeciągania, do tego
+  dwuklik i przyciski między panelami.
+- **Ikony w formularzu** (Michał, 2026-12-15): atrybut `icon` ze znaczeniem z zamkniętej listy (`data`,
+  `contact`), nigdy z rysunkiem. Propozycja: słownik w silniku, nieznana nazwa jest błędem pliku z podpowiedzią,
+  program może podmienić rysunki całym zestawem. Do rozstrzygnięcia: źródło rysunków (własne czy zestaw
+  z licencją i wpisem w `NOTICE`), lista znaczeń, na których elementach.
+- **Wyróżnienie aktywnego pola kolorem** (Michał, 2026-12-15, na później). Kierunek: zmienna motywu, np.
+  `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
+- **Pozycja listy w tabeli.** Komórka z `type="choice"`, która nie jest w edycji, pokazuje wartość, a nie opis
+  pozycji (`label`). Zmiana musi objąć też filtr i sortowanie, żeby szukały tego, co widać.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 
@@ -74,6 +85,4 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   przy setkach trzeba będzie odsyłać pojedyncze wiersze.
 - **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie
   sprawdzi; błędy są przypięte do numeru wiersza i giną przy usunięciu wiersza.
-- **Podgląd bez programu nie ma wierszy:** tabela pokazuje same nagłówki.
-- **Program nie umie ustawić kursora** w dowolnej kontrolce; wyjątkiem jest wskazanie wiersza tabeli.
 - **Wartości z kropką** (`{Selected.Address}`) działają tylko w renderowaniu statycznym, nie w wiązaniu z programem.

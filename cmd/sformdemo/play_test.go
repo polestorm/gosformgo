@@ -1,31 +1,93 @@
 package main
 
 import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/polestorm/gosformgo/sform"
 )
 
-func TestPlayRendersWithoutAProgram(t *testing.T) {
-	// Każdy przykład demonstracji daje się narysować z samego pliku.
-	for _, s := range playSamples {
-		if resp := playRender(playRequest{XML: string(s.text)}); len(resp.Problems) != 0 || !strings.Contains(resp.HTML, `class="sf-form"`) {
+// Każdy przykład da się uruchomić bez programu, a galeria pokazuje każdy element formatu.
+func TestEverySampleRuns(t *testing.T) {
+	for _, s := range append(append([]playSample{}, gallerySamples...), demoSamples...) {
+		if resp, run := playRender(playRequest{XML: string(s.text)}); run == nil {
 			t.Errorf("%s: %+v", s.name, resp.Problems)
 		}
 	}
-	src := `<form name="F"><edit name="A" label="a" onchange="AChange" visible="{Show}"/><choice name="C" label="c" source="Kinds"/></form>`
-	resp := playRender(playRequest{XML: src, Bools: map[string]bool{"Show": false}})
-	if !strings.Contains(resp.HTML, `data-sf-node="A" hidden`) || !strings.Contains(resp.HTML, "Kinds 3") {
-		t.Errorf("values and sample items should reach the form:\n%s", resp.HTML)
+	shown := map[string]bool{}
+	var walk func(n *sform.Node)
+	walk = func(n *sform.Node) {
+		shown[n.Kind] = true
+		for _, ch := range n.Children {
+			walk(ch)
+		}
 	}
-	if resp.Handlers["A"]["onchange"] != "AChange" || len(resp.Values) != 1 || resp.Values[0].Name != "Show" {
-		t.Errorf("handlers %v, values %v", resp.Handlers, resp.Values)
+	for _, s := range gallerySamples {
+		walk(parse(s.text).Root)
 	}
-	// Błąd pliku wraca z wierszem i kodem, bez HTML.
-	resp = playRender(playRequest{XML: "<form name=\"F\">\n<bogus/>\n</form>"})
-	if len(resp.Problems) != 1 || resp.Problems[0].Line != 2 || resp.Problems[0].Code == "" || resp.HTML != "" {
-		t.Errorf("problems: %+v", resp.Problems)
+	for _, e := range sform.Vocabulary() {
+		if !shown[e.Name] {
+			t.Errorf("no sample in the gallery shows <%s>", e.Name)
+		}
 	}
-	if resp = playRender(playRequest{XML: "<form"}); len(resp.Problems) == 0 {
-		t.Error("broken XML should be reported")
+}
+
+func TestPlayServer(t *testing.T) {
+	srv := httptest.NewServer(playHandler("coffee"))
+	defer srv.Close()
+	do := func(method, path, body string) (int, string) {
+		t.Helper()
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		data, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(data)
+	}
+	if _, page := do("GET", "/play/", ""); !strings.Contains(page, `<option value="coffee" selected>`) || !strings.Contains(page, "Plan miesiąca</button>") {
+		t.Error("the page lacks the themes or the list of controls")
+	}
+	if _, text := do("GET", "/play/sample/0", ""); !strings.Contains(text, "OverviewForm") {
+		t.Error("the first sample is not the overview")
+	}
+	render := func() string {
+		_, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\" oncreate=\"Start\"><edit name=\"A\" label=\"a\" visible=\"{Show}\"/></form>"}`)
+		return resp
+	}
+	if resp := render(); !strings.Contains(resp, `"run":1`) || !strings.Contains(resp, `{"name":"Show","type":"bool","on":true}`) {
+		t.Errorf("render: %s", resp)
+	}
+	if code, page := do("GET", "/play/run/1/", ""); code != 200 || !strings.Contains(page, `data-sf-node="A"`) {
+		t.Errorf("the running form: %d", code)
+	}
+	if _, css := do("GET", "/play/run/1/sform.css", ""); !strings.Contains(css, "rainy-day") {
+		t.Error("the running form has no themes")
+	}
+	if _, calls := do("GET", "/play/run/1/calls", ""); !strings.Contains(calls, "oncreate: Start()") {
+		t.Errorf("calls: %s", calls)
+	}
+	const file = "<form name=\"F\">\n  <!-- a\n  b -->\n  <edit name=\"A"
+	_, colored := do("POST", "/play/color", file)
+	if !strings.Contains(colored, `<span class="hl-tag">&lt;form</span>`) || strings.Count(colored, "\n") != strings.Count(file, "\n") {
+		t.Errorf("colours: %s", colored)
+	}
+	if _, css := do("GET", "/play/colors.css", ""); strings.Count(css, ".hl-tag") != 4 {
+		t.Error("the colours should cover the system setting, light and dark")
+	}
+	for range playKept {
+		render()
+	}
+	if code, _ := do("GET", "/play/run/1/", ""); code != 404 {
+		t.Errorf("an old run is still there: %d", code)
+	}
+	// Błąd pliku wraca z wierszem i kodem, bez uruchomionego formularza.
+	if _, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\">\n<bogus/>\n</form>"}`); !strings.Contains(resp, `"run":0`) || !strings.Contains(resp, fmt.Sprintf(`"line":%d`, 2)) {
+		t.Errorf("a broken file: %s", resp)
 	}
 }

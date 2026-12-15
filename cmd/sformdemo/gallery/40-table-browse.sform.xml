@@ -1,0 +1,9 @@
+<form name="BrowseForm" caption="Tabela: przeglądanie">
+  <table name="Invoices" caption="Faktury" sortable="true" filterable="true" resizable="true" hideable="true" movable="true"
+         pagesize="6" multiselect="true" onopen="InvoiceOpen" onselect="InvoiceSelect">
+    <column field="Number" label="Numer" sorted="asc"/>
+    <column field="Customer" label="Nabywca"/>
+    <column field="Net" label="Netto" type="number" decimals="2" summary="sum"/>
+    <action name="Print" caption="Drukuj" onclick="PrintClick"/>
+  </table>
+</form>

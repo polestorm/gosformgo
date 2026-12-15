@@ -2,7 +2,9 @@ package sform
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -13,10 +15,11 @@ import (
 
 // editState to stan edycji jednej tabeli.
 type editState struct {
-	editing int           // wiersz w edycji (tryb „row”), -1 gdy żaden
-	pending int           // wiersz zmieniony i jeszcze niezatwierdzony (tryb „always”), -1 gdy żaden
-	fresh   map[int]bool  // wiersze dodane i jeszcze niezatwierdzone
-	backup  reflect.Value // wiersz sprzed edycji, do „Anuluj”
+	editing int                   // wiersz w edycji (tryb „row”), -1 gdy żaden
+	pending int                   // wiersz zmieniony i jeszcze niezatwierdzony (tryb „always”), -1 gdy żaden
+	fresh   map[int]bool          // wiersze dodane i jeszcze niezatwierdzone
+	backup  reflect.Value         // wiersz sprzed edycji, do „Anuluj”
+	parked  map[int]reflect.Value // wcześniej zmienione wiersze, które też czekają, i ich wartości sprzed zmian
 	editors map[string]*Node
 	ops     *editOps
 }
@@ -41,6 +44,13 @@ func (st *browseState) dropRow(i int) {
 		return v
 	}
 	st.editing, st.pending = shift(st.editing), shift(st.pending)
+	parked := map[int]reflect.Value{}
+	for row, was := range st.parked {
+		if row != i {
+			parked[shift(row)] = was
+		}
+	}
+	st.parked = parked
 	fresh := map[int]bool{}
 	for row := range st.fresh {
 		if row != i {
@@ -79,6 +89,7 @@ func (t *Table[R]) Edit(row int) {
 func (t *Table[R]) Post() bool { return t.b.ops == nil || t.b.ops.post() }
 
 // Cancel gives up the editing: the row returns to what it was, and a row that was never posted disappears.
+// The form's oncancel procedure is called afterwards.
 func (t *Table[R]) Cancel() {
 	if t.b.ops != nil {
 		t.b.ops.cancel()
@@ -199,7 +210,7 @@ func tableCall(rt *Runtime, st *browseState, node *Node, key string, row int) {
 	was := st.at
 	st.at = row
 	defer func() { st.at = was }()
-	rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
+	rt.method(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
 }
 
 // tableEditor wiąże operacje edycji tabeli z formularzem.
@@ -224,11 +235,26 @@ func (e tableEditor) current() int {
 	if e.st.editing >= 0 {
 		return e.st.editing
 	}
+	if e.st.pending < 0 && len(e.st.parked) > 0 {
+		row := slices.Min(slices.Collect(maps.Keys(e.st.parked)))
+		e.st.pending, e.st.backup = row, e.st.parked[row]
+		delete(e.st.parked, row)
+	}
 	return e.st.pending
 }
 
-// post zatwierdza wiersz: pola wymagane, procedura onpost, a potem żaden błąd w wierszu.
+// post zatwierdza wszystkie czekające wiersze; zatrzymuje się na pierwszym z błędem.
 func (e tableEditor) post() bool {
+	for e.postRow() {
+		if e.current() < 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// postRow zatwierdza jeden wiersz: pola wymagane, procedura onpost, a potem żaden błąd w wierszu.
+func (e tableEditor) postRow() bool {
 	row := e.current()
 	if row < 0 || row >= e.tb.rowsValue().Len() {
 		e.st.editing, e.st.pending = -1, -1
@@ -265,18 +291,70 @@ func (e tableEditor) post() bool {
 	return true
 }
 
-func (e tableEditor) cancel() {
-	row := e.st.editing
-	if row < 0 {
+func (e tableEditor) cancel() { e.cancelRow(e.current()) }
+
+// undoable: wiersz ma co cofnąć, czyli jest nowy albo czeka na zatwierdzenie.
+func (st *browseState) undoable(row int) bool {
+	return row >= 0 && (st.fresh[row] || row == st.editing || row == st.pending || st.isParked(row))
+}
+
+func (st *browseState) isParked(row int) bool {
+	_, ok := st.parked[row]
+	return ok
+}
+
+// cancelRow cofa wiersz: nowy znika, zmieniony wraca do wartości sprzed zmian.
+func (e tableEditor) cancelRow(row int) {
+	if !e.st.undoable(row) || row >= e.tb.rowsValue().Len() {
 		return
 	}
-	e.st.editing = -1
+	if was, ok := e.st.parked[row]; ok {
+		delete(e.st.parked, row)
+		if was.IsValid() && !e.st.fresh[row] {
+			e.tb.rowsValue().Index(row).Set(was)
+		}
+	} else if row == e.current() {
+		e.st.editing, e.st.pending = -1, -1
+		if e.st.backup.IsValid() && !e.st.fresh[row] {
+			e.tb.rowsValue().Index(row).Set(e.st.backup)
+		}
+		e.st.backup = reflect.Value{}
+	}
 	e.tb.clearRowErrors(row)
 	if e.st.fresh[row] {
 		e.tb.removeRow(row)
-	} else if e.st.backup.IsValid() && row < e.tb.rowsValue().Len() {
-		e.tb.rowsValue().Index(row).Set(e.st.backup)
 	}
+	if e.rt.force != nil { // nil, zanim przyjdzie pierwsze zdarzenie ze strony
+		e.rt.force[e.n.Key] = true // strona pokazuje jeszcze to, co wpisał użytkownik
+	}
+	if h, ok := e.n.attrs["oncancel"]; ok {
+		e.rt.method(h.Raw).Call(nil)
+	}
+}
+
+// changing zapamiętuje wiersz sprzed pierwszej zmiany, gdy pola są otwarte przez cały czas.
+func (e tableEditor) changing(row int, before reflect.Value) {
+	if !editAlways(e.n) || e.st.pending == row {
+		return
+	}
+	if was, ok := e.st.parked[row]; ok {
+		before = was
+		delete(e.st.parked, row)
+	}
+	if e.st.pending >= 0 { // poprzedni wiersz dalej czeka, np. z pustym polem wymaganym
+		if e.st.parked == nil {
+			e.st.parked = map[int]reflect.Value{}
+		}
+		e.st.parked[e.st.pending] = e.st.backup
+	}
+	e.st.pending, e.st.backup = row, before
+}
+
+// copyRow zwraca kopię wiersza.
+func (e tableEditor) copyRow(row int) reflect.Value {
+	v := reflect.New(e.tb.rowsValue().Type().Elem()).Elem()
+	v.Set(e.tb.rowsValue().Index(row))
+	return v
 }
 
 func (e tableEditor) edit(row int) {
@@ -290,8 +368,7 @@ func (e tableEditor) edit(row int) {
 		return
 	}
 	e.st.editing = row
-	e.st.backup = reflect.New(e.tb.rowsValue().Type().Elem()).Elem()
-	e.st.backup.Set(e.tb.rowsValue().Index(row))
+	e.st.backup = e.copyRow(row)
 	*e.tb.selected() = row
 }
 
@@ -307,10 +384,11 @@ func (e tableEditor) insert() int {
 	}
 	e.st.fresh[row] = true
 	*e.tb.selected() = row
+	e.st.backup = reflect.Value{}
 	if editAlways(e.n) {
 		e.st.pending = row
 	} else {
-		e.st.editing, e.st.backup = row, reflect.Value{}
+		e.st.editing = row
 	}
 	tableCall(e.rt, e.st, e.n, "onnewrow", row)
 	return row
@@ -318,13 +396,15 @@ func (e tableEditor) insert() int {
 
 // remove usuwa wiersz na prośbę użytkownika: z procedurą ondelete decyduje program (woła Remove albo nie).
 func (e tableEditor) remove(row int) {
+	if e.st.fresh[row] {
+		e.cancelRow(row)
+		return // niezatwierdzony wiersz znika bez pytania programu
+	}
+	// Usuwany wiersz nie musi być poprawny. Przy polach otwartych przez cały czas błąd w innym wierszu też
+	// nie wstrzymuje usuwania: tamten wiersz dalej czeka na poprawkę.
 	if e.st.editing == row {
-		fresh := e.st.fresh[row]
 		e.cancel()
-		if fresh {
-			return // niezatwierdzony wiersz zniknął razem z edycją
-		}
-	} else if !e.post() {
+	} else if row != e.current() && !e.post() && !editAlways(e.n) {
 		return
 	}
 	if _, ok := e.n.attrs["ondelete"]; ok {
@@ -353,7 +433,11 @@ func editEvent(rt *Runtime, n *Node, verb, rest string) bool {
 	case "post":
 		e.post()
 	case "cancel":
-		e.cancel()
+		if valid && editAlways(n) {
+			e.cancelRow(row)
+		} else {
+			e.cancel()
+		}
 	case "insert":
 		if e.allowed("insertable") {
 			e.insert()
@@ -379,7 +463,7 @@ func afterTable(rt *Runtime, n *Node, b *binding, click bool) bool {
 	if e.post() {
 		return true
 	}
-	*e.tb.selected() = row // wiersz z błędem zostaje wskazany
+	*e.tb.selected() = e.current() // wiersz z błędem zostaje wskazany
 	rt.force[n.Key] = true
 	return false
 }
@@ -396,6 +480,7 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 			continue
 		}
 		rowChanged := false
+		before := editorOf(rt, n).copyRow(i)
 		for name, cell := range editors {
 			raw, sent := values[fmt.Sprintf("%s.%d.%s", n.Key, i, name)]
 			if !sent || !seen.editable[cell.Key] || rt.cellLocked(n, i, name) {
@@ -448,9 +533,7 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 			}
 		}
 		if rowChanged {
-			if always {
-				st.pending = i
-			}
+			editorOf(rt, n).changing(i, before)
 			// Wcześniejsza procedura mogła usunąć wiersz, zanim przyjdzie kolej na jego zdarzenie.
 			changed = append(changed, change{n: n, row: i, alive: func() bool { return i < tb.rowsValue().Len() }})
 			touched[n.Key] = true

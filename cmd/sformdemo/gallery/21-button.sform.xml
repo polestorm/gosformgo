@@ -1,0 +1,8 @@
+<form name="ButtonForm" caption="Przyciski i postęp" focus="Save">
+  <progress name="Sending" label="Wysyłka"/>
+  <buttons>
+    <button name="Save" caption="Domyślny (Enter)" default="true" onclick="SaveClick"/>
+    <button name="Cancel" caption="Anulowanie (Esc)" cancel="true" onclick="CancelClick"/>
+    <button name="Off" caption="Wyłączony" enabled="false"/>
+  </buttons>
+</form>

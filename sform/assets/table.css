@@ -20,7 +20,18 @@
 .sf-table .sf-num { text-align: right; font-variant-numeric: tabular-nums; }
 .sf-table th.sf-w-narrow { width: 1%; }
 .sf-table td.sf-actions { text-align: right; white-space: nowrap; }
-.sf-table td.sf-actions .sf-button { margin-left: 0.25rem; min-height: 0; padding: 0.15rem 0.6rem; }
+.sf-table td.sf-actions .sf-button { margin-left: 0.25rem; min-height: 1.9rem; padding: 0.1rem 0.6rem; }
+/* Przyciski wiersza: ikony z podpowiedzią, zawsze w miejscu na dwie. */
+.sf-row-tools { display: inline-flex; justify-content: flex-end; min-width: 4.3rem; vertical-align: middle; }
+.sf-row-edit .sf-row-tools { justify-content: flex-start; }
+.sf-table td.sf-actions .sf-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; padding: 0; }
+.sf-icon svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sf-icon[data-sf-post] { color: var(--sf-ok); }
+.sf-icon[data-sf-undo] { color: var(--sf-err); }
+/* Tak albo nie w komórce: ten sam rozmiar co pole zaznaczenia, ale bez wyglądu czegoś do kliknięcia. */
+.sf-bool { display: inline-block; position: relative; width: 1.05rem; height: 1.05rem; border: 1px solid var(--sf-line); border-radius: 3px; vertical-align: middle; }
+.sf-bool[data-sf-on] { border-color: var(--sf-muted); }
+.sf-bool[data-sf-on]::after { content: ""; position: absolute; left: 33%; top: 8%; width: 30%; height: 62%; border: solid var(--sf-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .sf-table td.sf-empty { color: var(--sf-muted); text-align: center; padding: 1rem; }
 .sf-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .sf-sort:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
@@ -62,6 +73,30 @@
 
 /* Edycja w tabeli: pola w komórkach wiersza. */
 .sf-browse td.sf-cell-edit { padding: 0.2rem 0.2rem; white-space: normal; vertical-align: top; }
+/* W wierszu z polami wszystko stoi na wysokości pól, także gdy pod jednym z nich jest komunikat. */
+.sf-browse tr:has(> td.sf-cell-edit) > td { vertical-align: top; }
+.sf-browse tr:has(> td.sf-cell-edit) > td:not(.sf-cell-edit, .sf-actions) { padding-top: calc(0.2rem + (var(--sf-control) - 1lh) / 2); }
+.sf-browse tr:has(> td.sf-cell-edit) > td.sf-actions { padding-block: calc(0.2rem + (var(--sf-control) - 1.9rem) / 2) 0; }
+/* Komunikat pod polem zawija się, zamiast rozpychać kolumnę. */
+.sf-cell-edit .sf-error { width: 0; min-width: 100%; }
+/* Edycja wierszami nie rusza tabeli: wiersz ma od początku wysokość pola, kolumna miejsce na edytor, a tekst
+   w polu stoi dokładnie tam, gdzie stał w komórce. */
+.sf-row-edit tbody td { height: calc(var(--sf-control) + 0.4rem + 1px); padding-block: 0.2rem; }
+.sf-row-edit tbody tr:last-child td { padding-bottom: 0.2rem; }
+.sf-row-edit td.sf-cell-edit { padding-inline: 0.4rem; }
+.sf-row-edit td.sf-cell-edit:first-child { padding-left: 0.75rem; }
+.sf-row-edit td.sf-cell-edit :is(.sf-input, .sf-lookup) { width: 0; min-width: calc(100% + 0.6rem); margin-inline: -0.3rem; padding-inline: calc(0.3rem - 1px); }
+.sf-row-edit td.sf-cell-edit .sf-lookup { padding: 0; }
+.sf-row-edit td.sf-cell-edit .sf-lookup .sf-input { min-width: 100%; margin: 0; padding-right: 1.6rem; }
+.sf-cell-size { display: block; height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
+.sf-for-edit, .sf-for-choice { min-width: 7rem; }
+.sf-for-number { min-width: 6rem; }
+.sf-for-date { min-width: 9.5rem; }
+.sf-for-lookup { min-width: 9rem; }
+.sf-cell-edit .sf-check { min-height: var(--sf-control); }
+/* Każdy edytor ma tę samą wysokość; pole daty miałoby własną. */
+.sf-cell-edit :is(input, select).sf-input { height: var(--sf-control); vertical-align: top; }
+.sf-cell-edit .sf-check, .sf-actions .sf-button { vertical-align: middle; }
 .sf-browse tr.sf-editing { background: color-mix(in srgb, var(--sf-accent) 6%, transparent); }
 .sf-table-tools { gap: 0.4rem; }
 .sf-table-tools > .sf-button { min-height: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; }

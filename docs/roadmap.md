@@ -13,7 +13,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 3b | egzemplarze formularzy z identyfikatorem, właściciel, limity, `Ask`, „od nowa” (ADR 0011) | wykonany 2026-12-15; pinezka i ustawienia użytkownika razem z krokiem 4 |
 | 4a | tabela przeglądowa: źródła, kolumny opt-in, wskazanie, akcje, strony, sortowanie (ADR 0012) | wykonany 2026-12-15 |
 | 4b | filtr kolumn; magazyn ustawień (`App.Settings`), kolumny użytkownika, pinezka i ustawienia domyślne | wykonany 2026-12-15 |
-| 4b+ | strona do prób formatu (`sformdemo`, adres `/play/`): edytor pliku i narysowany formularz obok | pierwsza wersja 2026-12-15 |
+| 4b+ | strona kontrolek (`sformdemo`, adres `/play/`): spis, edytor pliku, działający podgląd, motywy (ADR 0017) | wykonane 2026-12-15 |
 | 4c | edycja w tabeli: `editable`, `insertable`, `deletable`, tryby `row` i `always`; koniec zapisu tymczasowego | wykonany 2026-12-15 |
 | 4d | wiersz podsumowania (`summary`) i zaznaczanie wielu wierszy (`multiselect`); eksport CSV i lista wartości w filtrze odłożone za krok 5 | wykonany 2026-12-15 |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
@@ -76,7 +76,7 @@ Zdarzenia przez serwer lokalny (dodane 2026-12-14):
   przywraca fokus. Niczego nie rysuje sam. Tryby `commit` i `typing`, Enter uruchamia przycisk domyślny, Esc
   przycisk anulowania, wskaźnik pracy po 0,25 s, blokowany tylko kliknięty przycisk (pkt 23, 24, 27).
 - `skeleton.go`, `sform skeleton`: drukuje strukturę Go i puste metody z kontraktu formularza (zalążek pkt 10).
-- `cmd/sformdemo`: formularze kontrahenta i faktury z procedurami w Go; `go run ./cmd/sformdemo`, potem
+- `cmd/sformdemo`: formularze kontrahenta i faktury z procedurami w Go; `go run -C cmd/sformdemo .`, potem
   http://127.0.0.1:8765/. Sprawdzone w Chromie: przełączanie firma/osoba, porządkowanie i kontrola NIP,
   błąd przy polu, zapis Enterem; w fakturze wskazanie wiersza, przeliczanie wartości pozycji i podsumowania,
   dodawanie i usuwanie pozycji, błąd w komórce, pojawianie się kursu i panelu podzielonej płatności.

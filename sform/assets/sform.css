@@ -42,8 +42,9 @@
 /* Odstęp między kolejnymi elementami w każdym kontenerze. */
 .sf-form > * + *, .sf-tab-panel > * + *, .sf-group > * + * { margin-top: var(--sf-gap); }
 
-/* Siatka pól: etykieta, kontrolka. */
-.sf-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sf-gap) 1rem; align-items: center; }
+/* Siatka pól: etykieta, kontrolka. Etykieta stoi na linii pisma pola, więc podpowiedź i błąd pod nim jej nie
+   przesuwają. */
+.sf-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sf-gap) 1rem; align-items: first baseline; }
 .sf-cols-2 { grid-template-columns: repeat(2, max-content minmax(0, 1fr)); }
 .sf-cols-3 { grid-template-columns: repeat(3, max-content minmax(0, 1fr)); }
 .sf-cols-4 { grid-template-columns: repeat(4, max-content minmax(0, 1fr)); }
@@ -52,7 +53,7 @@
 .sf-req { color: var(--sf-err); }
 .sf-block > .sf-label { display: block; margin-bottom: 0.25rem; }
 
-.sf-row { display: flex; gap: 0.5rem; align-items: center; }
+.sf-row { display: flex; gap: 0.5rem; align-items: first baseline; }
 .sf-cell { flex: 0 1 auto; min-width: 0; display: flex; gap: 0.5rem; align-items: center; }
 .sf-cell.sf-grow { flex: 1 1 0; }
 .sf-cell.sf-w-narrow { flex: 0 0 8rem; }

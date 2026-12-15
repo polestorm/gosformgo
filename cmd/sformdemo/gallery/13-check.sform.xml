@@ -1,0 +1,6 @@
+<form name="CheckForm" caption="Pole wyboru">
+  <check name="Active" label="Aktywny" value="true"/>
+  <!-- Nazwa w klamrach: pole idzie za polem wyboru wyżej. -->
+  <edit name="Reason" label="Uwagi (gdy aktywny)" enabled="{Active}"/>
+  <check name="Locked" label="Wyłączone" enabled="false"/>
+</form>

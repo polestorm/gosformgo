@@ -446,7 +446,7 @@ func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
 		t.Errorf("selected row = %d, want 1", target.Lines.Selected)
 	}
 	h, ok := patch(resp, "Lines")
-	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" id="sf-TableForm-Lines-row-1" class="sf-selected">`) {
+	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" id="sf-TableForm-Lines-row-1" class="sf-selected sf-pending">`) {
 		t.Errorf("expected the table with the computed total and the selected row, got %+v", resp.Nodes)
 	}
 	if hh, ok := patch(resp, "Remove"); !ok || strings.Contains(hh, " disabled") {

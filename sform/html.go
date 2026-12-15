@@ -88,7 +88,7 @@ func (s staticState) items(n *Node) []Item {
 
 func (s staticState) content(n *Node) string   { return n.Text }
 func (s staticState) errorText(n *Node) string { return "" }
-func (s staticState) loc() locale              { return locale{"en"} }
+func (s staticState) loc() locale              { return locale{lang: "en"} }
 
 func staticItems(n *Node) []Item {
 	var items []Item

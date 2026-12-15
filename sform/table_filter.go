@@ -2,7 +2,6 @@ package sform
 
 import (
 	"encoding/json"
-	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
@@ -177,8 +176,8 @@ func matches(v reflect.Value, f Filter) bool {
 		return !t.IsZero() && compares(f, order)
 	}
 	text := v.String()
-	if s, ok := v.Interface().(fmt.Stringer); ok {
-		text = s.String()
+	if s, ok := recordText(v); ok {
+		text = s
 	}
 	text = strings.ToLower(text)
 	want, _ := f.Value.(string)

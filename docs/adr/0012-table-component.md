@@ -128,6 +128,21 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
     `onpost`. [P] `onpost` jest wołane dopiero wtedy, gdy pola wymagane są wypełnione.
 24. **[U] Usuwanie:** bez `ondelete` tabela usuwa wiersz sama; z `ondelete` decyduje program (woła `Remove`
     albo nie, np. po `Ask`).
+    Nowy, niezatwierdzony wiersz znika bez `ondelete`, bo program jeszcze go nie przyjął.
+    **[U] Cofanie wiersza także przy `editing="always"`** (zgłoszenie Michała z 2026-12-15: z nowego wiersza
+    z pustym polem wymaganym nie było wyjścia). Wiersz nowy albo zmieniony ma „Zatwierdź” i „Anuluj”
+    zamiast „Usuń”; Esc też cofa. [P] Po cofnięciu tabela woła `oncancel` (bez numeru wiersza), żeby program przeliczył np. sumy.
+    [P] Błąd w jednym wierszu nie wstrzymuje usunięcia innego. Na zatwierdzenie może czekać kilka wierszy naraz
+    i przycisk formularza sprawdza wszystkie.
+    **[U] Przejście w edycję niczego nie przesuwa** (Michał, 2026-12-15): kolumny, wiersze i przyciski zostają na
+    miejscu. [P] Przyciski wiersza to ikony z podpowiedzią, w stałym miejscu na dwie: „Edytuj” zamienia się
+    w „Zatwierdź”, a „Usuń” w „Anuluj”; akcje programu zostają przyciskami z tekstem i nie znikają w edycji.
+    **[U] Wartość tak/nie wygląda w komórce jak pole zaznaczenia**, także poza edycją; słowo „tak” albo „nie”
+    zostaje dla czytnika ekranu.
+    **[U] Zapis daty w tekście** (komórki, podsumowania, listy zapisów; Michał, 2026-12-15) ustala program:
+    `App.DateFormat`, układ z pakietu `time`, np. `02.01.2006`. [P] Bez ustawienia decyduje język okna, a dla
+    języków spoza listy zapis ISO. Pole daty w edycji rysuje przeglądarka według ustawień użytkownika i strona
+    nie ma na to wpływu. Formatu nie ma w pliku formularza, bo to zwyczaj całego programu.
 25. **[U] Zatwierdzanie bez przycisku:** wyjście z wiersza i każdy przycisk formularza najpierw zatwierdzają
     wiersz; gdy ma błąd, przycisk nie działa, a wiersz zostaje wskazany. Tak samo inne zdarzenia tej tabeli
     (strona, porządek, filtr), poza zmianą układu kolumn.

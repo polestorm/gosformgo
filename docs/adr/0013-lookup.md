@@ -34,6 +34,9 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
 6. **[P] Zachowanie:** szukanie 200 ms po ostatnim znaku; strzałka w dół otwiera listę także przy pustym polu;
    strzałki chodzą po liście, Enter wybiera (jedyny wynik także bez wskazania), Esc zamyka i zostawia
    dotychczasowy wybór; wyjście z pustego pola zdejmuje wybór. Wybór i zdjęcie wyboru wołają `onchange`.
+   **[U]** (zgłoszenie Michała z 2026-12-15) Wyjście z pola z wpisanym tekstem, który wskazuje jeden zapis (jedyny
+   znaleziony albo jedyny o dokładnie takiej nazwie), wybiera go; inny tekst znika i wraca poprzedni wybór.
+   [P] Strzałka w polu pokazuje, że to wybór z listy, i otwiera ją bez zawężania.
 
 7. **[U] `<lookup>` jako edytor kolumny tabeli** (2026-12-15), w zapisie C: `type="lookup"` na kolumnie,
    a kolumny listy w środku:

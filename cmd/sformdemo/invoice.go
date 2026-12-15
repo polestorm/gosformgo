@@ -170,6 +170,9 @@ func (f *InvoiceForm) LineDelete(row int) {
 	f.recalculate()
 }
 
+// LinesCancel: użytkownik cofnął zmiany w wierszu albo jego dodanie, więc sumy trzeba policzyć od nowa.
+func (f *InvoiceForm) LinesCancel() { f.recalculate() }
+
 func (f *InvoiceForm) SaveClick() {
 	f.Lines.ClearErrors()
 	f.Customer.Error = ""

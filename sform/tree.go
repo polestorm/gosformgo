@@ -170,6 +170,7 @@ func init() {
 		check:     func(p *parser, n *Node) { listColumns(p, n) },
 		rowFields: "Key string `sform:\"key\"`\n\tParent string `sform:\"parent\"`\n",
 		bindField: bindTree,
+		preview:   previewTreeField,
 		fieldType: func(form, name string) string { return "sform.Tree[" + form + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {
 			t := b.ext.(treeBinding)
@@ -225,7 +226,7 @@ func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 	call := func(key string) {
 		if h, ok := n.attrs[key]; ok {
-			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(i)})
+			rt.method(h.Raw).Call([]reflect.Value{reflect.ValueOf(i)})
 		}
 	}
 	choose := func() {

@@ -67,17 +67,18 @@
     // przeżywa jedną odpowiedź, w której nie było dokąd pójść.
     var el = null;
     if (goEdit) el = form.querySelector("tr.sf-editing :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])");
-    else if (goRow) el = form.querySelector("tr.sf-editing [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]");
+    else if (goRow) el = form.querySelector(":is(tr.sf-editing,tr.sf-pending) [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]") ||
+      form.querySelector(".sf-browse tr.sf-selected :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])");
     if (el || tries > 0) goEdit = goRow = false;
     tries = el ? 0 : tries + 1;
     return el;
   });
   document.addEventListener("keydown", function (e) {
-    var tr = e.target.closest && e.target.closest("tr.sf-editing");
+    var tr = e.target.closest && e.target.closest("tr.sf-editing,tr.sf-pending");
     var table = tr && tableOf(tr);
     if (!table || e.target === tr || e.defaultPrevented) return; // klawisz obsłużył już edytor komórki
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "cancel:"); }
-    else if (e.key === "Enter" && !e.target.matches("textarea,button")) { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "post:"); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "cancel:" + tr.getAttribute("data-sf-row")); }
+    else if (e.key === "Enter" && tr.matches(".sf-editing") && !e.target.matches("textarea,button")) { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "post:"); }
   }, true);
 
   document.addEventListener("click", function (e) {
@@ -89,7 +90,7 @@
     if (b.hasAttribute("data-sf-insert")) { goEdit = true; tell(table, "insert:"); }
     else if (b.hasAttribute("data-sf-edit")) { goEdit = true; tell(table, "edit:" + at); }
     else if (b.hasAttribute("data-sf-post")) { goRow = true; tell(table, "post:"); }
-    else if (b.hasAttribute("data-sf-undo")) { goRow = true; tell(table, "cancel:"); }
+    else if (b.hasAttribute("data-sf-undo")) { goRow = true; tell(table, "cancel:" + at); }
     else if (b.hasAttribute("data-sf-delete")) { goRow = true; tell(table, "delete:" + at); }
     else if (b.hasAttribute("data-sf-nofilter")) tell(table, "nofilter:");
     else if (b.hasAttribute("data-sf-shift")) tell(table, "shift:" + b.getAttribute("data-sf-shift"));

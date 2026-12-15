@@ -1,0 +1,5 @@
+<form name="CalendarForm" caption="Plan miesiąca" focus="Plan">
+  <calendar name="Plan" caption="Audyty" onselect="EntrySelect" onday="DayChange" ondayopen="DayOpen" onmonth="MonthChange">
+    <column field="Kind" label="Audyt"/>
+  </calendar>
+</form>

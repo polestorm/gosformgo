@@ -90,7 +90,7 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 	if strings.Contains(page, "<input") || !strings.Contains(c.get("/"), `data-sf-table="Items" data-sf-selected="-1" data-sf-enter="edit"`) {
 		t.Error("before editing the table should show text, and Enter should start editing")
 	}
-	for _, want := range []string{`data-sf-insert="">Dodaj</button>`, `data-sf-edit="">Edytuj</button><button type="button" class="sf-button" data-sf-delete="">Usuń</button>`,
+	for _, want := range []string{`data-sf-insert="">Dodaj</button>`, `data-sf-edit="" title="Edytuj" aria-label="Edytuj"`, `data-sf-delete="" title="Usuń"`,
 		`Nazwa <span class="sf-req" aria-hidden="true">*</span>`} {
 		if !strings.Contains(c.get("/"), want) {
 			t.Errorf("the table lacks %s", want)
@@ -103,8 +103,8 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 		`name="Items.1.Name" data-sf-value="Items.1.Name" aria-label="Nazwa" required type="text" class="sf-input" value="alfa"`, // kontrolka z kolumny
 		`name="Items.1.Amount"`, `sf-number`, // edytor z typu pola: liczba
 		`name="Items.1.Paid"`, `type="checkbox"`, // i pole wyboru
-		`<td>2026-12-05</td>`, // editable="false": tekst także w edycji
-		`data-sf-post="">Zapisz</button><button type="button" class="sf-button" data-sf-undo="">Anuluj</button>`,
+		`<td>05.12.2026</td>`, // editable="false": tekst także w edycji
+		`data-sf-post="" title="Zatwierdź" aria-label="Zatwierdź"`, `data-sf-undo="" title="Anuluj"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the row in editing lacks %s:\n%s", want, page)
@@ -263,5 +263,26 @@ func TestTableEditsWithoutColumnsAndInPlace(t *testing.T) {
 	c.send("click", "Save", map[string]any{"Lines": 1, "Lines.1.Name": "ok"})
 	if target.saved != 1 || !slices.Equal(target.lines, []int{0, 1}) {
 		t.Errorf("after the fix the button works: saved %d, posts %v", target.saved, target.lines)
+	}
+}
+
+// Komórka bez edytora i podsumowanie mają tyle miejsc po przecinku, ile mówi kolumna.
+// REQ: CTL-011
+func TestDecimalsOutsideTheEditor(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Net" type="number" decimals="2" summary="sum"/></table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &struct{ T Table[struct{ Net Decimal }] }{}
+	target.T.Rows = []struct{ Net Decimal }{{NewDecimal(5, 0)}, {NewDecimal(15, 1)}}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := rt.render().html
+	for _, want := range []string{">5.00<", ">1.50<", ">6.50<"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the table lacks %s\n%s", want, html)
+		}
 	}
 }

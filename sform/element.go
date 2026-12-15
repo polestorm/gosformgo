@@ -106,6 +106,9 @@ type element struct {
 	// download oddaje i-ty plik elementu, gdy użytkownik go otwiera.
 	download func(b *binding, i int) (Attachment, bool)
 
+	// preview zwraca wskaźnik na pole z przykładowymi danymi, gdy formularz działa bez programu (Preview).
+	preview func(p *previewer, n *Node) any
+
 	// Odbiorca HTML.
 	leaf   bool // HTML elementu jest jednostką, którą serwer zdarzeń podmienia
 	render func(r *renderer, n *Node, c ctx)
@@ -204,7 +207,7 @@ func init() {
 	register("form", &element{
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
-			"startover": boolLit, "pin": boolLit,
+			"startover": boolLit, "pin": boolLit, "focus": textLit,
 		},
 		children: []string{"@flow"},
 	})

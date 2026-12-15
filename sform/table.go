@@ -122,10 +122,10 @@ func init() {
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
 			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit,
-			"onnewrow": event, "onpost": event, "ondelete": event, "onselect": event, "onopen": event,
+			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
-		flow:     true, leaf: true, rowScope: true,
+		flow:     true, leaf: true, rowScope: true, plainEvents: []string{"oncancel"},
 		check: func(p *parser, n *Node) {
 			if editAlways(n) {
 				// Pola przez cały czas: wiersze stoją w kolejności programu i wszystkie naraz.
@@ -137,6 +137,7 @@ func init() {
 			}
 		},
 		bindField: bindTable,
+		preview:   previewTableField,
 		fieldType: func(form, name string) string { return "sform.Table[" + form + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {
 			tb := b.ext.(tableBinding)
@@ -319,10 +320,8 @@ func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
 	if f.Kind() == reflect.String {
 		return f.String()
 	}
-	if s, ok := f.Interface().(fmt.Stringer); ok {
-		return s.String() // zapis w komórce: pokazuje się tak, jak sam siebie opisuje
-	}
-	return ""
+	text, _ := recordText(f) // zapis w komórce: pokazuje się tak, jak sam siebie opisuje
+	return text
 }
 
 func (rt *Runtime) cellBool(table *Node, row int, cell *Node) bool {

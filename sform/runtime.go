@@ -40,9 +40,11 @@ type Runtime struct {
 
 	// Lang is the language of the form's texts, for example "pl".
 	Lang string
+	// DateFormat is how dates are written in tables and lists; see App.DateFormat.
+	DateFormat string
 
 	form   *Form
-	target reflect.Value // wskaźnik na strukturę formularza w programie
+	method func(name string) reflect.Value // procedura programu o tej nazwie
 	bound  map[string]*binding
 	token  string
 
@@ -125,10 +127,15 @@ func (rt *Runtime) created() {
 // bind wiąże formularz ze strukturą, nie wołając jeszcze żadnej procedury programu.
 func bind(form *Form, target any) (*Runtime, error) {
 	v := reflect.ValueOf(target)
+	return bindValue(form, v, func(name string) reflect.Value { return v.MethodByName(name) })
+}
+
+// bindValue wiąże formularz ze wskaźnikiem na strukturę; procedury znajduje method (program albo podgląd).
+func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value) (*Runtime, error) {
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
 		return nil, &BindError{[]string{"the form value must be a pointer to a struct"}}
 	}
-	rt := &Runtime{Lang: "en", form: form, target: v, bound: map[string]*binding{}}
+	rt := &Runtime{Lang: "en", form: form, method: find, bound: map[string]*binding{}}
 	var problems []string
 	c := form.Contract
 
@@ -159,7 +166,7 @@ func bind(form *Form, target any) (*Runtime, error) {
 		}
 	}
 	method := func(name, signature string, ok func(t reflect.Type) bool) {
-		m := v.MethodByName(name)
+		m := find(name)
 		if !m.IsValid() || !ok(m.Type()) {
 			problems = append(problems, fmt.Sprintf("missing method: func %s%s", name, signature))
 		}
@@ -265,11 +272,11 @@ func bind(form *Form, target any) (*Runtime, error) {
 
 // --- stan dla renderera: struktura programu zamiast pliku ---
 
-func (rt *Runtime) locale() locale { return locale{rt.Lang} }
+func (rt *Runtime) locale() locale { return locale{lang: rt.Lang, dates: rt.DateFormat} }
 func (rt *Runtime) loc() locale    { return rt.locale() }
 
 func (rt *Runtime) call(name string) reflect.Value {
-	out := rt.target.MethodByName(name).Call(nil)
+	out := rt.method(name).Call(nil)
 	if len(out) == 0 {
 		return reflect.Value{}
 	}
@@ -392,6 +399,7 @@ type eventResponse struct {
 	Stale   bool          `json:"stale,omitempty"` // formularz załadowano później w innym oknie
 	Nodes   []nodePatch   `json:"nodes,omitempty"`
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
+	Focus   string        `json:"focus,omitempty"` // kontrolka, do której program przeniósł kursor
 	Error   string        `json:"error,omitempty"`
 }
 
@@ -477,6 +485,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			resp.Error = fmt.Sprint(p)
 		}
 		rt.inEvent = false
+		resp.Focus = rt.takeFocus()
 		rt.st.Lock()
 		resp.Go, rt.nav = rt.nav, ""
 		rt.st.Unlock()
@@ -513,7 +522,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		case c.row < 0:
 			rt.call(h.Raw)
 		default:
-			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(c.row)})
+			rt.method(h.Raw).Call([]reflect.Value{reflect.ValueOf(c.row)})
 		}
 	}
 	// Elementy domykają to, co użytkownik zostawił (np. wiersz tabeli w edycji); błąd wstrzymuje przycisk.
@@ -625,6 +634,20 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 		}
 	}
 	return changes, touched
+}
+
+// takeFocus zwraca kontrolkę, do której program ostatnio przeniósł kursor, i zapomina o prośbach.
+func (rt *Runtime) takeFocus() string {
+	key, last := "", int64(0)
+	for _, n := range rt.form.order {
+		if b := rt.bound[n.Key]; b != nil {
+			if b.ctl.focus > last {
+				key, last = n.Key, b.ctl.focus
+			}
+			b.ctl.focus = 0
+		}
+	}
+	return key
 }
 
 // --- serwer lokalny ---
@@ -740,7 +763,7 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 	interim := rt.livePage
 	rt.liveMu.Unlock()
 	if waiting == nil && interim != nil && !rt.mu.TryLock() {
-		rt.writePage(w, interim, true)
+		rt.writePage(w, interim, true, "")
 		return
 	} else if waiting == nil && interim != nil {
 		rt.mu.Unlock()
@@ -757,14 +780,19 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 	rt.show()
 	rt.snap = rt.render()
 	snap := rt.snap
+	focus := rt.takeFocus()
 	rt.mu.Unlock()
+	if focus == "" {
+		focus = rt.form.Root.attrs["focus"].Raw
+	}
 
-	rt.writePage(w, snap, false)
+	rt.writePage(w, snap, false, focus)
 }
 
 // writePage wypisuje stronę wokół HTML formularza; interim oznacza stan pośredni z trwającej procedury.
+// focus to kontrolka, która dostaje kursor.
 // Każde załadowanie dostaje numer widoku: aktywna jest tylko strona załadowana jako ostatnia.
-func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool) {
+func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool, focus string) {
 	loc := rt.locale()
 	esc := html.EscapeString
 	texts, ok := pageTexts[rt.Lang]
@@ -786,6 +814,9 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	}
 	if interim {
 		attrs += " data-sf-sync"
+	}
+	if focus != "" {
+		attrs += ` data-sf-focus="` + esc(focus) + `"`
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'")

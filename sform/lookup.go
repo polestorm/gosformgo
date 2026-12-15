@@ -115,6 +115,7 @@ func init() {
 			}
 		},
 		bindField: bindLookup,
+		preview:   previewLookupField,
 		fieldType: func(form, name string) string { return "sform.Lookup[" + form + name + "Row]" },
 		event:     lookupEvent,
 		input:     inputLookup,
@@ -182,14 +183,37 @@ func lookupField(row reflect.Value, field string, loc locale) string {
 	return showField(f, loc)
 }
 
-// lookupEvent: find:<tekst> szuka, pick:<numer> wybiera, close: zamyka listę, clear: zostawia pole puste.
+// theOne wskazuje zapis, o który jednoznacznie chodzi we wpisanym tekście: jedyny znaleziony albo jedyny,
+// którego nazwa jest dokładnie taka; -1, gdy nie wiadomo który.
+func theOne(text string, found reflect.Value, label func(row reflect.Value) string) int {
+	text = strings.TrimSpace(text)
+	if text == "" || found.Len() == 0 {
+		return -1
+	}
+	if found.Len() == 1 {
+		return 0
+	}
+	at := -1
+	for i := range found.Len() {
+		if strings.EqualFold(strings.TrimSpace(label(found.Index(i))), text) {
+			if at >= 0 {
+				return -1
+			}
+			at = i
+		}
+	}
+	return at
+}
+
+// lookupEvent: find:<tekst> szuka, open: pokazuje listę bez zawężania, pick:<numer> wybiera, leave:<tekst>
+// kończy pisanie (jednoznaczny tekst wybiera zapis), close: zamyka listę, clear: zostawia pole puste.
 func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	lb := b.ext.(lookupBinding)
 	st := lb.state()
 	verb, rest, _ := strings.Cut(arg, ":")
 	changed := func() {
 		if h, ok := n.attrs["onchange"]; ok {
-			rt.target.MethodByName(h.Raw).Call(nil)
+			rt.method(h.Raw).Call(nil)
 		}
 	}
 	switch verb {
@@ -198,6 +222,24 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			return
 		}
 		st.open, st.text, st.found = true, rest, limited(findRecords(rt, n, rest, lb.find))
+	case "open":
+		text := ""
+		if row, ok := lb.chosen(); ok {
+			text = lookupField(row, lookupDisplay(n), rt.locale())
+		}
+		st.open, st.text, st.found = true, text, limited(findRecords(rt, n, "", lb.find))
+	case "leave":
+		label := func(row reflect.Value) string { return lookupField(row, lookupDisplay(n), rt.locale()) }
+		row, was := lb.chosen()
+		*st = lookupState{}
+		if len(rest) > 200 || was && label(row) == rest {
+			break
+		}
+		found := limited(findRecords(rt, n, rest, lb.find))
+		if i := theOne(rest, found, label); i >= 0 {
+			lb.pick(found.Index(i))
+			changed()
+		}
 	case "pick":
 		i, err := strconv.Atoi(rest)
 		if err != nil || !st.open || !st.found.IsValid() || i < 0 || i >= st.found.Len() {
@@ -220,7 +262,7 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 // findRecords szuka procedurą nazwaną w pliku, a bez niej tym, co program podał w Find.
 func findRecords(rt *Runtime, n *Node, text string, find func(string) reflect.Value) reflect.Value {
 	if src, ok := n.attrs["source"]; ok {
-		return rt.target.MethodByName(src.Raw).Call([]reflect.Value{reflect.ValueOf(text)})[0]
+		return rt.method(src.Raw).Call([]reflect.Value{reflect.ValueOf(text)})[0]
 	}
 	return find(text)
 }
@@ -286,11 +328,9 @@ func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) b
 	st.look = cellLookup{}
 	f := tb.rowsValue().Index(row).FieldByName(field)
 	set := func(v reflect.Value) {
+		editorOf(rt, n).changing(row, editorOf(rt, n).copyRow(row))
 		f.Set(v)
 		tb.SetError(row, field, "")
-		if editAlways(n) {
-			st.pending = row
-		}
 		tableCall(rt, st, n, "onchange", row)
 	}
 	switch verb {
@@ -298,6 +338,17 @@ func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) b
 		if len(rest) <= 200 {
 			st.look = cellLookup{row: row, field: field, lookupState: lookupState{
 				open: true, text: rest, found: limited(findRecords(rt, ed, rest, nil))}}
+		}
+	case "open":
+		st.look = cellLookup{row: row, field: field, lookupState: lookupState{
+			open: true, text: rt.cellText(n, row, ed), found: limited(findRecords(rt, ed, "", nil))}}
+	case "leave":
+		if len(rest) > 200 || rest == rt.cellText(n, row, ed) {
+			break
+		}
+		found := limited(findRecords(rt, ed, rest, nil))
+		if i := theOne(rest, found, func(row reflect.Value) string { return showField(row, rt.locale()) }); i >= 0 {
+			set(found.Index(i))
 		}
 	case "pick":
 		i, err := strconv.Atoi(rest)
@@ -346,6 +397,10 @@ func inputLookup(r *renderer, ct control) {
 		opt("value", text), opt("placeholder", r.text(n, "placeholder")),
 		on("required", r.lit(n, "required") == "true"), on("disabled", !ct.enabled), on("readonly", ct.readonly),
 		on("data-sf-open", st.open))
+	if ct.enabled && !ct.readonly {
+		r.tag("span", a("class", "sf-lookup-arrow"), a("data-sf-lookup-arrow", ""), a("aria-hidden", "true"))
+		r.end("span")
+	}
 	if st.open {
 		lookupList(r, ct, st.found)
 	}
@@ -355,7 +410,9 @@ func inputLookup(r *renderer, ct control) {
 // lookupList rysuje znalezione zapisy w kolumnach z pliku; bez kolumn pokazuje nazwę zapisu.
 func lookupList(r *renderer, ct control, found reflect.Value) {
 	loc, cols := r.st.loc(), ct.n.Children
-	r.tag("table", a("class", "sf-lookup-list"), a("id", ct.id+"-list"), a("role", "listbox"))
+	// Długa lista przewija się; tabindex -1, żeby Tab szedł do następnego pola, a nie w przewijany obszar.
+	r.tag("div", a("class", "sf-lookup-list"), a("tabindex", "-1"))
+	r.tag("table", a("id", ct.id+"-list"), a("role", "listbox"))
 	if len(cols) > 1 {
 		r.b.WriteString("<thead><tr>")
 		for _, col := range cols {
@@ -392,4 +449,5 @@ func lookupList(r *renderer, ct control, found reflect.Value) {
 		r.b.WriteString("</td></tr>\n")
 	}
 	r.b.WriteString("</tbody></table>")
+	r.end("div")
 }

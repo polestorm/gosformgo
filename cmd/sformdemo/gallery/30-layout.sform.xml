@@ -1,0 +1,18 @@
+<form name="LayoutForm" caption="Układ: grupy, siatka, wiersz">
+  <group caption="Siatka pól w dwóch kolumnach">
+    <fields columns="2">
+      <edit name="First" label="Imię"/>
+      <edit name="Last" label="Nazwisko"/>
+      <row label="Kod i miasto">
+        <edit name="Code" width="narrow"/>
+        <edit name="City" grow="true"/>
+      </row>
+    </fields>
+  </group>
+  <group caption="Grupa zwijana" collapsible="true">
+    <edit name="More" label="W środku"/>
+  </group>
+  <group caption="Zwinięta na start" collapsible="true" collapsed="true">
+    <edit name="Hidden" label="Było zwinięte"/>
+  </group>
+</form>

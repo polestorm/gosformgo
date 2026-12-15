@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const summaryForm = `<form name="SumForm">
@@ -70,7 +71,7 @@ func TestTableSummaryRow(t *testing.T) {
 	for _, want := range []string{
 		`<tr class="sf-summary"><td></td>`, // kolumna zaznaczania
 		`<span class="sf-summary-kind">Liczba</span> 5</td>`,
-		`<span class="sf-summary-kind">Maks</span> 2026-12-05</td>`,
+		`<span class="sf-summary-kind">Maks</span> 05.12.2026</td>`,
 		`<td class="sf-num" aria-label="Suma: Kwota">1927,74</td>`, // suma bez podpisu
 	} {
 		if !strings.Contains(foot, want) {
@@ -140,5 +141,36 @@ func TestTableMultiselect(t *testing.T) {
 	target.Items.SetChecked()
 	if len(target.Items.Checked()) != 0 {
 		t.Error("SetChecked with no rows clears the ticks")
+	}
+}
+
+// Zapis daty w komórkach wybiera program, a gdy milczy, język.
+// REQ: CTL-014
+func TestDateFormatInCells(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Day"/><column field="Start"/><column field="None"/></table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type row struct{ Day, Start, None time.Time }
+	target := &struct{ T Table[row] }{}
+	day := time.Date(2026, 12, 5, 0, 0, 0, 0, time.Local)
+	target.T.Rows = []row{{Day: day, Start: day.Add(9 * time.Hour)}}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ lang, format, want string }{
+		{"en", "", "2026-12-05"}, {"pl", "", "05.12.2026"}, {"fr", "", "05/12/2026"}, {"pl", "2 Jan 2006", "5 Dec 2026"},
+	} {
+		rt.Lang, rt.DateFormat = c.lang, c.format
+		if html := rt.render().html; !strings.Contains(html, "<td>"+c.want+"</td><td>"+c.want+" 09:00</td><td></td>") {
+			t.Errorf("%s %q: want %s in\n%s", c.lang, c.format, c.want, html)
+		}
+	}
+	app := NewApp("pl")
+	app.DateFormat = "2006/01/02"
+	added, err := app.Add(form, target)
+	if err != nil || added.DateFormat != "2006/01/02" {
+		t.Errorf("the program's format does not reach its forms: %v", err)
 	}
 }

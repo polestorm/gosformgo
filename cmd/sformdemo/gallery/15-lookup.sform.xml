@@ -1,0 +1,10 @@
+<form name="LookupForm" caption="Wybór zapisu" focus="Supplier">
+  <fields>
+    <lookup name="Supplier" label="Dostawca" source="FindSuppliers" required="true" hint="Wpisz np. 12 albo naciśnij strzałkę w dół." onchange="SupplierChange">
+      <column field="Name" label="Nazwa"/>
+      <column field="NIP" label="NIP"/>
+      <column field="City" label="Miasto"/>
+    </lookup>
+    <lookup name="Person" label="Jedna kolumna" display="FullName"/>
+  </fields>
+</form>

@@ -19,13 +19,28 @@
     var rows = options(box);
     rows.forEach(function (row, i) { row.classList.toggle("sf-lookup-at", i === index); });
     var input = box.querySelector("input");
-    if (rows[index]) input.setAttribute("aria-activedescendant", rows[index].id);
+    if (rows[index]) {
+      input.setAttribute("aria-activedescendant", rows[index].id);
+      rows[index].scrollIntoView({ block: "nearest" });
+    }
     else input.removeAttribute("aria-activedescendant");
   }
   function marked(box) {
     var rows = options(box);
     for (var i = 0; i < rows.length; i++) if (rows[i].classList.contains("sf-lookup-at")) return i;
     return -1;
+  }
+
+  // Lista otwarta bez pisania pokazuje wszystko, a nie tylko zapis, który już stoi w polu.
+  function show(box, input) { tell(box, input.value === input.defaultValue ? "open:" : "find:" + input.value); }
+
+  // Użytkownik skończył pisać. Puste pole zdejmuje wybór; tekst, który wskazuje jeden zapis, wybiera go;
+  // w innym razie wraca to, co było wybrane. Decyduje program.
+  function leave(input) {
+    typed = null;
+    var open = input.hasAttribute("data-sf-open");
+    if (input.value === "" && (input.defaultValue !== "" || open)) tell(boxOf(input), "clear:");
+    else if (open || input.value !== input.defaultValue) tell(boxOf(input), "leave:" + input.value);
   }
 
   document.addEventListener("input", function (e) {
@@ -44,7 +59,7 @@
     var count = options(box).length;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (!open) { tell(box, "find:" + e.target.value); return; }
+      if (!open) { show(box, e.target); return; }
       if (count) mark(box, (marked(box) + (e.key === "ArrowDown" ? 1 : count - 1) + (marked(box) < 0 && e.key === "ArrowUp" ? 1 : 0)) % count);
     } else if (e.key === "Enter" && open) {
       e.preventDefault();
@@ -60,6 +75,17 @@
 
   // mousedown, nie click: pole nie może wcześniej stracić fokusu i zamknąć listy.
   document.addEventListener("mousedown", function (e) {
+    var arrow = e.target.closest && e.target.closest("[data-sf-lookup-arrow]");
+    if (arrow) {
+      e.preventDefault();
+      var input = boxOf(arrow).querySelector("input");
+      input.focus();
+      typed = null;
+      if (input.hasAttribute("data-sf-open")) tell(boxOf(arrow), "close:");
+      else show(boxOf(arrow), input);
+      return;
+    }
+    if (e.target.closest && e.target.closest(".sf-lookup-list")) e.preventDefault(); // także pasek przewijania
     var row = e.target.closest && e.target.closest("[data-sf-pick]");
     var box = row && boxOf(row);
     if (!box) return;
@@ -68,20 +94,18 @@
     tell(box, "pick:" + row.getAttribute("data-sf-pick"));
   });
 
-  // Wyjście z pola: puste pole znaczy „nic nie wybrano”, inaczej wraca wybrany zapis.
+  // Wyjście z pola. Gdy wiadomo, dokąd idzie kursor, wpis idzie do programu od razu, przed zdarzeniami
+  // następnego pola; bez celu może to być tylko podmiana pola, więc trzeba chwilę poczekać.
   document.addEventListener("focusout", function (e) {
     var box = boxOf(e.target);
     if (!box || e.target.readOnly || !e.target.matches("input")) return;
-    var key = keyOf(box);
-    clearTimeout(timers[key]);
+    clearTimeout(timers[keyOf(box)]);
     var input = e.target;
+    if (e.relatedTarget) { leave(input); return; }
     setTimeout(function () {
       if (document.activeElement && document.activeElement.id === input.id) return; // podmiana pola, nie wyjście
       var now = document.getElementById(input.id);
-      if (!now) return;
-      typed = null;
-      if (now.value === "" && (now.defaultValue !== "" || now.hasAttribute("data-sf-open"))) tell(boxOf(now), "clear:");
-      else if (now.hasAttribute("data-sf-open")) tell(boxOf(now), "close:");
+      if (now) leave(now);
     }, 150);
   });
 
