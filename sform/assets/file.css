@@ -1,0 +1,4 @@
+/* Wybór pliku: pole przeglądarki i nazwa pliku, który program już ma. */
+.sf-file { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
+.sf-file input { max-width: 100%; font: inherit; color: inherit; }
+.sf-file-name { color: var(--sf-muted); }

@@ -34,12 +34,13 @@ func main() {
 	mux := http.NewServeMux()
 	mount(mux, "/customer/", customerForm, &CustomerForm{})
 	mount(mux, "/invoice/", invoiceForm, &InvoiceForm{})
+	mount(mux, "/certificate/", certificateForm, &CertificateForm{})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>sform</title>
 <link rel="stylesheet" href="customer/sform.css"></head><body class="sf-page"><div class="sf-form">
 <h1 class="sf-title">StormForm: przykłady</h1>
-<p><a href="customer/">Kontrahent</a></p><p><a href="invoice/">Faktura</a></p></div></body></html>`)
+<p><a href="customer/">Kontrahent</a></p><p><a href="invoice/">Faktura</a></p><p><a href="certificate/">Certyfikat</a></p></div></body></html>`)
 	})
 
 	ln, err := net.Listen("tcp", *addr)

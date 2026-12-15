@@ -9,3 +9,5 @@
 - Every form element in its own file with a registry entry; the core names no element.
 - Numbers are exact decimals (`sform.Decimal`) and dates are `time.Time` on the program side, also in table
   cells.
+- Password fields that never return their value to the page, the `<file>` control, long read-only text
+  (`<note as="document">`), and per-element fragments of the page script.

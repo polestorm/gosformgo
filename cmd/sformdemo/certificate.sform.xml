@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CertificateForm" caption="Certyfikat KSeF" onshow="FormShow">
+  <panels>
+    <group caption="Pliki">
+      <fields>
+        <file name="Certificate" label="Certyfikat" accept="crt,cer,pem" required="true" onchange="FilesChange"/>
+        <file name="Key" label="Klucz prywatny" accept="key,pem" required="true" onchange="FilesChange"/>
+        <edit name="Password" label="Hasło klucza" secret="true"/>
+      </fields>
+    </group>
+    <group caption="Jak to działa">
+      <note name="Guide" as="document">
+        1. Pobierz certyfikat i klucz z Modułu certyfikatów i uprawnień.
+        2. Wskaż oba pliki obok.
+        3. Jeśli klucz jest zaszyfrowany, podaj hasło.
+
+        Pliki zostają na tym komputerze.
+      </note>
+    </group>
+  </panels>
+  <note name="Status" visible="false"/>
+  <buttons>
+    <button name="Forget" caption="Zapomnij" enabled="{HasAnything}" onclick="ForgetClick"/>
+    <button name="Check" caption="Sprawdź" default="true" enabled="{HasBothFiles}" onclick="CheckClick"/>
+  </buttons>
+</form>

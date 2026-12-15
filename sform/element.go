@@ -76,6 +76,9 @@ type element struct {
 	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
 	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	clickable bool // kliknięcie woła onclick
+	noCell    bool // kontrolka nie może stać w kolumnie tabeli
+	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
+	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
 
 	// Odbiorca HTML.
 	leaf   bool // HTML elementu jest jednostką, którą serwer zdarzeń podmienia
@@ -83,6 +86,7 @@ type element struct {
 	input  func(r *renderer, ct control) // sam element z wartością; etykietę i błąd dokłada rdzeń
 	label  func(r *renderer, n *Node) (mode labelMode, top bool)
 	css    string
+	js     string // fragment skryptu strony; korzysta z window.sform
 }
 
 var vocabulary = map[string]*element{}
@@ -105,21 +109,24 @@ func (e *element) allows(child string) bool {
 	return false
 }
 
-// elementCSS składa fragmenty arkusza elementów w stałej kolejności.
-func elementCSS() string {
+// fragments składa fragmenty arkusza albo skryptu elementów w stałej kolejności.
+func fragments(pick func(*element) string) string {
 	var names []string
 	for name, e := range vocabulary {
-		if e.css != "" {
+		if pick(e) != "" {
 			names = append(names, name)
 		}
 	}
 	sort.Strings(names)
 	out := ""
 	for _, name := range names {
-		out += "\n" + vocabulary[name].css
+		out += "\n" + pick(vocabulary[name])
 	}
 	return out
 }
+
+func elementCSS() string { return fragments(func(e *element) string { return e.css }) }
+func elementJS() string  { return fragments(func(e *element) string { return e.js }) }
 
 var (
 	textLit = attrSpec{kind: kindText}

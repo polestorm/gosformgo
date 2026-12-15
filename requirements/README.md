@@ -10,7 +10,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `RUN` | `runtime.md` | wiązanie z programem i zdarzenia przez serwer lokalny | przyjęte |
 | `SAFE` | `safety.md` | zależności, dostęp do serwera, wrogie wejście | przyjęte poza SAFE-003 |
 | `API` | `api.md` | repozytorium, układ kodu | przyjęte (API-001–004), reszta szkic |
-| `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | przyjęte CTL-001, reszta szkic |
+| `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | przyjęte CTL-001–004, reszta szkic |
 
 ## Szkic a wymaganie przyjęte
 

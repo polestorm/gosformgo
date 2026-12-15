@@ -63,7 +63,13 @@ func inputEdit(r *renderer, ct control) {
 		mode, pattern = "numeric", "[0-9]{2}-[0-9]{3}"
 	}
 	if r.lit(n, "secret") == "true" {
-		typ = "password"
+		// Hasło nie wraca na stronę: pole pokazuje tylko, że program jakąś wartość już ma. Puste pole
+		// z takim znacznikiem nie jest przysyłane, więc sama podmiana elementu niczego nie kasuje.
+		kept := ct.value != ""
+		r.tag("input", with(at, a("type", "password"), a("class", "sf-input"), a("autocomplete", "off"),
+			on("data-sf-kept", kept), when(kept, a("placeholder", "••••••••")))...)
+		r.b.WriteString("\n")
+		return
 	}
 	r.tag("input", with(at, a("type", typ), a("class", "sf-input"), opt("value", ct.value),
 		opt("inputmode", mode), opt("pattern", pattern))...)

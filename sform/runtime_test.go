@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -651,5 +652,175 @@ func TestTypedCells(t *testing.T) {
 	c.send("change", "Lines.0.Net", map[string]any{"Lines": 0, "Lines.0.Net": "5"})
 	if target.Lines.cellError(0, "Net") != "" || target.Lines.Rows[0].Net.String() != "5.00" {
 		t.Errorf("after a readable value the message should go: %q", target.Lines.cellError(0, "Net"))
+	}
+}
+
+const certForm = `<form name="CertForm">
+  <note name="Guide" as="document">
+    Krok 1: wybierz certyfikat.
+      Wcięcie zostaje.
+
+    Krok 2: podaj hasło.
+  </note>
+  <fields>
+    <file name="Cert" label="Certyfikat" accept="crt,pem" onchange="CertChange"/>
+    <file name="Any" label="Dowolny"/>
+    <file name="Off" label="Wyłączony" enabled="false"/>
+    <edit name="Password" label="Hasło" secret="true"/>
+  </fields>
+</form>`
+
+type certTarget struct {
+	Guide    Note
+	Cert     File
+	Any, Off File
+	Password Edit
+
+	certs int
+}
+
+func (f *certTarget) CertChange() { f.certs++ }
+
+func newCert(t *testing.T) (*liveClient, *certTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(certForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &certTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = regexp.MustCompile(`data-token="([0-9a-f]+)"`).FindStringSubmatch(c.get("/"))[1]
+	return c, target
+}
+
+// upload wysyła zdarzenie zmiany z plikiem, tak jak skrypt strony; zwraca odpowiedź i kod HTTP.
+func (c *liveClient) upload(name, fileName string, data []byte) (eventResponse, int) {
+	c.t.Helper()
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	event, _ := json.Marshal(map[string]any{"version": c.version, "values": map[string]any{}, "event": map[string]string{"kind": "change", "name": name}})
+	w.WriteField("event", string(event))
+	part, _ := w.CreateFormFile("file", fileName)
+	part.Write(data)
+	w.Close()
+	req, _ := http.NewRequest("POST", c.srv.URL+"/event", &body)
+	req.Header.Set("X-Sform-Token", c.token)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out eventResponse
+	if resp.StatusCode == 200 {
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			c.t.Fatal(err)
+		}
+		c.version = out.Version
+	}
+	return out, resp.StatusCode
+}
+
+// REQ: CTL-003
+func TestFileReachesTheProgram(t *testing.T) {
+	c, target := newCert(t)
+	page := c.get("/")
+	if !strings.Contains(page, `<input type="file" id="sf-CertForm-Cert" data-sf-file="Cert" accept=".crt,.pem">`) {
+		t.Fatalf("the file input is not as expected:\n%s", page)
+	}
+	resp, status := c.upload("Cert", `C:\dir\klucz.PEM`, []byte("-----BEGIN-----"))
+	if status != 200 || target.certs != 1 || target.Cert.Name != "klucz.PEM" || string(target.Cert.Data) != "-----BEGIN-----" {
+		t.Fatalf("status %d, procedure ran %d times, file %q %q", status, target.certs, target.Cert.Name, target.Cert.Data)
+	}
+	if h, ok := patch(resp, "Cert"); !ok || !strings.Contains(h, `<span class="sf-file-name">klucz.PEM (15 B)</span>`) {
+		t.Errorf("the control should show the file the program has: %+v", resp.Nodes)
+	}
+	target.Cert.Clear()
+	if !target.Cert.Empty() {
+		t.Error("Clear did not forget the file")
+	}
+}
+
+// REQ: CTL-003
+func TestFileOfAnotherTypeIsRefused(t *testing.T) {
+	c, target := newCert(t)
+	resp, _ := c.upload("Cert", "faktura.pdf", []byte("%PDF"))
+	if target.certs != 0 || !target.Cert.Empty() || target.Cert.Error != "Wybierz plik typu: crt, pem" {
+		t.Fatalf("file %q accepted, error %q", target.Cert.Name, target.Cert.Error)
+	}
+	if h, ok := patch(resp, "Cert"); !ok || !strings.Contains(h, "Wybierz plik typu: crt, pem") {
+		t.Errorf("the message is not shown: %+v", resp.Nodes)
+	}
+	// Poprawny plik zdejmuje komunikat biblioteki; kontrolka bez listy przyjmuje każdy plik.
+	c.upload("Cert", "a.crt", []byte("x"))
+	c.upload("Any", "cokolwiek.bin", []byte{0, 1, 2})
+	if target.Cert.Error != "" || target.Cert.Name != "a.crt" || len(target.Any.Data) != 3 {
+		t.Errorf("after a good file: error %q, name %q, any %d bytes", target.Cert.Error, target.Cert.Name, len(target.Any.Data))
+	}
+}
+
+// REQ: CTL-003
+func TestFileIsNotAcceptedWhereItCannotBeChosen(t *testing.T) {
+	c, target := newCert(t)
+	c.upload("Off", "a.txt", []byte("x"))      // kontrolka wyłączona
+	c.upload("Password", "a.txt", []byte("x")) // to nie jest pole pliku
+	c.upload("Nobody", "a.txt", []byte("x"))
+	if !target.Off.Empty() || target.Password.Value != "" {
+		t.Error("a file was accepted by a control that cannot take it")
+	}
+	if _, status := c.upload("Any", "big.bin", make([]byte, MaxUpload+1)); status != http.StatusRequestEntityTooLarge {
+		t.Errorf("too large a file: status %d", status)
+	}
+	if !target.Any.Empty() {
+		t.Error("too large a file was stored")
+	}
+}
+
+// REQ: CTL-002
+func TestSecretNeverComesBackToThePage(t *testing.T) {
+	c, target := newCert(t)
+	if page := c.get("/"); strings.Contains(page, "data-sf-kept") || !strings.Contains(page, `type="password"`) {
+		t.Fatalf("an empty secret should be a plain password field:\n%s", page)
+	}
+	c.send("change", "Password", map[string]any{"Password": "tajne-123"})
+	if target.Password.Value != "tajne-123" {
+		t.Fatalf("the program did not get the secret: %q", target.Password.Value)
+	}
+	page := c.get("/")
+	if strings.Contains(page, "tajne-123") {
+		t.Error("the secret is in the page")
+	}
+	if !strings.Contains(page, `autocomplete="off" data-sf-kept placeholder="••••••••"`) {
+		t.Errorf("the field does not say that the program holds a value:\n%s", page)
+	}
+	// Strona nie przysyła pustego pola ze znacznikiem, więc kolejne zdarzenie niczego nie kasuje.
+	c.send("change", "Other", map[string]any{})
+	if target.Password.Value != "tajne-123" {
+		t.Error("the secret was lost")
+	}
+	// Użytkownik wyczyścił pole świadomie: wartość znika.
+	c.send("change", "Password", map[string]any{"Password": ""})
+	if target.Password.Value != "" {
+		t.Error("the secret was not cleared")
+	}
+}
+
+// REQ: CTL-004
+func TestLongTextKeepsItsLines(t *testing.T) {
+	c, target := newCert(t)
+	want := "Krok 1: wybierz certyfikat.\n  Wcięcie zostaje.\n\nKrok 2: podaj hasło."
+	if page := c.get("/"); !strings.Contains(page, `<div class="sf-note sf-document" data-sf-node="Guide" tabindex="0">`+want+"</div>") {
+		t.Errorf("the document is not rendered with its lines:\n%s", page)
+	}
+	target.Guide.Text = "Nowa treść\n<b>bez znaczników</b>"
+	if page := c.get("/"); !strings.Contains(page, "Nowa treść\n&lt;b&gt;bez znaczników&lt;/b&gt;</div>") {
+		t.Error("the program's text is not shown, or not escaped")
 	}
 }

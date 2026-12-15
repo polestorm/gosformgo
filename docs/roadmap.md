@@ -6,9 +6,10 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 |---|---|---|
 | 0 | prototyp: parser, odbiorca HTML, zdarzenia przez serwer lokalny, tabela tymczasowa, panele | wykonany 2026-12-14 i 2026-12-15 |
 | 1 | repozytorium w układzie rodziny, ADR-y, wymagania z testem pokrycia | wykonany 2026-12-15 |
-| 2 | kontrolki w osobnych obszarach (pkt 19a) | wykonany 2026-12-15; skrypt strony jeszcze wspólny |
+| 2 | kontrolki w osobnych obszarach (pkt 19a) | wykonany 2026-12-15 |
 | 2a | typy liczby i daty po stronie programu (ADR 0008) | wykonany 2026-12-15 |
-| 3 | hasło, wybór pliku, dłuższy tekst, przejścia między formularzami, postęp długiej operacji | — |
+| 3 | hasło, wybór pliku, dłuższy tekst (ADR 0009) | wykonany 2026-12-15 |
+| 3a | przejścia między formularzami, postęp długiej operacji | czeka na decyzję (pytania otwarte) |
 | 4 | komponent tabeli: przeglądanie z akcjami w wierszu | — |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
 | później | fuzzing i v0.1.0, drugi odbiorca (terminal), kreator | — |
@@ -23,7 +24,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
 | K5 | spełnione |
 | K6 | brak: nie ma fuzzerów ani limitów wejścia |
-| K7 | spełnione dla Go i arkusza (`TestCoreNamesNoElement`); skrypt strony zna jeszcze tabelę |
+| K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
 | K8 | spełnione |
 | K9 | brak |
 | K10 | szkielet |
@@ -37,10 +38,10 @@ Pakiet `sform`. Rdzeń nie wymienia żadnego elementu z nazwy; czyta rejestr.
   serwer lokalny), `skeleton.go`, `controls.go` (`Control`, `Panel`), `errors.go`, `assets/sform.css`, `assets/sform.js`;
 - element w swoim pliku: `edit.go`, `number.go`, `date.go`, `check.go`, `choice.go`, `button.go`, `note.go`,
   kontenery `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, oraz `table.go`
-  (tabela tymczasowa); fragmenty arkusza: `assets/tabs.css`, `assets/panels.css`, `assets/table.css`.
+  (tabela tymczasowa) i `file.go`; fragmenty arkusza i skryptu w `assets/` pod nazwą elementu.
 
-Nowy element to nowy plik z `register(...)`; plików rdzenia i innych elementów się nie zmienia. Wyjątek do
-usunięcia: `assets/sform.js` zna tabelę (wskazany wiersz).
+Nowy element to nowy plik z `register(...)`; plików rdzenia i innych elementów się nie zmienia. Skrypt
+elementu (`assets/table.js`, `assets/file.js`) korzysta z `window.sform`, które wystawia rdzeń.
 
 ## Co zawiera prototyp
 

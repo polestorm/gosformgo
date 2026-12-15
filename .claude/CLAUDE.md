@@ -7,7 +7,8 @@ strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, 
 
 Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
 ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, data to `time.Time` (ADR 0008).
-Następny: krok 3. Zacznij od `docs/adr/README.md`,
+Krok 3 (hasło, plik, dłuższy tekst; ADR 0009) wykonany;
+następne: przejścia między formularzami i postęp długiej operacji (czekają na decyzję), potem krok 4. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)
@@ -46,7 +47,7 @@ Najważniejsze:
 
 - nowy element to nowy plik z `register(...)`; rdzeń nie wymienia elementów z nazwy (`TestCoreNamesNoElement`);
 - najpierw test, potem kod; każde przyjęte wymaganie z `requirements/` ma test z `REQ:`;
-- repozytorium `github.com/polestorm/gosformgo` (na razie tylko lokalne); commit i push tylko na prośbę
+- repozytorium `github.com/polestorm/gosformgo` (prywatne od 2026-12-15); commit i push tylko na prośbę
   właściciela;
 - **reguły wspólne rodziny go*go** są w globalnym `~/.claude/CLAUDE.md` i nie są tu powtarzane;
 - bez mierzonego porównania z konkurencją (ADR 0001 pkt 3);

@@ -226,6 +226,10 @@ func TestErrors(t *testing.T) {
 		{"cell with its own onchange", wrap(`<table name="T"><column><edit name="A" onchange="X"/></column></table>`), CodeConflict},
 		{"procedure with and without a row", wrap(`<table name="T" onchange="X"><column><edit name="A"/></column></table><edit name="B" onchange="X"/>`), CodeNameConflict},
 		{"panels hold only groups", wrap(`<panels><edit name="A"/></panels>`), CodeMisplacedElement},
+		{"file extensions", wrap(`<file name="F" accept=".pdf, xml"/>`), CodeBadValue},
+		{"file in a column", wrap(`<table name="T"><column><file name="F"/></column></table>`), CodeMisplacedElement},
+		{"file with an update mode", wrap(`<file name="F" update="typing"/>`), CodeUnknownAttribute},
+		{"note of an unknown kind", wrap(`<note as="html">x</note>`), CodeBadValue},
 		{"two default buttons", wrap(`<button caption="a" default="true"/><button caption="b" default="true"/>`), CodeConflict},
 	}
 	for _, c := range cases {

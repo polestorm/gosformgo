@@ -38,6 +38,12 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
   dla komponentu tabeli, który ma być osobnym pakietem.
 
+- **Przejścia między formularzami** (krok 3a). Dziś każdy formularz to osobny adres i osobny stan. Do ustalenia:
+  jak procedura otwiera inny formularz (odpowiednik `Form2.Show` i `ShowModal`), jak wraca z wynikiem i kto
+  trzyma listę formularzy programu.
+- **Postęp długiej operacji** (krok 3a). Procedura zdarzenia jest dziś jednym wywołaniem: strona czeka ze
+  wskaźnikiem „Pracuję…”. Do ustalenia: jak procedura zgłasza postęp w trakcie i jak użytkownik ją przerywa.
+
 ## Z budowy prototypu (2026-12-14, 2026-12-15)
 
 - **Pola w wierszu bez etykiety** (kod pocztowy i miejscowość) dostają dla czytników ekranu etykietę wiersza,

@@ -12,6 +12,9 @@
   var pending = 0;
   var busyTimer = null;
   var typingTimers = {};
+  // Punkty zaczepienia dla skryptów elementów: values dokłada wartości do wysyłki, applied może wskazać
+  // element, który po odpowiedzi programu ma dostać kursor.
+  var hooks = { values: [], applied: [] };
 
   function current(el) {
     return el.type === "checkbox" ? el.checked : el.value;
@@ -26,13 +29,13 @@
       if (el.type === "radio") {
         if (el.checked) out[key] = el.value;
         else if (!(key in out)) out[key] = "";
+      } else if (el.hasAttribute("data-sf-kept") && el.value === "") {
+        // Program trzyma wartość, której strona nie pokazuje; puste pole nie znaczy „wyczyść”.
       } else {
         out[key] = current(el);
       }
     });
-    form.querySelectorAll("[data-sf-table]").forEach(function (el) {
-      out[el.getAttribute("data-sf-table")] = Number(el.getAttribute("data-sf-selected"));
-    });
+    hooks.values.forEach(function (fn) { fn(out, form); });
     return out;
   }
 
@@ -42,7 +45,8 @@
     status.hidden = false;
   }
 
-  function send(event, button) {
+  // file: plik wybrany przez użytkownika; idzie razem ze zdarzeniem, w tym samym żądaniu.
+  function send(event, button, file) {
     queue = queue.then(function () {
       var sent = values();
       pending++;
@@ -51,11 +55,17 @@
         // Wskaźnik dopiero po chwili, żeby przy szybkich odpowiedziach nic nie migało.
         busyTimer = setTimeout(function () { showStatus(status.getAttribute("data-busy")); }, 250);
       }
-      return fetch("event", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Sform-Token": token },
-        body: JSON.stringify({ version: version, values: sent, event: event })
-      })
+      var payload = JSON.stringify({ version: version, values: sent, event: event });
+      var headers = { "X-Sform-Token": token };
+      var body = payload;
+      if (file) {
+        body = new FormData();
+        body.append("event", payload);
+        body.append("file", file, file.name);
+      } else {
+        headers["Content-Type"] = "application/json";
+      }
+      return fetch("event", { method: "POST", headers: headers, body: body })
         .then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
@@ -99,24 +109,17 @@
       // Użytkownik zdążył coś dopisać w tym polu po wysłaniu zdarzenia: jego tekst ma pierwszeństwo,
       // a pole dostanie świeży stan przy następnym zdarzeniu.
       var a = document.activeElement;
-      if (a && el.contains(a) && a.hasAttribute("data-sf-value") &&
-          String(current(a)) !== String(sent[a.getAttribute("data-sf-value")])) return;
+      // Pole, którego wartości strona nie wysłała (program trzyma ją u siebie), nie ma czego chronić.
+      var k = a && a.getAttribute && a.getAttribute("data-sf-value");
+      if (k && k in sent && el.contains(a) && String(current(a)) !== String(sent[k])) return;
       el.outerHTML = patch.html;
     });
     (resp.hidden || []).forEach(function (patch) {
       form.querySelectorAll('[data-sf-vis="' + patch.key + '"]').forEach(function (el) { el.hidden = patch.hidden; });
     });
 
-    // Program wskazał inny wiersz tabeli, niż miała strona (np. po „Dodaj pozycję”): kursor idzie
-    // do pierwszej komórki tego wiersza, którą da się edytować.
     var moved = null;
-    form.querySelectorAll("[data-sf-table]").forEach(function (table) {
-      var key = table.getAttribute("data-sf-table");
-      var row = table.getAttribute("data-sf-selected");
-      if (key in sent && String(sent[key]) !== row && row !== "-1") {
-        moved = table.querySelector('tr[data-sf-row="' + row + '"] [data-sf-value]:not([disabled]):not([readonly])') || moved;
-      }
-    });
+    hooks.applied.forEach(function (fn) { moved = fn(form, sent) || moved; });
     if (moved) {
       moved.focus();
       if (moved.select) moved.select();
@@ -145,29 +148,15 @@
 
   // typing: wartość idzie w trakcie pisania, z krótkim opóźnieniem.
   document.addEventListener("input", function (e) {
+    // Użytkownik ruszył pole z wartością trzymaną przez program: od teraz liczy się to, co wpisał.
+    if (e.target.removeAttribute) e.target.removeAttribute("data-sf-kept");
     var key = e.target.getAttribute && e.target.getAttribute("data-sf-value");
     if (!key || !form.contains(e.target) || updateMode(e.target) !== "typing") return;
     clearTimeout(typingTimers[key]);
     typingTimers[key] = setTimeout(function () { send({ kind: "change", name: key }); }, 200);
   });
 
-  // Wiersz tabeli, w którym jest użytkownik. Strona zaznacza go od razu, program dowiaduje się
-  // zdarzeniem (od wskazanego wiersza może zależeć np. dostępność przycisku „Usuń”).
-  function selectRow(target) {
-    var tr = target.closest && target.closest("tr[data-sf-row]");
-    var table = tr && tr.closest("[data-sf-table]");
-    if (!table || !form.contains(table)) return;
-    var row = tr.getAttribute("data-sf-row");
-    if (table.getAttribute("data-sf-selected") === row) return;
-    table.querySelectorAll("tr.sf-selected").forEach(function (el) { el.classList.remove("sf-selected"); });
-    tr.classList.add("sf-selected");
-    table.setAttribute("data-sf-selected", row);
-    send({ kind: "select", name: table.getAttribute("data-sf-table") });
-  }
-  document.addEventListener("focusin", function (e) { selectRow(e.target); });
-
   document.addEventListener("click", function (e) {
-    selectRow(e.target);
     var button = e.target.closest && e.target.closest("button[data-sf-button]");
     if (!button || !form.contains(button)) return;
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
@@ -189,4 +178,6 @@
     e.preventDefault();
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
+
+  window.sform = { form: function () { return form; }, send: send, hooks: hooks };
 })();

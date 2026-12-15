@@ -5,6 +5,9 @@ Status: przyjęte
 | Id | Wymaganie |
 |---|---|
 | CTL-001 | Liczba jest po stronie programu dokładną liczbą dziesiętną (`sform.Decimal`), data to `time.Time`, także w komórkach tabeli; `decimals` ustala zapis i zaokrąglenie, znak dziesiętny zależy od języka okna; tekst, którego nie da się odczytać, nie zmienia wartości i daje komunikat biblioteki (ADR 0008). |
+| CTL-002 | Pole hasła (`<edit secret="true">`): wartość nigdy nie jest wypisywana na stronę; pole pokazuje tylko, że program ją ma, a puste pole z takim znacznikiem nie kasuje wartości (ADR 0009). || CTL-002 | Pole hasła (`<edit secret="true">`): wartość nigdy nie jest wypisywana na stronę; pole pokazuje tylko, że program ją ma, a puste pole z takim znacznikiem nie kasuje wartości (ADR 0009). |
+| CTL-003 | Wybór pliku (`<file>`): program dostaje nazwę bez ścieżki i treść razem ze zdarzeniem zmiany; rozszerzenia z `accept` sprawdza program; plik za duży, innego typu albo dla kontrolki, której nie wolno zmienić, nie jest przyjmowany (ADR 0009). |
+| CTL-004 | Dłuższy tekst do czytania (`<note as="document">`) zachowuje podział na wiersze i jest escapowany; treść może podać program (ADR 0009). |
 
 Status: szkic
 
@@ -12,9 +15,6 @@ Spisane 2026-12-15 z przeglądu interfejsu ksefbridge (ADR 0001 pkt 5); każdy k
 
 | Id | Wymaganie |
 |---|---|
-| CTL-002 | Pole hasła: wartość nie wraca na stronę i nie trafia do dzienników (dziś jest tylko `secret="true"` zmieniające rodzaj pola). |
-| CTL-003 | Wybór pliku z listą dozwolonych rodzajów; program dostaje nazwę i treść. |
-| CTL-004 | Dłuższy tekst tylko do czytania (przewodnik, licencja). |
 | CTL-005 | Przejście z formularza do formularza i kilka formularzy w jednym programie. |
 | CTL-006 | Długa operacja pokazuje postęp i daje się przerwać. |
 | CTL-007 | Komponent tabeli, zakres pierwszy: przeglądanie wierszy ze źródła z akcjami w wierszu; kolumny opt-in według pkt 19. |

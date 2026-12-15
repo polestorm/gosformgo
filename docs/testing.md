@@ -35,3 +35,12 @@ Go 1.26.6, darwin/arm64, drzewo robocze na commicie f68ed4d. `go test -race -cou
 24 wymagania przyjęte. Faktura z `cmd/sformdemo` sprawdzona w Chromie: 2 × 1500,5 daje wartość 3001,00, VAT
 690,23 i brutto 3691,23; 3 × 0,1 daje 0,30 (w `float64` 0,30000000000000004); „drogo” w cenie zostawia 1500,50
 z komunikatem „Wpisz liczbę”; kurs „4,3” wraca jako „4,3000”; daty przechodzą jako `time.Time`.
+
+## 2026-12-15: hasło, plik, dłuższy tekst (krok 3)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 7e92670. `go test -race -count=1 ./...` przechodzi;
+27 wymagań przyjętych. Formularz certyfikatu z `cmd/sformdemo` sprawdzony w Chromie: plik złego typu daje
+komunikat, dwa pliki PEM odblokowują „Sprawdź”, brak hasła przy zaszyfrowanym kluczu daje błąd przy polu,
+wpisane hasło nie występuje w kodzie strony po odświeżeniu pola, „Zapomnij” czyści pliki i hasło. Faktura po
+wydzieleniu skryptu tabeli: wskazanie wiersza, dodanie pozycji z przejściem kursora i usunięcie działają;
+konsola bez błędów.

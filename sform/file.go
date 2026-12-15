@@ -1,0 +1,118 @@
+package sform
+
+import (
+	_ "embed"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+//go:embed assets/file.css
+var fileCSS string
+
+//go:embed assets/file.js
+var fileJS string
+
+// File is the program side of <file>: the file the user chose. The program gets its name and content as soon
+// as it is chosen; nothing is written to disk by the library.
+type File struct {
+	Name string // base name of the chosen file, without a path; empty when none
+	Data []byte
+	Control
+
+	ownError string
+}
+
+// Clear forgets the chosen file.
+func (f *File) Clear() { f.Name, f.Data = "", nil }
+
+// Empty reports whether no file is chosen.
+func (f *File) Empty() bool { return f.Name == "" && len(f.Data) == 0 }
+
+var extensionsRe = regexp.MustCompile(`^[a-z0-9]+(,[a-z0-9]+)*$`)
+
+func init() {
+	base := attrs(valueControl, map[string]attrSpec{"accept": textLit})
+	delete(base, "update") // plik idzie do programu zawsze od razu po wybraniu
+	register("file", &element{
+		attrs: base,
+		flow:  true, control: true, leaf: true, noCell: true,
+		check: func(p *parser, n *Node) {
+			if v, ok := n.attrs["accept"]; ok && !extensionsRe.MatchString(v.Raw) {
+				p.fail(n.Line, CodeBadValue, "accept=%q: expected file extensions separated by commas, such as \"pdf,xml\"", v.Raw)
+			}
+		},
+		goType: reflect.TypeFor[File](),
+		bind:   func(field any) *binding { p := field.(*File); return &binding{ctl: &p.Control, ext: p} },
+		upload: uploadFile,
+		input:  inputFile,
+		css:    fileCSS, js: fileJS,
+	})
+}
+
+// uploadFile przyjmuje plik. Listę rozszerzeń z pliku formularza sprawdza program, nie tylko okno wyboru.
+func uploadFile(b *binding, n *Node, name string, data []byte, loc locale) bool {
+	p := b.ext.(*File)
+	if p.ownError != "" && p.Error == p.ownError {
+		p.Error = ""
+	}
+	p.ownError = ""
+	if v, ok := n.attrs["accept"]; ok {
+		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
+		if !slices.Contains(strings.Split(v.Raw, ","), ext) {
+			p.ownError = loc.msg("bad-file-type") + strings.ReplaceAll(v.Raw, ",", ", ")
+			p.Error = p.ownError
+			return false
+		}
+	}
+	p.Name, p.Data = name, data
+	return true
+}
+
+func inputFile(r *renderer, ct control) {
+	n := ct.n
+	accept := ""
+	if v := r.lit(n, "accept"); v != "" {
+		accept = "." + strings.ReplaceAll(v, ",", ",.")
+	}
+	r.tag("span", a("class", "sf-file"))
+	// Pole pliku nie niesie wartości jak inne kontrolki: treść idzie osobno, razem ze zdarzeniem zmiany.
+	r.tag("input", a("type", "file"), a("id", ct.id), when(ct.named, a("data-sf-file", ct.key)),
+		opt("accept", accept), opt("aria-label", ct.aria), on("disabled", !ct.enabled || ct.readonly),
+		when(ct.err != "", a("aria-invalid", "true")), when(ct.err != "", a("aria-describedby", ct.id+"-err")))
+	if f, ok := r.st.(fileState); ok {
+		if name, size := f.file(n); name != "" {
+			r.tag("span", a("class", "sf-file-name"))
+			r.esc(name + " (" + byteSize(size) + ")")
+			r.b.WriteString("</span>")
+		}
+	}
+	r.end("span")
+}
+
+// fileState to pytanie o plik, który program już ma; podgląd bez programu go nie zna.
+type fileState interface {
+	file(n *Node) (name string, size int)
+}
+
+func (rt *Runtime) file(n *Node) (string, int) {
+	if b := rt.bound[n.Key]; b != nil {
+		if p, ok := b.ext.(*File); ok {
+			return p.Name, len(p.Data)
+		}
+	}
+	return "", 0
+}
+
+func byteSize(n int) string {
+	switch {
+	case n < 1024:
+		return strconv.Itoa(n) + " B"
+	case n < 1<<20:
+		return strconv.Itoa((n+512)>>10) + " kB"
+	}
+	return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
+}

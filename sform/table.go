@@ -14,6 +14,9 @@ import (
 //go:embed assets/table.css
 var tableCSS string
 
+//go:embed assets/table.js
+var tableJS string
+
 // Table is the program side of <table>. R is the row: a struct with a string field for every column control
 // (a bool field for a check), named like the controls. Rows are plain data, so a new row is just a value.
 type Table[R any] struct {
@@ -103,6 +106,7 @@ func init() {
 		accept:    acceptTable,
 		render:    renderTable,
 		css:       tableCSS,
+		js:        tableJS,
 	})
 	register("column", &element{
 		attrs:    attrs(hints, map[string]attrSpec{"label": textRef, "visible": boolRef}),
@@ -112,6 +116,9 @@ func init() {
 				p.fail(n.Line, CodeConflict, "<column> holds exactly one control")
 			}
 			for _, cell := range n.Children {
+				if vocabulary[cell.Kind].noCell {
+					p.fail(cell.Line, CodeMisplacedElement, "<%s> is not allowed in a column", cell.Kind)
+				}
 				if _, ok := cell.attrs["onchange"]; ok {
 					p.fail(cell.Line, CodeConflict, "a control in a column cannot have its own onchange; use the table's onchange")
 				}

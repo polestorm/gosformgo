@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"io"
 	"net"
 	"net/http"
 	"reflect"
@@ -19,6 +20,9 @@ import (
 
 //go:embed assets/sform.js
 var script string
+
+// MaxUpload is the largest file, in bytes, a <file> control accepts.
+const MaxUpload = 32 << 20
 
 // Runtime connects a form with the program's form value and serves it to a browser on the local machine.
 // The program owns the state: the page sends what the user did, the program's procedures run, and the page
@@ -262,9 +266,13 @@ type eventRequest struct {
 	Version int64          `json:"version"`
 	Values  map[string]any `json:"values"`
 	Event   struct {
-		Kind string `json:"kind"` // change | click
+		Kind string `json:"kind"` // change | click | select
 		Name string `json:"name"`
 	} `json:"event"`
+
+	fileName string // plik przysłany razem ze zdarzeniem
+	fileData []byte
+	hasFile  bool
 }
 
 type nodePatch struct {
@@ -322,6 +330,14 @@ func (rt *Runtime) event(req *eventRequest) (resp eventResponse) {
 	prev := rt.snap
 
 	changed, touched := rt.accept(req.Values, prev)
+	if req.hasFile {
+		// Plik przyjmuje element wskazany zdarzeniem, o ile strona mogła go w tej chwili zmienić.
+		if n := rt.form.byKey[req.Event.Name]; n != nil && prev.editable[n.Key] {
+			if up := vocabulary[n.Kind].upload; up != nil && up(rt.bound[n.Key], n, req.fileName, req.fileData, rt.locale()) {
+				changed = append(changed, change{n: n, row: -1})
+			}
+		}
+	}
 	echo := rt.render() // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
 	for _, c := range changed {
 		h, ok := c.n.attrs["onchange"]
@@ -442,7 +458,7 @@ func (rt *Runtime) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		fmt.Fprint(w, script)
+		fmt.Fprint(w, script+elementJS())
 	})
 	mux.HandleFunc("POST /event", rt.serveEvent)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -487,7 +503,32 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req eventRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		// Zdarzenie z plikiem: część „event” to zwykłe zdarzenie, część „file” to treść pliku.
+		r.Body = http.MaxBytesReader(w, r.Body, MaxUpload+1<<20)
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			http.Error(w, "the file is too large or the request is malformed", http.StatusRequestEntityTooLarge)
+			return
+		}
+		defer r.MultipartForm.RemoveAll()
+		file, header, err := r.FormFile("file")
+		if err != nil || json.Unmarshal([]byte(r.FormValue("event")), &req) != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		defer file.Close()
+		data, err := io.ReadAll(io.LimitReader(file, MaxUpload+1))
+		if err != nil || len(data) > MaxUpload {
+			http.Error(w, "the file is too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		// Sama nazwa, bez ścieżki, niezależnie od systemu, z którego przyszła.
+		name := header.Filename
+		if i := strings.LastIndexAny(name, `/\`); i >= 0 {
+			name = name[i+1:]
+		}
+		req.fileName, req.fileData, req.hasFile = name, data, true
+	} else if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
