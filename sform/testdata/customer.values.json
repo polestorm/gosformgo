@@ -1,0 +1,10 @@
+{
+  "IsCompany": true,
+  "IsPerson": false,
+  "Today": "2026-12-14",
+  "Countries": [
+    {"value": "PL", "label": "Polska"},
+    {"value": "DE", "label": "Niemcy"},
+    {"value": "FR", "label": "Francja"}
+  ]
+}

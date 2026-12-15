@@ -1,0 +1,53 @@
+# gosformgo — instrukcje dla Claude Code
+
+Projekt: interfejsy programów w Go projektowane jak formularze Delphi. Formularz opisuje własny format XML
+**sform** (StormForm, pliki `*.sform.xml`): kontrolki, zagnieżdżenie, kolejność, nazwy i procedury zdarzeń, bez
+wyglądu i bez logiki. `gosformgo` to implementacja w Go: parser z kontraktem, odbiorca HTML, wiązanie ze
+strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, tylko biblioteka standardowa.
+
+Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, krok 1 planu wykonany** (układ rodziny,
+ADR-y, wymagania). Następny: krok 2, kontrolki w osobnych obszarach. Zacznij od `docs/adr/README.md`,
+`docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
+
+## Kryteria gotowości MVP (skrót ADR 0001)
+
+| # | Kryterium | Gdzie mierzone | ROADIE |
+|---|---|---|---|
+| K1 | plik sprawdzony bez programu, błąd z kodem i wierszem | testy | R |
+| K2 | ten sam plik i wartości dają ten sam HTML co do bajta | testy wzorców | D |
+| K3 | niezgodność programu z formularzem wykryta przy starcie | testy | R |
+| K4 | o stanie decyduje program, nie strona | testy | I |
+| K5 | serwer zdarzeń tylko lokalnie i z żetonem | testy | I |
+| K6 | wrogie wejście bez paniki, limity, fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje | I |
+| K7 | każda kontrolka w swoim obszarze | przegląd, test układu | E |
+| K8 | tylko biblioteka standardowa, bez cgo | `TestDependencies`, CI | I |
+| K9 | ekrany ustawień i certyfikatu ksefbridge przepisane bez obejść | próba | O |
+| K10 | README i dokumentacja według reguł rodziny | przegląd | O |
+
+Po każdym kroku dopisz pomiar do `docs/testing.md` i zaktualizuj `docs/roadmap.md`.
+
+## Ustalenia z Michałem — nie zmieniać bez niego
+
+Pełna treść w ADR 0002–0006; oznaczenie **[U]** to ustalenie, **[P]** propozycja Claude'a do potwierdzenia.
+Najważniejsze:
+
+- format to własny XML, nie HTML; plik nie zawiera wyglądu ani wyrażeń; wymienialny odbiorca;
+- sform nie zna Go: nazwy w pliku są deklaracją, program się do nich dostosowuje; jedna nazwa (`name`),
+  wartość od programu w klamrach;
+- element to rodzaj kontrolki, atrybut to opcja; nowe atrybuty są opt-in i nazywają funkcję albo zamiar
+  wartością z nazwanej listy, nigdy wygląd;
+- o stanie decyduje program; strona tylko wstawia przysłany HTML; własny skrypt, bez HTMX;
+- każda kontrolka to osobny podprojekt w tym repozytorium; tabela to osobny komponent, a ta z prototypu jest
+  tymczasowa;
+- format nie jest związany z Go; `gosformgo` to nazwa implementacji.
+
+## Jak pracujemy
+
+- najpierw test, potem kod; każde przyjęte wymaganie z `requirements/` ma test z `REQ:`;
+- repozytorium `github.com/polestorm/gosformgo` (na razie tylko lokalne); commit i push tylko na prośbę
+  właściciela;
+- **reguły wspólne rodziny go*go** są w globalnym `~/.claude/CLAUDE.md` i nie są tu powtarzane;
+- bez mierzonego porównania z konkurencją (ADR 0001 pkt 3);
+- wzorce HTML w `sform/testdata` zmieniamy przez `go test ./sform -update` i przegląd różnicy;
+- próba na ksefbridge tylko w osobnym katalogu roboczym gita; `main` ksefbridge nie dotykamy;
+- GoGridGo (`../controls/gogridgo`) i `gosettingsgo/form` czytamy, nie zmieniamy.

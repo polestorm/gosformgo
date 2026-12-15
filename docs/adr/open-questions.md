@@ -1,0 +1,59 @@
+# Pytania otwarte
+
+Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
+
+## Z ustaleń
+
+- Typy wartości w Go dla `number` (zmiennoprzecinkowy czy dziesiętny) i `date`.
+- Czy `value="{…}"` na polu edytowalnym zapisuje zmianę z powrotem.
+- Który przycisk wymaga poprawnego formularza („Zapisz” tak, „Anuluj” nie) i jak to zapisać.
+- Reguła odbiorcy: odświeżenie widoku nie może nadpisać pola, w którym użytkownik właśnie pisze.
+- Furtka dla kontrolek spoza słownika (wstawka albo mechanizm własnych kontrolek).
+- Nieprzećwiczone w przykładach: wybór pliku, pasek postępu, drzewo, komunikaty i okna modalne, otwieranie
+  formularza z formularza, kolejność tabulatora, element wyboru wielu pozycji (nazwa).
+- Konwencja nazw atrybutów złożonych (`maxlength` czy `max-length`).
+- Wczytywanie sform w czasie działania czy pełne generowanie kodu.
+- **Przebudowa prototypu na kontrolki w osobnych obszarach** (pkt 19a) i lista nazwanych wartości zamiaru
+  (`tone` itp.).
+- **Komponent tabeli** (pkt 19): osobny projekt; zakres (edycja, przeglądanie, oba),
+  los tabeli tymczasowej z prototypu.
+- **Więcej kontrolek** (życzenie właściciela z 2026-12-14, bez terminu: „może przyjść z czasem”). Słownik
+  prototypu obejmuje proste formularze; kandydaci z przykładów 9.2 i 9.3 to tabela, akcje, menu, pasek narzędzi,
+  pasek stanu i rozdzielacz, a dalej wybór wielu pozycji, wybór pliku, pasek postępu, drzewo i okna modalne.
+- **Wiele formularzy na stronie.** Skrypt prototypu zakłada jeden formularz na stronie i jeden program na okno;
+  osadzenie formularza jako fragmentu większej strony wymaga obsługi wielu formularzy i adresu zdarzeń
+  zależnego od formularza.
+- Nazwa repozytorium i biblioteki w Go (implementacji formatu); czy to projekt rodziny go*go.
+- Adres przestrzeni nazw XML formatu.
+- **Stosunek do `gosettingsgo/form` i planowanego `golocalguigo`.** `gosettingsgo` ma własny formularz HTML
+  budowany ze schematu ustawień (prefiks `gs-`), a ksefbridge własną warstwę okna lokalnego. Do rozstrzygnięcia:
+  czy sform ma je kiedyś zastąpić, współistnieć, czy dzielić z nimi arkusz stylów. Zauważone 2026-12-15 przy
+  zakładaniu repozytorium; nie omawiane z właścicielem.
+- **Publikacja.** Repozytorium jest przeznaczone do publikacji (Apache 2.0); kiedy staje się publiczne, nie
+  ustalono.
+
+## Z budowy prototypu (2026-12-14, 2026-12-15)
+
+- **Pola w wierszu bez etykiety** (kod pocztowy i miejscowość) dostają dla czytników ekranu etykietę wiersza,
+  obie tę samą. Potrzebna własna, niewidoczna nazwa kontrolki.
+- **Tekst zaczynający się od klamry** nie da się zapisać jako literał; potrzebny zapis ucieczki.
+- **Zakładki bez skryptu** działają myszą i klawiaturą, ale dla czytników są grupą pól radiowych, a nie zakładkami.
+- **`value` przy `source`** (np. `value="PL"`) nie da się sprawdzić statycznie; przy braku wartości lista rozwijana
+  zaczyna od pustej pozycji.
+- **Przestrzeń nazw XML** nie jest jeszcze przyjmowana (`xmlns` jest zgłaszany jako nieznany atrybut).
+- **Numer wiersza w błędzie** wskazuje koniec znacznika otwierającego, nie jego początek.
+- **Przywracanie stanu początkowego.** „Anuluj” w demonstracji musi ręcznie odtworzyć wartości i stan kontrolek;
+  biblioteka powinna dać gotowe „przywróć stan z pliku formularza”.
+- **Pole stanu a atrybut w klamrach.** Gdy `visible` jest w pliku nazwą w klamrach, przypisanie
+  `f.X.Visible = …` w Go jest po cichu ignorowane. Powinno to być błędem albo ostrzeżeniem.
+- **Wybrana zakładka** jest stanem strony, nie programu: program nie umie przełączyć zakładki (np. na tę
+  z błędem), a ukrycie aktywnej zakładki nie wybiera innej.
+- **Liczba i data po stronie Go** są w prototypie tekstem (sprawa otwarta, wyżej). W fakturze widać koszt:
+  program sam zamienia tekst na liczbę i z powrotem, a `decimals` z pliku nie formatuje wartości.
+- **Tabela jest odsyłana w całości** po zmianie w dowolnej komórce. Przy kilku wierszach to bez znaczenia;
+  przy setkach trzeba będzie odsyłać pojedyncze wiersze.
+- **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie
+  sprawdzi; błędy są przypięte do numeru wiersza i giną przy usunięciu wiersza.
+- **Podgląd bez programu nie ma wierszy:** tabela pokazuje same nagłówki.
+- **Program nie umie ustawić kursora** w dowolnej kontrolce; wyjątkiem jest wskazanie wiersza tabeli.
+- **Wartości z kropką** (`{Selected.Address}`) działają tylko w renderowaniu statycznym, nie w wiązaniu z programem.

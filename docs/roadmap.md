@@ -1,0 +1,66 @@
+# Plan
+
+Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kroku.
+
+| Krok | Zakres | Stan |
+|---|---|---|
+| 0 | prototyp: parser, odbiorca HTML, zdarzenia przez serwer lokalny, tabela tymczasowa, panele | wykonany 2026-12-14 i 2026-12-15 |
+| 1 | repozytorium w układzie rodziny, ADR-y, wymagania z testem pokrycia | wykonany 2026-12-15 |
+| 2 | kontrolki w osobnych obszarach (pkt 19a); typy liczby i daty | następny |
+| 3 | hasło, wybór pliku, dłuższy tekst, przejścia między formularzami, postęp długiej operacji | — |
+| 4 | komponent tabeli: przeglądanie z akcjami w wierszu | — |
+| 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
+| później | fuzzing i v0.1.0, drugi odbiorca (terminal), kreator | — |
+
+## Stan kryteriów MVP (ADR 0001)
+
+| # | Stan na 2026-12-15 |
+|---|---|
+| K1 | spełnione w prototypie (`TestErrors`) |
+| K2 | spełnione dla formularzy kontrahenta i faktury |
+| K3 | spełnione; wiązanie przez refleksję, nie przy kompilacji (pkt 10) |
+| K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
+| K5 | spełnione |
+| K6 | brak: nie ma fuzzerów ani limitów wejścia |
+| K7 | brak: słownik i odbiorca HTML są wspólnymi plikami |
+| K8 | spełnione |
+| K9 | brak |
+| K10 | szkielet |
+
+## Co zawiera prototyp
+
+- `vocabulary.go`: słownik elementów i atrybutów w tabeli Go (zamiast XSD z pkt 22). Obejmuje `form`, `tabs`,
+  `tab`, `fields`, `group`, `row`, `buttons`, `note`, `button`, `edit`, `number`, `date`, `check`, `choice`, `item`,
+  `table`, `column`. Akcje, menu, pasek narzędzi, pasek stanu i rozdzielacz są poza słownikiem, więc formularz
+  9.3 jest nadal odrzucany; formularz faktury 9.2 przechodzi.
+- `sform.go`: `Parse` zwraca drzewo i kontrakt (pola, procedury zdarzeń, wartości i źródła wymagane od programu);
+  błędy mają stały kod i numer wiersza.
+- `html.go`, `assets/sform.css`: renderer i jedyny arkusz. Bez wartości od programu daje podgląd (pkt 6).
+- `cmd/sform`: `check`, `contract`, `render [-data wartości.json] [-o plik.html]`.
+- `testdata/`: formularze 9.1 i 9.2, przykładowe wartości, wzorcowy HTML.
+
+Zdarzenia przez serwer lokalny (dodane 2026-12-14):
+
+- `controls.go`: typy strony programu (`Edit`, `Number`, `Date`, `Check`, `Choice`, `Button`, `Note`, `Panel`),
+  każdy ze stanem `Visible`, `Enabled`, `ReadOnly`, `Error`. Kod pisze się jak w Delphi: `f.NIP.Value`,
+  `f.Name.Error = "…"`, `f.Status.Visible = true`.
+- `runtime.go`: `Bind(form, &struktura)` sprawdza przy starcie, czy struktura ma pole dla każdej nazwy i metodę
+  dla każdej procedury, wartości w klamrach i źródła; wszystkie braki zgłasza naraz. `Handler()` serwuje stronę,
+  arkusz, skrypt i punkt zdarzeń; odpowiada tylko na adres lokalny, a zdarzenie wymaga żetonu ze strony.
+- Przebieg zdarzenia: strona przysyła bieżące wartości wszystkich kontrolek i numer stanu; program przyjmuje
+  wartości (odrzuca zmianę kontrolki ukrytej, wyłączonej, tylko do odczytu i pozycję spoza listy), woła `onchange`
+  dla każdej zmienionej kontrolki, potem `onclick`, i odsyła HTML tylko tych kontrolek, które się zmieniły, oraz
+  zmiany widoczności kontenerów. Nieaktualny numer stanu i awaria procedury kończą się przysłaniem całego formularza.
+- `assets/sform.js` (ok. 150 wierszy): zbiera wartości, wysyła zdarzenia po kolei, wstawia przysłany HTML i
+  przywraca fokus. Niczego nie rysuje sam. Tryby `commit` i `typing`, Enter uruchamia przycisk domyślny, Esc
+  przycisk anulowania, wskaźnik pracy po 0,25 s, blokowany tylko kliknięty przycisk (pkt 23, 24, 27).
+- `skeleton.go`, `sform skeleton`: drukuje strukturę Go i puste metody z kontraktu formularza (zalążek pkt 10).
+- `cmd/sformdemo`: formularze kontrahenta i faktury z procedurami w Go; `go run ./cmd/sformdemo`, potem
+  http://127.0.0.1:8765/. Sprawdzone w Chromie: przełączanie firma/osoba, porządkowanie i kontrola NIP,
+  błąd przy polu, zapis Enterem; w fakturze wskazanie wiersza, przeliczanie wartości pozycji i podsumowania,
+  dodawanie i usuwanie pozycji, błąd w komórce, pojawianie się kursu i panelu podzielonej płatności.
+
+Czego prototyp nadal nie robi: wiązanie jest przez refleksję i sprawdzane przy starcie, a nie przy kompilacji
+(pkt 10 zakłada generowany interfejs); biblioteka nie sprawdza sama `required`, formatów ani masek; nie ma
+akcji, menu, okien modalnych ani otwierania formularza z formularza; jeden program to jedno okno
+i jeden stan (odświeżenie strony pokazuje ten sam stan).

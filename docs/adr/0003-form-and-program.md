@@ -1,0 +1,36 @@
+# 0003 Formularz a program: nazwy jako kontrakt
+
+Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+
+Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
+**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
+(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+
+## Decyzje
+
+6. **[U] sform nie zna Go; Go dostosowuje się do sform.** Formularz jest pierwszy i niezależny. Nazwy w sform to
+   deklaracje tego, czego formularz wymaga od programu, a nie odwołania do istniejącego kodu. Okno da się
+   zaprojektować i wyświetlić bez wiersza kodu Go (puste dane, stany domyślne).
+7. **[U] Jeden atrybut `name` zamiast `id` i `bind`.** Na poziomie formularza `name` to pole formularza,
+   w wierszu tabeli to pole wiersza (zakresem nazw jest tabela). Nazwy są po angielsku, w pisowni Go
+   (`IssueDate`); po polsku są `label` i `caption`.
+8. **[U] Wartość podawana przez program: nazwa w klamrach,** np. `visible="{IsForeignCurrency}"`,
+   `max="{MaxDate}"`, `value="{Selected.Address}"`. W klamrach tylko nazwa, ewentualnie z kropką.
+   Bez klamer wartość jest literałem. Atrybuty, które zawsze są nazwami (`name`, zdarzenia, `source`,
+   `action`), klamer nie potrzebują. Odrzucony zapis `Go:Nazwa`, bo wpisuje do formularza technologię odbiorcy.
+9. **[U] Bez warstwy tłumaczącej nazwy.** `{MaxDate}` w formularzu to metoda `MaxDate` w Go, pisana raz.
+10. **[P] Generator** tworzy z sform plik generowany w całości (struktura formularza z polami oraz interfejs
+    wymaganych metod: zdarzenia, wartości w klamrach, źródła list) i dopisuje puste szkice w pliku
+    użytkownika, niczego w nim nie usuwając. Brak metody albo literówka to błąd kompilacji, bez refleksji.
+11. **[U] Kopiowanie wartości tylko wtedy, gdy istnieje osobny model danych.** Gdy modelu nie ma, struktura
+    formularza jest danymi programu. Gdy model ma te same nazwy, **[P]** generator daje funkcje kopiujące
+    (jedno wywołanie przy otwarciu, jedno przy zapisie). sform nie sięga wprost do pól modelu dziedzinowego.
+12. **[P] Start od logiki:** narzędzie może jednorazowo utworzyć wstępny sform z istniejącej struktury Go;
+    potem źródłem jest sform.
+
+13a. **[U] Odwołanie do pola tego samego formularza** (decyzja z 2026-12-14). `visible="{Active}"`, gdzie `Active`
+    to pole wyboru z tego formularza, znaczy „idź za tym polem”; program niczego nie dostarcza. Dopuszczone
+    tylko dla pola wyboru i tylko w atrybutach logicznych (`visible`, `enabled`, `readonly`, wartość innego pola
+    wyboru). Bez negacji i porównań: to już logika, czyli metoda w Go. Zmiana idzie przez serwer tym samym
+    kanałem co każda inna (jeden stan, potrzebny m.in. walidacji; TUI i Fyne nie mają JS). Przełączanie od razu
+    po stronie przeglądarki może dojść później jako przyspieszenie.

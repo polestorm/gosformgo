@@ -1,0 +1,22 @@
+# Code provenance
+
+`gosformgo` is written from scratch. This file says what we may use and what we may not.
+
+## Sources we write from
+
+- the decisions recorded in [docs/adr/](adr/) and the example forms in [docs/examples.md](examples.md); the
+  sform format (elements, attributes, the event protocol between the page and the program) is our own design;
+- the HTML Living Standard (WHATWG), CSS specifications of the W3C, WAI-ARIA 1.2 and WCAG 2.2 for the HTML
+  renderer and its accessibility;
+- the Go standard library (`encoding/xml`, `net/http`, `reflect`), used as documented;
+- the public documentation of Delphi and Lazarus (VCL, LCL), as a model of how a form designer and its controls
+  behave for the user. No source code of either is read or copied.
+
+## Implementations we do not read
+
+The source code of form and user-interface libraries: Delphi VCL and FireMonkey, Lazarus LCL, Fyne, Gio, Wails,
+HTMX, and form generators for the web. Running them as a black box is allowed.
+
+## Material by other authors
+
+None.

@@ -1,0 +1,79 @@
+<form class="sf-form" data-sform="CustomerForm" novalidate>
+<h1 class="sf-title">Kontrahent</h1>
+<div data-sf-vis="_2" class="sf-tabs">
+<input data-sf-vis="_3" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-0" checked><label data-sf-vis="_3" class="sf-tab-label" for="sf-CustomerForm-_2-0">Dane podstawowe</label>
+<div data-sf-vis="_3" class="sf-tab-panel">
+<div data-sf-vis="_4" class="sf-fields">
+<div data-sf-node="Name" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Name">Nazwa <span class="sf-req" aria-hidden="true">*</span></label>
+<div class="sf-control"><input id="sf-CustomerForm-Name" name="Name" data-sf-value="Name" required maxlength="200" type="text" class="sf-input">
+</div>
+</div>
+<div data-sf-node="Kind" class="sf-field"><span class="sf-label" id="sf-CustomerForm-Kind-label">Rodzaj</span>
+<div class="sf-control"><div class="sf-radios" id="sf-CustomerForm-Kind" role="radiogroup" aria-labelledby="sf-CustomerForm-Kind-label">
+<label class="sf-check"><input type="radio" id="sf-CustomerForm-Kind-0" name="Kind" data-sf-value="Kind" value="company" checked> Firma</label>
+<label class="sf-check"><input type="radio" id="sf-CustomerForm-Kind-1" name="Kind" data-sf-value="Kind" value="person"> Osoba fizyczna</label>
+</div>
+</div>
+</div>
+<div data-sf-node="NIP" class="sf-field"><label class="sf-label" for="sf-CustomerForm-NIP">NIP</label>
+<div class="sf-control"><input id="sf-CustomerForm-NIP" name="NIP" data-sf-value="NIP" data-format="nip" type="text" class="sf-input" inputmode="numeric" pattern="[0-9]{10}">
+</div>
+</div>
+<div data-sf-node="PESEL" hidden class="sf-field"><label class="sf-label" for="sf-CustomerForm-PESEL">PESEL</label>
+<div class="sf-control"><input id="sf-CustomerForm-PESEL" name="PESEL" data-sf-value="PESEL" data-format="pesel" type="text" class="sf-input" inputmode="numeric" pattern="[0-9]{11}">
+</div>
+</div>
+<div data-sf-node="Country" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Country">Kraj</label>
+<div class="sf-control"><select id="sf-CustomerForm-Country" name="Country" data-sf-value="Country" class="sf-input sf-select">
+<option value="PL" selected>Polska</option>
+<option value="DE">Niemcy</option>
+<option value="FR">Francja</option>
+</select>
+</div>
+</div>
+<div data-sf-node="Since" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Since">Klient od</label>
+<div class="sf-control"><input id="sf-CustomerForm-Since" name="Since" data-sf-value="Since" type="date" class="sf-input sf-date" max="2026-12-14">
+</div>
+</div>
+<div data-sf-node="Active" class="sf-field"><span class="sf-label"></span>
+<div class="sf-control"><label class="sf-check"><input id="sf-CustomerForm-Active" name="Active" data-sf-value="Active" type="checkbox" checked> Aktywny</label>
+</div>
+</div>
+</div>
+</div>
+<input data-sf-vis="_7" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-1"><label data-sf-vis="_7" class="sf-tab-label" for="sf-CustomerForm-_2-1">Adres</label>
+<div data-sf-vis="_7" class="sf-tab-panel">
+<div data-sf-vis="_8" class="sf-fields">
+<div data-sf-node="Street" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Street">Ulica i numer</label>
+<div class="sf-control"><input id="sf-CustomerForm-Street" name="Street" data-sf-value="Street" type="text" class="sf-input">
+</div>
+</div>
+<div data-sf-vis="_9" class="sf-field"><span class="sf-label" id="sf-CustomerForm-_9-label">Kod i miejscowość</span>
+<div class="sf-row" role="group" aria-labelledby="sf-CustomerForm-_9-label">
+<div data-sf-node="PostalCode" class="sf-cell sf-w-narrow"><input id="sf-CustomerForm-PostalCode" name="PostalCode" data-sf-value="PostalCode" aria-label="Kod i miejscowość" data-format="postal-code-pl" type="text" class="sf-input" inputmode="numeric" pattern="[0-9]{2}-[0-9]{3}">
+</div>
+<div data-sf-node="City" class="sf-cell sf-grow"><input id="sf-CustomerForm-City" name="City" data-sf-value="City" aria-label="Kod i miejscowość" type="text" class="sf-input">
+</div>
+</div>
+</div>
+<div data-sf-node="Email" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Email">E-mail</label>
+<div class="sf-control"><input id="sf-CustomerForm-Email" name="Email" data-sf-value="Email" data-format="email" type="email" class="sf-input">
+</div>
+</div>
+<div data-sf-node="Phone" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Phone">Telefon</label>
+<div class="sf-control"><input id="sf-CustomerForm-Phone" name="Phone" data-sf-value="Phone" type="text" class="sf-input">
+</div>
+</div>
+</div>
+</div>
+<input data-sf-vis="_10" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-2"><label data-sf-vis="_10" class="sf-tab-label" for="sf-CustomerForm-_2-2">Uwagi</label>
+<div data-sf-vis="_10" class="sf-tab-panel">
+<div data-sf-node="Notes" class="sf-block"><textarea id="sf-CustomerForm-Notes" name="Notes" data-sf-value="Notes" aria-label="Uwagi" class="sf-input sf-text" rows="8"></textarea>
+</div>
+</div>
+</div>
+<div data-sf-vis="_11" class="sf-buttons">
+<button type="button" class="sf-button sf-primary" id="sf-CustomerForm-Save" data-sf-node="Save" data-sf-button="Save" data-default>Zapisz</button>
+<button type="button" class="sf-button" id="sf-CustomerForm-Cancel" data-sf-node="Cancel" data-sf-button="Cancel" data-cancel>Anuluj</button>
+</div>
+</form>

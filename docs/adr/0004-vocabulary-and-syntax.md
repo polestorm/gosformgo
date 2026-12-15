@@ -1,0 +1,89 @@
+# 0004 Słownik i składnia; kontrolki jako podprojekty; tabela; panele
+
+Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+
+Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
+**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
+(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+
+## Decyzje
+
+13. **[U] Element czy atrybut.** Nazwa elementu oznacza typ kontrolki po stronie Go (rodzaj wartości, pola
+    stanu, zdarzenia); atrybut to opcja w ramach tego samego typu. Przykłady: maska, hasło, wiele wierszy
+    to atrybuty `edit`; data i liczba to osobne elementy `date` i `number`; wybór wielu pozycji to osobny
+    element. Odrzucone: `<control type="edit">` (schemat nie zwaliduje atrybutów zależnych od typu)
+    i `<maskedit>` (opcje się łączą, elementy nie).
+14. **[U] Elementy nazywają zamiar, nie kontrolkę.** Wybór jednej pozycji to `choice`, niezależnie od tego,
+    czy odbiorca pokaże listę rozwijaną, przyciski radiowe czy listę. Wskazówka opt-in: `as="dropdown|radio|list"`,
+    którą odbiorca może pominąć. Wzorzec i możliwe źródło słownika: W3C XForms (`select1`, `select`, `appearance`).
+15. **[U] Pozycje wyboru jako elementy potomne `<item value="…" label="…"/>`,** jedna postać kanoniczna.
+    Wybrana pozycja to `value` na kontrolce, nie `default` na pozycji. Pozycje z programu: `source="Countries"`.
+16. **[U] Atrybuty logiczne z wartością:** `required="true"` (sam atrybut bez wartości nie jest poprawnym XML).
+17. **[P] Słownik użyty w przykładach:** `form`, `tabs`/`tab`, `fields`, `group`, `row`, `split`, `buttons`,
+    `edit`, `number`, `date`, `check`, `choice`, `button`, `note`, `output`, `table`/`column`,
+    `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
+    Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
+18. **[P] Akcje jak `TActionList`:** podpis, skrót i dostępność zdefiniowane raz w `actions`, użyte w menu
+    i na pasku przez `action="…"`.
+19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
+    trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
+    osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Zakres komponentu
+    (edycja, przeglądanie, oba) i stosunek do GoGridGo (pkt 7a) są otwarte.
+    Tabela z prototypu (niżej) jest **tymczasowa**: wystarcza, żeby przykład faktury przeszedł, i nie jest
+    wzorem dla komponentu.
+
+    **[U] Kolumny są opt-in, jak w TDBGrid** (decyzja z 2026-12-15):
+    - bez kolumn (`<table name="Salaries"/>`) tabela pokazuje wszystko, co daje źródło, w jego kolejności
+      i z jego tytułami;
+    - z kolumnami formularz wymienia je po nazwie i podaje tylko prezentację: kolejność, tytuł, szerokość,
+      widoczność (`<column name="Id" label="Nr" width="narrow"/>`);
+    - **formularz ma rację co do prezentacji, źródło co do danych.** Typu kolumny w formularzu nie zapisujemy,
+      bo zna go źródło, a zapis w dwóch miejscach prowadzi do rozjazdu;
+    - kolumna wymieniona w formularzu, której źródło nie ma: błąd ze stałym kodem przy wiązaniu formularza
+      z programem (nie pusta kolumna u użytkownika). Gdy źródło poznaje kolumny dopiero po wykonaniu
+      zapytania, błąd pojawia się przy pierwszym załadowaniu danych;
+    - kolumna źródła niewymieniona w formularzu: nie jest pokazywana i nie jest to błąd;
+    - odpowiednik delphiowego design time: polecenie w rodzaju `sform columns`, które pyta źródło i wypisuje
+      gotowe elementy `<column>`; później to samo robi kreator;
+    - zmiany użytkownika końcowego w działającym programie (szerokości, kolejność) to ustawienia użytkownika,
+      nie formularza, i nie trafiają do pliku sform.
+
+    **[P] Tabela tymczasowa** (prototyp 2026-12-14):
+    - kolumna zawiera dokładnie jedną zwykłą kontrolkę; tabela tylko do odczytu to ten sam zapis z `readonly="true"`;
+    - wiersze należą do pola o nazwie tabeli, więc `source` i `selected` na tabeli odpadły (w przykładzie 9.2 w `docs/examples.md`
+      `name="Lines" source="Lines"` deklarowało tę samą nazwę dwa razy);
+    - nazwy kontrolek w kolumnach to pola wiersza (pkt 7); po stronie Go wiersz jest zwykłą strukturą danych
+      (`string`, dla pola wyboru `bool`), więc nowy wiersz to po prostu wartość: `append(f.Lines.Rows, InvoiceLine{…})`;
+    - tabela po stronie Go to `sform.Table[R]` z polami `Rows` i `Selected` (numer wskazanego wiersza, -1 gdy brak)
+      oraz metodami `Current`, `Remove`, `SetError(wiersz, kolumna, komunikat)`;
+    - **procedura zdarzenia tabeli dostaje numer wiersza:** `func (f *InvoiceForm) LineChange(row int)`
+      (odpowiedź na dawną sprawę otwartą); kontrolka w kolumnie nie ma własnego `onchange`;
+    - wskazany wiersz to ten, w którym jest użytkownik; strona zgłasza go programowi zdarzeniem, bo od niego
+      zależy np. `enabled="{HasSelectedLine}"`; gdy program wskaże inny wiersz (po „Dodaj pozycję”), kursor
+      przechodzi do jego pierwszej edytowalnej komórki.
+20. **[U] Data:** `min` i `max` jak przy `number`, literały zawsze w ISO (`2026-01-01`). Format wyświetlania
+    nie jest atrybutem kontrolki, tylko ustawieniem całej aplikacji (potwierdzone 2026-12-14).
+    **[P]** Dokładność jako cecha znaczeniowa, np. `precision="month"`.
+21. **[U] Nazwane formaty zamiast masek znakowych** (potwierdzone 2026-12-14) tam, gdzie się da: `format="nip"`, `format="iban"`;
+    walidacja w Go, jednakowa w każdym odbiorcy. Atrybut `mask` pozostaje możliwy.
+22. **[P] Schemat XSD jako jedno źródło** listy kontrolek, właściwości i zagnieżdżeń: walidacja (goxsdgo),
+    podpowiedzi w edytorze, a później paleta i inspektor kreatora.
+
+19b. **[U] Panele: grupy obok siebie albo pod sobą** (życzenie właściciela z 2026-12-15; odpowiednik TPanel
+    i TGroupBox). Grupa z tytułem to istniejący `<group caption="…">`. **[P]** Nowy kontener `<panels>`
+    zawiera wyłącznie grupy i mówi tylko, że należą do siebie; plik nie podaje liczby kolumn ani szerokości.
+    Odbiorca HTML układa je obok siebie, gdy okno jest dość szerokie (ok. 18 rem na grupę), a inaczej jedną
+    pod drugą; odbiorca terminalowy może zawsze układać je pionowo. W prototypie od 2026-12-15; nazwa
+    `panels` jest propozycją.
+
+19a. **[U] Każda kontrolka to osobny podprojekt w jednym repozytorium** (decyzja właściciela z 2026-12-15).
+    Kontrolkę rozwija się tylko w jej obszarze, bez dotykania pozostałych; tabela jest pierwszym takim
+    podprojektem. Możliwości przybywają jak właściwości w Delphi: jako atrybuty opt-in, które niczego nie
+    zmieniają, dopóki się ich nie użyje (np. pole liczbowe z przyciskami góra/dół).
+    Zgodność z pkt 1 i wskazówkami układu: nowy atrybut nazywa **funkcję albo zamiar** wartością z nazwanej
+    listy, a nie wygląd. Dopuszczalne: `as="spinner"`, `step="1"`, `<note tone="warning">`. Niedopuszczalne:
+    `color="#c00"`, `font-size="14"`; kolor i krój dla danego zamiaru wybiera wspólny arkusz stylów odbiorcy.
+    **[P] Kształt w kodzie:** obszar kontrolki zawiera jej wpis w słowniku, reguły sprawdzania, typ po stronie
+    Go, rysowanie w każdym odbiorcy oraz własny fragment stylu i skryptu; rdzeń zna tylko wspólny interfejs
+    i rejestr kontrolek. Prototyp tak nie wygląda (słownik i odbiorca HTML są wspólnymi plikami); przebudowa
+    jest osobnym zadaniem.

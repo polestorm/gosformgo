@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="InvoiceForm" caption="Faktura" onshow="FormShow">
+  <group caption="Nagłówek">
+    <fields columns="2">
+      <edit name="Number" label="Numer" readonly="true"/>
+      <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
+      <choice name="Customer" label="Nabywca" source="Customers" required="true"/>
+      <date name="DueDate" label="Termin płatności"/>
+      <choice name="Currency" label="Waluta" source="Currencies" onchange="CurrencyChange"/>
+      <number name="Rate" label="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
+    </fields>
+  </group>
+
+  <table name="Lines" caption="Pozycje" onchange="LineChange">
+    <column label="Nazwa" grow="true"><edit name="Name" required="true"/></column>
+    <column label="Ilość"><number name="Quantity" decimals="3" min="0"/></column>
+    <column label="J.m."><choice name="Unit" source="Units"/></column>
+    <column label="Cena netto"><number name="NetPrice" decimals="2"/></column>
+    <column label="VAT"><choice name="VatRate" source="VatRates"/></column>
+    <column label="Wartość netto"><number name="NetValue" decimals="2" readonly="true"/></column>
+  </table>
+  <row>
+    <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
+    <button name="RemoveLine" caption="Usuń pozycję" enabled="{HasSelectedLine}" onclick="RemoveLineClick"/>
+  </row>
+
+  <group caption="Podsumowanie">
+    <fields>
+      <number name="NetTotal" label="Netto" decimals="2" readonly="true"/>
+      <number name="VatTotal" label="VAT" decimals="2" readonly="true"/>
+      <number name="GrossTotal" label="Brutto" decimals="2" readonly="true"/>
+    </fields>
+  </group>
+
+  <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">
+    <note>Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</note>
+    <check name="SplitPayment" label="Dodaj adnotację"/>
+  </group>
+
+  <note name="Status" visible="false"/>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
+    <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
+  </buttons>
+</form>

@@ -1,0 +1,295 @@
+package sform
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"os"
+	"strings"
+	"testing"
+)
+
+var update = flag.Bool("update", false, "rewrite golden files")
+
+func parseFile(t *testing.T, path string) (*Form, error) {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	return Parse(f)
+}
+
+func customerValues() *Values {
+	return &Values{
+		Bools: map[string]bool{"IsCompany": true, "IsPerson": false},
+		Texts: map[string]string{"Today": "2026-12-14"},
+		Sources: map[string][]Item{"Countries": {
+			{"PL", "Polska"}, {"DE", "Niemcy"}, {"FR", "Francja"},
+		}},
+	}
+}
+
+// REQ: FMT-001
+func TestCustomerContract(t *testing.T) {
+	form, err := parseFile(t, "testdata/customer.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := form.Contract
+	if c.FormName != "CustomerForm" {
+		t.Errorf("form name = %q", c.FormName)
+	}
+	var fields, handlers, values []string
+	for _, f := range c.Fields {
+		fields = append(fields, f.Name+":"+f.Element)
+	}
+	for _, h := range c.Handlers {
+		handlers = append(handlers, h.Name+":"+h.Event)
+	}
+	for _, v := range c.Values {
+		values = append(values, v.Name+":"+v.Type)
+	}
+	check := func(what string, got []string, want string) {
+		if g := strings.Join(got, " "); g != want {
+			t.Errorf("%s:\n got  %s\n want %s", what, g, want)
+		}
+	}
+	check("fields", fields, "Name:edit Kind:choice NIP:edit PESEL:edit Country:choice Since:date Active:check "+
+		"Street:edit PostalCode:edit City:edit Email:edit Phone:edit Notes:edit Save:button Cancel:button")
+	check("handlers", handlers, "FormShow:onshow KindChange:onchange NIPChange:onchange SaveClick:onclick CancelClick:onclick")
+	check("values", values, "IsCompany:bool IsPerson:bool Today:date")
+	check("sources", c.Sources, "Countries")
+}
+
+// REQ: HTML-001
+func TestCustomerHTML(t *testing.T) {
+	form, err := parseFile(t, "testdata/customer.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got bytes.Buffer
+	if err := form.HTML(&got, customerValues()); err != nil {
+		t.Fatal(err)
+	}
+	const golden = "testdata/customer.golden.html"
+	if *update {
+		if err := os.WriteFile(golden, got.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Bytes(), want) {
+		t.Errorf("HTML differs from %s; run go test -update and review the diff", golden)
+	}
+}
+
+// Podgląd bez programu: nazwy w klamrach nie mają wartości, więc wszystko jest widoczne, a listy puste.
+// REQ: HTML-002
+func TestPreviewWithoutValues(t *testing.T) {
+	form, err := parseFile(t, "testdata/customer.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(b.String(), " hidden") {
+		t.Error("preview hides something although no value was supplied")
+	}
+}
+
+// REQ: HTML-003
+func TestSuppliedValuesHideControls(t *testing.T) {
+	form, err := parseFile(t, "testdata/customer.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, customerValues()); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	if !strings.Contains(out, `<div data-sf-node="PESEL" hidden class="sf-field">`) {
+		t.Error("PESEL should be hidden when IsPerson is false")
+	}
+	if !strings.Contains(out, `<option value="PL" selected>Polska</option>`) {
+		t.Error("Country should list the supplied items with PL selected")
+	}
+	if !strings.Contains(out, `max="2026-12-14"`) {
+		t.Error("Since should take max from the supplied Today")
+	}
+}
+
+// REQ: FMT-001
+func TestInvoiceContract(t *testing.T) {
+	form, err := parseFile(t, "testdata/invoice.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := form.Contract
+	if len(c.Tables) != 1 || c.Tables[0].Name != "Lines" {
+		t.Fatalf("tables = %+v", c.Tables)
+	}
+	var cols []string
+	for _, f := range c.Tables[0].Columns {
+		cols = append(cols, f.Name+":"+f.Element)
+	}
+	if got, want := strings.Join(cols, " "), "Name:edit Quantity:number Unit:choice NetPrice:number VatRate:choice NetValue:number"; got != want {
+		t.Errorf("row fields:\n got  %s\n want %s", got, want)
+	}
+	// Nazwy z kolumn należą do wiersza, nie do formularza.
+	for _, f := range c.Fields {
+		if f.Name == "Quantity" {
+			t.Error("a row field leaked into the form's fields")
+		}
+	}
+	found := false
+	for _, h := range c.Handlers {
+		if h.Name == "LineChange" {
+			found = h.Row
+		}
+	}
+	if !found {
+		t.Error("LineChange should be a procedure that receives the row")
+	}
+}
+
+// REQ: HTML-001
+func TestInvoiceHTML(t *testing.T) {
+	form, err := parseFile(t, "testdata/invoice.sform.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got bytes.Buffer
+	if err := form.HTML(&got, nil); err != nil {
+		t.Fatal(err)
+	}
+	const golden = "testdata/invoice.golden.html"
+	if *update {
+		if err := os.WriteFile(golden, got.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Bytes(), want) {
+		t.Errorf("HTML differs from %s; run go test -update and review the diff", golden)
+	}
+}
+
+// REQ: FMT-002
+func TestErrors(t *testing.T) {
+	wrap := func(body string) string { return `<form name="F">` + body + `</form>` }
+	cases := []struct {
+		name, src, code string
+	}{
+		{"not xml", `<form name="F">`, CodeXML},
+		{"wrong root", `<edit name="A"/>`, CodeMisplacedElement},
+		{"unknown element", wrap(`<blink/>`), CodeUnknownElement},
+		{"html element", wrap(`<div/>`), CodeUnknownElement},
+		{"misplaced element", wrap(`<item value="a"/>`), CodeMisplacedElement},
+		{"unknown attribute", wrap(`<edit name="A" style="color:red"/>`), CodeUnknownAttribute},
+		{"class attribute", wrap(`<edit name="A" class="big"/>`), CodeUnknownAttribute},
+		{"missing form name", `<form/>`, CodeMissingAttribute},
+		{"missing control name", wrap(`<edit label="A"/>`), CodeMissingAttribute},
+		{"bad bool", wrap(`<edit name="A" required="yes"/>`), CodeBadValue},
+		{"attribute without meaning", wrap(`<edit name="A" lines="0"/>`), CodeBadValue},
+		{"bad enum", wrap(`<edit name="A" width="200px"/>`), CodeBadValue},
+		{"bad format", wrap(`<edit name="A" format="swift"/>`), CodeBadValue},
+		{"bad date", wrap(`<date name="A" min="14.12.2026"/>`), CodeBadValue},
+		{"lowercase name", wrap(`<edit name="street"/>`), CodeBadValue},
+		{"expression in braces", wrap(`<edit name="A" visible="{Count > 5}"/>`), CodeBadReference},
+		{"lowercase reference", wrap(`<date name="A" max="{maxdate}"/>`), CodeBadReference},
+		{"braces where a literal is required", wrap(`<edit name="A" required="{IsRequired}"/>`), CodeBadReference},
+		{"duplicate name", wrap(`<edit name="A"/><edit name="A"/>`), CodeDuplicateName},
+		{"name used as handler", wrap(`<edit name="Save"/><button caption="x" onclick="Save"/>`), CodeNameConflict},
+		{"reference with two types", wrap(`<edit name="A" visible="{X}"/><date name="B" max="{X}"/>`), CodeNameConflict},
+		{"text in container", wrap(`hello`), CodeUnexpectedText},
+		{"choice without items", wrap(`<choice name="A"/>`), CodeMissingAttribute},
+		{"choice with both", wrap(`<choice name="A" source="S"><item value="x"/></choice>`), CodeConflict},
+		{"choice value not listed", wrap(`<choice name="A" value="z"><item value="x"/></choice>`), CodeBadValue},
+		{"following a control that is not a check", wrap(`<edit name="A"/><edit name="B" visible="{A}"/>`), CodeBadReference},
+		{"element outside the vocabulary", wrap(`<menu/>`), CodeUnknownElement},
+		{"table without columns", wrap(`<table name="T"/>`), CodeMissingAttribute},
+		{"table without name", wrap(`<table><column><edit name="A"/></column></table>`), CodeMissingAttribute},
+		{"column with two controls", wrap(`<table name="T"><column><edit name="A"/><edit name="B"/></column></table>`), CodeConflict},
+		{"row field declared twice", wrap(`<table name="T"><column><edit name="A"/></column><column><edit name="A"/></column></table>`), CodeDuplicateName},
+		{"cell with its own onchange", wrap(`<table name="T"><column><edit name="A" onchange="X"/></column></table>`), CodeConflict},
+		{"procedure with and without a row", wrap(`<table name="T" onchange="X"><column><edit name="A"/></column></table><edit name="B" onchange="X"/>`), CodeNameConflict},
+		{"panels hold only groups", wrap(`<panels><edit name="A"/></panels>`), CodeMisplacedElement},
+		{"two default buttons", wrap(`<button caption="a" default="true"/><button caption="b" default="true"/>`), CodeConflict},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := Parse(strings.NewReader(c.src))
+			var errs Errors
+			if !errors.As(err, &errs) {
+				t.Fatalf("expected Errors, got %v", err)
+			}
+			for _, e := range errs {
+				if e.Code == c.code {
+					return
+				}
+			}
+			t.Errorf("expected %s, got:\n%v", c.code, err)
+		})
+	}
+}
+
+// Odwołanie do nazwy zadeklarowanej w formularzu nie jest wymaganiem wobec programu.
+// REQ: FMT-003
+func TestReferenceToDeclaredName(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><check name="Active" label="a"/><edit name="A" visible="{Active}"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(form.Contract.Values) != 0 {
+		t.Errorf("unexpected required values: %v", form.Contract.Values)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(b.String(), `<div data-sf-node="A" hidden`) {
+		t.Errorf("A should follow the unchecked Active and be hidden:\n%s", b.String())
+	}
+}
+
+// REQ: HTML-004
+func TestEscaping(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F" caption="A &lt;b&gt; &amp; &quot;c&quot;"><edit name="A" value="&lt;script&gt;" lines="3"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(b.String(), "<script>") || strings.Contains(b.String(), "<b>") {
+		t.Errorf("texts are not escaped:\n%s", b.String())
+	}
+}
+
+// REQ: FMT-004
+func TestPanelsHoldGroupsSideBySide(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><panels name="Both" visible="{Wide}">
+<group caption="A"><edit name="X" label="X"/></group><group caption="B"><edit name="Y" label="Y"/></group></panels></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, &Values{Bools: map[string]bool{"Wide": false}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.String(); !strings.Contains(got, `<div data-sf-vis="Both" hidden class="sf-panels">`) || strings.Count(got, `class="sf-group"`) != 2 {
+		t.Errorf("panels not rendered as a hideable container of two groups:\n%s", got)
+	}
+}

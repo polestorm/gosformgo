@@ -1,0 +1,496 @@
+package sform
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+const liveForm = `<form name="LiveForm" caption="Test" onshow="FormShow">
+  <fields>
+    <edit name="Name" label="Nazwa" onchange="NameChange"/>
+    <choice name="Kind" label="Rodzaj" as="radio" value="company">
+      <item value="company" label="Firma"/>
+      <item value="person" label="Osoba"/>
+    </choice>
+    <edit name="NIP" label="NIP" visible="{IsCompany}"/>
+    <edit name="Locked" label="Zablokowane" readonly="true" value="stałe"/>
+    <check name="Extra" label="Więcej"/>
+  </fields>
+  <group name="More" caption="Więcej" visible="{Extra}">
+    <edit name="Detail" label="Szczegół"/>
+  </group>
+  <note name="Status" visible="false"/>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
+    <button name="Boom" caption="Awaria" onclick="BoomClick"/>
+  </buttons>
+</form>`
+
+type liveTarget struct {
+	Name   Edit
+	Kind   Choice
+	NIP    Edit
+	Locked Edit
+	Extra  Check
+	More   Panel
+	Detail Edit
+	Status Note
+	Save   Button
+	Boom   Button
+
+	shows, changes, saves int
+}
+
+func (f *liveTarget) FormShow()       { f.shows++ }
+func (f *liveTarget) IsCompany() bool { return f.Kind.Value == "company" }
+func (f *liveTarget) NameChange()     { f.changes++; f.Name.Value = strings.ToUpper(f.Name.Value) }
+func (f *liveTarget) BoomClick()      { panic("boom") }
+func (f *liveTarget) SaveClick() {
+	f.saves++
+	if f.Name.Value == "" {
+		f.Name.Error = "Podaj nazwę"
+		return
+	}
+	f.Name.Error = ""
+	f.Status.Text, f.Status.Visible = "Zapisano", true
+}
+
+type liveClient struct {
+	t       *testing.T
+	srv     *httptest.Server
+	target  *liveTarget
+	token   string
+	version int64
+}
+
+func newLive(t *testing.T) *liveClient {
+	t.Helper()
+	form, err := Parse(strings.NewReader(liveForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &liveTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv, target: target}
+	page := c.get("/")
+	m := regexp.MustCompile(`data-token="([0-9a-f]+)" data-version="(\d+)"`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("page has no token and version:\n%s", page)
+	}
+	c.token = m[1]
+	return c
+}
+
+func (c *liveClient) get(path string) string {
+	c.t.Helper()
+	resp, err := http.Get(c.srv.URL + path)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		c.t.Fatalf("GET %s: %s", path, resp.Status)
+	}
+	return string(body)
+}
+
+// send wysyła zdarzenie tak jak skrypt strony i zwraca odpowiedź; pilnuje numeru stanu.
+func (c *liveClient) send(kind, name string, values map[string]any) eventResponse {
+	c.t.Helper()
+	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name}})
+	req, _ := http.NewRequest("POST", c.srv.URL+"/event", bytes.NewReader(body))
+	req.Header.Set("X-Sform-Token", c.token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		c.t.Fatalf("POST /event: %s", resp.Status)
+	}
+	var out eventResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		c.t.Fatal(err)
+	}
+	c.version = out.Version
+	return out
+}
+
+func patch(resp eventResponse, key string) (string, bool) {
+	for _, p := range resp.Nodes {
+		if p.Key == key {
+			return p.HTML, true
+		}
+	}
+	return "", false
+}
+
+// REQ: RUN-001
+func TestBindReportsEveryMismatch(t *testing.T) {
+	form, err := Parse(strings.NewReader(liveForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type incomplete struct {
+		Name Edit
+		Kind Edit // zły typ
+	}
+	_, err = Bind(form, &incomplete{})
+	var be *BindError
+	if !errors.As(err, &be) {
+		t.Fatalf("expected *BindError, got %v", err)
+	}
+	all := strings.Join(be.Problems, "\n")
+	for _, want := range []string{"Kind sform.Choice", "NIP sform.Edit", "More sform.Panel", "func FormShow()", "func IsCompany() bool", "func SaveClick()"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("problems do not mention %q:\n%s", want, all)
+		}
+	}
+}
+
+// REQ: RUN-002
+func TestPageShowsInitialState(t *testing.T) {
+	c := newLive(t)
+	page := c.get("/")
+	if c.target.shows != 1 {
+		t.Errorf("onshow ran %d times, want once", c.target.shows)
+	}
+	for _, want := range []string{`<script src="sform.js" defer>`, `value="stałe"`, `<fieldset data-sf-vis="More" hidden`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	if !strings.Contains(c.get("/sform.js"), "data-sf-value") || !strings.Contains(c.get("/sform.css"), ".sf-form") {
+		t.Error("script or stylesheet is not served")
+	}
+}
+
+// REQ: RUN-003
+func TestChangeRunsProcedureAndPatches(t *testing.T) {
+	c := newLive(t)
+	resp := c.send("change", "Name", map[string]any{"Name": "acme"})
+	if c.target.changes != 1 || c.target.Name.Value != "ACME" {
+		t.Fatalf("procedure did not run: changes=%d value=%q", c.target.changes, c.target.Name.Value)
+	}
+	if h, ok := patch(resp, "Name"); !ok || !strings.Contains(h, `value="ACME"`) {
+		t.Errorf("expected a patch for Name with the corrected value, got %+v", resp.Nodes)
+	}
+	// Ta sama wartość jeszcze raz (np. opuszczenie pola po Enterze): bez procedury i bez zmian.
+	resp = c.send("change", "Name", map[string]any{"Name": "ACME"})
+	if c.target.changes != 1 || len(resp.Nodes) != 0 {
+		t.Errorf("unchanged value ran the procedure or produced patches: %+v", resp.Nodes)
+	}
+}
+
+// REQ: RUN-003
+func TestEchoIsNotPatched(t *testing.T) {
+	c := newLive(t)
+	resp := c.send("change", "Detail", map[string]any{"Detail": "abc"})
+	if len(resp.Nodes) != 0 || len(resp.Hidden) != 0 {
+		t.Errorf("a value the page sent itself came back as a patch: %+v", resp)
+	}
+	if c.target.Detail.Value != "" {
+		t.Error("a control inside a hidden group accepted a value")
+	}
+}
+
+// REQ: RUN-004
+func TestSuppliedValueAndFollowedCheck(t *testing.T) {
+	c := newLive(t)
+	resp := c.send("change", "Kind", map[string]any{"Kind": "person"})
+	if h, ok := patch(resp, "NIP"); !ok || !strings.Contains(h, " hidden") {
+		t.Errorf("NIP should be hidden when IsCompany turns false, got %+v", resp.Nodes)
+	}
+	resp = c.send("change", "Extra", map[string]any{"Kind": "person", "Extra": true})
+	if len(resp.Hidden) != 1 || resp.Hidden[0] != (hiddenPatch{"More", false}) {
+		t.Errorf("group More should follow the check Extra, got %+v", resp.Hidden)
+	}
+	c.send("change", "Detail", map[string]any{"Kind": "person", "Extra": true, "Detail": "abc"})
+	if c.target.Detail.Value != "abc" {
+		t.Error("a control inside a shown group did not accept a value")
+	}
+}
+
+// REQ: RUN-005
+func TestProgramRejectsForbiddenChanges(t *testing.T) {
+	c := newLive(t)
+	c.send("change", "Kind", map[string]any{"Kind": "person"})
+	c.send("change", "", map[string]any{"Kind": "martian", "Locked": "zmienione", "NIP": "123"})
+	if c.target.Kind.Value != "person" {
+		t.Error("a value outside the items was accepted")
+	}
+	if c.target.Locked.Value != "stałe" {
+		t.Error("a read-only control was changed")
+	}
+	if c.target.NIP.Value != "" {
+		t.Error("a hidden control was changed")
+	}
+}
+
+// REQ: RUN-006
+func TestClickRunsProcedureWithCurrentValues(t *testing.T) {
+	c := newLive(t)
+	resp := c.send("click", "Save", map[string]any{})
+	if h, ok := patch(resp, "Name"); !ok || !strings.Contains(h, "Podaj nazwę") || !strings.Contains(h, `aria-invalid="true"`) {
+		t.Errorf("expected an error next to Name, got %+v", resp.Nodes)
+	}
+	// Wartość wpisana, ale jeszcze niezatwierdzona, idzie razem z kliknięciem: najpierw procedura zmiany.
+	resp = c.send("click", "Save", map[string]any{"Name": "acme"})
+	if c.target.changes != 1 || c.target.saves != 2 {
+		t.Errorf("changes=%d saves=%d, want 1 and 2", c.target.changes, c.target.saves)
+	}
+	if h, ok := patch(resp, "Status"); !ok || !strings.Contains(h, "Zapisano") || strings.Contains(h, " hidden") {
+		t.Errorf("expected the status note to appear, got %+v", resp.Nodes)
+	}
+	if h, _ := patch(resp, "Name"); strings.Contains(h, "Podaj nazwę") {
+		t.Error("the error next to Name was not cleared")
+	}
+}
+
+// REQ: RUN-007
+func TestStaleVersionGetsWholeForm(t *testing.T) {
+	c := newLive(t)
+	c.send("change", "Name", map[string]any{"Name": "a"})
+	c.version = 0 // druga, nieodświeżona karta
+	resp := c.send("click", "Save", map[string]any{"Name": ""})
+	if resp.Form == "" || c.target.saves != 0 {
+		t.Errorf("a stale event was applied or the whole form was not sent (saves=%d)", c.target.saves)
+	}
+	if !strings.Contains(resp.Form, `value="A"`) {
+		t.Error("the whole form does not carry the current state")
+	}
+}
+
+// REQ: RUN-007
+func TestFailingProcedureIsReported(t *testing.T) {
+	c := newLive(t)
+	resp := c.send("click", "Boom", map[string]any{})
+	if resp.Error != "boom" || resp.Form == "" {
+		t.Errorf("expected the error and the whole form, got error=%q", resp.Error)
+	}
+	if again := c.send("change", "Name", map[string]any{"Name": "x"}); again.Error != "" || c.target.Name.Value != "X" {
+		t.Error("the form does not work after a failing procedure")
+	}
+}
+
+// REQ: SAFE-002
+func TestEventNeedsToken(t *testing.T) {
+	c := newLive(t)
+	resp, err := http.Post(c.srv.URL+"/event", "application/json", strings.NewReader(`{"version":0}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Errorf("event without a token: %s", resp.Status)
+	}
+}
+
+// REQ: SAFE-002
+func TestOnlyLocalHost(t *testing.T) {
+	c := newLive(t)
+	req, _ := http.NewRequest("GET", c.srv.URL+"/", nil)
+	req.Host = "evil.example"
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Errorf("foreign host: %s", resp.Status)
+	}
+}
+
+// REQ: RUN-008
+func TestSkeletonBinds(t *testing.T) {
+	form, err := Parse(strings.NewReader(liveForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := form.Contract.Skeleton("main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"type LiveForm struct", "More   sform.Panel", "func (f *LiveForm) IsCompany() bool", "func (f *LiveForm) SaveClick() {}"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("skeleton lacks %q:\n%s", want, src)
+		}
+	}
+}
+
+const tableForm = `<form name="TableForm">
+  <table name="Lines" onchange="LineChange">
+    <column label="Nazwa"><edit name="Name"/></column>
+    <column label="Ilość"><number name="Quantity"/></column>
+    <column label="J.m."><choice name="Unit" source="Units"/></column>
+    <column label="Razem"><number name="Total" readonly="true"/></column>
+    <column label="Gotowe"><check name="Done"/></column>
+  </table>
+  <button name="Add" caption="Dodaj" onclick="AddClick"/>
+  <button name="Remove" caption="Usuń" enabled="{HasLine}" onclick="RemoveClick"/>
+</form>`
+
+type tableRow struct {
+	Name     string
+	Quantity string
+	Unit     string
+	Total    string
+	Done     bool
+}
+
+type tableTarget struct {
+	Lines  Table[tableRow]
+	Add    Button
+	Remove Button
+
+	changedRows []int
+}
+
+func (f *tableTarget) Units() []Item { return []Item{{"szt", "szt."}, {"kg", "kg"}} }
+func (f *tableTarget) HasLine() bool { return f.Lines.Current() != nil }
+func (f *tableTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, tableRow{Unit: "szt"}) }
+func (f *tableTarget) RemoveClick()  { f.Lines.Remove(f.Lines.Selected) }
+func (f *tableTarget) LineChange(row int) {
+	f.changedRows = append(f.changedRows, row)
+	f.Lines.Rows[row].Total = f.Lines.Rows[row].Quantity + "x"
+}
+
+func newTable(t *testing.T) (*liveClient, *tableTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(tableForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &tableTarget{}
+	target.Lines.Rows = []tableRow{{Name: "a", Unit: "szt"}, {Name: "b", Unit: "kg"}}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	page := c.get("/")
+	c.token = regexp.MustCompile(`data-token="([0-9a-f]+)"`).FindStringSubmatch(page)[1]
+	if !strings.Contains(page, `id="sf-TableForm-Lines-1-Name" name="Lines.1.Name" data-sf-value="Lines.1.Name"`) {
+		t.Fatalf("page lacks the cell of the second row:\n%s", page)
+	}
+	if target.Lines.Selected != -1 {
+		t.Fatalf("no row should be selected at the start, got %d", target.Lines.Selected)
+	}
+	return c, target
+}
+
+// REQ: RUN-001
+func TestTableBindReportsRowFields(t *testing.T) {
+	form, err := Parse(strings.NewReader(tableForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type badRow struct{ Name string }
+	type bad struct {
+		Lines  Table[badRow]
+		Add    Button
+		Remove Button
+	}
+	_, err = Bind(form, &bad{})
+	var be *BindError
+	if !errors.As(err, &be) {
+		t.Fatalf("expected *BindError, got %v", err)
+	}
+	all := strings.Join(be.Problems, "\n")
+	for _, want := range []string{"Lines sform.Table[R]", "Quantity string", "Done bool", "func LineChange(row int)", "func Units() []sform.Item"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("problems do not mention %q:\n%s", want, all)
+		}
+	}
+}
+
+// REQ: RUN-009
+func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
+	c, target := newTable(t)
+	resp := c.send("change", "Lines.1.Quantity", map[string]any{"Lines": 1, "Lines.1.Quantity": "3"})
+	if len(target.changedRows) != 1 || target.changedRows[0] != 1 {
+		t.Fatalf("procedure rows = %v, want [1]", target.changedRows)
+	}
+	if target.Lines.Selected != 1 {
+		t.Errorf("selected row = %d, want 1", target.Lines.Selected)
+	}
+	h, ok := patch(resp, "Lines")
+	if !ok || !strings.Contains(h, `value="3x"`) || !strings.Contains(h, `<tr data-sf-row="1" class="sf-selected">`) {
+		t.Errorf("expected the table with the computed total and the selected row, got %+v", resp.Nodes)
+	}
+	if hh, ok := patch(resp, "Remove"); !ok || strings.Contains(hh, " disabled") {
+		t.Errorf("Remove should become enabled once a row is selected, got %+v", resp.Nodes)
+	}
+}
+
+// REQ: RUN-009
+func TestTableSelectionAloneIsAnEcho(t *testing.T) {
+	c, target := newTable(t)
+	resp := c.send("select", "Lines", map[string]any{"Lines": 0})
+	if target.Lines.Selected != 0 {
+		t.Fatalf("selected row = %d, want 0", target.Lines.Selected)
+	}
+	if _, ok := patch(resp, "Lines"); ok {
+		t.Error("the table came back although only the page's own selection changed")
+	}
+	if _, ok := patch(resp, "Remove"); !ok {
+		t.Error("Remove should be patched: its availability follows the selection")
+	}
+}
+
+// REQ: RUN-005
+func TestTableRejectsForbiddenCells(t *testing.T) {
+	c, target := newTable(t)
+	c.send("change", "", map[string]any{"Lines": 7, "Lines.0.Total": "999", "Lines.0.Unit": "tona", "Lines.5.Name": "x", "Lines.0.Done": true})
+	row := target.Lines.Rows[0]
+	// Total ustawia procedura LineChange (wywołana przez dozwoloną zmianę Done), nie wartość ze strony.
+	if row.Total == "999" || row.Unit != "szt" || target.Lines.Selected != -1 || len(target.Lines.Rows) != 2 {
+		t.Errorf("forbidden changes were accepted: %+v selected=%d", row, target.Lines.Selected)
+	}
+	if !row.Done {
+		t.Error("the allowed change in the same request was not accepted")
+	}
+}
+
+// REQ: RUN-009
+func TestTableAddAndRemoveRows(t *testing.T) {
+	c, target := newTable(t)
+	resp := c.send("click", "Add", map[string]any{"Lines": -1})
+	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, `data-sf-row="2"`) || len(target.Lines.Rows) != 3 {
+		t.Fatalf("a row was not added: %d rows", len(target.Lines.Rows))
+	}
+	if again := c.send("click", "Remove", map[string]any{"Lines": -1}); len(target.Lines.Rows) != 3 || len(again.Nodes) != 0 {
+		t.Error("Remove ran although it is disabled without a selected row")
+	}
+	// Jak w przeglądarce: wejście w wiersz wysyła zdarzenie wskazania, dopiero potem da się kliknąć „Usuń”.
+	c.send("select", "Lines", map[string]any{"Lines": 2})
+	c.send("click", "Remove", map[string]any{"Lines": 2})
+	if len(target.Lines.Rows) != 2 || target.Lines.Selected != 1 {
+		t.Errorf("after removing the last row: %d rows, selected %d", len(target.Lines.Rows), target.Lines.Selected)
+	}
+}
+
+// REQ: RUN-009
+func TestTableCellError(t *testing.T) {
+	c, target := newTable(t)
+	target.Lines.SetError(1, "Name", "Podaj nazwę")
+	page := c.get("/")
+	if !strings.Contains(page, `id="sf-TableForm-Lines-1-Name-err" role="alert">Podaj nazwę`) {
+		t.Error("the cell error is not shown")
+	}
+}

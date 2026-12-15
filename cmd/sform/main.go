@@ -1,0 +1,169 @@
+// Command sform checks StormForm files, lists what they require from the program and renders them to HTML.
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+
+	"github.com/polestorm/gosformgo/sform"
+)
+
+const usage = `usage:
+  sform check    FILE.sform.xml                       validate the file
+  sform contract FILE.sform.xml                       list the names the program has to provide
+  sform skeleton [-package main] FILE.sform.xml       print Go source for the program side of the form
+  sform render   [-data VALUES.json] [-lang pl] [-o OUT.html] FILE.sform.xml
+`
+
+func main() {
+	if len(os.Args) < 3 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+	if err := run(os.Args[1], os.Args[2:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(cmd string, args []string, out io.Writer) error {
+	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	data := fs.String("data", "", "JSON file with values supplied by the program")
+	lang := fs.String("lang", "pl", "language of the form's texts")
+	output := fs.String("o", "", "output file (default: standard output)")
+	pkg := fs.String("package", "main", "package name of the generated Go source")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 {
+		return fmt.Errorf("%s", usage)
+	}
+	form, err := parseFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+
+	switch cmd {
+	case "check":
+		fmt.Fprintf(out, "%s: ok\n", fs.Arg(0))
+	case "contract":
+		printContract(out, form.Contract)
+	case "skeleton":
+		src, err := form.Contract.Skeleton(*pkg)
+		if err != nil {
+			return err
+		}
+		fmt.Fprint(out, src)
+	case "render":
+		var vals *sform.Values
+		if *data != "" {
+			if vals, err = loadValues(*data); err != nil {
+				return err
+			}
+		}
+		if *output != "" {
+			f, err := os.Create(*output)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			out = f
+		}
+		return form.Page(out, vals, *lang)
+	default:
+		return fmt.Errorf("unknown command %q\n%s", cmd, usage)
+	}
+	return nil
+}
+
+func parseFile(path string) (*sform.Form, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	form, err := sform.Parse(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s:\n%w", path, err)
+	}
+	return form, nil
+}
+
+func printContract(out io.Writer, c sform.Contract) {
+	fmt.Fprintf(out, "form %s\n", c.FormName)
+	fmt.Fprintln(out, "\nfields (declared by the form):")
+	for _, f := range c.Fields {
+		fmt.Fprintf(out, "  %-16s %s\n", f.Name, f.Element)
+	}
+	for _, t := range c.Tables {
+		fmt.Fprintf(out, "\nrow of table %s:\n", t.Name)
+		for _, col := range t.Columns {
+			fmt.Fprintf(out, "  %-16s %s\n", col.Name, col.Element)
+		}
+	}
+	fmt.Fprintln(out, "\nevent procedures (required from the program):")
+	for _, h := range c.Handlers {
+		event := h.Event
+		if h.Row {
+			event += " (row)"
+		}
+		fmt.Fprintf(out, "  %-16s %s\n", h.Name, event)
+	}
+	fmt.Fprintln(out, "\nvalues (required from the program):")
+	for _, v := range c.Values {
+		fmt.Fprintf(out, "  %-16s %s\n", v.Name, v.Type)
+	}
+	fmt.Fprintln(out, "\nsources of items (required from the program):")
+	for _, s := range c.Sources {
+		fmt.Fprintf(out, "  %s\n", s)
+	}
+}
+
+// loadValues czyta płaski plik JSON: nazwa → wartość logiczna, tekst, liczba albo lista pozycji
+// ({"value": …, "label": …} lub sam tekst). Zastępuje program, którego prototyp jeszcze nie ma.
+func loadValues(path string) (*sform.Values, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var flat map[string]any
+	if err := json.Unmarshal(raw, &flat); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	v := &sform.Values{Bools: map[string]bool{}, Texts: map[string]string{}, Sources: map[string][]sform.Item{}}
+	for name, val := range flat {
+		switch t := val.(type) {
+		case bool:
+			v.Bools[name] = t
+		case string:
+			v.Texts[name] = t
+		case float64:
+			v.Texts[name] = strconv.FormatFloat(t, 'f', -1, 64)
+		case []any:
+			items := []sform.Item{}
+			for _, e := range t {
+				switch it := e.(type) {
+				case string:
+					items = append(items, sform.Item{Value: it, Label: it})
+				case map[string]any:
+					value, _ := it["value"].(string)
+					label, ok := it["label"].(string)
+					if !ok {
+						label = value
+					}
+					items = append(items, sform.Item{Value: value, Label: label})
+				default:
+					return nil, fmt.Errorf("%s: %q: an item must be a text or {\"value\", \"label\"}", path, name)
+				}
+			}
+			v.Sources[name] = items
+		default:
+			return nil, fmt.Errorf("%s: %q: unsupported value", path, name)
+		}
+	}
+	return v, nil
+}

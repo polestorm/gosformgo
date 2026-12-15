@@ -1,0 +1,10 @@
+# Wymagania: plik sform
+
+Status: przyjęte
+
+| Id | Wymaganie |
+|---|---|
+| FMT-001 | `Parse` zwraca drzewo formularza i kontrakt: pola zadeklarowane przez formularz, procedury zdarzeń, wartości i źródła wymagane od programu oraz pola wierszy tabel (ADR 0003). |
+| FMT-002 | Każdy błąd w pliku ma stały kod (`docs/errors.md`) i numer wiersza; element i atrybut spoza słownika, brak wymaganego atrybutu, zła wartość, powtórzona nazwa i element w złym miejscu są odrzucane (K1). |
+| FMT-003 | Nazwa w klamrach wskazująca kontrolkę tego samego formularza jest dozwolona tylko dla pola zaznaczenia w atrybucie logicznym (ADR 0003 pkt 13a). |
+| FMT-004 | `<panels>` zawiera wyłącznie grupy i daje się ukryć jak każdy kontener (ADR 0004 pkt 19b). |

@@ -1,0 +1,17 @@
+# Decyzje
+
+Ustalenia z rozmowy właściciela z Claude'em (sesja „GUI”, 2026-12-14 i 2026-12-15) były najpierw jednym plikiem
+z punktami numerowanymi od 1 do 29. Przy zakładaniu repozytorium (2026-12-15) plik rozbito na ADR-y bez zmiany
+treści; numery punktów zostały, bo odwołują się do nich kod, testy i same decyzje.
+
+| ADR | Temat | Punkty |
+|---|---|---|
+| [0001](0001-scope-and-acceptance.md) | zakres, plan, kryteria gotowości MVP | — |
+| [0002](0002-format.md) | format: własny XML bez wyglądu, nazwa | 1–5 |
+| [0003](0003-form-and-program.md) | formularz a program: nazwy jako kontrakt | 6–13a |
+| [0004](0004-vocabulary-and-syntax.md) | słownik i składnia; tabela (19), kontrolki jako podprojekty (19a), panele (19b) | 14–22 |
+| [0005](0005-behaviour.md) | zapis zwrotny, walidacja, opóźnienie, własny skrypt | 23–27a |
+| [0006](0006-designer.md) | kreator graficzny | 28–29 |
+| [0007](0007-gogridgo.md) | GoGridGo a tabela sform | — |
+
+Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

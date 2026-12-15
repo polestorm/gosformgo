@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CustomerForm" caption="Kontrahent" onshow="FormShow">
+  <tabs>
+    <tab caption="Dane podstawowe">
+      <fields>
+        <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
+        <choice name="Kind" label="Rodzaj" as="radio" value="company" onchange="KindChange">
+          <item value="company" label="Firma"/>
+          <item value="person" label="Osoba fizyczna"/>
+        </choice>
+        <edit name="NIP" label="NIP" format="nip" visible="{IsCompany}" onchange="NIPChange"/>
+        <edit name="PESEL" label="PESEL" format="pesel" visible="{IsPerson}"/>
+        <choice name="Country" label="Kraj" source="Countries" value="PL"/>
+        <date name="Since" label="Klient od" max="{Today}"/>
+        <check name="Active" label="Aktywny" value="true"/>
+      </fields>
+    </tab>
+    <tab caption="Adres">
+      <fields>
+        <edit name="Street" label="Ulica i numer"/>
+        <row label="Kod i miejscowość">
+          <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
+          <edit name="City" grow="true"/>
+        </row>
+        <edit name="Email" label="E-mail" format="email"/>
+        <edit name="Phone" label="Telefon"/>
+      </fields>
+    </tab>
+    <tab caption="Uwagi">
+      <edit name="Notes" lines="8"/>
+    </tab>
+  </tabs>
+  <note name="Status" visible="false"/>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
+    <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
+  </buttons>
+</form>
