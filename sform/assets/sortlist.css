@@ -23,6 +23,13 @@
 .sf-list li[aria-disabled] .sf-grip { visibility: hidden; }
 .sf-dragging, .sf-dragging .sf-list li { cursor: grabbing !important; }
 .sf-list li.sf-drag { opacity: 0.45; }
+/* Kopia przeciąganej pozycji. */
+.sf-ghost {
+  position: fixed; top: 0; left: 0; z-index: 20; max-width: 20rem; box-sizing: border-box; display: flex; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem;
+  color: var(--sf-text); background: var(--sf-surface); border: 1px solid var(--sf-accent); border-radius: var(--sf-radius);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.25); opacity: 0.88; pointer-events: none;
+}
+.sf-ghost-count { margin-left: auto; padding: 0 0.5rem; color: var(--sf-accent-text); background: var(--sf-accent); border-radius: 1rem; font-size: 0.85rem; }
 .sf-list li.sf-before::before, .sf-list li.sf-after::after {
   content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--sf-accent); pointer-events: none;
 }

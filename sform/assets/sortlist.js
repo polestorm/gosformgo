@@ -180,10 +180,30 @@
   function stop() {
     if (!drag) return;
     clearInterval(drag.timer);
+    if (drag.ghost) drag.ghost.remove();
     clear();
     document.documentElement.classList.remove("sf-dragging");
     drag = null;
   }
+  // lift robi kopię chwyconej pozycji, która jedzie obok wskaźnika i nie zasłania miejsca upuszczenia; przy kilku pozycjach podaje, ile ich jest.
+  function lift() {
+    var from = document.getElementById(drag.list);
+    var li = from && rows(from).filter(function (el) { return value(el) === drag.value; })[0];
+    if (!li) return;
+    var count = movable(from).length;
+    var ghost = document.createElement("div");
+    ghost.className = "sf-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    Array.prototype.forEach.call(li.children, function (el) { ghost.appendChild(el.cloneNode(true)); });
+    if (count > 1) {
+      var badge = document.createElement("span");
+      badge.className = "sf-ghost-count";
+      badge.textContent = count;
+      ghost.appendChild(badge);
+    }
+    drag.ghost = document.body.appendChild(ghost);
+  }
+
   // track szuka miejsca upuszczenia pod wskaźnikiem i je pokazuje. Listę źródłową bierze świeżo z dokumentu,
   // bo w trakcie przeciągania program mógł ją podmienić.
   function track() {
@@ -234,8 +254,10 @@
       if (Math.abs(drag.x - drag.startX) + Math.abs(drag.y - drag.startY) < 5) return;
       drag.on = true;
       document.documentElement.classList.add("sf-dragging");
+      lift();
       drag.timer = setInterval(track, 40); // przewija listę także wtedy, gdy wskaźnik stoi przy krawędzi
     }
+    if (drag.ghost) drag.ghost.style.transform = "translate(" + (drag.x + 14) + "px," + (drag.y + 8) + "px)";
     track();
   });
   document.addEventListener("pointerup", function (e) {
