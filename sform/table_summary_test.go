@@ -1,0 +1,144 @@
+package sform
+
+import (
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const summaryForm = `<form name="SumForm">
+  <table name="Items" multiselect="true" filterable="true" deletable="true">
+    <column field="Name" label="Nazwa" summary="count"/>
+    <column field="Issued" label="Data" summary="max"/>
+    <column field="Amount" label="Kwota" summary="sum"/>
+    <column field="Paid" label="Zapłacona"/>
+  </table>
+  <table name="Paged" pagesize="2">
+    <column field="Name" label="Nazwa"/>
+    <column field="Amount" label="Kwota" type="number" decimals="1" summary="avg"/>
+  </table>
+  <table name="Plain"><column field="Name" label="Nazwa"/></table>
+  <buttons><button name="Go" caption="Dalej" enabled="{HasChecked}" onclick="GoClick"/></buttons>
+</form>`
+
+type summaryTarget struct {
+	Items, Paged, Plain Table[itemRow]
+	Go                  Button
+	seen                []int
+}
+
+func (f *summaryTarget) HasChecked() bool { return len(f.Items.Checked()) > 0 }
+func (f *summaryTarget) GoClick()         { f.seen = f.Items.Checked() }
+
+func newSummary(t *testing.T, prepare func(*summaryTarget)) (*liveClient, *summaryTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(summaryForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &summaryTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	target.Items.Rows, target.Paged.Rows, target.Plain.Rows = items(), items(), items()
+	if prepare != nil {
+		prepare(target)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	return c, target
+}
+
+func summaryRow(page, table string) string {
+	_, rest, ok := strings.Cut(tableHTML(page, table), `<tfoot>`)
+	if !ok {
+		return ""
+	}
+	return rest
+}
+
+// REQ: CTL-011
+func TestTableSummaryRow(t *testing.T) {
+	c, _ := newSummary(t, nil)
+	page := c.get("/")
+	foot := summaryRow(page, "Items")
+	for _, want := range []string{
+		`<tr class="sf-summary"><td></td>`, // kolumna zaznaczania
+		`<span class="sf-summary-kind">Liczba</span> 5</td>`,
+		`<span class="sf-summary-kind">Maks</span> 2026-12-05</td>`,
+		`<td class="sf-num" aria-label="Suma: Kwota">1927,74</td>`, // suma bez podpisu
+	} {
+		if !strings.Contains(foot, want) {
+			t.Errorf("the summary lacks %s:\n%s", want, foot)
+		}
+	}
+	// Podsumowanie obejmuje wszystkie strony, nie tylko pokazaną.
+	if foot = summaryRow(page, "Paged"); !strings.Contains(foot, `<span class="sf-summary-kind">Średnia</span> 385,5</td>`) {
+		t.Errorf("average over all pages:\n%s", foot)
+	}
+	if summaryRow(page, "Plain") != "" {
+		t.Error("a table without summary columns has no summary row")
+	}
+	// Filtr zawęża podsumowanie do pokazanych wierszy.
+	c.filter("Paid", "eq", "true", "")
+	if foot = summaryRow(c.get("/"), "Items"); !strings.Contains(foot, `</span> 2</td>`) || !strings.Contains(foot, `>1507,75</td>`) {
+		t.Errorf("summary after a filter:\n%s", foot)
+	}
+}
+
+// REQ: CTL-011
+func TestTableSummaryFromSource(t *testing.T) {
+	c, _ := newSummary(t, func(f *summaryTarget) {
+		f.Paged.Source = func(q Query) ([]itemRow, int, error) {
+			f.Paged.Totals = map[string]any{"Amount": NewDecimal(12345, 1), "Name": "pominięte"}
+			return items()[:2], 5, nil
+		}
+	})
+	if foot := summaryRow(c.get("/"), "Paged"); !strings.Contains(foot, `</span> 1234,5</td>`) || strings.Contains(foot, "pominięte") {
+		t.Errorf("a table with a source shows the totals the program gave:\n%s", foot)
+	}
+}
+
+// REQ: CTL-012
+func TestTableMultiselect(t *testing.T) {
+	c, target := newSummary(t, nil)
+	page := c.get("/")
+	if !strings.Contains(page, `data-sf-checkall="" aria-label="Zaznacz wszystkie wiersze"`) || strings.Count(tableHTML(page, "Items"), `data-sf-check="`) != 5 ||
+		strings.Contains(tableHTML(page, "Plain"), "data-sf-check") {
+		t.Fatal("multiselect adds a tick column, and only where asked")
+	}
+	// Zaznaczenie idzie z każdym zdarzeniem; numery spoza tabeli są pomijane.
+	resp := c.send("select", "Items", map[string]any{"Items": -1, "Items#checked": []any{3, 1, 99, -2}})
+	if got := target.Items.Checked(); !slices.Equal(got, []int{1, 3}) {
+		t.Fatalf("checked = %v", got)
+	}
+	if len(resp.Nodes) == 0 {
+		t.Error("ticking should let the program react (the button depends on it)")
+	}
+	if page = tableHTML(c.get("/"), "Items"); !strings.Contains(page, `data-sf-check="1" aria-label="Zaznacz ten wiersz" checked`) || strings.Count(page, " checked") != 2 {
+		t.Errorf("ticks are drawn from the program's state:\n%s", page)
+	}
+	// Tabela bez multiselect nie przyjmuje zaznaczeń.
+	c.send("select", "Plain", map[string]any{"Plain": -1, "Plain#checked": []any{0}})
+	if len(target.Plain.Checked()) != 0 {
+		t.Error("a table without multiselect took ticks")
+	}
+	// Usunięcie wiersza przesuwa zaznaczenia.
+	c.send("click", "Go", map[string]any{"Items": -1, "Items#checked": []any{1, 3}})
+	if !slices.Equal(target.seen, []int{1, 3}) {
+		t.Errorf("the procedure saw %v", target.seen)
+	}
+	target.Items.Remove(1)
+	if got := target.Items.Checked(); !slices.Equal(got, []int{2}) {
+		t.Errorf("after removing row 1: %v", got)
+	}
+	target.Items.SetChecked()
+	if len(target.Items.Checked()) != 0 {
+		t.Error("SetChecked with no rows clears the ticks")
+	}
+}

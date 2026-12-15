@@ -47,6 +47,13 @@ func (st *browseState) dropRow(i int) {
 		}
 	}
 	st.fresh = fresh
+	checked := map[int]bool{}
+	for row := range st.checked {
+		if row != i {
+			checked[shift(row)] = true
+		}
+	}
+	st.checked = checked
 }
 
 // Insert adds an empty row at the end, calls the form's onnewrow procedure and, in a table edited row by

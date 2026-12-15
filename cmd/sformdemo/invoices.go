@@ -13,9 +13,10 @@ var invoicesForm []byte
 
 // InvoicesForm is the program side of the form InvoicesForm: a register of invoices to browse.
 type InvoicesForm struct {
-	Window    sform.Window
-	Invoices  sform.Table[InvoicesFormInvoicesRow]
-	CloseForm sform.Button
+	Window      sform.Window
+	Invoices    sform.Table[InvoicesFormInvoicesRow]
+	SendChecked sform.Button
+	CloseForm   sform.Button
 }
 
 // InvoicesFormInvoicesRow is one row of the table Invoices.
@@ -61,4 +62,16 @@ func (f *InvoicesForm) InvoicePost(row int) {
 		f.Invoices.SetError(row, "Buyer", "Wysłanej faktury nie można zmienić")
 	}
 }
+
+// HasChecked włącza przycisk dla zaznaczonych wierszy.
+func (f *InvoicesForm) HasChecked() bool { return len(f.Invoices.Checked()) > 0 }
+
+// SendCheckedClick wysyła zaznaczone faktury i zdejmuje zaznaczenie.
+func (f *InvoicesForm) SendCheckedClick() {
+	for _, row := range f.Invoices.Checked() {
+		f.Invoices.Rows[row].Sent = true
+	}
+	f.Invoices.SetChecked()
+}
+
 func (f *InvoicesForm) CloseClick() { f.Window.Close() }

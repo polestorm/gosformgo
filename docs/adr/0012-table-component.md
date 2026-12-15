@@ -131,7 +131,7 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
 25. **[U] Zatwierdzanie bez przycisku:** wyjście z wiersza i każdy przycisk formularza najpierw zatwierdzają
     wiersz; gdy ma błąd, przycisk nie działa, a wiersz zostaje wskazany. Tak samo inne zdarzenia tej tabeli
     (strona, porządek, filtr), poza zmianą układu kolumn.
-26. **[U] `editable` jest domyślnie wyłączone** (rekomendacja Claude'a po pytaniu Michała, do potwierdzenia):
+26. **[U] `editable` jest domyślnie wyłączone** (rekomendacja Claude'a po pytaniu Michała, potwierdzona 2026-12-15):
     samo `<table name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
     nie tabelę, w której każdy może zmieniać dane. To ta sama reguła opt-in co przy `sortable` i `filterable`.
     Z `editable="true"` reszta ma wartości domyślne: tryb `row`, edytory z typów pól.
@@ -160,3 +160,20 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
 28. **[P] Pozostałe szczegóły wykonania.** (a) Pole ze znacznikiem `sform:"key"` nie jest edytowalne.
     (b) Wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona by go schowały. (c) Enter i dwuklik
     otwierają wiersz, gdy tabela ma `onopen`, a w przeciwnym razie zaczynają edycję; F2 zawsze edytuje.
+
+## Uzupełnienie 2026-12-15: podsumowanie i zaznaczanie wielu wierszy (etap 4d)
+
+Zakres 4d ustalony z Michałem 2026-12-15: tylko te dwie rzeczy, obie opt-in. Eksport do CSV i wybór z listy
+wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge.
+
+29. **[U] Wiersz podsumowania:** `summary="sum|count|min|max|avg"` na kolumnie. [P] Tabela z wierszami
+    w pamięci liczy podsumowanie sama ze wszystkich wierszy po filtrze (nie tylko z pokazanej strony). Tabela
+    ze źródłem widzi jedną stronę, więc wartości podaje program w `Table.Totals` (pole → wartość). Suma nie ma
+    podpisu, pozostałe rodzaje mają („Liczba 5”). `min` i `max` działają też dla dat; `sum` i `avg` tylko dla
+    liczb. Średnia ma tyle miejsc, ile `decimals` kolumny, a bez niego dwa.
+30. **[U] Zaznaczanie wielu wierszy:** `multiselect="true"` na tabeli dodaje kolumnę pól wyboru z polem
+    „wszystkie” w nagłówku. [P] Program czyta `Checked() []int` i ustawia `SetChecked(...)`; zmiana zaznaczenia
+    idzie do programu od razu (zdarzenie `select`), żeby przyciski z `enabled="{HasChecked}"` reagowały.
+    Akcje na zaznaczonych to zwykłe przyciski formularza. Zaznaczenie jest niezależne od wiersza wskazanego
+    (`Selected`). „Wszystkie” dotyczy wierszy pokazanej strony; przy tabeli ze źródłem zaznaczenie znika po
+    zmianie strony, bo numery wierszy dotyczą jednej strony.

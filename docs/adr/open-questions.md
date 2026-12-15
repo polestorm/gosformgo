@@ -38,10 +38,10 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
   dla komponentu tabeli, który ma być osobnym pakietem.
 
-- **Formatowanie warunkowe w tabeli** (Michał, 2026-12-15: do omówienia, może w kolejnej wersji). Warunek
-  („zaległe na czerwono”) to logika, a plik nie zawiera wyrażeń ani wyglądu. Kierunek do rozważenia: program
-  nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd tego znaczenia
-  wybiera motyw; plik najwyżej wskazuje, skąd tabela bierze to znaczenie.
+- **Formatowanie warunkowe w tabeli**: odłożone do jednej z kolejnych wersji (decyzja Michała z 2026-12-15).
+  To cecha tabel wynikowych, a tabela sform jest częściej edytowalna. Kierunek zanotowany na później: program
+  nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd wybiera motyw;
+  warunku w pliku nie zapisujemy.
 - **Strona do prób formatu** (Michał, 2026-12-15). Pierwsza wersja jest w `cmd/sformdemo` pod `/play/`: edytor,
   podgląd, błędy z wierszem, przełączniki wartości w klamrach, dziennik zdarzeń, kontrakt. Zostaje do
   ustalenia: przykładowe wiersze w tabelach (dziś puste, bo odbiorca bez programu nie ma skąd ich wziąć),

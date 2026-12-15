@@ -34,6 +34,9 @@ type Table[R any] struct {
 	// Source returns one page of rows in the asked order and the number of all rows. Call Refresh when
 	// its rows change.
 	Source func(q Query) (rows []R, total int, err error)
+	// Totals holds the summary row of a table with a Source, by field: the table sees one page only, so
+	// the program supplies them. A table without a Source computes its summaries itself.
+	Totals map[string]any
 
 	errors map[string]string
 	b      browseState
@@ -97,6 +100,7 @@ type tableBinding interface {
 	rowHasError(row int) bool
 	clearRowErrors(row int)
 	removeRow(i int)
+	totals() map[string]any
 }
 
 // tableState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
@@ -117,7 +121,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
-			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"),
+			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit,
 			"onnewrow": event, "onpost": event, "ondelete": event, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
@@ -221,7 +225,7 @@ var editorKinds = []string{"edit", "number", "date", "check", "choice"}
 var columnAttrs = attrs(hints, map[string]attrSpec{
 	"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
 	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": boolRef,
-	"type": enum(editorKinds...), "required": boolLit,
+	"type": enum(editorKinds...), "required": boolLit, "summary": enum(summaryOps...),
 })
 
 // editorAttrs to opcje edytora danego rodzaju, które wolno napisać na kolumnie: atrybuty tej kontrolki
@@ -375,6 +379,9 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 				changed = append(changed, change{n: n, row: i, event: "onselect", alive: func() bool { return i < tb.rowsValue().Len() }})
 			}
 		}
+	}
+	if seen.clickable[n.Key] {
+		acceptChecked(n, tb, values, touched)
 	}
 	return append(acceptCells(rt, n, tb, values, seen, touched), changed...)
 }

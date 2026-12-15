@@ -18,7 +18,7 @@
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
     <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
-    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
+    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true" summary="sum"/>
   </table>
   <group caption="Podsumowanie">
     <fields>

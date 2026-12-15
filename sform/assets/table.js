@@ -8,6 +8,11 @@
   sform.hooks.values.push(function (out, form) {
     form.querySelectorAll("[data-sf-table]").forEach(function (el) {
       out[el.getAttribute("data-sf-table")] = Number(el.getAttribute("data-sf-selected"));
+      // Zaznaczone wiersze tabeli z multiselect idą z każdym zdarzeniem.
+      if (el.querySelector("[data-sf-checkall]")) {
+        out[el.getAttribute("data-sf-table") + "#checked"] = Array.prototype.map.call(
+          el.querySelectorAll("[data-sf-check]:checked"), function (box) { return Number(box.getAttribute("data-sf-check")); });
+      }
     });
   });
 
@@ -44,6 +49,17 @@
   function tell(table, arg, button) {
     sform.send({ kind: "element", name: table.getAttribute("data-sf-table"), arg: arg }, button);
   }
+  // Zaznaczanie wielu wierszy: program dowiaduje się od razu (od zaznaczenia zależą np. przyciski).
+  document.addEventListener("change", function (e) {
+    var box = e.target.matches && e.target.matches("[data-sf-check],[data-sf-checkall]") && e.target;
+    var table = box && tableOf(box);
+    if (!table) return;
+    if (box.hasAttribute("data-sf-checkall")) {
+      table.querySelectorAll("[data-sf-check]").forEach(function (b) { b.checked = box.checked; });
+    }
+    sform.send({ kind: "select", name: table.getAttribute("data-sf-table") });
+  });
+
   // Edycja wiersza: po wejściu w edycję kursor idzie do pierwszego pola wiersza, po wyjściu wraca na wiersz.
   var goEdit = false, goRow = false, tries = 0;
   sform.hooks.applied.push(function (form) {

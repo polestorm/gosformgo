@@ -40,6 +40,7 @@ type browseState struct {
 	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
 
 	editState
+	checked map[int]bool // wiersze zaznaczone przez użytkownika (multiselect)
 
 	// Układ ustawiony przez użytkownika (table_layout.go).
 	order  []string
@@ -99,6 +100,7 @@ func (t *Table[R]) load(q Query) bool {
 	}
 	rows, total, err := t.Source(q)
 	t.Rows, t.b.total, t.b.err, t.Selected, t.errors = rows, total, "", -1, nil
+	t.b.checked = nil // numery wierszy dotyczyły poprzedniej strony
 	if err != nil {
 		t.Rows, t.b.total, t.b.err = nil, 0, err.Error()
 		return true
@@ -255,6 +257,8 @@ type browseInfo struct {
 	editors map[string]*Node // pole → edytor, dla kolumn, które wolno zmieniać
 	editing int
 	fresh   map[int]bool
+	checked map[int]bool
+	summary map[string]string // pole → tekst w wierszu podsumowania
 }
 
 // Podgląd bez programu: nagłówki z pliku, bez wierszy.
@@ -289,7 +293,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	st.page = max(st.page, 1)
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
 	info.order, info.hidden, info.width = st.order, st.hidden, st.width
-	info.editors, info.editing, info.fresh = tableEditors(rt, table), st.editing, st.fresh
+	info.editors, info.editing, info.fresh, info.checked = tableEditors(rt, table), st.editing, st.fresh, st.checked
 	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
@@ -317,6 +321,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	}
 	if tb.hasSource() {
 		info.total, info.first = st.total, (st.page-1)*st.pageSize+1
+		info.summary = sourceSummary(rt, table, tb.totals())
 	} else {
 		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
 		if len(st.filters) > 0 {
@@ -344,6 +349,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 			})
 		}
 		info.total, info.first = len(info.rows), 1
+		info.summary = summarize(rt, table, rows, info.rows)
 		if st.pageSize > 0 {
 			st.page = min(st.page, max((info.total+st.pageSize-1)/st.pageSize, 1))
 			from := (st.page - 1) * st.pageSize
@@ -460,6 +466,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		resize, hide, move         bool
 		editor                     *Node
 		required                   bool
+		summary                    string
 	}
 	var cols []column
 	sortOf := func(field string) string {
@@ -503,6 +510,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		add(field, label, strings.TrimSpace(r.sizing(col)), func(able string) bool { return columnAllows(n, col, able) })
 		cols[len(cols)-1].required = r.lit(col, "required") == "true" && columnAllows(n, col, "editable")
+		cols[len(cols)-1].summary = r.lit(col, "summary")
 	}
 	if len(declared) == 0 {
 		for _, field := range info.fields {
@@ -536,6 +544,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	editable := open && slices.ContainsFunc(cols, func(co column) bool { return co.editor != nil })
 	insertable := open && n.attrs["insertable"].Raw == "true"
 	deletable := open && n.attrs["deletable"].Raw == "true"
+	multi := n.attrs["multiselect"].Raw == "true"
 	rowTools := len(actions) > 0 || deletable || (editable && !always)
 	enter := ""
 	if _, ok := n.attrs["onopen"]; ok {
@@ -571,6 +580,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.end("caption")
 	}
 	r.b.WriteString("<thead><tr>")
+	if multi {
+		r.tag("th", a("scope", "col"), a("class", "sf-check-col"))
+		r.tag("input", a("type", "checkbox"), a("data-sf-checkall", ""), a("aria-label", loc.msg("check-all")), on("disabled", !enabled))
+		r.b.WriteString("</th>")
+	}
 	for _, co := range cols {
 		order, fixed := strings.CutSuffix(co.order, " fixed")
 		width := ""
@@ -605,6 +619,9 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
 		// Wiersz filtrów: warunek pod nagłówkiem każdej kolumny, którą formularz pozwala filtrować.
 		r.b.WriteString("\n<tr class=\"sf-filters\">")
+		if multi {
+			r.b.WriteString("<td></td>")
+		}
 		for _, co := range cols {
 			r.tag("td")
 			if co.filter {
@@ -619,6 +636,9 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	}
 	r.b.WriteString("</thead>\n<tbody>\n")
 	span := len(cols)
+	if multi {
+		span++
+	}
 	if rowTools {
 		span++
 	}
@@ -650,6 +670,12 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			}
 		}
 		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), opt("tabindex", tab), opt("class", class))
+		if multi {
+			r.tag("td", a("class", "sf-check-col"))
+			r.tag("input", a("type", "checkbox"), a("data-sf-check", strconv.Itoa(i)), a("aria-label", loc.msg("check-row")),
+				on("checked", info.checked[i]), on("disabled", !enabled))
+			r.b.WriteString("</td>")
+		}
 		for _, co := range cols {
 			if inEdit && co.editor != nil {
 				locked := st.cellLocked(n, i, co.field)
@@ -704,6 +730,29 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.b.WriteString("</tr>\n")
 	}
 	r.b.WriteString("</tbody>\n")
+	if slices.ContainsFunc(cols, func(co column) bool { return co.summary != "" }) {
+		// Wiersz podsumowania: suma bez podpisu, pozostałe rodzaje z podpisem.
+		r.b.WriteString("<tfoot><tr class=\"sf-summary\">")
+		if multi {
+			r.b.WriteString("<td></td>")
+		}
+		for _, co := range cols {
+			r.tag("td", when(co.num, a("class", "sf-num")), when(co.summary != "", a("aria-label", loc.msg("summary-"+co.summary)+": "+co.label)))
+			if text := info.summary[co.field]; co.summary != "" && text != "" {
+				if co.summary != "sum" {
+					r.tag("span", a("class", "sf-summary-kind"))
+					r.esc(loc.msg("summary-" + co.summary))
+					r.b.WriteString("</span> ")
+				}
+				r.esc(text)
+			}
+			r.b.WriteString("</td>")
+		}
+		if rowTools {
+			r.b.WriteString("<td></td>")
+		}
+		r.b.WriteString("</tr></tfoot>\n")
+	}
 	r.end("table")
 	if info.pages > 1 || info.active > 0 {
 		r.tag("div", a("class", "sf-pager"))

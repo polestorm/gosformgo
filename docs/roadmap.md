@@ -15,7 +15,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 4b | filtr kolumn; magazyn ustawień (`App.Settings`), kolumny użytkownika, pinezka i ustawienia domyślne | wykonany 2026-12-15 |
 | 4b+ | strona do prób formatu (`sformdemo`, adres `/play/`): edytor pliku i narysowany formularz obok | pierwsza wersja 2026-12-15 |
 | 4c | edycja w tabeli: `editable`, `insertable`, `deletable`, tryby `row` i `always`; koniec zapisu tymczasowego | wykonany 2026-12-15 |
-| 4d | zaznaczanie wielu, podsumowanie, eksport | — |
+| 4d | wiersz podsumowania (`summary`) i zaznaczanie wielu wierszy (`multiselect`); eksport CSV i lista wartości w filtrze odłożone za krok 5 | wykonany 2026-12-15 |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
 | później | fuzzing i v0.1.0, drugi odbiorca (terminal), kreator | — |
 

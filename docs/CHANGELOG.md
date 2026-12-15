@@ -28,3 +28,5 @@
   `ondelete`; `Table.Insert`, `Edit`, `Post`, `Cancel`, `Editing`, `IsNew`. **Breaking:** a column always names
   a field and holds no control; `type` names its editor and admits that control's options
   (`<column field="Quantity" type="number" decimals="3"/>`).
+- Table: `summary` on a column (summary row; `Table.Totals` for tables with a source) and `multiselect`
+  (`Table.Checked`, `SetChecked`).

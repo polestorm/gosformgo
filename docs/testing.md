@@ -123,3 +123,13 @@ i Delete, przycisku formularza przy wierszu z błędem (tylko test programu), cz
 Drzewo robocze na commicie 8f135ba. `go test -race -count=1 ./...` przechodzi; wzorzec `invoice.golden.html`
 bez zmian po przepisaniu pliku na nowy zapis. Faktura i rejestr z `cmd/sformdemo` w Chrome bez okna: pola
 liczbowe z trzema i dwoma miejscami, listy ze źródła, pole wymagane z gwiazdką, edycja nabywcy z `maxlength`.
+
+## 2026-12-15: podsumowanie i zaznaczanie wielu wierszy (krok 4d)
+
+Drzewo robocze na commicie 6b779d5. `go test -race -count=1 ./...` przechodzi; 44 wymagania przyjęte.
+`cmd/sformdemo` w Chrome bez okna. Rejestr faktur: stopka z sumą brutto wszystkich 47 faktur (nie tylko
+strony), przycisk „Wyślij zaznaczone” wyłączony bez zaznaczeń, włącza się po zaznaczeniu dwóch wierszy, po
+kliknięciu zaznaczenie znika; pole w nagłówku zaznacza 10 z 10 wierszy strony. Faktura: suma wartości netto
+w stopce zmienia się po zmianie ilości i ceny. Kliknięcia wysyłał skrypt. Zauważone, niepoprawione: przy
+szerokości okna 1300 px przyciski wiersza w rejestrze wychodzą poza ramkę tabeli (kolumna zaznaczania
+i przycisk „Edytuj” ją poszerzyły).
