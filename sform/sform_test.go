@@ -27,7 +27,7 @@ func customerValues() *Values {
 		Bools: map[string]bool{"IsCompany": true, "IsPerson": false},
 		Texts: map[string]string{"Today": "2026-12-14"},
 		Sources: map[string][]Item{"Countries": {
-			{"PL", "Polska"}, {"DE", "Niemcy"}, {"FR", "Francja"},
+			{Value: "PL", Label: "Polska"}, {Value: "DE", Label: "Niemcy"}, {Value: "FR", Label: "Francja"},
 		}},
 	}
 }

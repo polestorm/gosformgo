@@ -87,3 +87,11 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     Go, rysowanie w każdym odbiorcy oraz własny fragment stylu i skryptu; rdzeń zna tylko wspólny interfejs
     i rejestr kontrolek. Prototyp tak nie wygląda (słownik i odbiorca HTML są wspólnymi plikami); przebudowa
     jest osobnym zadaniem.
+
+19b. **[U] Podpowiedź pod polem i pozycja wyłączona z powodem** (decyzja Michała z 2026-12-15, po przeglądzie
+    ekranu ustawień ksefbridge, gdzie 10 pól ma tekst pomocy, a kilka opcji dopisek „wkrótce”). `hint` na
+    kontrolce z wartością i na `<group>` to tekst pomocy (literał albo `{Nazwa}`); `<item enabled="false"
+    hint="wkrótce">` pokazuje pozycję, której nie da się wybrać. [P] Pozycja ze źródła programu ma te same
+    możliwości w `Item.Disabled` i `Item.Hint`. Strona nie może wybrać pozycji wyłączonej, program może ją
+    ustawić (wartość zapisana wcześniej). W liście rozwijanej powód stoi w nawiasie za nazwą pozycji, bo
+    pozycja nie ma miejsca na osobny element. Kolumna tabeli nie ma `hint`: komórka nie ma na nią miejsca.

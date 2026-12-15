@@ -2,7 +2,7 @@ package sform
 
 func init() {
 	register("group", &element{
-		attrs:    attrs(stateAttrs, map[string]attrSpec{"caption": textRef}),
+		attrs:    attrs(stateAttrs, map[string]attrSpec{"caption": textRef, "hint": textRef}),
 		children: []string{"@flow"}, flow: true,
 		goType: panelType, bind: bindPanel, render: renderGroup,
 	})
@@ -16,6 +16,11 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		r.tag("legend")
 		r.esc(caption)
 		r.end("legend")
+	}
+	if hint := r.text(n, "hint"); hint != "" {
+		r.tag("p", a("class", "sf-hint"))
+		r.esc(hint)
+		r.end("p")
 	}
 	r.flow(n.Children, ctx{fallback: caption, shown: c.shown && visible})
 	r.end("fieldset")

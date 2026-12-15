@@ -133,3 +133,9 @@ kliknięciu zaznaczenie znika; pole w nagłówku zaznacza 10 z 10 wierszy strony
 w stopce zmienia się po zmianie ilości i ceny. Kliknięcia wysyłał skrypt. Zauważone, niepoprawione: przy
 szerokości okna 1300 px przyciski wiersza w rejestrze wychodzą poza ramkę tabeli (kolumna zaznaczania
 i przycisk „Edytuj” ją poszerzyły).
+
+## 2026-12-15: podpowiedzi i pozycje wyłączone
+
+Drzewo robocze na commicie 2c2d7f4. `go test -race -count=1 ./...` przechodzi; 45 wymagań przyjętych.
+Wzorzec `invoice.golden.html` bez zmian (nowe atrybuty są opt-in). Zrzut faktury z `cmd/sformdemo` w Chrome
+bez okna: podpowiedź pod polem „Termin płatności”.

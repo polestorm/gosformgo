@@ -373,7 +373,9 @@ type tableTarget struct {
 	changedRows []int
 }
 
-func (f *tableTarget) Units() []Item { return []Item{{"szt", "szt."}, {"kg", "kg"}} }
+func (f *tableTarget) Units() []Item {
+	return []Item{{Value: "szt", Label: "szt."}, {Value: "kg", Label: "kg"}}
+}
 func (f *tableTarget) HasLine() bool { return f.Lines.Current() != nil }
 func (f *tableTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, tableRow{Unit: "szt"}) }
 func (f *tableTarget) RemoveClick()  { f.Lines.Remove(f.Lines.Selected) }

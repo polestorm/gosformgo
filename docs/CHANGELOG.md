@@ -30,3 +30,5 @@
   (`<column field="Quantity" type="number" decimals="3"/>`).
 - Table: `summary` on a column (summary row; `Table.Totals` for tables with a source) and `multiselect`
   (`Table.Checked`, `SetChecked`).
+- `hint` on value controls and groups; `<item enabled="false" hint="…">` and `Item.Disabled`, `Item.Hint`.
+  **Breaking:** `Item` has more fields, so unkeyed literals no longer compile.

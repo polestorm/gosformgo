@@ -87,6 +87,10 @@
 }
 
 /* Błąd przy kontrolce i stan połączenia z programem. */
+.sf-hint { margin: 0.25rem 0 0; color: var(--sf-muted); font-size: 0.9rem; }
+.sf-cell > .sf-hint { flex: 0 0 100%; margin-top: 0; }
+.sf-item-hint { color: var(--sf-muted); font-size: 0.9rem; }
+.sf-check:has(input:disabled) { color: var(--sf-muted); }
 .sf-error { margin-top: 0.25rem; color: var(--sf-err); font-size: 0.9rem; }
 .sf-input[aria-invalid="true"] { border-color: var(--sf-err); }
 .sf-cell { flex-wrap: wrap; }

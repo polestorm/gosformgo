@@ -35,7 +35,7 @@ func init() {
 			return labelFor, false
 		},
 	})
-	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit}})
+	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "enabled": boolLit, "hint": textLit}})
 }
 
 func checkChoice(p *parser, n *Node) {
@@ -62,7 +62,7 @@ func checkChoice(p *parser, n *Node) {
 func hasItem(items []Item, value string) bool {
 	for _, it := range items {
 		if it.Value == value {
-			return true
+			return !it.Disabled // pozycji wyłączonej strona nie może wybrać
 		}
 	}
 	return false
@@ -77,16 +77,21 @@ func inputChoice(r *renderer, ct control) {
 		_, hasLabel := r.st.textProp(n, "label")
 		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "radiogroup"),
 			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
-			when(ct.err != "", a("aria-describedby", ct.id+"-err")))
+			opt("aria-describedby", ct.describedBy()))
 		r.b.WriteString("\n")
 		for i, it := range items {
 			r.tag("label", a("class", "sf-check"))
 			r.tag("input", a("type", "radio"), a("id", ct.id+"-"+strconv.Itoa(i)), a("name", ct.key),
 				when(ct.named, a("data-sf-value", ct.key)), a("value", it.Value),
 				on("checked", it.Value == value), on("required", r.lit(n, "required") == "true"),
-				on("disabled", ct.readonly || !ct.enabled), opt("data-update", r.lit(n, "update")))
+				on("disabled", ct.readonly || !ct.enabled || it.Disabled), opt("data-update", r.lit(n, "update")))
 			r.b.WriteString(" ")
 			r.esc(it.Label)
+			if it.Hint != "" {
+				r.b.WriteString(` <span class="sf-item-hint">`)
+				r.esc(it.Hint)
+				r.b.WriteString(`</span>`)
+			}
 			r.end("label")
 		}
 		r.end("div")
@@ -105,8 +110,11 @@ func inputChoice(r *renderer, ct control) {
 		r.end("option")
 	}
 	for _, it := range items {
-		r.tag("option", a("value", it.Value), on("selected", it.Value == value))
+		r.tag("option", a("value", it.Value), on("selected", it.Value == value), on("disabled", it.Disabled))
 		r.esc(it.Label)
+		if it.Hint != "" {
+			r.esc(" (" + it.Hint + ")") // pozycja listy rozwijanej nie ma miejsca na osobny element
+		}
 		r.end("option")
 	}
 	r.end("select")

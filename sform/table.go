@@ -234,7 +234,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
 	for key, as := range vocabulary[kind].attrs {
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required":
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {

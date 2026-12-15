@@ -177,6 +177,7 @@ var hints = map[string]attrSpec{"width": enum("narrow", "wide"), "grow": boolLit
 // Atrybuty wspólne kontrolek z wartością.
 var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
 	"label":    textRef,
+	"hint":     textRef,
 	"enabled":  boolRef,
 	"readonly": boolRef,
 	"required": boolLit,

@@ -20,6 +20,10 @@ func Stylesheet() string { return stylesheet + elementCSS() }
 type Item struct {
 	Value string
 	Label string
+	// Disabled shows the item but does not let the user choose it; Hint says why, or adds a word of
+	// explanation to any item.
+	Disabled bool
+	Hint     string
 }
 
 // Values holds what the program supplies under the names a form uses in braces and as sources. A nil or
@@ -94,7 +98,7 @@ func staticItems(n *Node) []Item {
 		if l, ok := it.attrs["label"]; ok {
 			label = l.Raw
 		}
-		items = append(items, Item{v, label})
+		items = append(items, Item{Value: v, Label: label, Disabled: it.attrs["enabled"].Raw == "false", Hint: it.attrs["hint"].Raw})
 	}
 	return items
 }
@@ -272,6 +276,7 @@ func (r *renderer) sizing(n *Node) string {
 
 // control opisuje bieżący stan kontrolki z wartością, zebrany raz przed jej narysowaniem.
 type control struct {
+	hint     bool // kontrolka ma podpowiedź pod polem
 	n        *Node
 	id       string
 	key      string // klucz wartości: nazwa kontrolki albo tabela.wiersz.pole
@@ -337,6 +342,15 @@ func (r *renderer) field(n *Node, c ctx) {
 			r.end("div")
 		}
 	}
+	hint := r.text(n, "hint")
+	ct.hint = hint != ""
+	writeHint := func() {
+		if hint != "" {
+			r.tag("div", a("class", "sf-hint"), a("id", ct.id+"-hint"))
+			r.esc(hint)
+			r.end("div")
+		}
+	}
 	wrapper := []attr{a("data-sf-node", n.Key), on("hidden", !visible)}
 
 	switch {
@@ -344,6 +358,7 @@ func (r *renderer) field(n *Node, c ctx) {
 		r.tag("div", with(wrapper, a("class", "sf-cell"+r.sizing(n)))...)
 		writeLabel("sf-label")
 		spec.input(r, ct)
+		writeHint()
 		writeError()
 		r.end("div")
 	case c.fields:
@@ -355,6 +370,7 @@ func (r *renderer) field(n *Node, c ctx) {
 		writeLabel(labelClass)
 		r.tag("div", a("class", "sf-control"+r.sizing(n)))
 		spec.input(r, ct)
+		writeHint()
 		writeError()
 		r.end("div")
 		r.end("div")
@@ -362,9 +378,22 @@ func (r *renderer) field(n *Node, c ctx) {
 		r.tag("div", with(wrapper, a("class", "sf-block"+r.sizing(n)))...)
 		writeLabel("sf-label")
 		spec.input(r, ct)
+		writeHint()
 		writeError()
 		r.end("div")
 	}
+}
+
+// describedBy to identyfikatory podpowiedzi i błędu kontrolki, dla czytnika ekranu.
+func (ct control) describedBy() string {
+	var ids []string
+	if ct.hint {
+		ids = append(ids, ct.id+"-hint")
+	}
+	if ct.err != "" {
+		ids = append(ids, ct.id+"-err")
+	}
+	return strings.Join(ids, " ")
 }
 
 // common to atrybuty, które ma każdy element HTML niosący wartość kontrolki.
@@ -375,6 +404,6 @@ func (r *renderer) common(ct control) []attr {
 		on("required", r.lit(ct.n, "required") == "true"),
 		on("disabled", !ct.enabled),
 		opt("data-update", r.lit(ct.n, "update")),
-		when(ct.err != "", a("aria-invalid", "true")), when(ct.err != "", a("aria-describedby", ct.id+"-err")),
+		when(ct.err != "", a("aria-invalid", "true")), opt("aria-describedby", ct.describedBy()),
 	}
 }
