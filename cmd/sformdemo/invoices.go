@@ -1,0 +1,59 @@
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"time"
+
+	"github.com/polestorm/gosformgo/sform"
+)
+
+//go:embed invoices.sform.xml
+var invoicesForm []byte
+
+// InvoicesForm is the program side of the form InvoicesForm: a register of invoices to browse.
+type InvoicesForm struct {
+	Window    sform.Window
+	Invoices  sform.Table[InvoicesFormInvoicesRow]
+	CloseForm sform.Button
+}
+
+// InvoicesFormInvoicesRow is one row of the table Invoices.
+type InvoicesFormInvoicesRow struct {
+	ID     int `sform:"key"`
+	Number string
+	Issued time.Time
+	Buyer  string
+	Gross  sform.Decimal
+	Sent   bool
+}
+
+// FormCreate wypełnia rejestr przykładowymi fakturami; prawdziwy program podałby Source z bazy.
+func (f *InvoicesForm) FormCreate() {
+	buyers := []string{"Alfa sp. z o.o.", "Beta S.A.", "Gamma s.c.", "Delta Jan Kowalski", "Epsilon sp.k.", "Zeta sp. z o.o.", "Łąka i Synowie"}
+	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	for i := 1; i <= 47; i++ {
+		f.Invoices.Rows = append(f.Invoices.Rows, InvoicesFormInvoicesRow{
+			ID:     i,
+			Number: fmt.Sprintf("FV/%03d/2026", i),
+			Issued: start.AddDate(0, 0, (i*7)%75),
+			Buyer:  buyers[(i*3)%len(buyers)],
+			Gross:  sform.NewDecimal(int64(12345+i*i*977%900000), 2),
+			Sent:   i%3 == 0,
+		})
+	}
+}
+
+// CanSend jest liczone dla każdego wiersza osobno: Row to wiersz, dla którego rysowana jest akcja.
+func (f *InvoicesForm) CanSend() bool { return !f.Invoices.Row().Sent }
+
+func (f *InvoicesForm) SendClick(row int) { f.Invoices.Rows[row].Sent = true }
+
+func (f *InvoicesForm) RemoveClick(row int) {
+	if f.Window.Ask("Usunąć fakturę "+f.Invoices.Rows[row].Number+"?", "Usuń", "Zostaw") == "Usuń" {
+		f.Invoices.Remove(row)
+	}
+}
+
+func (f *InvoicesForm) InvoiceOpen(row int) { f.Window.Open("InvoiceForm") }
+func (f *InvoicesForm) CloseClick()         { f.Window.Close() }

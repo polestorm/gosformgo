@@ -1,0 +1,533 @@
+package sform
+
+import (
+	"cmp"
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Tabela przeglądowa (ADR 0012, etap 4a): wiersze ze źródła, kolumny wybrane przez formularz, wskazanie,
+// akcje na wierszu, strony i sortowanie. Dzieli element <table> i typ Table[R] z tabelą edytowalną.
+
+// SortKey is one key of a table's order: a field of the row and the direction.
+type SortKey struct {
+	Field string
+	Desc  bool
+}
+
+// Query is what a table asks its Source for: one page of rows in the given order. Limit 0 means all rows.
+type Query struct {
+	Offset int
+	Limit  int
+	Sort   []SortKey
+}
+
+// browseState to stan przeglądania jednej tabeli, niezależny od typu wiersza.
+type browseState struct {
+	pageSize int
+	page     int // od 1
+	sort     []SortKey
+	total    int
+	loaded   bool   // strona ze źródła jest aktualna
+	err      string // błąd źródła
+	at       int    // wiersz, którego dotyczy rysowana albo wykonywana akcja; -1 poza nią
+	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
+}
+
+// Row returns the row an action is being drawn or carried out for; outside of that it is the selected row.
+// A value such as {CanSend}, used by an <action>, reads it to answer for each row separately.
+func (t *Table[R]) Row() *R {
+	if t.b.at >= 0 && t.b.at < len(t.Rows) {
+		return &t.Rows[t.b.at]
+	}
+	return t.Current()
+}
+
+// Refresh tells the table that the rows of its Source have changed: the page is fetched again.
+func (t *Table[R]) Refresh() { t.b.loaded = false }
+
+// SetSort orders the table by one field of the row and goes back to the first page.
+func (t *Table[R]) SetSort(field string, desc bool) {
+	t.b.sort, t.b.page, t.b.loaded = []SortKey{{field, desc}}, 1, false
+}
+
+// Sorting returns the order of the table.
+func (t *Table[R]) Sorting() []SortKey { return slices.Clone(t.b.sort) }
+
+// GoTo shows the given page, counted from 1.
+func (t *Table[R]) GoTo(page int) { t.b.page, t.b.loaded = max(page, 1), false }
+
+// Page returns the number of the page shown, counted from 1.
+func (t *Table[R]) Page() int { return max(t.b.page, 1) }
+
+// Total returns the number of rows in all pages.
+func (t *Table[R]) Total() int {
+	if t.Source == nil {
+		return len(t.Rows)
+	}
+	return t.b.total
+}
+
+func (t *Table[R]) state() *browseState { return &t.b }
+
+// load pobiera stronę ze źródła; false znaczy, że tabela nie ma źródła i pokazuje Rows.
+func (t *Table[R]) load(q Query) bool {
+	if t.Source == nil {
+		return false
+	}
+	var selected any
+	if cur := t.Current(); cur != nil && t.b.key >= 0 {
+		selected = reflect.ValueOf(cur).Elem().Field(t.b.key).Interface()
+	}
+	rows, total, err := t.Source(q)
+	t.Rows, t.b.total, t.b.err, t.Selected, t.errors = rows, total, "", -1, nil
+	if err != nil {
+		t.Rows, t.b.total, t.b.err = nil, 0, err.Error()
+		return true
+	}
+	// Wskazanie wraca na ten sam rekord, jeśli jest na pobranej stronie.
+	for i := range rows {
+		if selected != nil && reflect.ValueOf(&rows[i]).Elem().Field(t.b.key).Interface() == selected {
+			t.Selected = i
+		}
+	}
+	return true
+}
+
+var stringerType = reflect.TypeFor[fmt.Stringer]()
+
+// showable mówi, czy tabela umie pokazać pole tego typu, i czy to liczba (wyrównanie do prawej).
+func showable(t reflect.Type) (ok, num bool) {
+	switch {
+	case t == decimalType:
+		return true, true
+	case t == timeType:
+		return true, false
+	case t.Implements(stringerType):
+		return true, false
+	}
+	switch t.Kind() {
+	case reflect.String, reflect.Bool:
+		return true, false
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
+		return true, true
+	}
+	return false, false
+}
+
+// showField zamienia wartość pola wiersza na tekst komórki.
+func showField(v reflect.Value, loc locale) string {
+	switch x := v.Interface().(type) {
+	case Decimal:
+		return loc.number(x.String())
+	case time.Time:
+		switch {
+		case x.IsZero():
+			return ""
+		case x.Hour() == 0 && x.Minute() == 0 && x.Second() == 0:
+			return x.Format("2006-01-02")
+		}
+		return x.Format("2006-01-02 15:04")
+	case fmt.Stringer:
+		return x.String()
+	}
+	switch v.Kind() {
+	case reflect.String:
+		return v.String()
+	case reflect.Bool:
+		if v.Bool() {
+			return loc.msg("cell-yes")
+		}
+		return loc.msg("cell-no")
+	case reflect.Float32, reflect.Float64:
+		return loc.number(strconv.FormatFloat(v.Float(), 'f', -1, 64))
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(v.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return strconv.FormatUint(v.Uint(), 10)
+	}
+	return ""
+}
+
+// compareField porządkuje dwie wartości tego samego pola. Teksty porównuje bez wielkości liter, ale bez
+// znajomości alfabetu języka (ADR 0012 pkt 15).
+func compareField(a, b reflect.Value) int {
+	switch x := a.Interface().(type) {
+	case Decimal:
+		return x.Cmp(b.Interface().(Decimal))
+	case time.Time:
+		return x.Compare(b.Interface().(time.Time))
+	case fmt.Stringer:
+		return strings.Compare(x.String(), b.Interface().(fmt.Stringer).String())
+	}
+	switch a.Kind() {
+	case reflect.String:
+		if c := strings.Compare(strings.ToLower(a.String()), strings.ToLower(b.String())); c != 0 {
+			return c
+		}
+		return strings.Compare(a.String(), b.String())
+	case reflect.Bool:
+		return cmp.Compare(btoi(a.Bool()), btoi(b.Bool()))
+	case reflect.Float32, reflect.Float64:
+		return cmp.Compare(a.Float(), b.Float())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return cmp.Compare(a.Int(), b.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return cmp.Compare(a.Uint(), b.Uint())
+	}
+	return 0
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// isBrowse: tabela przeglądowa nie ma kolumn albo ma kolumny wskazujące pola źródła.
+func isBrowse(n *Node) bool {
+	cols := tableColumns(n)
+	return len(cols) == 0 || cols[0].attrs["field"].Raw != ""
+}
+
+func tableColumns(n *Node) []*Node { return childrenOf(n, "column") }
+func tableActions(n *Node) []*Node { return childrenOf(n, "action") }
+
+func childrenOf(n *Node, kind string) []*Node {
+	var out []*Node
+	for _, ch := range n.Children {
+		if ch.Kind == kind {
+			out = append(out, ch)
+		}
+	}
+	return out
+}
+
+// columnSortable: możliwość z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
+func columnSortable(table, col *Node) bool {
+	if v, ok := col.attrs["sortable"]; ok {
+		return v.Raw == "true"
+	}
+	return table.attrs["sortable"].Raw == "true"
+}
+
+// browseInfo to wszystko, co rysowanie musi wiedzieć o stanie tabeli przeglądowej.
+type browseInfo struct {
+	fields []string        // kolumny źródła, gdy formularz nie wymienia żadnej
+	num    map[string]bool // pola liczbowe
+	rows   []int           // numery wierszy (w Rows) do pokazania, po kolei
+	first  int             // numer pierwszego pokazanego wiersza wśród wszystkich, od 1
+	page   int
+	pages  int
+	total  int
+	sort   []SortKey
+	err    string
+}
+
+// Podgląd bez programu: nagłówki z pliku, bez wierszy.
+func (s staticState) browse(table *Node) browseInfo {
+	return browseInfo{page: 1, pages: 1, sort: fileSort(table)}
+}
+func (s staticState) browseCell(*Node, int, string) string             { return "" }
+func (s staticState) actionState(*Node, *Node, int) (visible, on bool) { return true, true }
+
+// fileSort to porządek początkowy z pliku: kolumny z sorted, w kolejności zapisu.
+func fileSort(table *Node) []SortKey {
+	var keys []SortKey
+	for _, col := range tableColumns(table) {
+		if dir := col.attrs["sorted"].Raw; dir != "" {
+			keys = append(keys, SortKey{col.attrs["field"].Raw, dir == "desc"})
+		}
+	}
+	return keys
+}
+
+func (rt *Runtime) browse(table *Node) browseInfo {
+	tb := rt.bound[table.Key].ext.(tableBinding)
+	st := tb.state()
+	st.page = max(st.page, 1)
+	info := browseInfo{num: map[string]bool{}}
+	rowType := tb.rowsValue().Type().Elem()
+	for i := range rowType.NumField() {
+		f := rowType.Field(i)
+		if ok, num := showable(f.Type); ok && f.IsExported() {
+			info.fields = append(info.fields, f.Name)
+			info.num[f.Name] = num
+		}
+	}
+
+	if !st.loaded {
+		q := Query{Limit: st.pageSize, Offset: (st.page - 1) * st.pageSize, Sort: slices.Clone(st.sort)}
+		if tb.load(q) && st.pageSize > 0 && tb.rowsValue().Len() == 0 && st.total > 0 {
+			// Strona za ostatnią (wiersze ubyły): pokaż ostatnią, która istnieje.
+			st.page = (st.total + st.pageSize - 1) / st.pageSize
+			q.Offset = (st.page - 1) * st.pageSize
+			tb.load(q)
+		}
+		st.loaded = true
+	}
+	rows := tb.rowsValue()
+	for i := range rows.Len() {
+		info.rows = append(info.rows, i)
+	}
+	if tb.hasSource() {
+		info.total, info.first = st.total, (st.page-1)*st.pageSize+1
+	} else {
+		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
+		if len(st.sort) > 0 {
+			slices.SortStableFunc(info.rows, func(a, b int) int {
+				for _, k := range st.sort {
+					c := compareField(rows.Index(a).FieldByName(k.Field), rows.Index(b).FieldByName(k.Field))
+					if k.Desc {
+						c = -c
+					}
+					if c != 0 {
+						return c
+					}
+				}
+				return 0
+			})
+		}
+		info.total, info.first = len(info.rows), 1
+		if st.pageSize > 0 {
+			st.page = min(st.page, max((info.total+st.pageSize-1)/st.pageSize, 1))
+			from := (st.page - 1) * st.pageSize
+			info.rows, info.first = info.rows[from:min(from+st.pageSize, info.total)], from+1
+		}
+	}
+	info.page, info.pages, info.sort, info.err = st.page, 1, st.sort, st.err
+	if st.pageSize > 0 {
+		info.pages = max((info.total+st.pageSize-1)/st.pageSize, 1)
+	}
+	return info
+}
+
+func (rt *Runtime) browseCell(table *Node, row int, field string) string {
+	rows := rt.bound[table.Key].ext.(tableBinding).rowsValue()
+	return showField(rows.Index(row).FieldByName(field), rt.locale())
+}
+
+// actionState liczy widoczność i dostępność akcji osobno dla wiersza: wartości w klamrach czytają Row().
+func (rt *Runtime) actionState(table, action *Node, row int) (visible, enabled bool) {
+	st := rt.bound[table.Key].ext.(tableBinding).state()
+	st.at = row
+	defer func() { st.at = -1 }()
+	return rt.boolProp(action, "visible", true), rt.boolProp(action, "enabled", true)
+}
+
+// tableEvent przyjmuje zdarzenia tabeli przeglądowej: zmianę porządku i strony, otwarcie wiersza i akcję.
+// Numer wiersza i nazwy przychodzą ze strony, więc każdą rzecz sprawdza się od nowa.
+func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
+	if !isBrowse(n) {
+		return
+	}
+	tb := b.ext.(tableBinding)
+	st := tb.state()
+	verb, rest, _ := strings.Cut(arg, ":")
+	rowOf := func(s string) (int, bool) {
+		i, err := strconv.Atoi(s)
+		return i, err == nil && i >= 0 && i < tb.rowsValue().Len()
+	}
+	callRow := func(attr *Node, key string, row int) {
+		if h, ok := attr.attrs[key]; ok {
+			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
+		}
+	}
+	switch verb {
+	case "sort":
+		for _, col := range tableColumns(n) {
+			if col.attrs["field"].Raw != rest || !columnSortable(n, col) || !rt.boolProp(col, "visible", true) {
+				continue
+			}
+			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
+			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
+		}
+		if len(tableColumns(n)) == 0 && n.attrs["sortable"].Raw == "true" && slices.Contains(rt.browse(n).fields, rest) {
+			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
+			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
+		}
+	case "page":
+		if p, err := strconv.Atoi(rest); err == nil && p >= 1 && p <= rt.browse(n).pages {
+			st.page, st.loaded = p, false
+			if tb.hasSource() {
+				*tb.selected() = -1 // inna strona to inne wiersze
+			}
+		}
+	case "open":
+		if row, ok := rowOf(rest); ok {
+			*tb.selected() = row
+			callRow(n, "onopen", row)
+		}
+	case "action":
+		name, at, _ := strings.Cut(rest, ":")
+		row, ok := rowOf(at)
+		for _, action := range tableActions(n) {
+			if !ok || action.attrs["name"].Raw != name {
+				continue
+			}
+			if visible, enabled := rt.actionState(n, action, row); visible && enabled {
+				*tb.selected() = row
+				st.at = row
+				callRow(action, "onclick", row)
+				st.at = -1
+			}
+		}
+	}
+}
+
+// renderBrowse rysuje tabelę przeglądową jako jedną jednostkę: nagłówki (z sortowaniem), wiersze z akcjami
+// i pasek stron.
+func renderBrowse(r *renderer, n *Node, c ctx) {
+	st := r.st.(tableState)
+	visible := r.st.boolProp(n, "visible", true)
+	enabled := r.st.boolProp(n, "enabled", true)
+	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	info := st.browse(n)
+	selected := st.selected(n)
+	loc := r.st.loc()
+
+	type column struct {
+		field, label, class, order string
+		num                        bool
+	}
+	var cols []column
+	sortOf := func(field string) string {
+		if len(info.sort) > 0 && info.sort[0].Field == field {
+			if info.sort[0].Desc {
+				return "descending"
+			}
+			return "ascending"
+		}
+		return ""
+	}
+	add := func(field, label, class string, sortable bool) {
+		co := column{field: field, label: label, class: class, num: info.num[field]}
+		if co.num {
+			co.class = strings.TrimSpace(class + " sf-num")
+		}
+		if sortable {
+			co.order = "none"
+			if s := sortOf(field); s != "" {
+				co.order = s
+			}
+		} else if s := sortOf(field); s != "" {
+			co.order = s + " fixed" // posortowana na stałe: kierunek widać, ale nagłówek nie reaguje
+		}
+		cols = append(cols, co)
+	}
+	declared := tableColumns(n)
+	for _, col := range declared {
+		if !r.st.boolProp(col, "visible", true) {
+			continue
+		}
+		field := col.attrs["field"].Raw
+		label := r.text(col, "label")
+		if label == "" {
+			label = field
+		}
+		add(field, label, strings.TrimSpace(r.sizing(col)), columnSortable(n, col))
+	}
+	if len(declared) == 0 {
+		for _, field := range info.fields {
+			add(field, field, "", n.attrs["sortable"].Raw == "true")
+		}
+	}
+	actions := tableActions(n)
+
+	r.tag("div", a("class", "sf-table-wrap sf-browse"), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
+		a("data-sf-selected", strconv.Itoa(selected)), on("hidden", !visible))
+	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
+	r.b.WriteString("\n")
+	if caption := r.text(n, "caption"); caption != "" {
+		r.tag("caption")
+		r.esc(caption)
+		r.end("caption")
+	}
+	r.b.WriteString("<thead><tr>")
+	for _, co := range cols {
+		order, fixed := strings.CutSuffix(co.order, " fixed")
+		r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order))
+		if co.order != "" && !fixed {
+			r.tag("button", a("type", "button"), a("class", "sf-sort"), a("data-sf-sort", co.field), on("disabled", !enabled))
+			r.esc(co.label)
+			r.b.WriteString("</button>")
+		} else {
+			r.esc(co.label)
+		}
+		r.b.WriteString("</th>")
+	}
+	if len(actions) > 0 {
+		r.tag("th", a("scope", "col"), a("class", "sf-actions"))
+		r.tag("span", a("class", "sf-hidden-text"))
+		r.esc(loc.msg("actions"))
+		r.b.WriteString("</span></th>")
+	}
+	r.b.WriteString("</tr></thead>\n<tbody>\n")
+	span := strconv.Itoa(len(cols) + min(len(actions), 1))
+	switch {
+	case info.err != "":
+		r.tag("tr")
+		r.tag("td", a("colspan", span), a("class", "sf-error"), a("role", "alert"))
+		r.esc(info.err)
+		r.b.WriteString("</td></tr>\n")
+	case len(info.rows) == 0:
+		r.tag("tr")
+		r.tag("td", a("colspan", span), a("class", "sf-empty"))
+		r.esc(loc.msg("no-rows"))
+		r.b.WriteString("</td></tr>\n")
+	}
+	for at, i := range info.rows {
+		class, tab := "", "-1"
+		if i == selected {
+			class = "sf-selected"
+		}
+		if i == selected || (at == 0 && !slices.Contains(info.rows, selected)) {
+			tab = "0" // jeden wiersz na drodze klawisza Tab; po pozostałych chodzą strzałki
+		}
+		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), a("tabindex", tab), opt("class", class))
+		for _, co := range cols {
+			r.tag("td", when(co.num, a("class", "sf-num")))
+			r.esc(st.browseCell(n, i, co.field))
+			r.b.WriteString("</td>")
+		}
+		if len(actions) > 0 {
+			r.tag("td", a("class", "sf-actions"))
+			for _, action := range actions {
+				vis, on2 := st.actionState(n, action, i)
+				if !vis {
+					continue
+				}
+				r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-action", action.attrs["name"].Raw), on("disabled", !enabled || !on2))
+				r.esc(r.text(action, "caption"))
+				r.b.WriteString("</button>")
+			}
+			r.b.WriteString("</td>")
+		}
+		r.b.WriteString("</tr>\n")
+	}
+	r.b.WriteString("</tbody>\n")
+	r.end("table")
+	if info.pages > 1 {
+		r.tag("div", a("class", "sf-pager"))
+		r.tag("span", a("class", "sf-pager-count"))
+		r.esc(fmt.Sprintf("%d–%d %s %d", info.first, info.first+len(info.rows)-1, loc.msg("of"), info.total))
+		r.b.WriteString("</span>")
+		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page-1)),
+			a("aria-label", loc.msg("prev-page")), on("disabled", !enabled || info.page <= 1))
+		r.b.WriteString("‹</button>")
+		r.tag("span", a("class", "sf-pager-page"))
+		r.esc(fmt.Sprintf("%d / %d", info.page, info.pages))
+		r.b.WriteString("</span>")
+		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page+1)),
+			a("aria-label", loc.msg("next-page")), on("disabled", !enabled || info.page >= info.pages))
+		r.b.WriteString("›</button>")
+		r.end("div")
+	}
+	r.end("div")
+}

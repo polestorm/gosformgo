@@ -55,14 +55,16 @@ var messages = map[string]map[string]string{
 		"other-window": "This form is open in another window.", "use-here": "Use here",
 		"expires": "This form will soon be closed because it is not being used.", "extend": "Keep it open",
 		"start-over": "Start over", "discard": "Discard what was entered?", "yes": "Yes", "no": "No",
-		"cannot-open": "The form cannot be opened", "sign-in": "Sign in to use this program."},
+		"cannot-open": "The form cannot be opened", "no-rows": "No rows", "cell-yes": "yes", "cell-no": "no", "actions": "Actions", "of": "of",
+		"prev-page": "Previous page", "next-page": "Next page", "sign-in": "Sign in to use this program."},
 	"pl": {"bad-number": "Wpisz liczbę", "bad-file-type": "Wybierz plik typu: ", "stop": "Przerwij",
 		"gone": "Ten formularz został zamknięty po dłuższej bezczynności albo program uruchomiono ponownie. Niezapisane dane nie zostały zachowane.",
 		"home": "Wróć do początku", "too-many": "Za dużo otwartych formularzy. Zamknij któryś i spróbuj ponownie.",
 		"other-window": "Formularz jest otwarty w innym oknie.", "use-here": "Użyj tutaj",
 		"expires": "Formularz zostanie wkrótce zamknięty z powodu bezczynności.", "extend": "Przedłuż",
 		"start-over": "Od nowa", "discard": "Odrzucić wpisane dane?", "yes": "Tak", "no": "Nie",
-		"cannot-open": "Nie można otworzyć formularza", "sign-in": "Zaloguj się, żeby używać programu."},
+		"cannot-open": "Nie można otworzyć formularza", "no-rows": "Brak wierszy", "cell-yes": "tak", "cell-no": "nie", "actions": "Akcje", "of": "z",
+		"prev-page": "Poprzednia strona", "next-page": "Następna strona", "sign-in": "Zaloguj się, żeby używać programu."},
 }
 
 func (l locale) msg(code string) string {

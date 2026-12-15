@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="InvoicesForm" caption="Faktury" oncreate="FormCreate">
+  <table name="Invoices" sortable="true" pagesize="10" onopen="InvoiceOpen">
+    <column field="Number" label="Numer"/>
+    <column field="Issued" label="Data" sorted="desc"/>
+    <column field="Buyer" label="Nabywca" grow="true"/>
+    <column field="Gross" label="Brutto"/>
+    <column field="Sent" label="Wysłana" sortable="false"/>
+    <action name="Send" caption="Wyślij" enabled="{CanSend}" onclick="SendClick"/>
+    <action name="Remove" caption="Usuń" onclick="RemoveClick"/>
+  </table>
+  <buttons>
+    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
+  </buttons>
+</form>

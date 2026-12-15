@@ -11,7 +11,10 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 3 | hasło, wybór pliku, dłuższy tekst (ADR 0009) | wykonany 2026-12-15 |
 | 3a | przejścia między formularzami, okna modalne, postęp, motywy (ADR 0010) | wykonany 2026-12-15 |
 | 3b | egzemplarze formularzy z identyfikatorem, właściciel, limity, `Ask`, „od nowa” (ADR 0011) | wykonany 2026-12-15; pinezka i ustawienia użytkownika razem z krokiem 4 |
-| 4 | komponent tabeli: przeglądanie z akcjami w wierszu | — |
+| 4a | tabela przeglądowa: źródła, kolumny opt-in, wskazanie, akcje, strony, sortowanie (ADR 0012) | wykonany 2026-12-15 |
+| 4b | filtr, magazyn ustawień, kolumny użytkownika, pinezka | — |
+| 4c | edycja w tabeli; koniec zapisu tymczasowego | — |
+| 4d | zaznaczanie wielu, podsumowanie, eksport | — |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
 | później | fuzzing i v0.1.0, drugi odbiorca (terminal), kreator | — |
 

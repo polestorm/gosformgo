@@ -76,8 +76,10 @@ type element struct {
 	attach    func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
 	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
 	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
-	clickable bool // kliknięcie woła onclick
-	noCell    bool // kontrolka nie może stać w kolumnie tabeli
+	event     func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
+	aside     bool                                               // nazwany element w tabeli, który nie jest polem wiersza
+	clickable bool                                               // kliknięcie woła onclick
+	noCell    bool                                               // kontrolka nie może stać w kolumnie tabeli
 	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
 

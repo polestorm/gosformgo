@@ -337,8 +337,9 @@ type eventRequest struct {
 	Version int64          `json:"version"`
 	Values  map[string]any `json:"values"`
 	Event   struct {
-		Kind string `json:"kind"` // change | click | select
+		Kind string `json:"kind"` // change | click | select | element | sync
 		Name string `json:"name"`
+		Arg  string `json:"arg"` // treść zdarzenia własnego elementu
 	} `json:"event"`
 
 	fileName string // plik przysłany razem ze zdarzeniem
@@ -474,7 +475,11 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	}
 	echo := rt.render() // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
 	for _, c := range changed {
-		h, ok := c.n.attrs["onchange"]
+		event := "onchange"
+		if c.event != "" {
+			event = c.event
+		}
+		h, ok := c.n.attrs[event]
 		switch {
 		case !ok || (c.alive != nil && !c.alive()):
 		case c.row < 0:
@@ -490,6 +495,14 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}
+		}
+	}
+
+	if req.Event.Kind == "element" {
+		// Zdarzenie własne elementu (np. zmiana strony tabeli); element sam sprawdza jego treść.
+		n := rt.form.byKey[req.Event.Name]
+		if n != nil && vocabulary[n.Kind].event != nil && prev.clickable[n.Key] && rt.render().clickable[n.Key] {
+			vocabulary[n.Kind].event(rt, n, rt.bound[n.Key], req.Event.Arg)
 		}
 	}
 
@@ -516,6 +529,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 type change struct {
 	n     *Node
 	row   int
+	event string // atrybut z nazwą procedury; pusty znaczy onchange
 	alive func() bool
 }
 

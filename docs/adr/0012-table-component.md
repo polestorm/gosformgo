@@ -1,0 +1,71 @@
+# 0012 Komponent tabeli: zapis, kontrakt i etapy
+
+Status: **przyjęte; etap 4a wykonany** · 2026-12-15 (nazwy atrybutów ustalone z Michałem; punkty 2 i 9–15,
+zaproponowane przez Claude'a, Michał potwierdził tego samego dnia po wykonaniu 4a)
+
+Rozwija ADR 0004 pkt 19 (tabela to osobny komponent, kolumny opt-in) i ADR 0011 pkt 15–16 (stan tabeli,
+pinezka).
+
+## Zapis w pliku
+
+```xml
+<table name="Invoices" sortable="true" pagesize="50" onopen="InvoiceOpen" onselect="InvoiceSelect">
+  <column field="Number" label="Numer"/>
+  <column field="Issued" label="Data" sorted="desc"/>
+  <column field="Gross"  label="Brutto" sortable="false"/>
+  <action name="Send" caption="Wyślij" enabled="{CanSend}" onclick="SendClick"/>
+</table>
+```
+
+1. **[U] `<table name="X"/>` bez kolumn** pokazuje wszystkie kolumny źródła w jego kolejności (jak `TDBGrid`
+   bez zdefiniowanych kolumn). `<column field="…">` wybiera kolumnę źródła; formularz decyduje o prezentacji,
+   źródło o danych; typu w pliku nie ma. Kolumna, której nie ma w źródle, to błąd wiązania.
+2. **[U] Tytuł kolumny to `label`**, jak przy polach (tekst opisujący wartość); `caption` zostaje dla tabeli,
+   przycisków i akcji. Bez `label` tytułem jest nazwa pola.
+3. **[U] `<action>`** to akcja na wierszu, rysowana jako przycisk w wierszu.
+4. **[U] Reguła nazw: możliwość użytkownika kończy się na `-able`, stan początkowy ma osobny atrybut.** Stan
+   bez możliwości jest stały. Możliwość podana na `<table>` jest domyślna dla kolumn, a kolumna może ją
+   wyłączyć (`…="false"`). Brak atrybutu to stan domyślny; wartości `none` nie ma.
+
+   | Poziom | Możliwości | Stan |
+   |---|---|---|
+   | tabela i kolumna | `sortable`, `filterable`, `resizable`, `hideable`, `movable`, `editable` | `sorted="asc\|desc"`, `width`, `visible`, `readonly` |
+   | tylko tabela | `insertable`, `deletable`, `multiselect` | `pagesize`, `enabled` |
+
+5. **[U] Filtr początkowy nie jest zapisywany w pliku** (byłby wyrażeniem): ustawia go program albo samo
+   źródło. W pliku jest tylko `filterable`.
+6. **[U] `visible` należy do programu i pliku, ukrycie przez użytkownika jest jego ustawieniem.** Kolumny
+   ukrytej przez program użytkownik nie pokaże, nawet przy `hideable`.
+7. **[U] `editable`, `insertable`, `deletable` mówią, co formularz dopuszcza; `readonly` i `enabled` to stan
+   od programu**, który ma ostatnie słowo (`readonly="{Signed}"`). Dodanie i usunięcie wiersza wykonuje
+   program (`oninsert`, `ondelete`). Rodzaj edytora wynika z typu pola; kontrolkę w kolumnie zapisuje się
+   tylko, gdy trzeba ją dobrać. `focusable` nie ma: Tab chodzi po komórkach edytowalnych, strzałki po
+   wszystkich.
+8. **[U] Kilka kolumn z `sorted`:** pierwszeństwo ma kolejność kolumn w pliku.
+
+## Strona programu
+
+9. **[U] Rozwijamy istniejące `<table>` i `sform.Table[R]`**, zamiast pisać drugi element. W 4a tabela jest
+   albo przeglądowa (kolumny z `field` albo bez kolumn), albo edytowalna po staremu (kontrolka w kolumnie);
+   4c je łączy.
+10. **[U] Pliki w pakiecie `sform` z przedrostkiem `table`**, nie osobny pakiet Go; wydzielenie wymaga
+    publicznego API rejestracji elementów i może przyjść później bez zmiany formatu.
+11. **[U] Dwa źródła:** `Rows` w pamięci (tabela sama sortuje i stronicuje) albo `Source func(Query) ([]R, int,
+    error)`, które oddaje jedną stronę i liczbę wszystkich wierszy. Przy `Source` w `Rows` jest bieżąca strona.
+12. **[U] Klucz wiersza to pole ze znacznikiem `sform:"key"`**; po ponownym pobraniu strony wskazanie wraca na
+    wiersz o tym samym kluczu. Bez klucza wskazanie po pobraniu znika.
+13. **[U] Numerowane strony** (`pagesize`), nie „pokaż więcej”.
+14. **[U] Zdarzenia tabeli i akcji dostają numer wiersza**, jak dotychczasowe `onchange`: `onopen(row int)`,
+    `onselect(row int)`, `onclick(row int)` akcji. `Current()` to wiersz wskazany; `Row()` to wiersz, którego
+    dotyczy właśnie rysowana albo wykonywana akcja (dla `enabled="{CanSend}"` liczonego osobno dla wiersza).
+15. **[U] Sortowanie w pamięci porównuje teksty bez znajomości alfabetu** (biblioteka standardowa nie ma
+    porządku języka); kto potrzebuje polskiej kolejności, sortuje w źródle.
+
+## Etapy
+
+| Etap | Zakres |
+|---|---|
+| 4a | przeglądanie: oba źródła, kolumny opt-in, format według typu, wskazanie, akcje, `onopen`, `onselect`, `pagesize`, `sortable`, `sorted` |
+| 4b | `filterable`; magazyn ustawień; `resizable`, `hideable`, `movable`; pinezka i ustawienia domyślne (ADR 0011 pkt 15–16) |
+| 4c | edycja: `editable`, `insertable`, `deletable`; zastępuje dzisiejszy zapis z obowiązkową kontrolką w kolumnie |
+| 4d | `multiselect`, wiersz podsumowania, eksport CSV |

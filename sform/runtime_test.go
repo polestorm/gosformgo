@@ -74,6 +74,7 @@ type liveClient struct {
 	path    string // adres formularza w programie z wieloma formularzami, np. "/MainForm"
 	user    string // właściciel w programie z App.Owner (nagłówek X-User)
 	view    string // numer widoku strony; pusty znaczy „klient bez przeglądarki”
+	arg     string // treść zdarzenia własnego elementu, dla najbliższego send
 }
 
 func newLive(t *testing.T) *liveClient {
@@ -116,7 +117,8 @@ func (c *liveClient) get(path string) string {
 // send wysyła zdarzenie tak jak skrypt strony i zwraca odpowiedź; pilnuje numeru stanu.
 func (c *liveClient) send(kind, name string, values map[string]any) eventResponse {
 	c.t.Helper()
-	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name}})
+	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name, "arg": c.arg}})
+	c.arg = ""
 	req, _ := http.NewRequest("POST", c.srv.URL+c.path+"/event", bytes.NewReader(body))
 	req.Header.Set("X-Sform-Token", c.token)
 	if c.user != "" {

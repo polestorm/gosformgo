@@ -16,3 +16,6 @@
 - Form instances: `Register` and `RegisterSingle` with a constructor, an address per instance, `App.Owner`,
   idle expiry and limits, one active view per instance, `Window.Ask`, the `oncreate` procedure and the
   `startover` attribute. `Window.Open` and `ShowModal` take an optional argument for the constructor.
+- Browsing tables: `<column field="…">`, `<action>`, `sortable`, `sorted`, `pagesize`, `onopen`, `onselect`;
+  `Table.Source`, `Query`, `SortKey`, `Row`, `Refresh`, `SetSort`, `GoTo`; a row field tagged `sform:"key"`.
+  `<table>` without columns is now valid and shows every field of the row.

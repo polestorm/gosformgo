@@ -63,3 +63,15 @@ tekstu pyta, a po „Tak” ten sam adres pokazuje świeży formularz; ten sam a
 wyłącza pierwszą z komunikatem „Formularz jest otwarty w innym oknie”; „Wyślij” pokazuje okno pytania `Ask`,
 a „Nie” wraca do menu bez wysyłki. Konsola bez błędów. Nie sprawdzono w przeglądarce: ostrzeżenia przed
 wygaśnięciem, strony po wygaśnięciu i pracy dwóch właścicieli (to pokrywają testy na poziomie HTTP).
+
+## 2026-12-15: tabela przeglądowa (krok 4a, ADR 0012)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 7838706. `go test -race -count=1 ./...` przechodzi (testy
+pakietu powtórzone dwukrotnie z `-race`); 39 wymagań przyjętych. Rejestr faktur z `cmd/sformdemo` (47 wierszy,
+10 na stronę) obejrzany na zrzucie z Chrome bez okna (`--headless --screenshot`): porządek początkowy z pliku,
+liczby do prawej z przecinkiem, „tak/nie”, akcja „Wyślij” wyłączona dla wysłanych. Klikanie sprawdzono w Chrome bez okna sterowanym przez port diagnostyczny (rozszerzenie Chrome nie odpowiadało):
+sortowanie kliknięciem w nagłówek rosnąco i malejąco ze znacznikiem `aria-sort`, przejście na stronę 2
+i z powrotem, akcja „Wyślij” (wiersz zmienia się na „tak”, przycisk gaśnie, wiersz jest wskazany), strzałka
+w dół (kursor i wskazanie przechodzą do następnego wiersza), „Usuń” z oknem pytania (47 → 46 wierszy, powrót
+do tego samego egzemplarza), Enter na wierszu (otwiera formularz faktury). Dwukliku nie sprawdzono; idzie tą
+samą drogą co Enter.

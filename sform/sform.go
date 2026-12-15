@@ -314,7 +314,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		}
 		switch {
 		case as.kind == kindEvent:
-			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: vocabulary[n.Kind].rowScope})
+			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: vocabulary[n.Kind].rowScope || p.scope != nil})
 		case as.kind == kindSource:
 			p.sources = append(p.sources, declared{name: raw, line: n.Line})
 		case n.Kind == "form":
@@ -324,7 +324,9 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 				p.fail(n.Line, CodeDuplicateName, "name %q is declared more than once in this table", raw)
 			}
 			p.scope.seen[raw] = true
-			p.scope.columns = append(p.scope.columns, Field{raw, n.Kind})
+			if !vocabulary[n.Kind].aside {
+				p.scope.columns = append(p.scope.columns, Field{raw, n.Kind})
+			}
 		default:
 			p.fields = append(p.fields, declared{name: raw, detail: n.Kind, line: n.Line})
 		}

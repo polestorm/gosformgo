@@ -10,6 +10,7 @@ Status: przyjęte
 | CTL-004 | Dłuższy tekst do czytania (`<note as="document">`) zachowuje podział na wiersze i jest escapowany; treść może podać program (ADR 0009). |
 | CTL-005 | Program ma kilka formularzy (`App`); procedura otwiera inny formularz, zamyka swój i pokazuje okno modalne, na którego wynik czeka; formularz pod oknem modalnym jest niedostępny (ADR 0010). |
 | CTL-006 | Długa procedura pokazuje postęp w trakcie pracy (`<progress>`) i dowiaduje się o prośbie o przerwanie; prośba wymaga żetonu (ADR 0010). |
+| CTL-007 | Tabela przeglądowa (ADR 0012, etap 4a): wiersze z pamięci albo ze źródła oddającego stronę; kolumny wybiera formularz, a bez kolumn widać wszystkie pola wiersza; komórki sformatowane według typu pola; wskazanie, `onselect`, `onopen` i akcje na wierszu liczone osobno dla wiersza; strony i sortowanie tylko tam, gdzie formularz pozwala; po ponownym pobraniu wskazanie wraca na rekord o tym samym kluczu; kolumna spoza wiersza to błąd wiązania. |
 
 Status: szkic
 
@@ -17,4 +18,5 @@ Spisane 2026-12-15 z przeglądu interfejsu ksefbridge (ADR 0001 pkt 5); każdy k
 
 | Id | Wymaganie |
 |---|---|
-| CTL-007 | Komponent tabeli, zakres pierwszy: przeglądanie wierszy ze źródła z akcjami w wierszu; kolumny opt-in według pkt 19. |
+| CTL-008 | Tabela, etap 4b: filtr kolumny, magazyn ustawień użytkownika, zmiana szerokości, kolejności i widoczności kolumn przez użytkownika, pinezka i ustawienia domyślne (ADR 0012, ADR 0011 pkt 15–16). |
+| CTL-009 | Tabela, etap 4c: edycja komórek, dodawanie i usuwanie wierszy (`editable`, `insertable`, `deletable`); zastępuje zapis z obowiązkową kontrolką w kolumnie (ADR 0012). |

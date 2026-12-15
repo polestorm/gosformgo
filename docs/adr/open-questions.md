@@ -38,6 +38,10 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
   dla komponentu tabeli, który ma być osobnym pakietem.
 
+- **Formatowanie warunkowe w tabeli** (Michał, 2026-12-15: do omówienia, może w kolejnej wersji). Warunek
+  („zaległe na czerwono”) to logika, a plik nie zawiera wyrażeń ani wyglądu. Kierunek do rozważenia: program
+  nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd tego znaczenia
+  wybiera motyw; plik najwyżej wskazuje, skąd tabela bierze to znaczenie.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 

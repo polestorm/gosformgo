@@ -219,7 +219,13 @@ func TestErrors(t *testing.T) {
 		{"choice value not listed", wrap(`<choice name="A" value="z"><item value="x"/></choice>`), CodeBadValue},
 		{"following a control that is not a check", wrap(`<edit name="A"/><edit name="B" visible="{A}"/>`), CodeBadReference},
 		{"element outside the vocabulary", wrap(`<menu/>`), CodeUnknownElement},
-		{"table without columns", wrap(`<table name="T"/>`), CodeMissingAttribute},
+		{"table mixing column kinds", wrap(`<table name="T"><column field="A"/><column><edit name="B"/></column></table>`), CodeConflict},
+		{"sorted without a field", wrap(`<table name="T"><column sorted="asc"><edit name="B"/></column></table>`), CodeConflict},
+		{"bad sort direction", wrap(`<table name="T"><column field="A" sorted="up"/></table>`), CodeBadValue},
+		{"action in an editable table", wrap(`<table name="T"><column><edit name="B"/></column><action name="X" caption="x"/></table>`), CodeMisplacedElement},
+		{"onchange on a browsing table", wrap(`<table name="T" onchange="C"><column field="A"/></table>`), CodeConflict},
+		{"field column with a control", wrap(`<table name="T"><column field="A"><edit name="B"/></column></table>`), CodeConflict},
+		{"field named twice", wrap(`<table name="T"><column field="A"/><column field="A"/></table>`), CodeDuplicateName},
 		{"table without name", wrap(`<table><column><edit name="A"/></column></table>`), CodeMissingAttribute},
 		{"column with two controls", wrap(`<table name="T"><column><edit name="A"/><edit name="B"/></column></table>`), CodeConflict},
 		{"row field declared twice", wrap(`<table name="T"><column><edit name="A"/></column><column><edit name="A"/></column></table>`), CodeDuplicateName},
@@ -323,7 +329,7 @@ func TestCoreNamesNoElement(t *testing.T) {
 	// Każdy element da się narysować, a nazwany ma typ po stronie programu.
 	for name, e := range vocabulary {
 		_, named := e.attrs["name"]
-		if named && name != "form" && e.goType == nil && e.bindField == nil {
+		if named && name != "form" && !e.aside && e.goType == nil && e.bindField == nil {
 			t.Errorf("<%s> can be named but has no type on the program side", name)
 		}
 		if e.control && e.input == nil {

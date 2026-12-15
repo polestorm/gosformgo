@@ -8,8 +8,9 @@ import (
 	"strings"
 )
 
-// Tabela tymczasowa (ADR 0004 pkt 19): wystarcza formularzowi faktury i nie jest wzorem dla komponentu tabeli.
-// Wiersze należą do pola o nazwie tabeli; nazwy kontrolek w kolumnach to pola wiersza.
+// Element <table> (ADR 0012). Ten plik trzyma część wspólną i tabelę edytowalną z kontrolką w każdej kolumnie
+// (zapis tymczasowy do etapu 4c); tabela przeglądowa jest w table_browse.go.
+// Wiersze należą do pola o nazwie tabeli; nazwy kontrolek w kolumnach i pola kolumn to pola wiersza.
 
 //go:embed assets/table.css
 var tableCSS string
@@ -17,14 +18,23 @@ var tableCSS string
 //go:embed assets/table.js
 var tableJS string
 
-// Table is the program side of <table>. R is the row: a struct with a string field for every column control
-// (a bool field for a check), named like the controls. Rows are plain data, so a new row is just a value.
+// Table is the program side of <table>. R is the row: a struct with a field for every column, named like the
+// column's field (or like the control in the column of an editable table). Rows are plain data, so a new row
+// is just a value.
+//
+// A table shows Rows, or, when Source is set, the page of rows that Source returns; Rows then holds that
+// page. A field of R tagged `sform:"key"` identifies the record, so the selection survives a new fetch.
 type Table[R any] struct {
 	Rows     []R
-	Selected int // index of the row the user is in, -1 when none
+	Selected int // index in Rows of the row the user is in, -1 when none
 	Control
 
+	// Source returns one page of rows in the asked order and the number of all rows. Call Refresh when
+	// its rows change.
+	Source func(q Query) (rows []R, total int, err error)
+
 	errors map[string]string
+	b      browseState
 }
 
 // Current returns the selected row, or nil when none is selected.
@@ -66,6 +76,7 @@ func (t *Table[R]) ClearErrors() { t.errors = nil }
 func (t *Table[R]) rowsValue() reflect.Value { return reflect.ValueOf(&t.Rows).Elem() }
 func (t *Table[R]) selected() *int           { return &t.Selected }
 func (t *Table[R]) control() *Control        { return &t.Control }
+func (t *Table[R]) hasSource() bool          { return t.Source != nil }
 func (t *Table[R]) cellError(row int, column string) string {
 	return t.errors[fmt.Sprintf("%d.%s", row, column)]
 }
@@ -77,6 +88,9 @@ type tableBinding interface {
 	control() *Control
 	cellError(row int, column string) string
 	SetError(row int, column, message string)
+	state() *browseState
+	load(q Query) bool
+	hasSource() bool
 }
 
 // tableState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
@@ -86,34 +100,74 @@ type tableState interface {
 	cellText(table *Node, row int, cell *Node) string
 	cellBool(table *Node, row int, cell *Node) bool
 	cellError(table *Node, row int, cell *Node) string
+	browse(table *Node) browseInfo
+	browseCell(table *Node, row int, field string) string
+	actionState(table, action *Node, row int) (visible, enabled bool)
 }
 
 func init() {
 	register("table", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
+			"sortable": boolLit, "pagesize": intLit, "onselect": event, "onopen": event,
 		}),
-		children: []string{"column"},
+		children: []string{"column", "action"},
 		flow:     true, leaf: true, rowScope: true,
 		check: func(p *parser, n *Node) {
-			if len(n.Children) == 0 {
-				p.fail(n.Line, CodeMissingAttribute, "<table> needs at least one <column>")
+			cols := tableColumns(n)
+			browse := isBrowse(n)
+			for _, col := range cols {
+				if (col.attrs["field"].Raw != "") != browse {
+					p.fail(col.Line, CodeConflict, "a table has either columns with a field or columns with a control, not both")
+				}
+			}
+			if !browse {
+				for _, key := range []string{"sortable", "pagesize", "onopen"} {
+					if _, ok := n.attrs[key]; ok {
+						p.fail(n.Line, CodeConflict, "%s needs a table whose columns name a field", key)
+					}
+				}
+				for _, action := range tableActions(n) {
+					p.fail(action.Line, CodeMisplacedElement, "<action> needs a table whose columns name a field")
+				}
+			} else if _, ok := n.attrs["onchange"]; ok {
+				p.fail(n.Line, CodeConflict, "onchange needs a table with a control in every column")
 			}
 		},
 		bindField: bindTable,
 		fieldType: func(form, name string) string { return "sform.Table[" + form + name + "Row]" },
-		init:      func(b *binding, n *Node, s staticState) { *b.ext.(tableBinding).selected() = -1 },
-		accept:    acceptTable,
-		render:    renderTable,
-		css:       tableCSS,
-		js:        tableJS,
+		init: func(b *binding, n *Node, s staticState) {
+			tb := b.ext.(tableBinding)
+			*tb.selected() = -1
+			st := tb.state()
+			st.at, st.page, st.sort = -1, 1, fileSort(n)
+			st.pageSize, _ = strconv.Atoi(n.attrs["pagesize"].Raw)
+		},
+		accept: acceptTable,
+		event:  tableEvent,
+		render: renderTable,
+		css:    tableCSS,
+		js:     tableJS,
 	})
 	register("column", &element{
-		attrs:    attrs(hints, map[string]attrSpec{"label": textRef, "visible": boolRef}),
+		attrs: attrs(hints, map[string]attrSpec{
+			"label": textRef, "visible": boolRef, "field": name, "sortable": boolLit, "sorted": enum("asc", "desc"),
+		}),
 		children: []string{"@control"},
 		check: func(p *parser, n *Node) {
+			if n.attrs["field"].Raw != "" {
+				if len(n.Children) != 0 {
+					p.fail(n.Line, CodeConflict, "<column> with a field cannot hold a control yet")
+				}
+				return
+			}
+			for _, key := range []string{"sortable", "sorted"} {
+				if _, ok := n.attrs[key]; ok {
+					p.fail(n.Line, CodeConflict, "%s needs a column with a field", key)
+				}
+			}
 			if len(n.Children) != 1 {
-				p.fail(n.Line, CodeConflict, "<column> holds exactly one control")
+				p.fail(n.Line, CodeConflict, "<column> names a field or holds exactly one control")
 			}
 			for _, cell := range n.Children {
 				if vocabulary[cell.Kind].noCell {
@@ -124,6 +178,13 @@ func init() {
 				}
 			}
 		},
+	})
+	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
+	register("action", &element{
+		attrs: map[string]attrSpec{
+			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": boolRef, "onclick": event,
+		},
+		aside: true,
 	})
 }
 
@@ -138,8 +199,11 @@ func cellType(element string) string {
 	return "string"
 }
 
+// cellGoType zwraca nil dla kolumny z polem: typ wybiera program, byle tabela umiała go pokazać.
 func cellGoType(element string) reflect.Type {
 	switch spec := vocabulary[element]; {
+	case element == "column":
+		return nil
 	case spec.boolValue:
 		return reflect.TypeFor[bool]()
 	case spec.cell != nil:
@@ -197,6 +261,10 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 	}
 	var want []string
 	for _, col := range columns {
+		if cellGoType(col.Element) == nil {
+			want = append(want, col.Name+" (text, number, date or bool)")
+			continue
+		}
 		want = append(want, col.Name+" "+cellType(col.Element))
 	}
 	missing := fmt.Sprintf("missing field: %s sform.Table[R], where the row struct R has: %s", name, strings.Join(want, "; "))
@@ -212,8 +280,21 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 		return nil, missing
 	}
 	for _, col := range columns {
-		if f, ok := row.FieldByName(col.Name); !ok || f.Type != cellGoType(col.Element) || !f.IsExported() {
+		f, ok := row.FieldByName(col.Name)
+		if !ok || !f.IsExported() {
 			return nil, missing
+		}
+		if want := cellGoType(col.Element); want != nil && f.Type != want {
+			return nil, missing
+		} else if can, _ := showable(f.Type); want == nil && !can {
+			return nil, missing
+		}
+	}
+	// Pole ze znacznikiem `sform:"key"` rozpoznaje rekord po ponownym pobraniu strony.
+	tb.state().key = -1
+	for i := range row.NumField() {
+		if f := row.Field(i); f.Tag.Get("sform") == "key" && f.IsExported() && f.Type.Comparable() {
+			tb.state().key = i
 		}
 	}
 	return &binding{ctl: tb.control(), ext: tb}, ""
@@ -227,12 +308,18 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 		if i := int(sel); i >= -1 && i < rows.Len() && i != *tb.selected() {
 			*tb.selected() = i
 			touched[n.Key] = true
+			if _, ok := n.attrs["onselect"]; ok && i >= 0 {
+				return []change{{n: n, row: i, event: "onselect", alive: func() bool { return i < tb.rowsValue().Len() }}}
+			}
 		}
+	}
+	if isBrowse(n) {
+		return nil // nie ma komórek do przyjęcia
 	}
 	var changed []change
 	for i := range rows.Len() {
 		rowChanged := false
-		for _, col := range n.Children {
+		for _, col := range tableColumns(n) {
 			cell := col.Children[0]
 			name := cell.attrs["name"].Raw
 			raw, sent := values[fmt.Sprintf("%s.%d.%s", n.Key, i, name)]
@@ -298,6 +385,10 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 // przywraca fokus po identyfikatorze komórki. Kontrolka w kolumnie to zwykła kontrolka; jej wartość i błąd
 // pochodzą z wiersza.
 func renderTable(r *renderer, n *Node, c ctx) {
+	if isBrowse(n) {
+		renderBrowse(r, n, c)
+		return
+	}
 	st := r.st.(tableState)
 	visible := r.st.boolProp(n, "visible", true)
 	enabled := r.st.boolProp(n, "enabled", true)
@@ -315,7 +406,7 @@ func renderTable(r *renderer, n *Node, c ctx) {
 		readonly bool
 	}
 	var cols []column
-	for _, col := range n.Children {
+	for _, col := range tableColumns(n) {
 		cell := col.Children[0]
 		if !r.st.boolProp(col, "visible", true) || !r.st.boolProp(cell, "visible", true) {
 			r.snap.editable[cell.Key] = false
