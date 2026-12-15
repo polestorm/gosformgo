@@ -144,11 +144,12 @@ type snapshot struct {
 	hidden    map[string]bool   // ukrycie kontenerów, według klucza
 	editable  map[string]bool   // kontrolki, których wartość użytkownik może teraz zmienić
 	clickable map[string]bool   // przyciski, które użytkownik może teraz kliknąć
+	shown     map[string]bool   // kontrolki widoczne, razem z grupami, w których stoją
 }
 
 func (f *Form) render(st state, lv *live) *snapshot {
 	r := &renderer{st: st, form: f.Contract.FormName, live: lv, snap: &snapshot{
-		leaf: map[string]string{}, hidden: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{},
+		leaf: map[string]string{}, hidden: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{}, shown: map[string]bool{},
 	}}
 	r.formElement(f.Root)
 	r.snap.html = r.b.String()
@@ -276,6 +277,8 @@ func (r *renderer) sizing(n *Node) string {
 
 // control opisuje bieżący stan kontrolki z wartością, zebrany raz przed jej narysowaniem.
 type control struct {
+	table    *Node // tabela, gdy kontrolka jest edytorem komórki wiersza row
+	row      int
 	hint     bool // kontrolka ma podpowiedź pod polem
 	n        *Node
 	id       string
@@ -309,6 +312,7 @@ func (r *renderer) field(n *Node, c ctx) {
 	if !hasLabel {
 		ct.aria = c.fallback
 	}
+	r.snap.shown[n.Key] = c.shown && visible
 	r.snap.editable[n.Key] = named && c.shown && visible && ct.enabled && !ct.readonly
 
 	writeLabel := func(class string) {

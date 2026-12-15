@@ -19,5 +19,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników, `Ask`, „od nowa” | — |
 | [0012](0012-table-component.md) | komponent tabeli: zapis, nazwy atrybutów, kontrakt, etapy | 19 |
 | [0013](0013-lookup.md) | wybór zapisu `<lookup>`: kolumny listy w pliku, `Lookup[R]`, zachowanie | 6 |
+| [0014](0014-files.md) | załączniki `<files>`: lista plików, otwieranie, usuwanie | 6 |
+| [0015](0015-tree.md) | drzewo `<tree>`: klucz i rodzic, `Tree[R]`, błędne dane | 6 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

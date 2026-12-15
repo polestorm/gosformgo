@@ -30,6 +30,7 @@ type editOps struct {
 }
 
 func (st *browseState) dropRow(i int) {
+	st.look = cellLookup{}
 	shift := func(v int) int {
 		switch {
 		case v == i:

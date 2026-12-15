@@ -44,6 +44,16 @@ func (n *Node) Attr(name string) (Value, bool) {
 type Field struct {
 	Name    string
 	Element string
+	Columns []Field // fields of the record, when the field of a table row is itself a record
+}
+
+// Finder is a procedure that finds the records matching a text. Its records are the ones the named control,
+// or the named field of a table's row, holds.
+type Finder struct {
+	Name    string
+	Table   string // empty for a control of the form
+	Field   string
+	Columns []string // fields every record has to have
 }
 
 // Handler is an event procedure the program has to provide. A table's procedure receives the row index.
@@ -72,6 +82,7 @@ type Contract struct {
 	Handlers []Handler
 	Values   []Supplied
 	Sources  []string
+	Finders  []Finder
 	Tables   []TableContract
 }
 
@@ -148,8 +159,15 @@ type declared struct {
 
 // tableScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
 type tableScope struct {
+	table   string // nazwa tabeli; pusta, gdy nazwy należą do zapisu w kolumnie
 	columns []Field
 	seen    map[string]bool
+}
+
+// finder to procedura szukania razem z wierszem pliku, w którym ją wymieniono.
+type finder struct {
+	Finder
+	line int
 }
 
 type parser struct {
@@ -157,6 +175,7 @@ type parser struct {
 	contract Contract
 
 	fields, handlers, refs, sources []declared
+	finders                         []finder
 	singles                         map[string]bool // reguły „najwyżej jeden w formularzu”, które już zajęto
 	scope                           *tableScope     // niepuste wewnątrz elementu z własnymi wierszami
 }
@@ -251,8 +270,8 @@ func (p *parser) element(n *Node) {
 	}
 
 	outer := p.scope
-	if spec.rowScope {
-		p.scope = &tableScope{seen: map[string]bool{}}
+	if spec.rowScope || spec.innerNames {
+		p.scope = &tableScope{table: n.attrs["name"].Raw, seen: map[string]bool{}}
 	}
 	var kept []*Node
 	for _, ch := range n.Children {
@@ -270,8 +289,8 @@ func (p *parser) element(n *Node) {
 	n.Children = kept
 	if spec.rowScope {
 		p.contract.Tables = append(p.contract.Tables, TableContract{Name: n.attrs["name"].Raw, Columns: p.scope.columns})
-		p.scope = outer
 	}
+	p.scope = outer
 	p.check(n)
 }
 
@@ -333,7 +352,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 			}
 			p.scope.seen[raw] = true
 			if !vocabulary[n.Kind].aside {
-				p.scope.columns = append(p.scope.columns, Field{raw, n.Kind})
+				p.scope.columns = append(p.scope.columns, Field{Name: raw, Element: n.Kind})
 			}
 		default:
 			p.fields = append(p.fields, declared{name: raw, detail: n.Kind, line: n.Line})
@@ -408,7 +427,7 @@ func (p *parser) finish() {
 			continue
 		}
 		role[d.name] = "control name"
-		p.contract.Fields = append(p.contract.Fields, Field{d.name, d.detail})
+		p.contract.Fields = append(p.contract.Fields, Field{Name: d.name, Element: d.detail})
 	}
 	withRow := map[string]bool{}
 	for _, d := range p.handlers {
@@ -423,6 +442,11 @@ func (p *parser) finish() {
 		if claim(d, "source of items") {
 			p.contract.Sources = append(p.contract.Sources, d.name)
 		}
+	}
+	for _, f := range p.finders {
+		// Ta sama procedura może służyć kilku polom; zgodność typów sprawdza wiązanie, dla każdego osobno.
+		claim(declared{name: f.Name, line: f.line}, "finder of records")
+		p.contract.Finders = append(p.contract.Finders, f.Finder)
 	}
 	typ := map[string]string{}
 	for _, d := range p.refs {

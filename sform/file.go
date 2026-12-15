@@ -40,11 +40,7 @@ func init() {
 	register("file", &element{
 		attrs: base,
 		flow:  true, control: true, leaf: true, noCell: true,
-		check: func(p *parser, n *Node) {
-			if v, ok := n.attrs["accept"]; ok && !extensionsRe.MatchString(v.Raw) {
-				p.fail(n.Line, CodeBadValue, "accept=%q: expected file extensions separated by commas, such as \"pdf,xml\"", v.Raw)
-			}
-		},
+		check:  checkAccept,
 		goType: reflect.TypeFor[File](),
 		bind:   func(field any) *binding { p := field.(*File); return &binding{ctl: &p.Control, ext: p} },
 		upload: uploadFile,
@@ -60,28 +56,44 @@ func uploadFile(b *binding, n *Node, name string, data []byte, loc locale) bool 
 		p.Error = ""
 	}
 	p.ownError = ""
-	if v, ok := n.attrs["accept"]; ok {
-		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
-		if !slices.Contains(strings.Split(v.Raw, ","), ext) {
-			p.ownError = loc.msg("bad-file-type") + strings.ReplaceAll(v.Raw, ",", ", ")
-			p.Error = p.ownError
-			return false
-		}
+	if p.ownError = wrongType(n, name, loc); p.ownError != "" {
+		p.Error = p.ownError
+		return false
 	}
 	p.Name, p.Data = name, data
 	return true
 }
 
+func checkAccept(p *parser, n *Node) {
+	if v, ok := n.attrs["accept"]; ok && !extensionsRe.MatchString(v.Raw) {
+		p.fail(n.Line, CodeBadValue, "accept=%q: expected file extensions separated by commas, such as \"pdf,xml\"", v.Raw)
+	}
+}
+
+// acceptList to lista rozszerzeń w zapisie okna wyboru plików.
+func acceptList(n *Node) string {
+	if v := n.attrs["accept"].Raw; v != "" {
+		return "." + strings.ReplaceAll(v, ",", ",.")
+	}
+	return ""
+}
+
+// wrongType mówi, dlaczego plik o takiej nazwie nie pasuje do listy rozszerzeń; pusty tekst: pasuje.
+func wrongType(n *Node, name string, loc locale) string {
+	v, ok := n.attrs["accept"]
+	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
+	if !ok || slices.Contains(strings.Split(v.Raw, ","), ext) {
+		return ""
+	}
+	return loc.msg("bad-file-type") + strings.ReplaceAll(v.Raw, ",", ", ")
+}
+
 func inputFile(r *renderer, ct control) {
 	n := ct.n
-	accept := ""
-	if v := r.lit(n, "accept"); v != "" {
-		accept = "." + strings.ReplaceAll(v, ",", ",.")
-	}
 	r.tag("span", a("class", "sf-file"))
 	// Pole pliku nie niesie wartości jak inne kontrolki: treść idzie osobno, razem ze zdarzeniem zmiany.
 	r.tag("input", a("type", "file"), a("id", ct.id), when(ct.named, a("data-sf-file", ct.key)),
-		opt("accept", accept), opt("aria-label", ct.aria), on("disabled", !ct.enabled || ct.readonly),
+		opt("accept", acceptList(n)), opt("aria-label", ct.aria), on("disabled", !ct.enabled || ct.readonly),
 		when(ct.err != "", a("aria-invalid", "true")), when(ct.err != "", a("aria-describedby", ct.id+"-err")))
 	if f, ok := r.st.(fileState); ok {
 		if name, size := f.file(n); name != "" {

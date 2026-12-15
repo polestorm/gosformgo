@@ -158,3 +158,18 @@ wybiera, Esc zamyka listę i wraca poprzedni wybór, opuszczenie pustego pola zd
 pustym polu pokazuje wszystkie zapisy, wybór myszą działa. Znaleziony i poprawiony błąd: Esc przy otwartej liście
 uruchamiał też przycisk „Anuluj” formularza; rdzeń pomija teraz klawisz, który element obsłużył sam. Klawisze
 i kliknięcia wysyłał skrypt. Nie sprawdzono: czytnika ekranu, listy dłuższej niż okno, wolnego szukania.
+
+## 2026-12-15: `<lookup>` w tabeli, załączniki `<files>`, drzewo `<tree>`
+
+Drzewo robocze na commicie b10bf02. `go test -race -count=1 ./...` przechodzi; 49 wymagań przyjętych. Drzewo
+o 20 000 poziomów i pętle w danych nie zawieszają programu. `cmd/sformdemo` w Chrome bez okna:
+
+- faktura, towar wybierany w komórce: szukanie, wybór klawiszem i myszą, Esc, cena i jednostka z towaru, lista
+  nie jest przycinana przez tabelę, nowy wiersz zaczyna od pola towaru;
+- faktura, załączniki: z trzech plików wybranych naraz dwa przyjęte, `program.exe` odrzucony z powodem,
+  otwarcie pliku oddaje jego treść, usunięcie działa;
+- „Struktura organizacji”: wskazywanie, zwijanie myszą i strzałkami, cztery szybkie strzałki pod rząd, dodanie
+  jednostki i zmiana jej nazwy w polu obok widoczna w drzewie.
+
+Klawisze, kliknięcia i wybór plików wysyłał skrypt. Nie sprawdzono: systemowego okna wyboru plików, dużych
+plików w przeglądarce, czytnika ekranu, motywu ciemnego.

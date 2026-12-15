@@ -35,4 +35,7 @@
 - `<date as="datetime|time">`, `unit` on `<number>`, `<choice multiple="true">` with `Choice.Values`,
   `<group collapsible collapsed>`, `tone` on `<note>` and `<note as="badge">`.
 - `<lookup>`: a field that picks one record from a long list, with the columns of its list defined in the
-  file and `sform.Lookup[R]` on the program side.
+  file and `sform.Lookup[R]` on the program side. `type="lookup"` makes it the editor of a table column;
+  `source="FindProducts"` names the program method that searches, checked when the program starts.
+- `<files>`: a list of attachments to add, open and remove, with `sform.Files` and `Attachment`.
+- `<tree>`: records with a key and a parent key shown as a tree, with columns, and `sform.Tree[R]`.

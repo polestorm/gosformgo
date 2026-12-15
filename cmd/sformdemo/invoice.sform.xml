@@ -17,7 +17,11 @@
 
   <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always"
          onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete">
-    <column field="Name" label="Nazwa" grow="true" required="true"/>
+    <column field="Product" label="Towar" grow="true" required="true" type="lookup" source="FindProducts" placeholder="kod albo nazwa">
+      <column field="Code" label="Kod"/>
+      <column field="Name" label="Nazwa"/>
+      <column field="Price" label="Cena netto"/>
+    </column>
     <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
@@ -32,8 +36,9 @@
     </fields>
   </group>
 
-  <group caption="Uwagi" collapsible="true" collapsed="true">
+  <group caption="Uwagi i załączniki" collapsible="true" collapsed="true">
     <edit name="Remarks" label="Uwagi na fakturze" lines="3"/>
+    <files name="Attachments" label="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka plików naraz."/>
   </group>
 
   <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">

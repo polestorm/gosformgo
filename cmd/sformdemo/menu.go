@@ -17,6 +17,7 @@ type MenuForm struct {
 	Customer    sform.Button
 	Invoices    sform.Button
 	Invoice     sform.Button
+	Units       sform.Button
 	Certificate sform.Button
 	Count       sform.Number
 	Sending     sform.Progress
@@ -27,6 +28,7 @@ type MenuForm struct {
 func (f *MenuForm) CustomerClick()    { f.Window.Open("CustomerForm") }
 func (f *MenuForm) InvoicesClick()    { f.Window.Open("InvoicesForm") }
 func (f *MenuForm) InvoiceClick()     { f.Window.Open("InvoiceForm") }
+func (f *MenuForm) UnitsClick()       { f.Window.Open("UnitsForm") }
 func (f *MenuForm) CertificateClick() { f.Window.Open("CertificateForm") }
 
 // SendClick pyta w oknie pytania, a potem „wysyła” faktury, pokazując postęp; da się ją przerwać.

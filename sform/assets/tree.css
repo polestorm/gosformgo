@@ -1,0 +1,6 @@
+/* Drzewo: tabela, w której pierwsza kolumna ma wcięcia i znacznik zwijania. */
+.sf-indent { display: inline-block; width: 1.25rem; }
+.sf-twist { display: inline-block; width: 1.25rem; font-size: 1.1em; line-height: 1; text-align: center; color: var(--sf-muted); }
+.sf-tree tr[aria-expanded] .sf-twist { cursor: pointer; }
+.sf-tree tr[aria-expanded="true"] .sf-twist::before { content: "▼"; font-size: 0.65em; vertical-align: 0.15em; }
+.sf-tree tr[aria-expanded="false"] .sf-twist::before { content: "▶"; font-size: 0.65em; vertical-align: 0.15em; }

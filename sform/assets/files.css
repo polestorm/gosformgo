@@ -1,0 +1,7 @@
+/* Lista załączników. */
+.sf-files ul { margin: 0 0 0.4rem; padding: 0; list-style: none; }
+.sf-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.2rem 0; border-bottom: 1px solid var(--sf-line); }
+.sf-files li a { color: var(--sf-accent); overflow-wrap: anywhere; }
+.sf-files li .sf-button { margin-left: auto; }
+.sf-add-files { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.sf-add-files:focus-within { outline: 2px solid var(--sf-accent); outline-offset: 2px; }

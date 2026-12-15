@@ -11,7 +11,7 @@
 .sf-table td .sf-select { min-width: 4.5rem; }
 .sf-table tbody tr:last-child td { padding-bottom: 0.6rem; }
 .sf-table tr.sf-selected { background: color-mix(in srgb, var(--sf-accent) 9%, transparent); }
-.sf-table tr.sf-selected td:first-child { box-shadow: inset 3px 0 0 var(--sf-accent); }
+.sf-table tr.sf-selected > td:first-child { box-shadow: inset 3px 0 0 var(--sf-accent); }
 
 /* Tabela przeglądowa: tekst w komórkach, nagłówki z sortowaniem, akcje w wierszu, pasek stron. */
 .sf-browse td { padding: 0.4rem 0.4rem; vertical-align: middle; white-space: nowrap; border-top: 1px solid color-mix(in srgb, var(--sf-line) 50%, transparent); }

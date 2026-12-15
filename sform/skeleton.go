@@ -37,10 +37,33 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 	b.WriteString("}\n")
 	for _, t := range c.Tables {
 		fmt.Fprintf(&b, "\n// %s%sRow is one row of the table %s.\ntype %s%sRow struct {\n", c.FormName, t.Name, t.Name, c.FormName, t.Name)
+		for _, f := range c.Fields {
+			if f.Name == t.Name {
+				b.WriteString(vocabulary[f.Element].rowFields)
+			}
+		}
 		for _, col := range t.Columns {
-			fmt.Fprintf(&b, "\t%s %s\n", col.Name, cellType(col.Element))
+			typ := cellType(col.Element)
+			if vocabulary[col.Element].record {
+				typ = c.FormName + t.Name + col.Name
+			}
+			fmt.Fprintf(&b, "\t%s %s\n", col.Name, typ)
 		}
 		b.WriteString("}\n")
+		for _, col := range t.Columns {
+			if !vocabulary[col.Element].record {
+				continue
+			}
+			typ, text := c.FormName+t.Name+col.Name, `""`
+			fmt.Fprintf(&b, "\n// %s is the record chosen in the column %s; String is what the cell shows.\ntype %s struct {\n", typ, col.Name, typ)
+			for i, f := range col.Columns {
+				fmt.Fprintf(&b, "\t%s string\n", f.Name)
+				if i == 0 {
+					text = "r." + f.Name
+				}
+			}
+			fmt.Fprintf(&b, "}\n\nfunc (r %s) String() string { return %s }\n", typ, text)
+		}
 	}
 	for _, h := range c.Handlers {
 		args := ""
@@ -61,6 +84,18 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 	}
 	for _, s := range c.Sources {
 		fmt.Fprintf(&b, "\n// %s supplies the items of the source %s.\nfunc (f *%s) %s() []sform.Item { return nil }\n", s, s, c.FormName, s)
+	}
+	written := map[string]bool{}
+	for _, s := range c.Finders {
+		if written[s.Name] {
+			continue
+		}
+		written[s.Name] = true
+		typ := c.FormName + s.Field + "Row"
+		if s.Table != "" {
+			typ = c.FormName + s.Table + s.Field
+		}
+		fmt.Fprintf(&b, "\n// %s finds the records that match what the user typed, best first.\nfunc (f *%s) %s(text string) []%s { return nil }\n", s.Name, c.FormName, s.Name, typ)
 	}
 	out, err := format.Source([]byte(b.String()))
 	return string(out), err

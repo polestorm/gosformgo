@@ -144,7 +144,7 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     ```
 
-    `type` nazywa rodzaj edytora (`edit`, `number`, `date`, `check`, `choice`) i jest potrzebne tylko wtedy,
+    `type` nazywa rodzaj edytora (`edit`, `number`, `date`, `check`, `choice`, `lookup`) i jest potrzebne tylko wtedy,
     gdy kolumna ma opcje zależne od rodzaju (`decimals`, `min`, `max`, `maxlength`, `format`, `source`…);
     parser sprawdza je regułami tej kontrolki, a szkielet zna typ pola. Bez `type` edytor wynika z typu pola
     w programie (tekst, `Decimal`, data, tak/nie; inne typy są tylko pokazywane), a z opcji edytora wolno

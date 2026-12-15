@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="UnitsForm" caption="Struktura organizacji" oncreate="FormCreate">
+  <panels>
+    <group>
+      <tree name="Units" caption="Jednostki" onselect="UnitSelect">
+        <column field="Name" label="Nazwa"/>
+        <column field="Head" label="Kierownik"/>
+        <column field="People" label="Osób"/>
+      </tree>
+      <buttons>
+        <button name="Expand" caption="Rozwiń" onclick="ExpandClick"/>
+        <button name="Collapse" caption="Zwiń" onclick="CollapseClick"/>
+        <button name="AddUnit" caption="Dodaj podległą" enabled="{HasUnit}" onclick="AddUnitClick"/>
+      </buttons>
+    </group>
+    <group caption="Wskazana jednostka">
+      <fields>
+        <edit name="UnitName" label="Nazwa" enabled="{HasUnit}" onchange="UnitChange"/>
+        <edit name="UnitHead" label="Kierownik" enabled="{HasUnit}" onchange="UnitChange"/>
+      </fields>
+      <note name="Path"/>
+    </group>
+  </panels>
+  <buttons>
+    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
+  </buttons>
+</form>

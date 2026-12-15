@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"mime"
 	"net"
 	"net/http"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -206,6 +208,29 @@ func bind(form *Form, target any) (*Runtime, error) {
 		method(s, "() []sform.Item", func(t reflect.Type) bool {
 			return t.NumIn() == 0 && t.NumOut() == 1 && t.Out(0) == itemsType
 		})
+	}
+	for _, s := range c.Finders {
+		rec := recordType(v.Elem(), s)
+		if rec == nil {
+			continue // brak pola zgłosiło już wiązanie tego pola
+		}
+		name := rec.Name()
+		if name == "" {
+			name = rec.String()
+		}
+		method(s.Name, "(text string) []"+name, func(t reflect.Type) bool {
+			return t.NumIn() == 1 && t.In(0).Kind() == reflect.String && t.NumOut() == 1 && t.Out(0) == reflect.SliceOf(rec)
+		})
+		for _, col := range s.Columns {
+			if rec.Kind() == reflect.Struct {
+				if f, ok := rec.FieldByName(col); ok && f.IsExported() {
+					if can, _ := showable(f.Type); can {
+						continue
+					}
+				}
+			}
+			problems = append(problems, fmt.Sprintf("missing field: %s in the record %s found by %s (text, number, date or bool)", col, name, s.Name))
+		}
 	}
 	if len(problems) > 0 {
 		return nil, &BindError{problems}
@@ -628,6 +653,7 @@ func (rt *Runtime) newHandler() http.Handler {
 		}
 	})
 	mux.HandleFunc("GET /live", rt.serveLive)
+	mux.HandleFunc("GET /file", rt.serveFile)
 	mux.HandleFunc("POST /cancel", rt.serveCancel)
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -643,6 +669,55 @@ func (rt *Runtime) newHandler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// inlineTypes to rodzaje plików, które przeglądarka pokazuje sama, bez wykonywania czegokolwiek z pliku.
+// Każdy inny plik jest pobierany.
+var inlineTypes = map[string]string{
+	"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
+	"webp": "image/webp", "txt": "text/plain; charset=utf-8",
+}
+
+// serveFile oddaje plik, który formularz teraz pokazuje. Jak strona formularza, nie wymaga żetonu: niczego
+// nie zmienia, a cudza strona nie odczyta odpowiedzi.
+func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
+	if _, ok := rt.enter(r.Context()); !ok {
+		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		return
+	}
+	var f Attachment
+	found := false
+	i, err := strconv.Atoi(r.URL.Query().Get("i"))
+	if n := rt.form.byKey[r.URL.Query().Get("name")]; n != nil && err == nil && rt.snap != nil && rt.snap.shown[n.Key] {
+		if get := vocabulary[n.Kind].download; get != nil {
+			f, found = get(rt.bound[n.Key], i)
+		}
+	}
+	rt.mu.Unlock()
+	if !found {
+		http.NotFound(w, r)
+		return
+	}
+	data := f.Data
+	if data == nil && f.Load != nil {
+		// Poza kolejką zdarzeń: wolne źródło pliku nie zatrzymuje formularza.
+		if data, err = f.Load(); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	typ, inline := inlineTypes[strings.TrimPrefix(strings.ToLower(filepath.Ext(f.Name)), ".")]
+	disposition := "inline"
+	if !inline {
+		typ, disposition = "application/octet-stream", "attachment"
+	}
+	h := w.Header()
+	h.Set("Content-Type", typ)
+	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": f.Name}))
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Content-Length", strconv.Itoa(len(data)))
+	w.Write(data)
 }
 
 // localRequest mówi, czy żądanie jest skierowane do tej maszyny.

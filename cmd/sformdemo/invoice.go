@@ -12,9 +12,39 @@ import (
 //go:embed invoice.sform.xml
 var invoiceForm []byte
 
+// InvoiceProduct to zapis kartoteki towarów wskazywany w pozycji faktury; String jest tym, co widać w komórce.
+type InvoiceProduct struct {
+	Code, Name, Unit, VatRate string
+	Price                     sform.Decimal
+}
+
+func (p InvoiceProduct) String() string { return p.Name }
+
+var invoiceProducts = []InvoiceProduct{
+	{"MAT-01", "Papier A4, ryza", "szt.", "23", sform.NewDecimal(1850, 2)},
+	{"MAT-02", "Toner czarny", "szt.", "23", sform.NewDecimal(24900, 2)},
+	{"MAT-03", "Segregator 75 mm", "szt.", "23", sform.NewDecimal(940, 2)},
+	{"USL-01", "Doradztwo", "godz.", "23", sform.NewDecimal(22000, 2)},
+	{"USL-02", "Szkolenie", "godz.", "23", sform.NewDecimal(35000, 2)},
+	{"KSI-01", "Podręcznik użytkownika", "szt.", "5", sform.NewDecimal(6900, 2)},
+}
+
+// FindProducts szuka towarów po fragmencie kodu albo nazwy.
+func (f *InvoiceForm) FindProducts(text string) []InvoiceProduct {
+	text = strings.ToLower(strings.TrimSpace(text))
+	var out []InvoiceProduct
+	for _, p := range invoiceProducts {
+		if strings.Contains(strings.ToLower(p.Code+" "+p.Name), text) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // InvoiceLine is one row of the table Lines: plain data, named like the controls in the columns.
 type InvoiceLine struct {
-	Name     string
+	Product  InvoiceProduct
+	priced   string // kod towaru, z którego wzięto cenę
 	Quantity sform.Decimal
 	Unit     string
 	NetPrice sform.Decimal
@@ -37,6 +67,7 @@ type InvoiceForm struct {
 	SplitPaymentPanel sform.Panel
 	SplitPayment      sform.Check
 	Remarks           sform.Edit
+	Attachments       sform.Files
 	Status            sform.Note
 	Save              sform.Button
 	Cancel            sform.Button
@@ -116,7 +147,14 @@ func (f *InvoiceForm) CurrencyChange() { f.Rate.Clear() }
 
 // LineChange dostaje numer wiersza, w którym użytkownik coś zmienił.
 func (f *InvoiceForm) LineChange(row int) {
-	f.Lines.SetError(row, "Name", "")
+	line := &f.Lines.Rows[row]
+	if p := line.Product; p.Code != line.priced {
+		// Wskazany inny towar: cena, jednostka i stawka przychodzą z kartoteki, dalej można je zmienić.
+		line.priced, line.NetPrice = p.Code, p.Price
+		if p.Code != "" {
+			line.Unit, line.VatRate = p.Unit, p.VatRate
+		}
+	}
 	f.recalculate()
 }
 
@@ -140,8 +178,8 @@ func (f *InvoiceForm) SaveClick() {
 		f.Customer.Error, ok = "Wybierz nabywcę", false
 	}
 	for i, line := range f.Lines.Rows {
-		if strings.TrimSpace(line.Name) == "" {
-			f.Lines.SetError(i, "Name", "Podaj nazwę")
+		if line.Product.Code == "" {
+			f.Lines.SetError(i, "Product", "Wskaż towar")
 			ok = false
 		}
 	}

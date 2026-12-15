@@ -45,6 +45,7 @@ func main() {
 	must(sform.Register(app, parse(customerForm), func(*sform.Create) (*CustomerForm, error) { return &CustomerForm{}, nil }))
 	must(sform.Register(app, parse(invoiceForm), func(*sform.Create) (*InvoiceForm, error) { return &InvoiceForm{}, nil }))
 	must(sform.Register(app, parse(invoicesForm), func(*sform.Create) (*InvoicesForm, error) { return &InvoicesForm{}, nil }))
+	must(sform.Register(app, parse(unitsForm), func(*sform.Create) (*UnitsForm, error) { return &UnitsForm{}, nil }))
 	must(sform.Register(app, parse(certificateForm), func(*sform.Create) (*CertificateForm, error) { return &CertificateForm{}, nil }))
 
 	ln, err := net.Listen("tcp", *addr)

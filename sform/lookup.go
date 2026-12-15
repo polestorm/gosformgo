@@ -25,9 +25,9 @@ const lookupLimit = 20
 // the record, a struct with a field for every column of the element. Find returns the records that match
 // what the user typed, best first; the page shows the first twenty.
 type Lookup[R any] struct {
-	Row    R    // the chosen record; meaningful when Chosen is true
-	Chosen bool // false: nothing is chosen
-	Find   func(text string) []R
+	Row    R                     // the chosen record; meaningful when Chosen is true
+	Chosen bool                  // false: nothing is chosen
+	Find   func(text string) []R // or the procedure named by the element's source
 	Control
 
 	st lookupState
@@ -59,11 +59,7 @@ func (l *Lookup[R]) find(text string) reflect.Value {
 	if l.Find == nil {
 		return reflect.ValueOf([]R(nil))
 	}
-	rows := l.Find(text)
-	if len(rows) > lookupLimit {
-		rows = rows[:lookupLimit]
-	}
-	return reflect.ValueOf(rows)
+	return reflect.ValueOf(l.Find(text))
 }
 func (l *Lookup[R]) pick(row reflect.Value) { l.Set(row.Interface().(R)) }
 func (l *Lookup[R]) clear()                 { l.Clear() }
@@ -81,17 +77,34 @@ type lookupBinding interface {
 
 func init() {
 	register("lookup", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef}),
+		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit}),
 		// Kolumny listy podpowiedzi są polami zapisu, jak kolumny tabeli; procedura zmiany nie dostaje wiersza.
 		children: []string{"column"},
-		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: true,
+		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: true, record: true,
 		check: func(p *parser, n *Node) {
-			for _, col := range n.Children {
-				for key := range col.attrs {
-					if key != "field" && key != "label" {
-						p.fail(col.Line, CodeUnknownAttribute, "a <column> of <lookup> has only \"field\" and \"label\", not %q", key)
-					}
+			listColumns(p, n)
+			if src, ok := n.attrs["source"]; ok {
+				if !nameRe.MatchString(src.Raw) {
+					p.fail(n.Line, CodeBadValue, "source=%q: expected the name of a procedure such as FindCustomers", src.Raw)
 				}
+				f := finder{Finder{Name: src.Raw, Field: n.attrs["name"].Raw}, n.Line}
+				if p.scope != nil {
+					f.Table = p.scope.table
+				}
+				for _, col := range n.Children {
+					f.Columns = append(f.Columns, col.attrs["field"].Raw)
+				}
+				if d, ok := n.attrs["display"]; ok {
+					f.Columns = append(f.Columns, d.Raw)
+				}
+				p.finders = append(p.finders, f)
+			}
+			if p.scope != nil {
+				// Edytor kolumny tabeli: zapis leży w polu wiersza i sam mówi, jak się nazywa (String).
+				if _, ok := n.attrs["source"]; !ok {
+					p.fail(n.Line, CodeMissingAttribute, "a column with type=\"lookup\" needs \"source\", the procedure that finds the records")
+				}
+				return
 			}
 			display, ok := n.attrs["display"]
 			switch {
@@ -108,6 +121,17 @@ func init() {
 		css:       lookupCSS,
 		js:        lookupJS,
 	})
+}
+
+// listColumns: kolumna listy zapisów tylko pokazuje pole, więc nie ma możliwości kolumny tabeli.
+func listColumns(p *parser, n *Node) {
+	for _, col := range n.Children {
+		for key := range col.attrs {
+			if key != "field" && key != "label" {
+				p.fail(col.Line, CodeUnknownAttribute, "a <column> of <%s> has only \"field\" and \"label\", not %q", n.Kind, key)
+			}
+		}
+	}
 }
 
 // lookupDisplay to pole pokazywane w polu po wyborze: z atrybutu display albo pierwsza kolumna.
@@ -173,7 +197,7 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		if len(rest) > 200 {
 			return
 		}
-		st.open, st.text, st.found = true, rest, lb.find(rest)
+		st.open, st.text, st.found = true, rest, limited(findRecords(rt, n, rest, lb.find))
 	case "pick":
 		i, err := strconv.Atoi(rest)
 		if err != nil || !st.open || !st.found.IsValid() || i < 0 || i >= st.found.Len() {
@@ -193,71 +217,179 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	rt.force[n.Key] = true
 }
 
+// findRecords szuka procedurą nazwaną w pliku, a bez niej tym, co program podał w Find.
+func findRecords(rt *Runtime, n *Node, text string, find func(string) reflect.Value) reflect.Value {
+	if src, ok := n.attrs["source"]; ok {
+		return rt.target.MethodByName(src.Raw).Call([]reflect.Value{reflect.ValueOf(text)})[0]
+	}
+	return find(text)
+}
+
+// limited przycina listę do tylu zapisów, ile strona pokazuje naraz.
+func limited(rows reflect.Value) reflect.Value {
+	if rows.Len() > lookupLimit {
+		return rows.Slice(0, lookupLimit)
+	}
+	return rows
+}
+
+// recordType zwraca typ zapisu, który trzyma pole wymienione w kontrakcie; nil, gdy program takiego nie ma.
+func recordType(target reflect.Value, f Finder) reflect.Type {
+	name := f.Field
+	if f.Table != "" {
+		name = f.Table
+	}
+	field := target.FieldByName(name)
+	if !field.IsValid() || !field.CanAddr() {
+		return nil
+	}
+	switch b := field.Addr().Interface().(type) {
+	case lookupBinding:
+		return b.rowType()
+	case tableBinding:
+		row := b.rowsValue().Type().Elem()
+		if row.Kind() != reflect.Struct {
+			return nil
+		}
+		if sf, ok := row.FieldByName(f.Field); ok && sf.Type.Kind() == reflect.Struct {
+			return sf.Type
+		}
+	}
+	return nil
+}
+
+// cellLookup to lista podpowiedzi otwarta w komórce tabeli; naraz jest najwyżej jedna.
+type cellLookup struct {
+	row   int
+	field string
+	lookupState
+}
+
+// cellLookupEvent przyjmuje zdarzenia pola wyboru zapisu w komórce: look-<co>:<wiersz>.<pole>:<reszta>.
+// Zwraca false, gdy to nie jest takie zdarzenie.
+func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) bool {
+	verb, ok := strings.CutPrefix(verb, "look-")
+	if !ok {
+		return false
+	}
+	st := tb.state()
+	cell, rest, _ := strings.Cut(rest, ":")
+	number, field, _ := strings.Cut(cell, ".")
+	row, err := strconv.Atoi(number)
+	ed := tableEditors(rt, n)[field]
+	if err != nil || row < 0 || row >= tb.rowsValue().Len() || ed == nil || !vocabulary[ed.Kind].record ||
+		(!editAlways(n) && row != st.editing) || rt.cellLocked(n, row, field) {
+		return true
+	}
+	rt.force[n.Key] = true
+	was := st.look
+	st.look = cellLookup{}
+	f := tb.rowsValue().Index(row).FieldByName(field)
+	set := func(v reflect.Value) {
+		f.Set(v)
+		tb.SetError(row, field, "")
+		if editAlways(n) {
+			st.pending = row
+		}
+		tableCall(rt, st, n, "onchange", row)
+	}
+	switch verb {
+	case "find":
+		if len(rest) <= 200 {
+			st.look = cellLookup{row: row, field: field, lookupState: lookupState{
+				open: true, text: rest, found: limited(findRecords(rt, ed, rest, nil))}}
+		}
+	case "pick":
+		i, err := strconv.Atoi(rest)
+		if err == nil && was.open && was.row == row && was.field == field && i >= 0 && i < was.found.Len() {
+			set(was.found.Index(i))
+		}
+	case "clear":
+		if !f.IsZero() {
+			set(reflect.Zero(f.Type()))
+		}
+	}
+	return true
+}
+
 func inputLookup(r *renderer, ct control) {
 	n := ct.n
 	loc := r.st.loc()
-	var lb lookupBinding
+	var st lookupState
+	text := ct.value
 	if rt, ok := r.st.(*Runtime); ok {
-		lb, _ = rt.bound[n.Key].ext.(lookupBinding)
-	}
-	text, open := "", false
-	var found reflect.Value
-	if lb != nil {
-		st := lb.state()
-		open, found = st.open, st.found
-		if row, chosen := lb.chosen(); open {
-			text = st.text
-		} else if chosen {
-			text = lookupField(row, lookupDisplay(n), loc)
+		if ct.table != nil {
+			if look := rt.bound[ct.table.Key].ext.(tableBinding).state().look; look.row == ct.row && look.field == n.attrs["name"].Raw {
+				st = look.lookupState
+			}
+		} else if lb, ok := rt.bound[n.Key].ext.(lookupBinding); ok {
+			st = *lb.state()
+			if row, chosen := lb.chosen(); chosen {
+				text = lookupField(row, lookupDisplay(n), loc)
+			}
 		}
 	}
-	usable := ct.enabled && !ct.readonly
-	r.snap.clickable[n.Key] = usable
-	r.tag("div", a("class", "sf-lookup"), a("data-sf-lookup", n.Key))
+	if st.open {
+		text = st.text
+	}
+	at := []attr{a("class", "sf-lookup")}
+	if ct.table != nil {
+		at = append(at, a("data-sf-lookup", ct.table.Key), a("data-sf-cell", strconv.Itoa(ct.row)+"."+n.attrs["name"].Raw))
+	} else {
+		at = append(at, a("data-sf-lookup", n.Key))
+		r.snap.clickable[n.Key] = ct.enabled && !ct.readonly
+	}
+	r.tag("div", at...)
 	r.tag("input", a("type", "text"), a("id", ct.id), a("class", "sf-input"), a("role", "combobox"), a("autocomplete", "off"),
-		a("aria-autocomplete", "list"), a("aria-expanded", strconv.FormatBool(open)), a("aria-controls", ct.id+"-list"),
+		a("aria-autocomplete", "list"), a("aria-expanded", strconv.FormatBool(st.open)), a("aria-controls", ct.id+"-list"),
 		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), when(ct.err != "", a("aria-invalid", "true")),
 		opt("value", text), opt("placeholder", r.text(n, "placeholder")),
 		on("required", r.lit(n, "required") == "true"), on("disabled", !ct.enabled), on("readonly", ct.readonly),
-		on("data-sf-open", open))
-	if open {
-		cols := n.Children
-		r.tag("table", a("class", "sf-lookup-list"), a("id", ct.id+"-list"), a("role", "listbox"))
-		if len(cols) > 1 {
-			r.b.WriteString("<thead><tr>")
-			for _, col := range cols {
-				r.tag("th", a("scope", "col"))
-				r.esc(r.text(col, "label"))
-				r.b.WriteString("</th>")
-			}
-			r.b.WriteString("</tr></thead>")
-		}
-		r.b.WriteString("<tbody>\n")
-		count := 0
-		if found.IsValid() {
-			count = found.Len()
-		}
-		for i := range count {
-			r.tag("tr", a("role", "option"), a("id", ct.id+"-opt-"+strconv.Itoa(i)), a("data-sf-pick", strconv.Itoa(i)))
-			if len(cols) == 0 {
-				r.b.WriteString("<td>")
-				r.esc(lookupField(found.Index(i), lookupDisplay(n), loc))
-				r.b.WriteString("</td>")
-			}
-			for _, col := range cols {
-				r.b.WriteString("<td>")
-				r.esc(lookupField(found.Index(i), col.attrs["field"].Raw, loc))
-				r.b.WriteString("</td>")
-			}
-			r.b.WriteString("</tr>\n")
-		}
-		if count == 0 {
-			r.tag("tr", a("class", "sf-lookup-none"))
-			r.tag("td", a("colspan", strconv.Itoa(max(len(cols), 1))))
-			r.esc(loc.msg("lookup-none"))
-			r.b.WriteString("</td></tr>\n")
-		}
-		r.b.WriteString("</tbody></table>")
+		on("data-sf-open", st.open))
+	if st.open {
+		lookupList(r, ct, st.found)
 	}
 	r.end("div")
+}
+
+// lookupList rysuje znalezione zapisy w kolumnach z pliku; bez kolumn pokazuje nazwę zapisu.
+func lookupList(r *renderer, ct control, found reflect.Value) {
+	loc, cols := r.st.loc(), ct.n.Children
+	r.tag("table", a("class", "sf-lookup-list"), a("id", ct.id+"-list"), a("role", "listbox"))
+	if len(cols) > 1 {
+		r.b.WriteString("<thead><tr>")
+		for _, col := range cols {
+			r.tag("th", a("scope", "col"))
+			r.esc(r.text(col, "label"))
+			r.b.WriteString("</th>")
+		}
+		r.b.WriteString("</tr></thead>")
+	}
+	r.b.WriteString("<tbody>\n")
+	cell := func(text string) {
+		r.b.WriteString("<td>")
+		r.esc(text)
+		r.b.WriteString("</td>")
+	}
+	for i := range found.Len() {
+		r.tag("tr", a("role", "option"), a("id", ct.id+"-opt-"+strconv.Itoa(i)), a("data-sf-pick", strconv.Itoa(i)))
+		switch {
+		case len(cols) > 0:
+			for _, col := range cols {
+				cell(lookupField(found.Index(i), col.attrs["field"].Raw, loc))
+			}
+		case ct.table != nil:
+			cell(showField(found.Index(i), loc))
+		default:
+			cell(lookupField(found.Index(i), lookupDisplay(ct.n), loc))
+		}
+		r.b.WriteString("</tr>\n")
+	}
+	if found.Len() == 0 {
+		r.tag("tr", a("class", "sf-lookup-none"))
+		r.tag("td", a("colspan", strconv.Itoa(max(len(cols), 1))))
+		r.esc(loc.msg("lookup-none"))
+		r.b.WriteString("</td></tr>\n")
+	}
+	r.b.WriteString("</tbody></table>")
 }

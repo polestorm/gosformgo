@@ -6,6 +6,7 @@
         <button name="Customer" caption="Kontrahent" onclick="CustomerClick"/>
         <button name="Invoices" caption="Lista faktur" onclick="InvoicesClick"/>
         <button name="Invoice" caption="Faktura" onclick="InvoiceClick"/>
+        <button name="Units" caption="Struktura" onclick="UnitsClick"/>
         <button name="Certificate" caption="Certyfikat" onclick="CertificateClick"/>
       </buttons>
     </group>

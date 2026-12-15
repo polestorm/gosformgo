@@ -41,6 +41,7 @@ type browseState struct {
 
 	editState
 	checked map[int]bool // wiersze zaznaczone przez użytkownika (multiselect)
+	look    cellLookup   // lista podpowiedzi otwarta w komórce (lookup.go)
 
 	// Układ ustawiony przez użytkownika (table_layout.go).
 	order  []string
@@ -385,6 +386,10 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	tb := b.ext.(tableBinding)
 	st := tb.state()
 	verb, rest, _ := strings.Cut(arg, ":")
+	if cellLookupEvent(rt, n, tb, verb, rest) {
+		return
+	}
+	st.look = cellLookup{}
 	if editEvent(rt, n, verb, rest) {
 		return
 	}
@@ -686,7 +691,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					value:   st.cellText(n, i, co.editor),
 					checked: st.cellBool(n, i, co.editor),
 					enabled: true, readonly: locked,
-					err: st.cellError(n, i, co.editor),
+					err: st.cellError(n, i, co.editor), table: n, row: i,
 				}
 				r.tag("td", a("class", "sf-cell-edit"))
 				vocabulary[co.editor.Kind].input(r, ct)

@@ -171,7 +171,8 @@ func init() {
 			}
 			return "; it needs " + strings.Join(kinds, " or ")
 		},
-		children: []string{"item"},
+		children:   []string{"item", "column"},
+		innerNames: true,
 		check: func(p *parser, n *Node) {
 			// Edytor kolumny: rodzaj z atrybutu type, opcje z atrybutów kolumny. Bez type edytor wynika
 			// z typu pola w programie. Edytor jest elementem potomnym kolumny, żeby rysowanie i wiązanie
@@ -181,10 +182,20 @@ func init() {
 			items := n.Children
 			n.Children = nil
 			if kind == "" {
-				if len(items) > 0 {
-					p.fail(n.Line, CodeConflict, `<item> in a column needs type="choice"`)
+				for _, it := range items {
+					need := "choice"
+					if it.Kind == "column" {
+						need = "lookup"
+					}
+					p.fail(it.Line, CodeConflict, "<%s> in a column needs type=%q", it.Kind, need)
 				}
 				return
+			}
+			for _, it := range items {
+				if !vocabulary[kind].allows(it.Kind) {
+					p.fail(it.Line, CodeConflict, "<%s> does not go with type=%q", it.Kind, kind)
+					return
+				}
 			}
 			editor := &Node{Kind: kind, Line: n.Line, Children: items, attrs: map[string]Value{"name": field}}
 			for key := range editorAttrs(kind) {
@@ -204,6 +215,9 @@ func init() {
 				for i := range p.scope.columns {
 					if p.scope.columns[i].Name == field.Raw {
 						p.scope.columns[i].Element = kind
+						for _, it := range childrenOf(editor, "column") {
+							p.scope.columns[i].Columns = append(p.scope.columns[i].Columns, Field{Name: it.attrs["field"].Raw, Element: "column"})
+						}
 					}
 				}
 			}
@@ -219,7 +233,7 @@ func init() {
 }
 
 // editorKinds to rodzaje edytorów, które kolumna może nazwać atrybutem type.
-var editorKinds = []string{"edit", "number", "date", "check", "choice"}
+var editorKinds = []string{"edit", "number", "date", "check", "choice", "lookup"}
 
 // columnAttrs to atrybuty każdej kolumny; "required" nie zależy od rodzaju edytora.
 var columnAttrs = attrs(hints, map[string]attrSpec{
@@ -234,7 +248,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
 	for key, as := range vocabulary[kind].attrs {
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit":
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit", "display":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {
@@ -268,7 +282,7 @@ func cellType(element string) string {
 // cellGoType zwraca nil dla kolumny z polem: typ wybiera program, byle tabela umiała go pokazać.
 func cellGoType(element string) reflect.Type {
 	switch spec := vocabulary[element]; {
-	case element == "column":
+	case element == "column" || spec.record:
 		return nil
 	case spec.boolValue:
 		return reflect.TypeFor[bool]()
@@ -304,6 +318,9 @@ func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
 	}
 	if f.Kind() == reflect.String {
 		return f.String()
+	}
+	if s, ok := f.Interface().(fmt.Stringer); ok {
+		return s.String() // zapis w komórce: pokazuje się tak, jak sam siebie opisuje
 	}
 	return ""
 }

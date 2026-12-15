@@ -35,9 +35,23 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    strzałki chodzą po liście, Enter wybiera (jedyny wynik także bez wskazania), Esc zamyka i zostawia
    dotychczasowy wybór; wyjście z pustego pola zdejmuje wybór. Wybór i zdjęcie wyboru wołają `onchange`.
 
+7. **[U] `<lookup>` jako edytor kolumny tabeli** (2026-12-15), w zapisie C: `type="lookup"` na kolumnie,
+   a kolumny listy w środku:
+
+   ```xml
+   <column field="Product" label="Towar" type="lookup" source="FindProducts">
+     <column field="Code" label="Kod"/>
+     <column field="Name" label="Nazwa"/>
+   </column>
+   ```
+
+   **[P]** Pole wiersza jest całym zapisem (strukturą), a komórka pokazuje wynik jego metody `String()`.
+   `source` nazywa metodę programu `func(text string) []T`; jej typ i pola kolumn sprawdza start programu.
+8. **[P] `source` działa też w samodzielnym `<lookup>`**, zamiast przypisania `Find`.
+
 ## Czego nie ma
 
 - przycisku otwierającego wskazany zapis ani dodawania nowego zapisu z pola;
-- `<lookup>` jako edytora kolumny tabeli;
-- sprawdzenia przy starcie, że zapis ma pole nazwane przez `display` (brak pola daje pusty tekst);
+- sprawdzenia przy starcie pola nazwanego przez `display`, gdy szuka pole `Find`, a nie `source` (brak pola
+  daje pusty tekst);
 - wyróżnienia w wynikach fragmentu, który pasuje do wpisanego tekstu.

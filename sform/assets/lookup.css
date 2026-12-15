@@ -1,6 +1,7 @@
 /* Wybór zapisu: pole z listą podpowiedzi w kolumnach. */
 .sf-lookup { position: relative; display: inline-block; min-width: 16rem; }
 .sf-lookup > .sf-input { width: 100%; }
+.sf-lookup[data-sf-cell] { display: block; min-width: 9rem; }
 .sf-lookup-list {
   position: absolute; z-index: 20; top: 100%; left: 0; min-width: 100%; margin-top: 2px; border-collapse: collapse;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);

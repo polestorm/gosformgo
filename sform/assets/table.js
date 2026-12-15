@@ -24,7 +24,7 @@
       var key = table.getAttribute("data-sf-table");
       var row = table.getAttribute("data-sf-selected");
       if (key in sent && String(sent[key]) !== row && row !== "-1") {
-        moved = table.querySelector('tr[data-sf-row="' + row + '"] [data-sf-value]:not([disabled]):not([readonly])') || moved;
+        moved = table.querySelector('tr[data-sf-row="' + row + '"] :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])') || moved;
       }
     });
     return moved;
@@ -66,7 +66,7 @@
     // Odpowiedź na wcześniejsze zdarzenie (np. wskazanie wiersza) może przyjść pierwsza, więc zamiar
     // przeżywa jedną odpowiedź, w której nie było dokąd pójść.
     var el = null;
-    if (goEdit) el = form.querySelector("tr.sf-editing [data-sf-value]:not([disabled]):not([readonly])");
+    if (goEdit) el = form.querySelector("tr.sf-editing :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])");
     else if (goRow) el = form.querySelector("tr.sf-editing [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]");
     if (el || tries > 0) goEdit = goRow = false;
     tries = el ? 0 : tries + 1;
@@ -75,7 +75,7 @@
   document.addEventListener("keydown", function (e) {
     var tr = e.target.closest && e.target.closest("tr.sf-editing");
     var table = tr && tableOf(tr);
-    if (!table || e.target === tr) return;
+    if (!table || e.target === tr || e.defaultPrevented) return; // klawisz obsłużył już edytor komórki
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "cancel:"); }
     else if (e.key === "Enter" && !e.target.matches("textarea,button")) { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "post:"); }
   }, true);

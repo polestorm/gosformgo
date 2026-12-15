@@ -1,0 +1,177 @@
+package sform
+
+import (
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const cellLookupForm = `<form name="CellForm">
+  <table name="Lines" editable="true" editing="always" onchange="LineChange" onpost="LinePost">
+    <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
+      <column field="Code" label="Kod"/>
+      <column field="Name" label="Nazwa"/>
+    </column>
+    <column field="Note" label="Uwagi"/>
+  </table>
+  <table name="Items" editable="true">
+    <column field="Product" label="Towar" type="lookup" source="FindProducts" readonly="{Locked}"/>
+  </table>
+  <lookup name="Main" display="Name" source="FindProducts"/>
+  <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>
+</form>`
+
+type cellProduct struct{ Code, Name string }
+
+func (p cellProduct) String() string { return p.Name }
+
+type cellLine struct {
+	Product cellProduct
+	Note    string
+}
+
+type cellTarget struct {
+	Lines, Items    Table[cellLine]
+	Main            Lookup[cellProduct]
+	Save            Button
+	changed, posted []int
+	saved           int
+	locked          bool
+}
+
+func (f *cellTarget) Locked() bool       { return f.locked }
+func (f *cellTarget) LineChange(row int) { f.changed = append(f.changed, row) }
+func (f *cellTarget) LinePost(row int)   { f.posted = append(f.posted, row) }
+func (f *cellTarget) SaveClick()         { f.saved++ }
+func (f *cellTarget) FindProducts(text string) []cellProduct {
+	var out []cellProduct
+	for _, p := range []cellProduct{{"A1", "Papier"}, {"A2", "Paleta"}, {"B1", "Toner"}} {
+		if strings.Contains(p.Name, text) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func newCellLookup(t *testing.T) (*liveClient, *cellTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(cellLookupForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &cellTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	target.Lines.Rows, target.Items.Rows = make([]cellLine, 2), []cellLine{{Product: cellProduct{"B1", "Toner"}}, {}}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	return c, target
+}
+
+// REQ: CTL-015
+func TestLookupInAlwaysEditedCell(t *testing.T) {
+	c, target := newCellLookup(t)
+	if page := c.get("/"); !strings.Contains(page, `data-sf-lookup="Lines" data-sf-cell="1.Product"`) {
+		t.Fatal("the cell should hold a lookup")
+	}
+	c.tell("Lines", "look-find:1.Product:Pa")
+	page := c.get("/")
+	if strings.Count(page, "sf-lookup-list") != 1 || !strings.Contains(page, `data-sf-pick="1"><td>A2</td><td>Paleta</td></tr>`) {
+		t.Errorf("the list should open in one cell, in the columns of the file")
+	}
+	// Numer z listy otwartej w innej komórce ani spoza listy nie wybiera niczego.
+	for _, arg := range []string{"look-pick:0.Product:1", "look-pick:1.Product:0", "look-pick:9.Product:0", "look-find:1.Note:x", "look-pick:x", "look-"} {
+		c.tell("Lines", arg)
+	}
+	if target.Lines.Rows[0] != (cellLine{}) || target.Lines.Rows[1] != (cellLine{}) {
+		t.Fatalf("picked without its own open list: %+v", target.Lines.Rows)
+	}
+	c.tell("Lines", "look-find:1.Product:Pa")
+	c.tell("Lines", "look-pick:1.Product:1")
+	if target.Lines.Rows[1].Product.Code != "A2" || !slices.Equal(target.changed, []int{1}) {
+		t.Fatalf("rows %+v, changed %v", target.Lines.Rows, target.changed)
+	}
+	if page = c.get("/"); !strings.Contains(page, `value="Paleta"`) || strings.Contains(page, "sf-lookup-list") {
+		t.Error("the cell shows the record and the list is gone")
+	}
+	// Przycisk zatwierdza zmieniony wiersz; wyczyszczona komórka wymagana go wstrzymuje.
+	c.send("click", "Save", map[string]any{"Lines": -1, "Lines.1.Product": "podrzucone"})
+	if target.saved != 1 || !slices.Equal(target.posted, []int{1}) || target.Lines.Rows[1].Product.Code != "A2" {
+		t.Errorf("saved %d, posted %v, row %+v", target.saved, target.posted, target.Lines.Rows[1])
+	}
+	c.tell("Lines", "look-clear:1.Product:")
+	c.send("click", "Save", map[string]any{"Lines": -1})
+	if target.saved != 1 || !strings.Contains(c.get("/"), "Wypełnij to pole") {
+		t.Error("an empty required record should hold back the button")
+	}
+}
+
+// REQ: CTL-015
+func TestLookupInEditedRow(t *testing.T) {
+	c, target := newCellLookup(t)
+	if page := c.get("/"); !strings.Contains(page, "<td>Toner</td>") {
+		t.Error("outside editing the cell shows the record as text")
+	}
+	c.tell("Items", "look-find:0.Product:P")
+	if strings.Contains(c.get("/"), "sf-lookup-list") {
+		t.Error("a row that is not being edited took an event")
+	}
+	c.tell("Items", "edit:0")
+	c.tell("Items", "look-find:0.Product:P")
+	c.tell("Items", "look-pick:0.Product:0")
+	if target.Items.Rows[0].Product.Name != "Papier" || target.Items.Editing() != 0 {
+		t.Errorf("row %+v, editing %d", target.Items.Rows[0], target.Items.Editing())
+	}
+	c.tell("Items", "cancel:")
+	if target.Items.Rows[0].Product.Name != "Toner" {
+		t.Error("cancel should bring the record back")
+	}
+	target.locked = true
+	c.tell("Items", "edit:0")
+	c.tell("Items", "look-find:0.Product:P")
+	if strings.Contains(c.get("/"), "sf-lookup-list") {
+		t.Error("a locked cell took an event")
+	}
+	// Ta sama procedura obsługuje samodzielne pole.
+	c.tell("Main", "find:Ton")
+	c.tell("Main", "pick:0")
+	if target.Main.Row.Code != "B1" {
+		t.Errorf("Main = %+v", target.Main.Row)
+	}
+}
+
+// REQ: CTL-015
+func TestLookupColumnContract(t *testing.T) {
+	for name, src := range map[string]string{
+		"no source":            `<form name="F"><table name="T"><column field="P" type="lookup"/></table></form>`,
+		"column without type":  `<form name="F"><table name="T"><column field="P"><column field="A"/></column></table></form>`,
+		"item in a lookup":     `<form name="F"><table name="T"><column field="P" type="lookup" source="Find"><item value="a"/></column></table></form>`,
+		"table option in list": `<form name="F"><table name="T"><column field="P" type="lookup" source="Find"><column field="A" type="number"/></column></table></form>`,
+	} {
+		if _, err := Parse(strings.NewReader(src)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Product" type="lookup" source="FindProducts"><column field="Code"/><column field="Gone"/></column><column field="Code"/></table></form>`))
+	if err != nil {
+		t.Fatal(err) // pole zapisu może nazywać się jak pole wiersza
+	}
+	skeleton, err := form.Contract.Skeleton("x")
+	if err != nil || !strings.Contains(skeleton, "func (f *F) FindProducts(text string) []FTProduct { return nil }") ||
+		!strings.Contains(skeleton, "func (r FTProduct) String() string { return r.Code }") {
+		t.Errorf("skeleton: %v\n%s", err, skeleton)
+	}
+	type row struct {
+		Product cellProduct
+		Code    string
+	}
+	if _, err := Bind(form, &struct{ T Table[row] }{}); err == nil || !strings.Contains(err.Error(), "FindProducts(text string) []cellProduct") || !strings.Contains(err.Error(), "Gone") {
+		t.Errorf("a missing procedure and a missing record field should fail at start: %v", err)
+	}
+}

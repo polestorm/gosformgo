@@ -1,0 +1,394 @@
+package sform
+
+import (
+	_ "embed"
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+)
+
+// Element <tree>: zapisy ułożone w drzewo. Program daje płaską listę, w której każdy zapis ma swój klucz
+// i klucz rodzica (jak KeyField i ParentField w drzewach Delphi), a kolumny opisuje plik.
+
+//go:embed assets/tree.css
+var treeCSS string
+
+//go:embed assets/tree.js
+var treeJS string
+
+// Tree is the program side of <tree>. R is the record: a struct with a field for every column, a field tagged
+// `sform:"key"` that identifies it and a field of the same type tagged `sform:"parent"` with the key of its
+// parent. A record whose parent is empty (the zero value), unknown or itself is a root. Children keep the
+// order of Rows.
+type Tree[R any] struct {
+	Rows     []R
+	Selected int // index in Rows of the selected record, -1 when none
+	Control
+
+	st treeState
+}
+
+// treeState to stan widoku: co jest zwinięte. Klucze, nie numery, więc przetrwa podmianę Rows.
+type treeState struct {
+	key, parent int          // numery pól zapisu
+	collapsed   bool         // od czego zaczyna węzeł, którego nikt nie ruszał
+	flipped     map[any]bool // węzły w stanie odwrotnym niż początkowy
+}
+
+func (s *treeState) isOpen(key any) bool { return s.flipped[key] == s.collapsed }
+
+func (s *treeState) setOpen(key any, open bool) {
+	if s.isOpen(key) == open {
+		return
+	}
+	if s.flipped == nil {
+		s.flipped = map[any]bool{}
+	}
+	s.flipped[key] = !s.flipped[key]
+}
+
+// Current returns the selected record, or nil when none is selected.
+func (t *Tree[R]) Current() *R {
+	if t.Selected < 0 || t.Selected >= len(t.Rows) {
+		return nil
+	}
+	return &t.Rows[t.Selected]
+}
+
+// Select selects the record and opens everything above it; -1 clears the selection.
+func (t *Tree[R]) Select(row int) {
+	if row < 0 || row >= len(t.Rows) {
+		t.Selected = -1
+		return
+	}
+	t.Selected = row
+	items := treeItems(t)
+	for up := items[row].parent; up >= 0; up = items[up].parent {
+		t.st.setOpen(items[up].key, true)
+	}
+}
+
+// Expand shows the children of the record.
+func (t *Tree[R]) Expand(row int) { t.open(row, true) }
+
+// Collapse hides the children of the record.
+func (t *Tree[R]) Collapse(row int) { t.open(row, false) }
+
+// ExpandAll opens the whole tree.
+func (t *Tree[R]) ExpandAll() { t.st.collapsed, t.st.flipped = false, nil }
+
+// CollapseAll leaves only the roots visible.
+func (t *Tree[R]) CollapseAll() { t.st.collapsed, t.st.flipped = true, nil }
+
+// Children returns the indexes in Rows of the record's children; with -1, of the roots.
+func (t *Tree[R]) Children(row int) []int {
+	var out []int
+	for i, it := range treeItems(t) {
+		if it.parent == row {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+func (t *Tree[R]) open(row int, open bool) {
+	if row >= 0 && row < len(t.Rows) {
+		t.st.setOpen(treeItems(t)[row].key, open)
+	}
+}
+func (t *Tree[R]) rowsValue() reflect.Value { return reflect.ValueOf(&t.Rows).Elem() }
+func (t *Tree[R]) selected() *int           { return &t.Selected }
+func (t *Tree[R]) control() *Control        { return &t.Control }
+func (t *Tree[R]) state() *treeState        { return &t.st }
+
+// treeBinding to to, co wiązanie musi wiedzieć o Tree[R] bez znajomości R.
+type treeBinding interface {
+	rowsValue() reflect.Value
+	selected() *int
+	control() *Control
+	state() *treeState
+}
+
+// treeItem to miejsce zapisu w drzewie; parent to numer w Rows albo -1 dla korzenia.
+type treeItem struct {
+	key    any
+	parent int
+	kids   []int
+}
+
+// treeItems układa płaską listę w drzewo. Zapis z rodzicem, którego nie ma, zostaje korzeniem, a pętla
+// (A pod B, B pod A) jest rozcinana na pierwszym zapisie, który do niej należy: żaden zapis nie ginie.
+func treeItems(t treeBinding) []treeItem {
+	rows, st := t.rowsValue(), t.state()
+	items := make([]treeItem, rows.Len())
+	at := make(map[any]int, len(items))
+	for i := range items {
+		items[i] = treeItem{key: rows.Index(i).Field(st.key).Interface(), parent: -1}
+		if _, taken := at[items[i].key]; !taken {
+			at[items[i].key] = i
+		}
+	}
+	for i := range items {
+		up := rows.Index(i).Field(st.parent)
+		if p, ok := at[up.Interface()]; ok && !up.IsZero() && p != i {
+			items[i].parent = p
+		}
+	}
+	const onPath, done = 1, 2
+	mark := make([]int8, len(items))
+	for i := range items {
+		var path []int
+		j := i
+		for j >= 0 && mark[j] == 0 {
+			mark[j] = onPath
+			path = append(path, j)
+			j = items[j].parent
+		}
+		if j >= 0 && mark[j] == onPath {
+			items[j].parent = -1
+		}
+		for _, p := range path {
+			mark[p] = done
+		}
+	}
+	for i := range items {
+		if p := items[i].parent; p >= 0 {
+			items[p].kids = append(items[p].kids, i)
+		}
+	}
+	return items
+}
+
+func init() {
+	register("tree", &element{
+		attrs: attrs(stateAttrs, map[string]attrSpec{
+			"name": required(name), "caption": textRef, "enabled": boolRef, "collapsed": boolLit, "onselect": event, "onopen": event,
+		}),
+		children: []string{"column"},
+		flow:     true, leaf: true, rowScope: true,
+		check:     func(p *parser, n *Node) { listColumns(p, n) },
+		rowFields: "Key string `sform:\"key\"`\n\tParent string `sform:\"parent\"`\n",
+		bindField: bindTree,
+		fieldType: func(form, name string) string { return "sform.Tree[" + form + name + "Row]" },
+		init: func(b *binding, n *Node, s staticState) {
+			t := b.ext.(treeBinding)
+			*t.selected() = -1
+			t.state().collapsed = n.attrs["collapsed"].Raw == "true"
+		},
+		event:  treeEvent,
+		render: renderTree,
+		css:    treeCSS, js: treeJS,
+	})
+}
+
+func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
+	var want []string
+	for _, t := range c.Tables {
+		if t.Name == name {
+			for _, col := range t.Columns {
+				want = append(want, col.Name)
+			}
+		}
+	}
+	missing := fmt.Sprintf("missing field: %s sform.Tree[R], where the record struct R has a field tagged `sform:\"key\"`, a field of the same type tagged `sform:\"parent\"` and the fields: %s",
+		name, strings.Join(want, ", "))
+	if !field.IsValid() || !field.CanAddr() {
+		return nil, missing
+	}
+	t, ok := field.Addr().Interface().(treeBinding)
+	if !ok {
+		return nil, missing
+	}
+	rec := t.rowsValue().Type().Elem()
+	if rec.Kind() != reflect.Struct {
+		return nil, missing
+	}
+	st := t.state()
+	st.key, st.parent = -1, -1
+	for i := range rec.NumField() {
+		switch f := rec.Field(i); {
+		case !f.IsExported():
+		case f.Tag.Get("sform") == "key":
+			st.key = i
+		case f.Tag.Get("sform") == "parent":
+			st.parent = i
+		}
+	}
+	if st.key < 0 || st.parent < 0 || rec.Field(st.key).Type != rec.Field(st.parent).Type || !plainKey(rec.Field(st.key).Type) {
+		return nil, missing
+	}
+	for _, f := range want {
+		if sf, ok := rec.FieldByName(f); !ok || !sf.IsExported() {
+			return nil, missing
+		} else if can, _ := showable(sf.Type); !can {
+			return nil, missing
+		}
+	}
+	return &binding{ctl: t.control(), ext: t}, ""
+}
+
+// plainKey: kluczem jest tekst albo liczba całkowita.
+func plainKey(t reflect.Type) bool {
+	switch t.Kind() {
+	case reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return true
+	}
+	return false
+}
+
+// treeEvent: toggle:<numer> zwija albo rozwija, select:<numer> wskazuje, open:<numer> otwiera.
+func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
+	t := b.ext.(treeBinding)
+	verb, rest, _ := strings.Cut(arg, ":")
+	i, err := strconv.Atoi(rest)
+	if err != nil || i < 0 || i >= t.rowsValue().Len() {
+		return
+	}
+	call := func(key string) {
+		if h, ok := n.attrs[key]; ok {
+			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(i)})
+		}
+	}
+	choose := func() {
+		if *t.selected() != i {
+			*t.selected() = i
+			call("onselect")
+		}
+	}
+	rt.force[n.Key] = true
+	switch verb {
+	case "toggle":
+		if it := treeItems(t)[i]; len(it.kids) > 0 {
+			t.state().setOpen(it.key, !t.state().isOpen(it.key))
+		}
+	case "select":
+		choose()
+	case "open":
+		choose()
+		if i < t.rowsValue().Len() { // onselect mogło podmienić listę
+			call("onopen")
+		}
+	}
+}
+
+func renderTree(r *renderer, n *Node, c ctx) {
+	loc := r.st.loc()
+	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
+	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	_, opens := n.attrs["onopen"]
+	r.tag("div", a("class", "sf-table-wrap sf-browse sf-tree"), a("data-sf-node", n.Key), a("data-sf-tree", n.Key),
+		on("data-sf-opens", opens), on("inert", !enabled), on("hidden", !visible))
+	caption := r.text(n, "caption")
+	r.tag("table", a("class", "sf-table"), a("role", "treegrid"), when(caption == "", a("aria-label", c.fallback)))
+	if caption != "" {
+		r.tag("caption")
+		r.esc(caption)
+		r.end("caption")
+	}
+	var t treeBinding
+	if rt, ok := r.st.(*Runtime); ok {
+		t = rt.bound[n.Key].ext.(treeBinding)
+	}
+	fields := treeFields(n, t)
+	var num map[string]bool
+	if t != nil {
+		num = map[string]bool{}
+		for _, f := range fields {
+			sf, _ := t.rowsValue().Type().Elem().FieldByName(f)
+			_, num[f] = showable(sf.Type)
+		}
+	}
+	if len(n.Children) > 1 {
+		r.b.WriteString("<thead><tr>")
+		for _, col := range n.Children {
+			r.tag("th", a("scope", "col"), when(num[col.attrs["field"].Raw], a("class", "sf-num")))
+			r.esc(r.text(col, "label"))
+			r.b.WriteString("</th>")
+		}
+		r.b.WriteString("</tr></thead>\n")
+	}
+	r.b.WriteString("<tbody>\n")
+	if t == nil || t.rowsValue().Len() == 0 {
+		r.tag("tr")
+		r.tag("td", a("class", "sf-empty"), a("colspan", strconv.Itoa(max(len(fields), 1))))
+		r.esc(loc.msg("no-rows"))
+		r.b.WriteString("</td></tr>\n")
+	} else {
+		drawTree(r, n, t, fields, num)
+	}
+	r.b.WriteString("</tbody>\n")
+	r.end("table")
+	r.end("div")
+}
+
+// drawTree wypisuje widoczne węzły: korzenie i dzieci rozwiniętych węzłów. Stos zamiast rekurencji, bo
+// głębokość drzewa zależy od danych.
+func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[string]bool) {
+	type step struct{ row, level int }
+	loc, rows, items, st := r.st.loc(), t.rowsValue(), treeItems(t), t.state()
+	var stack []step
+	for i := len(items) - 1; i >= 0; i-- {
+		if items[i].parent < 0 {
+			stack = append(stack, step{i, 1})
+		}
+	}
+	// Klawiaturą wchodzi się na wskazany węzeł, a gdy go nie widać, na pierwszy.
+	focus, seen := *t.selected(), false
+	for up := focus; up >= 0 && up < len(items); up = items[up].parent {
+		if p := items[up].parent; p >= 0 && !st.isOpen(items[p].key) {
+			focus = -1
+			break
+		}
+	}
+	for len(stack) > 0 {
+		at := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		it := items[at.row]
+		open := len(it.kids) > 0 && st.isOpen(it.key)
+		if open {
+			for k := len(it.kids) - 1; k >= 0; k-- {
+				stack = append(stack, step{it.kids[k], at.level + 1})
+			}
+		}
+		tab := "-1"
+		if at.row == focus || (!seen && (focus < 0 || focus >= len(items))) {
+			tab = "0"
+		}
+		seen = true
+		chosen := at.row == *t.selected()
+		r.tag("tr", a("data-sf-item", strconv.Itoa(at.row)), a("id", fmt.Sprintf("%s-item-%d", r.id(n), at.row)), a("tabindex", tab),
+			a("aria-level", strconv.Itoa(at.level)), a("aria-selected", strconv.FormatBool(chosen)),
+			when(len(it.kids) > 0, a("aria-expanded", strconv.FormatBool(open))), when(chosen, a("class", "sf-selected")))
+		for c, f := range fields {
+			r.tag("td", when(c > 0 && num[f], a("class", "sf-num")))
+			if c == 0 {
+				// Wcięcie to puste elementy, bo strona nie ma stylów w atrybutach; głębsze niż 12 już nie rośnie.
+				r.b.WriteString(strings.Repeat(`<span class="sf-indent"></span>`, min(at.level-1, 12)))
+				r.b.WriteString(`<span class="sf-twist" aria-hidden="true"></span>`)
+			}
+			r.esc(lookupField(rows.Index(at.row), f, loc))
+			r.b.WriteString("</td>")
+		}
+		r.b.WriteString("</tr>\n")
+	}
+}
+
+// treeFields to pola kolumn; bez kolumn w pliku pierwsze pole zapisu, które nie jest kluczem ani rodzicem.
+func treeFields(n *Node, t treeBinding) []string {
+	var out []string
+	for _, col := range n.Children {
+		out = append(out, col.attrs["field"].Raw)
+	}
+	if len(out) > 0 || t == nil {
+		return out
+	}
+	rec := t.rowsValue().Type().Elem()
+	for i := range rec.NumField() {
+		if can, _ := showable(rec.Field(i).Type); can && rec.Field(i).IsExported() && i != t.state().key && i != t.state().parent {
+			return []string{rec.Field(i).Name}
+		}
+	}
+	return []string{rec.Field(t.state().key).Name}
+}

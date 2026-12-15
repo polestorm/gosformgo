@@ -7,7 +7,13 @@
   var typed = null; // {id, value}: co użytkownik wpisał, zanim przyszła odpowiedź
 
   function boxOf(el) { return el && el.closest && el.closest("[data-sf-lookup]"); }
-  function tell(box, arg) { sform.send({ kind: "element", name: box.getAttribute("data-sf-lookup"), arg: arg }); }
+  // W komórce tabeli zdarzenie należy do tabeli i niesie adres komórki.
+  function tell(box, arg) {
+    var cell = box.getAttribute("data-sf-cell");
+    if (cell) arg = "look-" + arg.replace(":", ":" + cell + ":");
+    sform.send({ kind: "element", name: box.getAttribute("data-sf-lookup"), arg: arg });
+  }
+  function keyOf(box) { return box.getAttribute("data-sf-lookup") + "#" + (box.getAttribute("data-sf-cell") || ""); }
   function options(box) { return box.querySelectorAll("[data-sf-pick]"); }
   function mark(box, index) {
     var rows = options(box);
@@ -25,7 +31,7 @@
   document.addEventListener("input", function (e) {
     var box = boxOf(e.target);
     if (!box || e.target.readOnly) return;
-    var key = box.getAttribute("data-sf-lookup");
+    var key = keyOf(box);
     typed = { id: e.target.id, value: e.target.value };
     clearTimeout(timers[key]);
     timers[key] = setTimeout(function () { tell(box, "find:" + e.target.value); }, 200);
@@ -66,7 +72,7 @@
   document.addEventListener("focusout", function (e) {
     var box = boxOf(e.target);
     if (!box || e.target.readOnly || !e.target.matches("input")) return;
-    var key = box.getAttribute("data-sf-lookup");
+    var key = keyOf(box);
     clearTimeout(timers[key]);
     var input = e.target;
     setTimeout(function () {
@@ -74,21 +80,36 @@
       var now = document.getElementById(input.id);
       if (!now) return;
       typed = null;
-      if (now.value === "" ) tell(boxOf(now), "clear:");
+      if (now.value === "" && (now.defaultValue !== "" || now.hasAttribute("data-sf-open"))) tell(boxOf(now), "clear:");
       else if (now.hasAttribute("data-sf-open")) tell(boxOf(now), "close:");
     }, 150);
   });
 
+  // Tabela przycina to, co z niej wystaje, więc lista w komórce stoi względem okna, nie komórki.
+  function place() {
+    document.querySelectorAll("[data-sf-cell] .sf-lookup-list").forEach(function (list) {
+      var at = list.parentNode.querySelector("input").getBoundingClientRect();
+      list.style.position = "fixed";
+      list.style.minWidth = at.width + "px";
+      list.style.left = Math.max(0, Math.min(at.left, window.innerWidth - list.offsetWidth - 4)) + "px";
+      var below = at.bottom + list.offsetHeight <= window.innerHeight || at.top < list.offsetHeight;
+      list.style.top = (below ? at.bottom : at.top - list.offsetHeight - 4) + "px";
+    });
+  }
+  window.addEventListener("scroll", place, true);
+  window.addEventListener("resize", place);
+
   // Odpowiedź programu podmienia pole: to, co użytkownik dopisał w międzyczasie, wraca i idzie do szukania.
   sform.hooks.applied.push(function () {
+    place();
     if (!typed) return null;
     var input = document.getElementById(typed.id);
     if (!input || !input.hasAttribute("data-sf-open")) { typed = null; return null; }
     if (input.value !== typed.value) {
       input.value = typed.value;
       var box = boxOf(input);
-      clearTimeout(timers[box.getAttribute("data-sf-lookup")]);
-      timers[box.getAttribute("data-sf-lookup")] = setTimeout(function () { tell(box, "find:" + input.value); }, 200);
+      clearTimeout(timers[keyOf(box)]);
+      timers[keyOf(box)] = setTimeout(function () { tell(box, "find:" + input.value); }, 200);
     }
     if (document.activeElement !== input) input.focus();
     input.setSelectionRange(input.value.length, input.value.length);

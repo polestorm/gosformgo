@@ -67,7 +67,13 @@ type element struct {
 	rowScope bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: element z rowScope, którego własne procedury nie dostają numeru wiersza.
 	plainEvents bool
-	check       func(p *parser, n *Node)
+	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
+	innerNames bool
+	// rowFields: pola, które szkielet dopisuje do struktury wiersza poza kolumnami.
+	rowFields string
+	// record: wartością pola wiersza jest zapis (struktura), a nie tekst, liczba czy data.
+	record bool
+	check  func(p *parser, n *Node)
 
 	// Strona programu.
 	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
@@ -97,6 +103,8 @@ type element struct {
 	noCell    bool // kontrolka nie może stać w kolumnie tabeli
 	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
+	// download oddaje i-ty plik elementu, gdy użytkownik go otwiera.
+	download func(b *binding, i int) (Attachment, bool)
 
 	// Odbiorca HTML.
 	leaf   bool // HTML elementu jest jednostką, którą serwer zdarzeń podmienia
