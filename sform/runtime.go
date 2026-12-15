@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
@@ -15,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -36,11 +38,29 @@ type Runtime struct {
 	bound  map[string]*binding
 	token  string
 
-	mu      sync.Mutex      // zdarzenia jednego formularza idą po kolei
-	force   map[string]bool // elementy, które strona pokazuje inaczej, niż program je przyjął
-	shown   bool
-	version int64
-	snap    *snapshot
+	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
+	inEvent bool        // trwa procedura zdarzenia (a nie samo pokazanie strony)
+	reshow  atomic.Bool // formularz otwarto ponownie: onshow ma się wykonać jeszcze raz
+
+	// Program z wieloma formularzami (app.go). Pola pod st zmienia także inny formularz.
+	app     *App
+	st      sync.Mutex
+	nav     string      // dokąd strona ma przejść po tym zdarzeniu
+	opener  string      // formularz, który otworzył ten
+	modal   bool        // otwarty modalnie
+	result  chan string // tu trafia wynik okna modalnego
+	waiting string      // okno modalne, na które czeka procedura tego formularza
+	modalCh chan string // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
+
+	// Stan pokazywany w trakcie długiej procedury (postęp).
+	liveMu   sync.Mutex
+	live     map[string]string
+	liveSeq  int64
+	livePage *snapshot       // cała strona w stanie pośrednim, dla okna otwartego w trakcie procedury
+	force    map[string]bool // elementy, które strona pokazuje inaczej, niż program je przyjął
+	shown    bool
+	version  int64
+	snap     *snapshot
 }
 
 // BindError lists every mismatch between a form and the program's form value.
@@ -86,6 +106,15 @@ func Bind(form *Form, target any) (*Runtime, error) {
 			continue
 		}
 		rt.bound[f.Name] = spec.bind(field.Addr().Interface())
+	}
+	// Pole typu Window daje procedurom dostęp do okna: otwieranie i zamykanie formularzy.
+	for i := range v.Elem().NumField() {
+		if !v.Elem().Type().Field(i).IsExported() {
+			continue
+		}
+		if w, ok := v.Elem().Field(i).Addr().Interface().(*Window); ok {
+			w.rt = rt
+		}
 	}
 	method := func(name, signature string, ok func(t reflect.Type) bool) {
 		m := v.MethodByName(name)
@@ -152,8 +181,12 @@ func Bind(form *Form, target any) (*Runtime, error) {
 		b.ctl.Visible = static.boolProp(n, "visible", true)
 		b.ctl.Enabled = static.boolProp(n, "enabled", true)
 		b.ctl.ReadOnly = static.boolProp(n, "readonly", false)
-		if init := vocabulary[n.Kind].init; init != nil {
-			init(b, n, static)
+		spec := vocabulary[n.Kind]
+		if spec.init != nil {
+			spec.init(b, n, static)
+		}
+		if spec.attach != nil {
+			spec.attach(rt, n, b)
 		}
 	}
 
@@ -168,6 +201,7 @@ func Bind(form *Form, target any) (*Runtime, error) {
 // --- stan dla renderera: struktura programu zamiast pliku ---
 
 func (rt *Runtime) locale() locale { return locale{rt.Lang} }
+func (rt *Runtime) loc() locale    { return rt.locale() }
 
 func (rt *Runtime) call(name string) reflect.Value {
 	out := rt.target.MethodByName(name).Call(nil)
@@ -288,6 +322,7 @@ type hiddenPatch struct {
 type eventResponse struct {
 	Version int64         `json:"version"`
 	Form    string        `json:"form,omitempty"` // cały formularz, gdy strona ma nieaktualny stan
+	Go      string        `json:"go,omitempty"`   // adres formularza, do którego strona ma przejść
 	Nodes   []nodePatch   `json:"nodes,omitempty"`
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
 	Error   string        `json:"error,omitempty"`
@@ -295,7 +330,8 @@ type eventResponse struct {
 
 // show wywołuje procedurę onshow przy pierwszym pokazaniu formularza.
 func (rt *Runtime) show() {
-	if rt.shown {
+	again := rt.reshow.Swap(false)
+	if rt.shown && !again {
 		return
 	}
 	rt.shown = true
@@ -309,22 +345,75 @@ func (rt *Runtime) full() eventResponse {
 	return eventResponse{Version: rt.version, Form: rt.snap.html}
 }
 
-// event przyjmuje jedno zdarzenie ze strony. Strona przysyła bieżące wartości wszystkich kontrolek, więc
-// procedura zawsze widzi to, co użytkownik ma na ekranie.
-func (rt *Runtime) event(req *eventRequest) (resp eventResponse) {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
+// enter czeka na kolej tego formularza. Gdy jego procedura czeka na okno modalne, zamiast kolei zwraca
+// adres tego okna: do formularza pod spodem nie da się wtedy wrócić.
+func (rt *Runtime) enter(ctx context.Context) (redirect string, ok bool) {
+	for {
+		rt.st.Lock()
+		waiting := rt.waiting
+		rt.st.Unlock()
+		if waiting != "" {
+			return "../" + waiting + "/", false
+		}
+		if rt.mu.TryLock() {
+			return "", true
+		}
+		select {
+		case <-ctx.Done():
+			return "", false
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+}
+
+// event przyjmuje jedno zdarzenie ze strony. Procedury biegną w osobnej gorutynie: gdy któraś otworzy okno
+// modalne, strona dostaje odpowiedź „przejdź do okna” od razu, a procedura czeka na jego wynik.
+func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
+	redirect, ok := rt.enter(ctx)
+	if !ok {
+		return eventResponse{Go: redirect}
+	}
+	done := make(chan eventResponse, 1)
+	modal := make(chan string, 1)
+	rt.modalCh = modal
+	go func() {
+		defer rt.mu.Unlock()
+		done <- rt.run(req)
+	}()
+	select {
+	case resp := <-done:
+		return resp
+	case to := <-modal:
+		return eventResponse{Go: to}
+	}
+}
+
+// run wykonuje zdarzenie pod blokadą formularza. Strona przysyła bieżące wartości wszystkich kontrolek,
+// więc procedura zawsze widzi to, co użytkownik ma na ekranie.
+func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
+	rt.inEvent = true
+	rt.liveMu.Lock()
+	rt.live, rt.livePage = nil, nil
+	rt.liveMu.Unlock()
 	defer func() {
+		rt.liveMu.Lock()
+		rt.livePage = nil
+		rt.liveMu.Unlock()
 		// Procedura programu zawiodła w połowie: stan mógł się zmienić, więc strona dostaje całość od nowa.
 		if p := recover(); p != nil {
 			rt.version++
 			resp = rt.full()
 			resp.Error = fmt.Sprint(p)
 		}
+		rt.inEvent = false
+		rt.st.Lock()
+		resp.Go, rt.nav = rt.nav, ""
+		rt.st.Unlock()
 	}()
 
 	rt.show()
-	if rt.snap == nil || req.Version != rt.version {
+	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
+	if rt.snap == nil || req.Version != rt.version || req.Event.Kind == "sync" {
 		return rt.full()
 	}
 	prev := rt.snap
@@ -455,7 +544,12 @@ func (rt *Runtime) Handler() http.Handler {
 	mux.HandleFunc("GET /sform.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		fmt.Fprint(w, Stylesheet())
+		if rt.app != nil {
+			fmt.Fprint(w, "\n", rt.app.CSS)
+		}
 	})
+	mux.HandleFunc("GET /live", rt.serveLive)
+	mux.HandleFunc("POST /cancel", rt.serveCancel)
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		fmt.Fprint(w, script+elementJS())
@@ -476,30 +570,138 @@ func (rt *Runtime) Handler() http.Handler {
 }
 
 func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
-	rt.mu.Lock()
+	// Trwa procedura, która już coś pokazała (postęp albo okno modalne): strona dostaje stan pośredni
+	// od razu, a po stan końcowy zgłasza się sama.
+	rt.st.Lock()
+	waiting := rt.waiting
+	rt.st.Unlock()
+	rt.liveMu.Lock()
+	interim := rt.livePage
+	rt.liveMu.Unlock()
+	if waiting == "" && interim != nil && !rt.mu.TryLock() {
+		rt.writePage(w, interim, true)
+		return
+	} else if waiting == "" && interim != nil {
+		rt.mu.Unlock()
+	}
+	redirect, ok := rt.enter(r.Context())
+	if !ok {
+		if redirect == "" {
+			http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+			return
+		}
+		relativeRedirect(w, redirect)
+		return
+	}
 	rt.show()
 	rt.snap = rt.render()
 	snap := rt.snap
 	rt.mu.Unlock()
 
+	rt.writePage(w, snap, false)
+}
+
+// writePage wypisuje stronę wokół HTML formularza; interim oznacza stan pośredni z trwającej procedury.
+func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool) {
 	texts, ok := pageTexts[rt.Lang]
 	if !ok {
 		texts = pageTexts["en"]
 	}
+	rt.st.Lock()
+	class := "sf-page"
+	if rt.modal {
+		class += " sf-modal"
+	}
+	rt.st.Unlock()
+	attrs := ""
+	if rt.app != nil && rt.app.Theme != "" {
+		attrs = ` data-sf-theme="` + html.EscapeString(rt.app.Theme) + `"`
+	}
+	if interim {
+		attrs += " data-sf-sync"
+	}
+	title := html.EscapeString(snap.title)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'")
-	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n", html.EscapeString(rt.Lang))
+	w.Header().Set("Cache-Control", "no-store")
+	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", html.EscapeString(rt.Lang), attrs)
 	fmt.Fprint(w, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
-	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"sf-page\">\n", html.EscapeString(snap.title))
+	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"%s\">\n", title, class)
 	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n",
 		html.EscapeString(texts[0]), html.EscapeString(texts[1]))
 	fmt.Fprint(w, snap.html)
 	fmt.Fprint(w, "</body>\n</html>\n")
 }
 
-func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
+func relativeRedirect(w http.ResponseWriter, to string) {
+	w.Header().Set("Location", to)
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusSeeOther)
+}
+
+func (rt *Runtime) authorized(w http.ResponseWriter, r *http.Request) bool {
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Sform-Token")), []byte(rt.token)) != 1 {
 		http.Error(w, "missing or wrong token", http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// publish udostępnia stronie bieżący wygląd elementu, zanim procedura się skończy. Woła ją procedura
+// programu (przez kontrolkę postępu), więc stan formularza jest w tej chwili spójny.
+func (rt *Runtime) publish(n *Node) {
+	if !rt.inEvent {
+		return // poza zdarzeniem strona i tak dostanie całość
+	}
+	snap := rt.render()
+	rt.liveMu.Lock()
+	if rt.live == nil {
+		rt.live = map[string]string{}
+	}
+	rt.live[n.Key] = snap.leaf[n.Key]
+	rt.livePage = snap
+	rt.liveSeq++
+	rt.liveMu.Unlock()
+}
+
+// serveLive oddaje to, co procedura opublikowała w trakcie pracy. Nie czeka na koniec zdarzenia.
+func (rt *Runtime) serveLive(w http.ResponseWriter, r *http.Request) {
+	if !rt.authorized(w, r) {
+		return
+	}
+	since, _ := strconv.ParseInt(r.URL.Query().Get("seq"), 10, 64)
+	var resp struct {
+		Seq   int64       `json:"seq"`
+		Nodes []nodePatch `json:"nodes,omitempty"`
+	}
+	rt.liveMu.Lock()
+	resp.Seq = rt.liveSeq
+	if rt.liveSeq != since {
+		for key, h := range rt.live {
+			resp.Nodes = append(resp.Nodes, nodePatch{key, h})
+		}
+	}
+	rt.liveMu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
+}
+
+// serveCancel przekazuje prośbę o przerwanie elementowi, który umie ją przyjąć. Nie czeka w kolejce zdarzeń:
+// właśnie trwające zdarzenie ma się o niej dowiedzieć.
+func (rt *Runtime) serveCancel(w http.ResponseWriter, r *http.Request) {
+	if !rt.authorized(w, r) {
+		return
+	}
+	if b := rt.bound[r.URL.Query().Get("name")]; b != nil {
+		if c, ok := b.ext.(interface{ requestCancel() }); ok {
+			c.requestCancel()
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
+	if !rt.authorized(w, r) {
 		return
 	}
 	var req eventRequest
@@ -532,7 +734,7 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	resp := rt.event(&req)
+	resp := rt.event(r.Context(), &req)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
 }

@@ -20,7 +20,11 @@ type CertificateForm struct {
 	Status      sform.Note
 	Forget      sform.Button
 	Check       sform.Button
+	CloseForm   sform.Button
+	Window      sform.Window
 }
+
+func (f *CertificateForm) CloseClick() { f.Window.Close() }
 
 func (f *CertificateForm) FormShow() {}
 

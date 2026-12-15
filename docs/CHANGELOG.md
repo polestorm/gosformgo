@@ -11,3 +11,5 @@
   cells.
 - Password fields that never return their value to the page, the `<file>` control, long read-only text
   (`<note as="document">`), and per-element fragments of the page script.
+- `App` with several forms, `Window` (`Open`, `ShowModal`, `Close`, `CloseWith`), the `<progress>` control with
+  live updates and a stop request, and themes through `App.Theme` and the `--sf-*` variables.

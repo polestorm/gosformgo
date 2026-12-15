@@ -38,6 +38,7 @@ type state interface {
 	items(n *Node) []Item
 	content(n *Node) string // treść elementu, który ma tekst
 	errorText(n *Node) string
+	loc() locale // język okna
 }
 
 type staticState struct {
@@ -83,6 +84,7 @@ func (s staticState) items(n *Node) []Item {
 
 func (s staticState) content(n *Node) string   { return n.Text }
 func (s staticState) errorText(n *Node) string { return "" }
+func (s staticState) loc() locale              { return locale{"en"} }
 
 func staticItems(n *Node) []Item {
 	var items []Item
@@ -191,6 +193,9 @@ func (r *renderer) tag(name string, attrs ...attr) {
 }
 
 func (r *renderer) end(name string) { r.b.WriteString("</" + name + ">\n") }
+
+// message zwraca tekst biblioteki w języku okna.
+func (r *renderer) message(code string) string { return r.st.loc().msg(code) }
 
 func (r *renderer) esc(s string) { r.b.WriteString(html.EscapeString(s)) }
 

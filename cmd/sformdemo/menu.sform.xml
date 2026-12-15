@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="MenuForm" caption="StormForm: przykłady">
+  <panels>
+    <group caption="Formularze">
+      <buttons>
+        <button name="Customer" caption="Kontrahent" onclick="CustomerClick"/>
+        <button name="Invoice" caption="Faktura" onclick="InvoiceClick"/>
+        <button name="Certificate" caption="Certyfikat" onclick="CertificateClick"/>
+      </buttons>
+    </group>
+    <group caption="Długa operacja">
+      <fields>
+        <number name="Count" label="Liczba faktur" value="20"/>
+      </fields>
+      <progress name="Sending" label="Wysyłka" visible="false"/>
+      <note name="Result" visible="false"/>
+      <buttons>
+        <button name="Send" caption="Wyślij" default="true" onclick="SendClick"/>
+      </buttons>
+    </group>
+  </panels>
+</form>

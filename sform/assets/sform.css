@@ -97,3 +97,10 @@
 }
 .sf-status[hidden] { display: none; }
 .sf-status-error { color: var(--sf-err); border-color: var(--sf-err); }
+
+/* Okno modalne: formularz jako karta na przyciemnionym tle; formularza pod spodem nie widać. */
+.sf-modal { min-height: 100vh; display: grid; place-items: start center; background: color-mix(in srgb, var(--sf-text) 35%, var(--sf-bg)); }
+.sf-modal .sf-form {
+  width: min(32rem, calc(100% - 2rem)); margin: 12vh 0 2rem; padding: 1.25rem 1.5rem; background: var(--sf-surface);
+  border: 1px solid var(--sf-line); border-radius: calc(var(--sf-radius) * 2); box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
+}

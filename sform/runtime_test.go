@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -70,6 +71,7 @@ type liveClient struct {
 	target  *liveTarget
 	token   string
 	version int64
+	path    string // adres formularza w programie z wieloma formularzami, np. "/MainForm"
 }
 
 func newLive(t *testing.T) *liveClient {
@@ -113,7 +115,7 @@ func (c *liveClient) get(path string) string {
 func (c *liveClient) send(kind, name string, values map[string]any) eventResponse {
 	c.t.Helper()
 	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name}})
-	req, _ := http.NewRequest("POST", c.srv.URL+"/event", bytes.NewReader(body))
+	req, _ := http.NewRequest("POST", c.srv.URL+c.path+"/event", bytes.NewReader(body))
 	req.Header.Set("X-Sform-Token", c.token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -822,5 +824,356 @@ func TestLongTextKeepsItsLines(t *testing.T) {
 	target.Guide.Text = "Nowa treść\n<b>bez znaczników</b>"
 	if page := c.get("/"); !strings.Contains(page, "Nowa treść\n&lt;b&gt;bez znaczników&lt;/b&gt;</div>") {
 		t.Error("the program's text is not shown, or not escaped")
+	}
+}
+
+const mainForm = `<form name="MainForm">
+  <edit name="Note" label="Notatka"/>
+  <progress name="Work" label="Praca" visible="false"/>
+  <buttons>
+    <button name="Details" caption="Szczegóły" onclick="DetailsClick"/>
+    <button name="Delete" caption="Usuń" onclick="DeleteClick"/>
+    <button name="Run" caption="Start" onclick="RunClick"/>
+  </buttons>
+</form>`
+
+const detailsForm = `<form name="DetailsForm" onshow="FormShow">
+  <buttons><button name="Back" caption="Wróć" onclick="BackClick"/></buttons>
+</form>`
+
+const confirmForm = `<form name="ConfirmForm">
+  <note name="Question"/>
+  <buttons>
+    <button name="Yes" caption="Tak" onclick="YesClick"/>
+    <button name="No" caption="Nie" cancel="true" onclick="NoClick"/>
+  </buttons>
+</form>`
+
+type mainTarget struct {
+	Window               Window
+	Note                 Edit
+	Work                 Progress
+	Details, Delete, Run Button
+
+	confirm *confirmTarget
+	answers []string
+	step    chan struct{} // test przepuszcza kolejne kroki długiej procedury
+	steps   int
+}
+
+func (f *mainTarget) DetailsClick() { f.Window.Open("DetailsForm") }
+func (f *mainTarget) DeleteClick() {
+	f.confirm.Question.Text = "Usunąć „" + f.Note.Value + "”?"
+	answer := f.Window.ShowModal("ConfirmForm")
+	f.answers = append(f.answers, answer)
+	if answer == "yes" {
+		f.Note.Value = ""
+	}
+}
+func (f *mainTarget) RunClick() {
+	f.Work.Start(3, "zaczynam")
+	for i := 1; i <= 3; i++ {
+		<-f.step
+		if f.Work.Cancelled() {
+			break
+		}
+		f.steps = i
+		f.Work.Report(i, "krok "+strconv.Itoa(i))
+	}
+	f.Work.Done()
+}
+
+type detailsTarget struct {
+	Window Window
+	Back   Button
+	shows  int
+}
+
+func (f *detailsTarget) FormShow()  { f.shows++ }
+func (f *detailsTarget) BackClick() { f.Window.Close() }
+
+type confirmTarget struct {
+	Window   Window
+	Question Note
+	Yes, No  Button
+}
+
+func (f *confirmTarget) YesClick() { f.Window.CloseWith("yes") }
+func (f *confirmTarget) NoClick()  { f.Window.Close() }
+
+type appFixture struct {
+	t       *testing.T
+	srv     *httptest.Server
+	main    *mainTarget
+	details *detailsTarget
+	confirm *confirmTarget
+}
+
+func newApp(t *testing.T) *appFixture {
+	t.Helper()
+	fx := &appFixture{t: t, main: &mainTarget{step: make(chan struct{}, 8)}, details: &detailsTarget{}, confirm: &confirmTarget{}}
+	fx.main.confirm = fx.confirm
+	app := NewApp("pl")
+	for _, f := range []struct {
+		src    string
+		target any
+	}{{mainForm, fx.main}, {detailsForm, fx.details}, {confirmForm, fx.confirm}} {
+		form, err := Parse(strings.NewReader(f.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := app.Add(form, f.target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fx.srv = httptest.NewServer(app.Handler())
+	t.Cleanup(fx.srv.Close)
+	return fx
+}
+
+// open ładuje stronę formularza tak jak przeglądarka i zwraca klienta jego zdarzeń.
+func (fx *appFixture) open(form string) (*liveClient, string) {
+	fx.t.Helper()
+	c := &liveClient{t: fx.t, srv: fx.srv, path: "/" + form}
+	page := c.get("/" + form + "/")
+	m := regexp.MustCompile(`data-token="([0-9a-f]+)" data-version="(\d+)"`).FindStringSubmatch(page)
+	if m == nil {
+		fx.t.Fatalf("%s: page has no token:\n%s", form, page)
+	}
+	c.token = m[1]
+	c.version, _ = strconv.ParseInt(m[2], 10, 64)
+	return c, page
+}
+
+// REQ: CTL-005
+func TestAppOpensAndClosesForms(t *testing.T) {
+	fx := newApp(t)
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := noRedirect.Get(fx.srv.URL + "/")
+	if err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "MainForm/" {
+		t.Fatalf("the root should lead to the main form: %v %v", resp, err)
+	}
+	main, _ := fx.open("MainForm")
+	if got := main.send("click", "Details", map[string]any{"Note": "x"}); got.Go != "../DetailsForm/" {
+		t.Fatalf("Open should send the page to the other form, got %+v", got)
+	}
+	details, page := fx.open("DetailsForm")
+	if fx.details.shows != 1 || strings.Contains(page, "sf-modal") {
+		t.Errorf("the form shown with Open: onshow ran %d times, modal look %v", fx.details.shows, strings.Contains(page, "sf-modal"))
+	}
+	if got := details.send("click", "Back", nil); got.Go != "../MainForm/" {
+		t.Errorf("Close should return to the opener, got %+v", got)
+	}
+	// Formularz trzyma stan, a onshow biegnie przy każdym otwarciu.
+	main, page = fx.open("MainForm")
+	if !strings.Contains(page, `value="x"`) {
+		t.Error("the main form lost its state")
+	}
+	main.send("click", "Details", map[string]any{"Note": "x"})
+	fx.open("DetailsForm")
+	if fx.details.shows != 2 {
+		t.Errorf("onshow ran %d times after the second Open, want 2", fx.details.shows)
+	}
+}
+
+// REQ: CTL-005
+func TestModalWindowBlocksTheProcedureUntilItCloses(t *testing.T) {
+	fx := newApp(t)
+	main, _ := fx.open("MainForm")
+	if got := main.send("click", "Delete", map[string]any{"Note": "wpis"}); got.Go != "../ConfirmForm/" {
+		t.Fatalf("ShowModal should send the page to the modal form, got %+v", got)
+	}
+	if len(fx.main.answers) != 0 {
+		t.Fatal("the procedure went on without waiting for the modal window")
+	}
+	// Do formularza pod spodem nie da się wrócić: jego adres prowadzi do okna modalnego.
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, err := noRedirect.Get(fx.srv.URL + "/MainForm/"); err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "../ConfirmForm/" {
+		t.Errorf("the opener should redirect to the modal form: %v %v", resp, err)
+	}
+	if got := main.send("change", "Note", map[string]any{"Note": "inny"}); got.Go != "../ConfirmForm/" || fx.main.Note.Value != "wpis" {
+		t.Errorf("an event for the opener should be refused: %+v, value %q", got, fx.main.Note.Value)
+	}
+	confirm, page := fx.open("ConfirmForm")
+	if !strings.Contains(page, `<body class="sf-page sf-modal">`) || !strings.Contains(page, "Usunąć „wpis”?") {
+		t.Errorf("the modal page is not as expected:\n%s", page)
+	}
+	if got := confirm.send("click", "Yes", nil); got.Go != "../MainForm/" {
+		t.Fatalf("CloseWith should return to the opener, got %+v", got)
+	}
+	// Strona otwarta, zanim procedura dokończy pracę z wynikiem okna, dostaje stan pośredni z prośbą
+	// o uzgodnienie; odpowiedź na "sync" przychodzi po zakończeniu procedury i niesie cały formularz.
+	main, _ = fx.open("MainForm")
+	if got := main.send("sync", "", nil); !strings.Contains(got.Form, "sf-MainForm-Note") || strings.Contains(got.Form, `value="wpis"`) {
+		t.Fatalf("sync should bring the whole form in its final state: %+v", got)
+	}
+	_, page = fx.open("MainForm")
+	if len(fx.main.answers) != 1 || fx.main.answers[0] != "yes" || fx.main.Note.Value != "" {
+		t.Fatalf("answers %v, note %q", fx.main.answers, fx.main.Note.Value)
+	}
+	if strings.Contains(page, `value="wpis"`) {
+		t.Error("the page shows the state from before the procedure finished")
+	}
+	// Drugi raz, z odpowiedzią „nie”; okno otwarte zwyczajnie nie wygląda już jak modalne.
+	main, _ = fx.open("MainForm")
+	main.send("click", "Delete", map[string]any{"Note": "drugi"})
+	confirm, _ = fx.open("ConfirmForm")
+	confirm.send("click", "No", nil)
+	fx.open("MainForm")
+	if len(fx.main.answers) != 2 || fx.main.answers[1] != "" || fx.main.Note.Value != "drugi" {
+		t.Errorf("answers %v, note %q", fx.main.answers, fx.main.Note.Value)
+	}
+}
+
+// REQ: CTL-005
+func TestWindowOutsideAnAppExplainsItself(t *testing.T) {
+	form, err := Parse(strings.NewReader(mainForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &mainTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	defer srv.Close()
+	c := &liveClient{t: t, srv: srv}
+	c.token = regexp.MustCompile(`data-token="([0-9a-f]+)"`).FindStringSubmatch(c.get("/"))[1]
+	if got := c.send("click", "Details", nil); !strings.Contains(got.Error, "not part of an App") {
+		t.Errorf("expected an explanation, got %+v", got)
+	}
+}
+
+func (c *liveClient) live(seq int64) (int64, map[string]string) {
+	c.t.Helper()
+	req, _ := http.NewRequest("GET", c.srv.URL+c.path+"/live?seq="+strconv.FormatInt(seq, 10), nil)
+	req.Header.Set("X-Sform-Token", c.token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode != 200 {
+		c.t.Fatalf("GET live: %v %v", resp, err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Seq   int64
+		Nodes []nodePatch
+	}
+	json.NewDecoder(resp.Body).Decode(&out)
+	nodes := map[string]string{}
+	for _, n := range out.Nodes {
+		nodes[n.Key] = n.HTML
+	}
+	return out.Seq, nodes
+}
+
+// waitLive czeka, aż procedura opublikuje stan zawierający want.
+func (c *liveClient) waitLive(want string) string {
+	c.t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if _, nodes := c.live(-1); strings.Contains(nodes["Work"], want) {
+			return nodes["Work"]
+		}
+	}
+	c.t.Fatalf("the procedure never showed %q", want)
+	return ""
+}
+
+// REQ: CTL-006
+func TestProgressIsVisibleWhileTheProcedureRuns(t *testing.T) {
+	fx := newApp(t)
+	main, page := fx.open("MainForm")
+	if !strings.Contains(page, `<div class="sf-progress" data-sf-node="Work" hidden>`) {
+		t.Fatalf("the progress should start hidden:\n%s", page)
+	}
+	done := make(chan eventResponse, 1)
+	go func() { done <- main.send("click", "Run", nil) }()
+	h := main.waitLive("Praca: zaczynam")
+	if !strings.Contains(h, `<progress id="sf-MainForm-Work" aria-labelledby="sf-MainForm-Work-text" value="0" max="3">`) || !strings.Contains(h, `data-sf-cancel="Work">Przerwij</button>`) || strings.Contains(h, " hidden") {
+		t.Errorf("the running bar is not as expected: %s", h)
+	}
+	fx.main.step <- struct{}{}
+	main.waitLive("Praca: krok 1")
+	// Strona otwarta w trakcie procedury nie czeka na jej koniec: pokazuje stan pośredni.
+	if page := main.get("/MainForm/"); !strings.Contains(page, " data-sf-sync>") || !strings.Contains(page, "Praca: krok 1") {
+		t.Errorf("a page opened during the procedure should show the interim state:\n%s", page)
+	}
+	fx.main.step <- struct{}{}
+	fx.main.step <- struct{}{}
+	resp := <-done
+	if page := main.get("/MainForm/"); strings.Contains(page, "data-sf-sync") {
+		t.Error("after the procedure the page is final again")
+	}
+	h, ok := patch(resp, "Work")
+	if !ok || !strings.Contains(h, `value="3" max="3"`) || strings.Contains(h, "data-sf-cancel") || fx.main.steps != 3 {
+		t.Errorf("after the procedure the bar should be full and without the stop button: %+v", resp.Nodes)
+	}
+}
+
+// REQ: CTL-006
+func TestProgressCanBeCancelled(t *testing.T) {
+	fx := newApp(t)
+	main, _ := fx.open("MainForm")
+	done := make(chan eventResponse, 1)
+	go func() { done <- main.send("click", "Run", nil) }()
+	main.waitLive("zaczynam")
+	fx.main.step <- struct{}{}
+	main.waitLive("krok 1")
+
+	// Prośba o przerwanie nie czeka na koniec zdarzenia i wymaga żetonu.
+	post := func(token string) int {
+		req, _ := http.NewRequest("POST", fx.srv.URL+"/MainForm/cancel?name=Work", nil)
+		req.Header.Set("X-Sform-Token", token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if post("zły") != http.StatusForbidden || fx.main.Work.Cancelled() {
+		t.Fatal("a cancel request without the token was accepted")
+	}
+	if post(main.token) != http.StatusNoContent {
+		t.Fatal("the cancel request was refused")
+	}
+	fx.main.step <- struct{}{}
+	<-done
+	if fx.main.steps != 1 || !fx.main.Work.Cancelled() {
+		t.Errorf("the procedure did %d steps after the cancel request", fx.main.steps)
+	}
+	// Następny Start zaczyna od nowa.
+	fx.main.Work.Start(0, "")
+	if fx.main.Work.Cancelled() {
+		t.Error("Start did not clear the cancel request")
+	}
+}
+
+// REQ: HTML-005
+func TestThemeIsOneAttributeAndVariables(t *testing.T) {
+	app := NewApp("pl")
+	app.Theme, app.CSS = "coffee", `[data-sf-theme="coffee"] { --sf-accent: #8a4b1f; }`
+	form, err := Parse(strings.NewReader(detailsForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.Add(form, &detailsTarget{}); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(app.Handler())
+	defer srv.Close()
+	c := &liveClient{t: t, srv: srv}
+	page := c.get("/DetailsForm/")
+	if !strings.Contains(page, `<html lang="pl" data-sf-theme="coffee">`) || strings.Contains(page, `class="sf-button coffee`) {
+		t.Errorf("the theme should be one attribute of the page:\n%s", page)
+	}
+	css := c.get("/DetailsForm/sform.css")
+	if !strings.HasSuffix(strings.TrimSpace(css), app.CSS) || !strings.Contains(css, "var(--sf-accent)") {
+		t.Error("the program's style sheet should follow the library's, which draws with the variables")
+	}
+	// Każda reguła biblioteki zaczyna się od klasy sf- albo od zmiennych: motyw nie musi znać kontrolek.
+	for _, m := range regexp.MustCompile(`(?m)^[.#]?[A-Za-z][^{@/]*\{`).FindAllString(Stylesheet(), -1) {
+		if !strings.Contains(m, ".sf-") && !strings.HasPrefix(m, ":root") && !strings.HasPrefix(m, "html") && !strings.HasPrefix(m, "body") {
+			t.Errorf("a rule outside the sf- namespace: %s", m)
+		}
 	}
 }

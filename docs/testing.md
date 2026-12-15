@@ -44,3 +44,12 @@ komunikat, dwa pliki PEM odblokowują „Sprawdź”, brak hasła przy zaszyfrow
 wpisane hasło nie występuje w kodzie strony po odświeżeniu pola, „Zapomnij” czyści pliki i hasło. Faktura po
 wydzieleniu skryptu tabeli: wskazanie wiersza, dodanie pozycji z przejściem kursora i usunięcie działają;
 konsola bez błędów.
+
+## 2026-12-15: program z wieloma formularzami, okna modalne, postęp, motywy (krok 3a)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 59d7af9. `go test -race -count=1 ./...` przechodzi
+(testy z gorutynami powtórzone trzykrotnie z `-race`). `cmd/sformdemo -theme coffee` w Chromie: adres główny
+prowadzi do formularza głównego w motywie; „Wyślij” otwiera pytanie jako okno modalne; po „Tak” strona wraca,
+pokazuje stan pośredni i pasek rośnie w trakcie procedury (odczyty 4, 7, 9 z 20); „Przerwij” kończy ją po 13
+z 20; bez przerwania kończy się na 20 z 20. Konsola bez błędów. Przejść `Open`/`Close` w przeglądarce nie
+klikano (pokrywają je testy na poziomie HTTP; ten sam mechanizm strony co przy oknie modalnym).

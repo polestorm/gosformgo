@@ -1,0 +1,10 @@
+/* Motywy demonstracji: motyw zmienia tylko zmienne --sf-*; kontrolki nie mają własnych klas motywu. */
+[data-sf-theme="coffee"] {
+  --sf-bg: #efe6da; --sf-surface: #fbf6ee; --sf-text: #3b2a1e; --sf-muted: #7a6351; --sf-line: #c9b39b;
+  --sf-accent: #8a4b1f; --sf-accent-text: #ffffff; --sf-radius: 0.75rem;
+  --sf-font: Georgia, "Times New Roman", serif;
+}
+[data-sf-theme="rainy-day"] {
+  --sf-bg: #dfe5ea; --sf-surface: #eef2f5; --sf-text: #24313c; --sf-muted: #5c6b78; --sf-line: #a9b6c2;
+  --sf-accent: #3d6480; --sf-accent-text: #ffffff; --sf-radius: 0;
+}

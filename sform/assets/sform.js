@@ -46,6 +46,28 @@
   }
 
   // file: plik wybrany przez użytkownika; idzie razem ze zdarzeniem, w tym samym żądaniu.
+  // post wysyła żądanie poza kolejką zdarzeń (np. prośbę o przerwanie trwającej procedury).
+  function post(path) {
+    return fetch(path, { method: "POST", headers: { "X-Sform-Token": token } });
+  }
+
+  // W trakcie długiego zdarzenia strona pyta program, czy procedura pokazała coś po drodze (postęp).
+  var liveTimer = null;
+  var liveSeq = 0;
+  function pollLive() {
+    fetch("live?seq=" + liveSeq, { headers: { "X-Sform-Token": token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (resp) {
+        if (!resp || pending === 0) return; // odpowiedź zdarzenia ma pierwszeństwo przed stanem pośrednim
+        liveSeq = resp.seq;
+        (resp.nodes || []).forEach(function (patch) {
+          var el = form.querySelector('[data-sf-node="' + patch.key + '"]');
+          if (el) el.outerHTML = patch.html;
+        });
+      })
+      .catch(function () { /* następne pytanie spróbuje ponownie */ });
+  }
+
   function send(event, button, file) {
     queue = queue.then(function () {
       var sent = values();
@@ -53,7 +75,10 @@
       if (button) button.disabled = true; // tylko przycisk, który uruchomił akcję
       if (!busyTimer) {
         // Wskaźnik dopiero po chwili, żeby przy szybkich odpowiedziach nic nie migało.
-        busyTimer = setTimeout(function () { showStatus(status.getAttribute("data-busy")); }, 250);
+        busyTimer = setTimeout(function () {
+          showStatus(status.getAttribute("data-busy"));
+          if (!liveTimer) liveTimer = setInterval(pollLive, 300);
+        }, 250);
       }
       var payload = JSON.stringify({ version: version, values: sent, event: event });
       var headers = { "X-Sform-Token": token };
@@ -84,6 +109,8 @@
           if (pending === 0) {
             clearTimeout(busyTimer);
             busyTimer = null;
+            clearInterval(liveTimer);
+            liveTimer = null;
             if (!status.classList.contains("sf-status-error")) status.hidden = true;
           }
         });
@@ -91,6 +118,11 @@
   }
 
   function apply(resp, sent) {
+    if (resp.go) {
+      // Program otworzył albo zamknął formularz: strona przechodzi pod jego adres.
+      location.assign(resp.go);
+      return;
+    }
     version = resp.version;
     var active = document.activeElement;
     var activeId = active && active.id;
@@ -179,5 +211,9 @@
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
-  window.sform = { form: function () { return form; }, send: send, hooks: hooks };
+  // Stronę otwarto w trakcie procedury: pokazuje stan pośredni i prosi o końcowy (odpowiedź przyjdzie,
+  // gdy procedura się skończy; do tego czasu postęp pokazuje pollLive).
+  if (document.documentElement.hasAttribute("data-sf-sync")) send({ kind: "sync", name: "" });
+
+  window.sform = { form: function () { return form; }, send: send, post: post, hooks: hooks };
 })();

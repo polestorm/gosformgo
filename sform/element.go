@@ -73,6 +73,7 @@ type element struct {
 	bindField func(field reflect.Value, name string, c Contract) (*binding, string)
 	fieldType func(form, name string) string // typ pola w szkielecie, gdy nie wynika z goType
 	init      func(b *binding, n *Node, s staticState)
+	attach    func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
 	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
 	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	clickable bool // kliknięcie woła onclick

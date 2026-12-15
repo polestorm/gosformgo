@@ -3,6 +3,7 @@ package sform
 import (
 	"fmt"
 	"go/format"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +30,9 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 			typ = "sform." + spec.goType.Name()
 		}
 		fmt.Fprintf(&b, "\t%s %s\n", f.Name, typ)
+	}
+	if !slices.ContainsFunc(c.Fields, func(f Field) bool { return f.Name == "Window" }) {
+		b.WriteString("\n\tWindow sform.Window // Open, ShowModal, Close; works when the form is part of an App\n")
 	}
 	b.WriteString("}\n")
 	for _, t := range c.Tables {

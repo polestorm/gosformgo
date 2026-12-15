@@ -49,8 +49,8 @@ func (l locale) number(s string) string {
 
 // Zalążek katalogu komunikatów biblioteki (ADR 0005 pkt 26).
 var messages = map[string]map[string]string{
-	"en": {"bad-number": "Enter a number", "bad-file-type": "Choose a file of type: "},
-	"pl": {"bad-number": "Wpisz liczbę", "bad-file-type": "Wybierz plik typu: "},
+	"en": {"bad-number": "Enter a number", "bad-file-type": "Choose a file of type: ", "stop": "Stop"},
+	"pl": {"bad-number": "Wpisz liczbę", "bad-file-type": "Wybierz plik typu: ", "stop": "Przerwij"},
 }
 
 func (l locale) msg(code string) string {

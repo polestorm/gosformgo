@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="ConfirmForm" caption="Potwierdzenie">
+  <note name="Question"/>
+  <buttons>
+    <button name="No" caption="Nie" cancel="true" onclick="NoClick"/>
+    <button name="Yes" caption="Tak" default="true" onclick="YesClick"/>
+  </buttons>
+</form>
