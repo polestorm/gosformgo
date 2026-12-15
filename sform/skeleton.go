@@ -12,12 +12,14 @@ import (
 func (c Contract) Skeleton(pkg string) (string, error) {
 	var b strings.Builder
 	imports := "\"github.com/polestorm/gosformgo/sform\""
+	needsTime := slices.ContainsFunc(c.Fields, func(f Field) bool { return strings.Contains(vocabulary[f.Element].rowFields, "time.") })
 	for _, t := range c.Tables {
 		for _, col := range t.Columns {
-			if strings.HasPrefix(cellType(col.Element), "time.") && !strings.Contains(imports, "\"time\"") {
-				imports = "\"time\"\n\n" + imports
-			}
+			needsTime = needsTime || strings.HasPrefix(cellType(col.Element), "time.")
 		}
+	}
+	if needsTime {
+		imports = "\"time\"\n\n" + imports
 	}
 	fmt.Fprintf(&b, "package %s\n\nimport (\n%s\n)\n\n", pkg, imports)
 	fmt.Fprintf(&b, "// %s is the program side of the form %s.\ntype %s struct {\n", c.FormName, c.FormName, c.FormName)

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="PlanForm" caption="Plan audytów" oncreate="FormCreate">
+  <calendar name="Plan" onselect="PlanSelect" onday="DayChange" ondayopen="AddClick">
+    <column field="Kind" label="Rodzaj"/>
+    <column field="Unit" label="Jednostka"/>
+  </calendar>
+  <group caption="Wpis">
+    <fields>
+      <choice name="Kind" label="Rodzaj" enabled="{HasEntry}" onchange="EntryChange">
+        <item value="Audyt" label="Audyt"/>
+        <item value="Przegląd" label="Przegląd"/>
+        <item value="Wzorcowanie" label="Wzorcowanie"/>
+      </choice>
+      <edit name="Unit" label="Jednostka" enabled="{HasEntry}" onchange="EntryChange"/>
+      <date name="From" label="Od" as="datetime" enabled="{HasEntry}" onchange="EntryChange"/>
+      <date name="Until" label="Do dnia" enabled="{HasEntry}" onchange="EntryChange"/>
+    </fields>
+    <buttons>
+      <button name="Add" caption="Dodaj w tym dniu" enabled="{HasDay}" onclick="AddClick"/>
+      <button name="Remove" caption="Usuń" enabled="{HasEntry}" onclick="RemoveClick"/>
+    </buttons>
+  </group>
+  <buttons>
+    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
+  </buttons>
+</form>

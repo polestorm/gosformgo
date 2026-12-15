@@ -7,6 +7,7 @@
         <button name="Invoices" caption="Lista faktur" onclick="InvoicesClick"/>
         <button name="Invoice" caption="Faktura" onclick="InvoiceClick"/>
         <button name="Units" caption="Struktura" onclick="UnitsClick"/>
+        <button name="Plan" caption="Plan audytów" onclick="PlanClick"/>
         <button name="Certificate" caption="Certyfikat" onclick="CertificateClick"/>
       </buttons>
     </group>

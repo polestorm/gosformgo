@@ -65,8 +65,8 @@ type element struct {
 	flow     bool     // może stać wprost w formularzu, zakładce i grupie
 	control  bool     // kontrolka z wartością
 	rowScope bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
-	// plainEvents: element z rowScope, którego własne procedury nie dostają numeru wiersza.
-	plainEvents bool
+	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
+	plainEvents []string
 	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
 	innerNames bool
 	// rowFields: pola, które szkielet dopisuje do struktury wiersza poza kolumnami.

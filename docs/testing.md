@@ -173,3 +173,11 @@ o 20 000 poziomów i pętle w danych nie zawieszają programu. `cmd/sformdemo` w
 
 Klawisze, kliknięcia i wybór plików wysyłał skrypt. Nie sprawdzono: systemowego okna wyboru plików, dużych
 plików w przeglądarce, czytnika ekranu, motywu ciemnego.
+
+## 2026-12-15: plan miesiąca `<calendar>`
+
+Drzewo robocze na commicie d576da3. `go test -race -count=1 ./...` przechodzi; 50 wymagań przyjętych. Formularz
+„Plan audytów” z `cmd/sformdemo` w Chrome bez okna, tym razem kliknięciami i klawiszami przeglądarki, a nie
+zdarzeniami ze skryptu: wskazanie wpisu wypełnia pola, dwuklik i Enter na dniu dodają wpis, trzy szybkie
+strzałki od 31 grudnia trafiają na 3 stycznia, dwa razy PageDown na 3 marca, „Dziś” wraca do grudnia. Tak samo
+sprawdzony dwuklik w drzewie. Nie sprawdzono: czytnika ekranu, motywu ciemnego, wąskiego ekranu.

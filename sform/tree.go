@@ -183,14 +183,7 @@ func init() {
 }
 
 func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
-	var want []string
-	for _, t := range c.Tables {
-		if t.Name == name {
-			for _, col := range t.Columns {
-				want = append(want, col.Name)
-			}
-		}
-	}
+	want := columnNames(c, name)
 	missing := fmt.Sprintf("missing field: %s sform.Tree[R], where the record struct R has a field tagged `sform:\"key\"`, a field of the same type tagged `sform:\"parent\"` and the fields: %s",
 		name, strings.Join(want, ", "))
 	if !field.IsValid() || !field.CanAddr() {
@@ -201,29 +194,13 @@ func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
 		return nil, missing
 	}
 	rec := t.rowsValue().Type().Elem()
-	if rec.Kind() != reflect.Struct {
+	if !showsFields(rec, want) {
 		return nil, missing
 	}
 	st := t.state()
-	st.key, st.parent = -1, -1
-	for i := range rec.NumField() {
-		switch f := rec.Field(i); {
-		case !f.IsExported():
-		case f.Tag.Get("sform") == "key":
-			st.key = i
-		case f.Tag.Get("sform") == "parent":
-			st.parent = i
-		}
-	}
+	st.key, st.parent = taggedField(rec, "key"), taggedField(rec, "parent")
 	if st.key < 0 || st.parent < 0 || rec.Field(st.key).Type != rec.Field(st.parent).Type || !plainKey(rec.Field(st.key).Type) {
 		return nil, missing
-	}
-	for _, f := range want {
-		if sf, ok := rec.FieldByName(f); !ok || !sf.IsExported() {
-			return nil, missing
-		} else if can, _ := showable(sf.Type); !can {
-			return nil, missing
-		}
 	}
 	return &binding{ctl: t.control(), ext: t}, ""
 }
@@ -377,18 +354,8 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 
 // treeFields to pola kolumn; bez kolumn w pliku pierwsze pole zapisu, które nie jest kluczem ani rodzicem.
 func treeFields(n *Node, t treeBinding) []string {
-	var out []string
-	for _, col := range n.Children {
-		out = append(out, col.attrs["field"].Raw)
+	if t == nil {
+		return recordFields(n, nil)
 	}
-	if len(out) > 0 || t == nil {
-		return out
-	}
-	rec := t.rowsValue().Type().Elem()
-	for i := range rec.NumField() {
-		if can, _ := showable(rec.Field(i).Type); can && rec.Field(i).IsExported() && i != t.state().key && i != t.state().parent {
-			return []string{rec.Field(i).Name}
-		}
-	}
-	return []string{rec.Field(t.state().key).Name}
+	return recordFields(n, t.rowsValue().Type().Elem(), t.state().key, t.state().parent)
 }

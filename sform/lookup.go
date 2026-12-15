@@ -80,7 +80,7 @@ func init() {
 		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit}),
 		// Kolumny listy podpowiedzi są polami zapisu, jak kolumny tabeli; procedura zmiany nie dostaje wiersza.
 		children: []string{"column"},
-		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: true, record: true,
+		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: []string{"onchange"}, record: true,
 		check: func(p *parser, n *Node) {
 			listColumns(p, n)
 			if src, ok := n.attrs["source"]; ok {

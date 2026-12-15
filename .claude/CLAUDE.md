@@ -18,7 +18,7 @@ Krok 4d (podsumowanie i zaznaczanie wielu wierszy, pkt 29–30) wykonany; ekspor
 Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); kandydatem
 jest QMS, K9 czeka na przepisanie. Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
 zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013),
-`<files>` (ADR 0014), `<tree>` (ADR 0015). Następna kontrolka: kalendarz (zakres do ustalenia). Zacznij od `docs/adr/README.md`,
+`<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)

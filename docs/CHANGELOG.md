@@ -39,3 +39,4 @@
   `source="FindProducts"` names the program method that searches, checked when the program starts.
 - `<files>`: a list of attachments to add, open and remove, with `sform.Files` and `Attachment`.
 - `<tree>`: records with a key and a parent key shown as a tree, with columns, and `sform.Tree[R]`.
+- `<calendar>`: a month plan with entries in days, also over several days, and `sform.Calendar[R]`.

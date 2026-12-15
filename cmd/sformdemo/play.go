@@ -27,12 +27,14 @@ var playSamples = []struct {
 	{"Klient", customerForm},
 	{"Faktura", invoiceForm},
 	{"Lista faktur", invoicesForm},
+	{"Struktura", unitsForm},
+	{"Plan audytów", planForm},
 	{"Certyfikat", certificateForm},
 	{"Menu", menuForm},
 }
 
 // eventAttrs to atrybuty, które nazywają procedury programu.
-var eventAttrs = []string{"onclick", "onchange", "onselect", "onopen", "onshow", "oncreate", "onnewrow", "onpost", "ondelete"}
+var eventAttrs = []string{"onclick", "onchange", "onselect", "onopen", "onshow", "oncreate", "onnewrow", "onpost", "ondelete", "onday", "ondayopen", "onmonth"}
 
 type playRequest struct {
 	XML   string            `json:"xml"`
