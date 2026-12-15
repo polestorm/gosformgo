@@ -118,6 +118,7 @@ func init() {
 		preview:   previewLookupField,
 		fieldType: func(form, name string) string { return "sform.Lookup[" + form + name + "Row]" },
 		event:     lookupEvent,
+		empty:     func(b *binding) bool { _, ok := b.ext.(lookupBinding).chosen(); return !ok },
 		input:     inputLookup,
 		css:       lookupCSS,
 		js:        lookupJS,

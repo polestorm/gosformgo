@@ -1,21 +1,27 @@
 package sform
 
-import "reflect"
+import (
+	"fmt"
+	"maps"
+	"reflect"
+	"slices"
+	"strconv"
+	"unicode/utf16"
+)
 
-// Edit is the program side of <edit>.
+// Edit is the program side of <edit>. With a format, Value is the plain form of what the user typed, such as
+// 5260250274 for "526-025-02-74" and +48601234567 for "+48 601 234 567"; text that does not fit the format
+// stays as typed, with a message next to the field.
 type Edit struct {
 	Value string
 	Control
 }
 
-// Nazwane formaty (ADR 0004 pkt 21). Lista zamknięta; walidację robi program, nie formularz.
-var formats = []string{"email", "iban", "nip", "pesel", "postal-code-pl", "regon"}
-
 func init() {
 	register("edit", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": textRef, "placeholder": textRef, "maxlength": intLit, "lines": intLit,
-			"format": enum(formats...), "mask": textLit, "secret": boolLit,
+			"format": enum(slices.Sorted(maps.Keys(formats))...), "mask": textLit, "secret": boolLit,
 		}),
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
@@ -25,12 +31,36 @@ func init() {
 		goType: reflect.TypeFor[Edit](),
 		bind: func(field any) *binding {
 			p := field.(*Edit)
-			return &binding{ctl: &p.Control, text: &p.Value}
+			get := func(n *Node, loc locale) string { return showFormat(n.attrs["format"].Raw, p.Value) }
+			set := func(n *Node, raw string, loc locale) (changed, redraw bool) {
+				if raw == get(n, loc) {
+					return false, false
+				}
+				was := p.Value
+				p.Value = tidyFormat(n.attrs["format"].Raw, raw)
+				return p.Value != was, get(n, loc) != raw
+			}
+			return &binding{ctl: &p.Control, text: &p.Value, get: get, set: set}
 		},
-		init:  initText,
-		input: inputEdit,
-		label: func(r *renderer, n *Node) (labelMode, bool) { return labelFor, multiline(r, n) },
+		problem: problemEdit,
+		tidy:    func(n *Node, raw string) string { return tidyFormat(n.attrs["format"].Raw, raw) },
+		pretty:  func(n *Node, value string) string { return showFormat(n.attrs["format"].Raw, value) },
+		init:    initText,
+		input:   inputEdit,
+		label:   func(r *renderer, n *Node) (labelMode, bool) { return labelFor, multiline(r, n) },
 	})
+}
+
+func problemEdit(rt *Runtime, n *Node, value string) string {
+	// Długość liczymy jak przeglądarka: w jednostkach UTF-16.
+	if limit, _ := strconv.Atoi(n.attrs["maxlength"].Raw); limit > 0 && len(utf16.Encode([]rune(value))) > limit {
+		return fmt.Sprintf(rt.locale().msg("too-long"), limit)
+	}
+	name := n.attrs["format"].Raw
+	if f, ok := formats[name]; ok && !f.valid(f.clean(value)) {
+		return rt.locale().msg("bad-" + name)
+	}
+	return ""
 }
 
 func multiline(r *renderer, n *Node) bool {
@@ -49,18 +79,9 @@ func inputEdit(r *renderer, ct control) {
 		r.end("textarea")
 		return
 	}
-	typ, mode, pattern := "text", "", ""
-	switch r.lit(n, "format") {
-	case "email":
-		typ = "email"
-	case "nip":
-		mode, pattern = "numeric", "[0-9]{10}"
-	case "pesel":
-		mode, pattern = "numeric", "[0-9]{11}"
-	case "regon":
-		mode, pattern = "numeric", "[0-9]{9}([0-9]{5})?"
-	case "postal-code-pl":
-		mode, pattern = "numeric", "[0-9]{2}-[0-9]{3}"
+	f := formats[r.lit(n, "format")]
+	if f.typ == "" {
+		f.typ = "text"
 	}
 	if r.lit(n, "secret") == "true" {
 		// Hasło nie wraca na stronę: pole pokazuje tylko, że program jakąś wartość już ma. Puste pole
@@ -71,7 +92,7 @@ func inputEdit(r *renderer, ct control) {
 		r.b.WriteString("\n")
 		return
 	}
-	r.tag("input", with(at, a("type", typ), a("class", "sf-input"), opt("value", ct.value),
-		opt("inputmode", mode), opt("pattern", pattern))...)
+	r.tag("input", with(at, a("type", f.typ), a("class", "sf-input"), opt("value", ct.value),
+		opt("inputmode", f.mode))...)
 	r.b.WriteString("\n")
 }

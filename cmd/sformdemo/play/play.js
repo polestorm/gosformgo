@@ -6,6 +6,7 @@
   var source = byId("source"), preview = byId("preview"), problems = byId("problems"), values = byId("values");
   var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme");
   var bools = {}, texts = {}, timer = null, seq = 0, scroll = 0;
+  var live = null; // adres działającego formularza programu, dopóki nikt nie zmienił źródła
 
   function el(tag, text, cls) {
     var e = document.createElement(tag);
@@ -68,8 +69,10 @@
     state.textContent = "Poprawny";
     try { scroll = quiet ? preview.contentWindow.scrollY : 0; } catch (e) { scroll = 0; }
     preview.inert = quiet;
-    preview.src = "run/" + resp.run + "/";
-    showValues(resp.values || []);
+    // Formularz programu pokazuje się prawdziwy, z danymi i procedurami; podgląd pliku dopiero po zmianie źródła.
+    preview.src = live || "run/" + resp.run + "/";
+    byId("log-panel").hidden = !!live;
+    showValues(live ? [] : resp.values || []);
     contract.replaceChildren.apply(contract, (resp.contract || []).map(function (line) { return el("li", line); }));
     attributes.replaceChildren();
     (resp.elements || []).forEach(function (e) {
@@ -94,7 +97,7 @@
     preview.inert = false;
     preview.contentWindow.scrollTo(0, scroll);
     var sform = preview.contentWindow.sform;
-    if (!sform) return;
+    if (!sform || live) return;
     sform.hooks.done.push(showCalls);
     showCalls();
   });
@@ -143,8 +146,9 @@
   function mark(button) {
     document.querySelectorAll("[data-sample]").forEach(function (b) { b.removeAttribute("aria-current"); });
     if (button) button.setAttribute("aria-current", "true");
-    var live = button && button.getAttribute("data-live");
+    live = button && button.getAttribute("data-live");
     byId("live").hidden = !live;
+    byId("edited").hidden = true;
     if (live) byId("live-link").href = live;
   }
   function open(button) {
@@ -166,6 +170,11 @@
 
   source.addEventListener("input", function () {
     remember("sform-play-sample", ""); // od teraz to własny tekst, a nie przykład
+    if (live) {
+      live = null;
+      byId("live").hidden = true;
+      byId("edited").hidden = false;
+    }
     color();
     clearTimeout(timer);
     timer = setTimeout(function () { render(true); }, 300);
@@ -182,6 +191,7 @@
     leaving = false;
   });
 
+  byId("back").addEventListener("click", function () { open(document.querySelector('[data-sample][aria-current]')); });
   byId("restart").addEventListener("click", function () { render(false); });
   theme.addEventListener("change", function () { remember("sform-play-theme", theme.value); paint(); });
 

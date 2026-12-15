@@ -82,6 +82,6 @@ Zdarzenia przez serwer lokalny (dodane 2026-12-14):
   dodawanie i usuwanie pozycji, błąd w komórce, pojawianie się kursu i panelu podzielonej płatności.
 
 Czego prototyp nadal nie robi: wiązanie jest przez refleksję i sprawdzane przy starcie, a nie przy kompilacji
-(pkt 10 zakłada generowany interfejs); biblioteka nie sprawdza sama `required`, formatów ani masek; nie ma
+(pkt 10 zakłada generowany interfejs); maski `mask` nie są jeszcze obsługiwane (pozostałe sprawdzanie: ADR 0019); nie ma
 akcji, menu, okien modalnych ani otwierania formularza z formularza; jeden program to jedno okno
 i jeden stan (odświeżenie strony pokazuje ten sam stan).

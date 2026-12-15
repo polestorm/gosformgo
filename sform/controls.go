@@ -15,7 +15,8 @@ type Control struct {
 	ReadOnly bool
 	Error    string // shown next to the control; empty means no error
 
-	focus int64 // kolejność ostatniego SetFocus; 0: nikt nie prosił o kursor
+	own   string // komunikat, który ustawiła biblioteka; gdy Error jest inny, należy do programu
+	focus int64  // kolejność ostatniego SetFocus; 0: nikt nie prosił o kursor
 }
 
 var focusOrder atomic.Int64
@@ -94,7 +95,10 @@ var messages = map[string]map[string]string{
 		"start-over": "Start over", "discard": "Discard what was entered?", "yes": "Yes", "no": "No",
 		"cannot-open": "The form cannot be opened", "no-rows": "No rows", "cell-yes": "yes", "cell-no": "no", "actions": "Actions", "of": "of",
 		"prev-page": "Previous page", "next-page": "Next page",
-		"add-row": "Add", "edit-row": "Edit", "save-row": "Save", "cancel-row": "Cancel", "delete-row": "Delete", "required-cell": "Fill in this field",
+		"add-row": "Add", "edit-row": "Edit", "save-row": "Save", "cancel-row": "Cancel", "delete-row": "Delete", "required-cell": "Fill in this field", "required-check": "Tick this field",
+		"min": "At least %s", "max": "At most %s", "min-date": "Not before %s", "max-date": "Not after %s", "too-long": "At most %d characters",
+		"bad-email": "This is not an e-mail address", "bad-iban": "This account number is not valid. It starts with the country letters, such as PL", "bad-nip": "This NIP is not valid",
+		"bad-pesel": "This PESEL is not valid", "bad-phone": "This is not a phone number", "bad-postal-code-pl": "Enter a postal code such as 00-950", "bad-regon": "This REGON is not valid",
 		"month-1": "January", "month-2": "February", "month-3": "March", "month-4": "April", "month-5": "May", "month-6": "June", "month-7": "July", "month-8": "August", "month-9": "September", "month-10": "October", "month-11": "November", "month-12": "December",
 		"weekday-1": "Mon", "weekday-2": "Tue", "weekday-3": "Wed", "weekday-4": "Thu", "weekday-5": "Fri", "weekday-6": "Sat", "weekday-7": "Sun",
 		"prev-month": "Previous month", "next-month": "Next month", "today": "Today",
@@ -114,7 +118,10 @@ var messages = map[string]map[string]string{
 		"start-over": "Od nowa", "discard": "Odrzucić wpisane dane?", "yes": "Tak", "no": "Nie",
 		"cannot-open": "Nie można otworzyć formularza", "no-rows": "Brak wierszy", "cell-yes": "tak", "cell-no": "nie", "actions": "Akcje", "of": "z",
 		"prev-page": "Poprzednia strona", "next-page": "Następna strona",
-		"add-row": "Dodaj", "edit-row": "Edytuj", "save-row": "Zatwierdź", "cancel-row": "Anuluj", "delete-row": "Usuń", "required-cell": "Wypełnij to pole",
+		"add-row": "Dodaj", "edit-row": "Edytuj", "save-row": "Zatwierdź", "cancel-row": "Anuluj", "delete-row": "Usuń", "required-cell": "Wypełnij to pole", "required-check": "Zaznacz to pole",
+		"min": "Co najmniej %s", "max": "Najwyżej %s", "min-date": "Nie wcześniej niż %s", "max-date": "Nie później niż %s", "too-long": "Najwięcej znaków: %d",
+		"bad-email": "To nie jest adres e-mail", "bad-iban": "Nieprawidłowy numer rachunku. Zaczyna się od liter kraju, np. PL", "bad-nip": "Nieprawidłowy NIP",
+		"bad-pesel": "Nieprawidłowy PESEL", "bad-phone": "To nie jest numer telefonu", "bad-postal-code-pl": "Wpisz kod pocztowy, np. 00-950", "bad-regon": "Nieprawidłowy REGON",
 		"month-1": "styczeń", "month-2": "luty", "month-3": "marzec", "month-4": "kwiecień", "month-5": "maj", "month-6": "czerwiec", "month-7": "lipiec", "month-8": "sierpień", "month-9": "wrzesień", "month-10": "październik", "month-11": "listopad", "month-12": "grudzień",
 		"weekday-1": "pon.", "weekday-2": "wt.", "weekday-3": "śr.", "weekday-4": "czw.", "weekday-5": "pt.", "weekday-6": "sob.", "weekday-7": "niedz.",
 		"prev-month": "Poprzedni miesiąc", "next-month": "Następny miesiąc", "today": "Dziś",

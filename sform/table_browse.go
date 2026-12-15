@@ -40,8 +40,9 @@ type browseState struct {
 	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
 
 	editState
-	checked map[int]bool // wiersze zaznaczone przez użytkownika (multiselect)
-	look    cellLookup   // lista podpowiedzi otwarta w komórce (lookup.go)
+	own     map[string]string // komunikaty biblioteki w komórkach; inny tekst błędu należy do programu
+	checked map[int]bool      // wiersze zaznaczone przez użytkownika (multiselect)
+	look    cellLookup        // lista podpowiedzi otwarta w komórce (lookup.go)
 
 	// Układ ustawiony przez użytkownika (table_layout.go).
 	order  []string
@@ -378,6 +379,9 @@ func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 		ed := col.Children[0]
 		if d, ok := v.Interface().(Decimal); ok && ed.attrs["decimals"].Raw != "" {
 			return showNumber(d, ed, rt.locale())
+		}
+		if pretty := vocabulary[ed.Kind].pretty; pretty != nil && v.Kind() == reflect.String {
+			return pretty(ed, v.String())
 		}
 	}
 	return showField(v, rt.locale())

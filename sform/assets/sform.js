@@ -240,7 +240,8 @@
         return !el.disabled && el.getClientRects().length > 0;
       });
     };
-    var all = usable("[data-sf-value],[role=combobox],[tabindex='0']");
+    var all = usable("[aria-invalid=true]"); // najpierw pole do poprawy
+    if (!all.length) all = usable("[data-sf-value],[role=combobox],[tabindex='0']");
     if (!all.length) all = usable("input,button");
     var to = all.filter(function (el) { return el.type === "radio" && el.checked; })[0] || all[0];
     if (node.matches("button:not([disabled])")) to = node;
@@ -268,7 +269,7 @@
     var key = e.target.getAttribute && e.target.getAttribute("data-sf-value");
     if (!key || !form.contains(e.target) || updateMode(e.target) !== "typing") return;
     clearTimeout(typingTimers[key]);
-    typingTimers[key] = setTimeout(function () { send({ kind: "change", name: key }); }, 200);
+    typingTimers[key] = setTimeout(function () { send({ kind: "change", name: key, arg: "typing" }); }, 200);
   });
 
   document.addEventListener("click", function (e) {

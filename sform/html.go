@@ -280,6 +280,7 @@ type control struct {
 	table    *Node // tabela, gdy kontrolka jest edytorem komórki wiersza row
 	row      int
 	hint     bool // kontrolka ma podpowiedź pod polem
+	unit     bool // za polem stoi jednostka
 	n        *Node
 	id       string
 	key      string // klucz wartości: nazwa kontrolki albo tabela.wiersz.pole
@@ -391,6 +392,9 @@ func (r *renderer) field(n *Node, c ctx) {
 // describedBy to identyfikatory podpowiedzi i błędu kontrolki, dla czytnika ekranu.
 func (ct control) describedBy() string {
 	var ids []string
+	if ct.unit {
+		ids = append(ids, ct.id+"-unit")
+	}
 	if ct.hint {
 		ids = append(ids, ct.id+"-hint")
 	}

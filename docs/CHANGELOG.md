@@ -58,3 +58,9 @@
 - `Preview` runs a form without its program, with sample data; `Vocabulary` lists elements and attributes.
 - A record shown in a cell may mark its text with `sform:"text"` instead of having a `String` method.
 - `decimals` of a column now also applies to cells that are not being edited and to the summary row.
+- The library checks `required`, `min`, `max`, `maxlength` and `format` in fields and table cells: on leaving a field, and
+  in the whole form before the default button runs. A cancel button always works and checks nothing.
+- `format="phone"`. **Breaking:** with a `format`, `Edit.Value` is the plain form (`5260250274`, `+48601234567`), while
+  the field shows a readable one; the `pattern` attribute is gone from the page.
+- `cmd/sformdemo`: the controls page shows the program's own forms running, and a preview once their source is edited.
+- The unit of a `<number>` is read by screen readers together with the field.

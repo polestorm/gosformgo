@@ -44,6 +44,7 @@ func init() {
 		goType: reflect.TypeFor[File](),
 		bind:   func(field any) *binding { p := field.(*File); return &binding{ctl: &p.Control, ext: p} },
 		upload: uploadFile,
+		empty:  func(b *binding) bool { return b.ext.(*File).Empty() },
 		input:  inputFile,
 		css:    fileCSS, js: fileJS,
 	})

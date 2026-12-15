@@ -27,10 +27,11 @@
     <ul id="problems" class="play-problems"></ul>
   </section>
   <section class="play-view">
-    <p id="live" class="play-live" hidden>Tu widać sam plik formularza: dane są przykładowe, a kliknięcia trafiają tylko do dziennika. <a id="live-link" target="_blank">Otwórz działający formularz</a></p>
+    <p id="live" class="play-live" hidden>Działający formularz programu. Po zmianie w źródle zobaczysz podgląd samego pliku, bez programu. <a id="live-link" target="_blank">Otwórz w osobnej karcie</a></p>
+    <p id="edited" class="play-live" hidden>Podgląd zmienionego pliku: dane są przykładowe, a procedury trafiają do dziennika. <button type="button" id="back">Wróć do działającego formularza</button></p>
     <iframe id="preview" title="Podgląd formularza"></iframe>
     <div class="play-panels">
-      <details class="play-panel" open><summary>Dziennik wywołań</summary><ol id="log" class="play-log"></ol></details>
+      <details class="play-panel" id="log-panel" open><summary>Dziennik wywołań</summary><ol id="log" class="play-log"></ol></details>
       <details class="play-panel" id="values-panel"><summary>Wartości od programu</summary><div id="values" class="play-values"></div></details>
       <details class="play-panel"><summary>Atrybuty użytych elementów</summary><div id="attributes" class="play-attributes"></div></details>
       <details class="play-panel"><summary>Czego formularz wymaga od programu</summary><ul id="contract" class="play-contract"></ul></details>

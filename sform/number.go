@@ -22,10 +22,9 @@ type Number struct {
 	Control
 
 	// Tekst, którego nie dało się odczytać: zostaje w polu, dopóki program nie zmieni wartości.
-	raw      string
-	rawAt    Decimal
-	invalid  bool
-	ownError string
+	raw     string
+	rawAt   Decimal
+	invalid bool
 }
 
 // Clear empties the field.
@@ -61,7 +60,8 @@ func init() {
 				}
 			}
 		},
-		input: inputNumber,
+		input:   inputNumber,
+		problem: problemNumber,
 		cell: &cellCodec{
 			typ: reflect.TypeFor[Decimal](), goName: "sform.Decimal", bad: "bad-number",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showNumber(v.Interface().(Decimal), n, loc) },
@@ -118,32 +118,22 @@ func bindNumber(field any) *binding {
 		}
 		return showNumber(p.Value, n, loc)
 	}
-	// Komunikat biblioteki znika, gdy tylko wartość da się odczytać; komunikatu programu nie ruszamy.
-	clearError := func() {
-		if p.ownError != "" && p.Error == p.ownError {
-			p.Error = ""
-		}
-		p.invalid, p.ownError = false, ""
-	}
 	set := func(n *Node, raw string, loc locale) (changed, redraw bool) {
 		if raw == get(n, loc) {
 			return false, false
 		}
 		if strings.TrimSpace(raw) == "" {
 			changed = !empty()
-			clearError()
+			p.invalid = false
 			p.Clear()
 			return changed, raw != ""
 		}
 		d, ok := readNumber(raw, n)
 		if !ok {
-			clearError()
 			p.raw, p.rawAt, p.invalid = raw, p.Value, true
-			p.ownError = loc.msg("bad-number")
-			p.Error = p.ownError
 			return false, false
 		}
-		clearError()
+		p.invalid = false
 		changed = empty() || d.Cmp(p.Value) != 0
 		p.Value, p.Empty = d, false
 		return changed, get(n, loc) != raw
@@ -151,8 +141,22 @@ func bindNumber(field any) *binding {
 	return &binding{ctl: &p.Control, ext: p, get: get, set: set}
 }
 
+func problemNumber(rt *Runtime, n *Node, value string) string {
+	if _, err := ParseDecimal(value); err != nil {
+		return rt.locale().msg("bad-number")
+	}
+	less := func(a, b string) bool {
+		x, errX := ParseDecimal(a)
+		y, errY := ParseDecimal(b)
+		return errX == nil && errY == nil && x.Cmp(y) < 0
+	}
+	return rt.limits(n, value, "min", "max", less, rt.locale().number)
+}
+
 func inputNumber(r *renderer, ct control) {
 	n := ct.n
+	unit := r.text(n, "unit")
+	ct.unit = unit != "" // czytnik ekranu czyta jednostkę razem z polem
 	spinner := r.lit(n, "as") == "spinner"
 	step, now := "", ""
 	if spinner {
@@ -176,9 +180,10 @@ func inputNumber(r *renderer, ct control) {
 		}
 		r.end("span")
 	}
-	if unit := r.text(n, "unit"); unit != "" {
+	if ct.unit {
 		// Jednostka to stały napis za polem; użytkownik jej nie wybiera.
-		r.b.WriteString(` <span class="sf-unit">`)
+		r.b.WriteString(" ")
+		r.tag("span", a("class", "sf-unit"), a("id", ct.id+"-unit"))
 		r.esc(unit)
 		r.b.WriteString(`</span>`)
 	}

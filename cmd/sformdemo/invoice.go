@@ -173,24 +173,9 @@ func (f *InvoiceForm) LineDelete(row int) {
 // LinesCancel: użytkownik cofnął zmiany w wierszu albo jego dodanie, więc sumy trzeba policzyć od nowa.
 func (f *InvoiceForm) LinesCancel() { f.recalculate() }
 
+// SaveClick: nabywcę, datę i towar w każdej pozycji sprawdziła już biblioteka, bo plik mówi, że są wymagane.
 func (f *InvoiceForm) SaveClick() {
-	f.Lines.ClearErrors()
-	f.Customer.Error = ""
-	ok := true
-	if !f.Customer.Chosen {
-		f.Customer.Error, ok = "Wybierz nabywcę", false
-	}
-	for i, line := range f.Lines.Rows {
-		if line.Product.Code == "" {
-			f.Lines.SetError(i, "Product", "Wskaż towar")
-			ok = false
-		}
-	}
 	f.Status.Visible = true
-	if !ok {
-		f.Status.Text = "Popraw zaznaczone pola."
-		return
-	}
 	f.Status.Text = fmt.Sprintf("Zapisano fakturę %s, %d poz., brutto %s %s.", f.Number.Value, len(f.Lines.Rows), strings.Replace(f.GrossTotal.Value.String(), ".", ",", 1), f.Currency.Value)
 }
 

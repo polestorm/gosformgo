@@ -8,8 +8,8 @@
           <item value="company" label="Firma"/>
           <item value="person" label="Osoba fizyczna"/>
         </choice>
-        <edit name="NIP" label="NIP" format="nip" visible="{IsCompany}" onchange="NIPChange"/>
-        <edit name="PESEL" label="PESEL" format="pesel" visible="{IsPerson}"/>
+        <edit name="NIP" label="NIP" format="nip" required="true" visible="{IsCompany}"/>
+        <edit name="PESEL" label="PESEL" format="pesel" required="true" visible="{IsPerson}"/>
         <choice name="Country" label="Kraj" source="Countries" value="PL"/>
         <date name="Since" label="Klient od" max="{Today}"/>
         <check name="Active" label="Aktywny" value="true"/>
@@ -23,7 +23,7 @@
           <edit name="City" grow="true"/>
         </row>
         <edit name="Email" label="E-mail" format="email"/>
-        <edit name="Phone" label="Telefon"/>
+        <edit name="Phone" label="Telefon" format="phone"/>
       </fields>
     </tab>
     <tab caption="Uwagi" icon="note">

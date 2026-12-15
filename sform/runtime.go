@@ -84,6 +84,9 @@ type Runtime struct {
 	liveSeq  int64
 	livePage *snapshot       // cała strona w stanie pośrednim, dla okna otwartego w trakcie procedury
 	force    map[string]bool // elementy, które strona pokazuje inaczej, niż program je przyjął
+	leaving  bool            // trwa kliknięcie przycisku anulowania
+	typing   string          // kontrolka, w której użytkownik jest w trakcie pisania
+	entered  map[string]bool // kontrolki, w których użytkownik coś zmienił w tym zdarzeniu
 	shown    bool
 	version  int64
 	snap     *snapshot
@@ -500,6 +503,16 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	}
 	prev := rt.snap
 
+	clicked := rt.form.byKey[req.Event.Name]
+	if req.Event.Kind != "click" {
+		clicked = nil
+	}
+	// Przycisk anulowania działa zawsze: niczego nie sprawdza i nie zatwierdza.
+	rt.leaving = clicked != nil && clicked.attrs["cancel"].Raw == "true"
+	rt.typing = ""
+	if req.Event.Kind == "change" && req.Event.Arg == "typing" {
+		rt.typing = req.Event.Name
+	}
 	changed, touched := rt.accept(req.Values, prev)
 	if len(changed) > 0 || req.hasFile {
 		rt.dirty.Store(true)
@@ -512,7 +525,11 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			}
 		}
 	}
-	echo := rt.render() // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
+	entered := func(n *Node, c *Control) bool {
+		return !rt.leaving && (rt.entered[n.Key] || req.Event.Kind == "change" && n.Key == req.Event.Name || c.owns())
+	}
+	echo := rt.render()                   // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
+	rt.validate(echo, rt.typing, entered) // procedura zmiany widzi już komunikat biblioteki w Error
 	for _, c := range changed {
 		event := "onchange"
 		if c.event != "" {
@@ -527,17 +544,20 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			rt.method(h.Raw).Call([]reflect.Value{reflect.ValueOf(c.row)})
 		}
 	}
+	if len(changed) > 0 {
+		rt.validate(rt.render(), rt.typing, entered) // procedura mogła poprawić wartość
+	}
 	// Elementy domykają to, co użytkownik zostawił (np. wiersz tabeli w edycji); błąd wstrzymuje przycisk.
 	settled := true
 	for _, n := range rt.form.order {
-		if after := vocabulary[n.Kind].after; after != nil && rt.bound[n.Key] != nil {
+		if after := vocabulary[n.Kind].after; !rt.leaving && after != nil && rt.bound[n.Key] != nil {
 			settled = after(rt, n, rt.bound[n.Key], req.Event.Kind == "click") && settled
 		}
 	}
-	if req.Event.Kind == "click" && settled {
-		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian.
-		n := rt.form.byKey[req.Event.Name]
-		if n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] && rt.render().clickable[n.Key] {
+	if n := clicked; n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] {
+		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian. Domyślny działa
+		// tylko wtedy, gdy wartości zgadzają się z plikiem formularza.
+		if now := rt.render(); now.clickable[n.Key] && (n.attrs["default"].Raw != "true" || rt.complete(now)) && settled {
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}
@@ -556,6 +576,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		rt.viewEvent(req.Event.Name)
 	}
 	rt.saveSettings()
+	rt.validate(rt.render(), rt.typing, ownError) // komunikat znika, gdy tylko przestaje być prawdą
 
 	rt.version++
 	cur := rt.render()
@@ -590,7 +611,7 @@ type change struct {
 // odrzuca program.
 func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []change, touched map[string]bool) {
 	touched = map[string]bool{}
-	rt.force = map[string]bool{}
+	rt.force, rt.entered = map[string]bool{}, map[string]bool{}
 	for _, n := range rt.form.order {
 		b := rt.bound[n.Key]
 		if b == nil {
@@ -614,12 +635,13 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 			}
 		case string:
 			if b.set != nil {
+				rt.entered[n.Key] = b.get(n, rt.locale()) != val
 				changed, redraw := b.set(n, val, rt.locale())
 				if changed {
 					changes = append(changes, change{n: n, row: -1})
 					touched[n.Key] = true
 				}
-				if redraw {
+				if redraw && n.Key != rt.typing { // w trakcie pisania pole zostaje, jak jest
 					rt.force[n.Key] = true
 				}
 				continue

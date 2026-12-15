@@ -85,8 +85,16 @@ type element struct {
 	init      func(b *binding, n *Node, s staticState)
 	attach    func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
 	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
-	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
-	event     func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
+	// Sprawdzanie wartości: problem dostaje niepusty zapis wartości, empty mówi o wartości, która nie jest
+	// tekstem, a complete o elemencie złożonym (tabela) przed przyciskiem domyślnym.
+	problem  func(rt *Runtime, n *Node, value string) string
+	empty    func(b *binding) bool
+	complete func(rt *Runtime, n *Node, b *binding) bool
+	// Tekst w komórce: tidy zamienia wpis na to, co dostaje program, pretty odwrotnie.
+	tidy   func(n *Node, raw string) string
+	pretty func(n *Node, value string) string
+	accept func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
+	event  func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
 	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore
 	// je przywraca (bez układu: wraca do pliku), settable mówi, czy w tym elemencie jest co ustawić.
 	keep     func(rt *Runtime, n *Node, b *binding) (layout, view any)

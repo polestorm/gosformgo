@@ -40,7 +40,8 @@ func init() {
 			raw, _ := s.textProp(n, "value")
 			b.ext.(*Date).Value, _ = readDate(raw, n)
 		},
-		input: inputDate,
+		input:   inputDate,
+		problem: problemDate,
 		cell: &cellCodec{
 			typ: reflect.TypeFor[time.Time](), goName: "time.Time",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showDate(v.Interface().(time.Time), n) },
@@ -100,6 +101,21 @@ func bindDate(field any) *binding {
 		return true, false
 	}
 	return &binding{ctl: &p.Control, ext: p, get: get, set: set}
+}
+
+// problemDate porównuje daty jako tekst ISO; przy precyzji miesiąca liczy się miesiąc granicy.
+func problemDate(rt *Runtime, n *Node, value string) string {
+	less := func(a, b string) bool {
+		size := min(len(a), len(b))
+		return a[:size] < b[:size]
+	}
+	return rt.limits(n, value, "min-date", "max-date", less, func(lim string) string {
+		t, err := time.Parse("2006-01-02", lim)
+		if err != nil {
+			return lim
+		}
+		return rt.locale().date(t)
+	})
 }
 
 func inputDate(r *renderer, ct control) {

@@ -22,7 +22,8 @@ Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawi
 jest QMS, K9 czeka na przepisanie. Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
 zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013),
 `<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Ikony przez znaczenie: `icon`,
-lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`). Zacznij od `docs/adr/README.md`,
+lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`).
+Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartością daje hak `problem` albo `empty`. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)

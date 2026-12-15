@@ -67,7 +67,8 @@ func TestBadgeUnitAndCollapsibleGroup(t *testing.T) {
 		`<p class="sf-note sf-tone-warning"`,
 		`class="sf-group sf-collapsible"><summary>Pomiar</summary>`, // collapsed: bez open
 		`<p class="sf-hint">Wypełnia laboratorium.</p>`,
-		`<span class="sf-unit">kg</span>`,
+		`<span class="sf-unit" id="sf-AddForm-Weight-unit">kg</span>`,
+		`aria-describedby="sf-AddForm-Weight-unit"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %s", want)

@@ -35,7 +35,7 @@ is ordinary Go:
 <form name="CustomerForm" caption="Customer" onshow="FormShow">
   <fields>
     <edit name="Name" label="Name" required="true"/>
-    <edit name="NIP" label="Tax number" format="nip" onchange="NIPChange"/>
+    <edit name="NIP" label="Tax number" format="nip"/>
   </fields>
   <buttons>
     <button name="Save" caption="Save" default="true" onclick="SaveClick"/>
@@ -51,8 +51,9 @@ type CustomerForm struct {
 }
 
 func (f *CustomerForm) SaveClick() {
-	if f.Name.Value == "" {
-		f.Name.Error = "Enter the name"
+	// Runs only when the name is filled in and the tax number is correct.
+	if taken(f.NIP.Value) {
+		f.NIP.Error = "There already is such a customer"
 	}
 }
 ```
@@ -61,8 +62,8 @@ The names in the file are a contract: at start the library reports every field a
 
 Where it is weaker, by design or for now: no layout in pixels and no colours or fonts in a form; no expressions
 in the file (a condition is a value the program supplies); only the HTML renderer exists; the table is a
-temporary stand-in for a separate component; the library does not yet check `required`, `min`, `max` or
-formats itself; nothing has been fuzzed.
+temporary stand-in for a separate component; character masks are not supported yet and the named formats are mostly
+Polish (tax, personal and company numbers, post codes); there has been no fuzzing campaign yet.
 
 ## Contents
 

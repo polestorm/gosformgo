@@ -23,6 +23,7 @@ Status: przyjęte
 | CTL-017 | Drzewo `<tree>` (ADR 0015): płaska lista zapisów z kluczem i kluczem rodzica, kolumny z pliku, zwijanie pamiętane według klucza, `onselect` i `onopen` z numerem zapisu. Nieznany rodzic, pętla i powtórzony klucz nie gubią zapisów ani nie zawieszają programu. Brak pola klucza albo rodzica jest błędem przy starcie. |
 | CTL-018 | Plan miesiąca `<calendar>` (ADR 0016): siatka dni z wpisami programu, także wielodniowymi, tekst wpisu z kolumn pliku, zmiana miesiąca, wskazany dzień i wpis. Procedury wpisu dostają numer zapisu, procedury dnia i miesiąca nie. Długość wpisu nie wpływa na koszt rysowania. Zapis bez pola daty jest błędem przy starcie. |
 | CTL-019 | Ikony (ADR 0018): `icon` na zakładce, przycisku, grupie z podpisem i akcji tabeli podaje znaczenie z zamkniętej listy; inna nazwa jest błędem pliku. Ikona stoi przed podpisem. Rysunki to same kształty w kolorze tekstu; program może je podmienić (`Icons`) bez zmiany formularza. |
+| CTL-020 | Sprawdzanie wartości (ADR 0019): `required`, `min`, `max`, `maxlength` i `format` sprawdza program, w polu po wyjściu z niego, w całym formularzu przed przyciskiem domyślnym, tak samo w komórkach tabeli. Niepoprawna wartość zostaje w polu z komunikatem, a przycisk domyślny nie działa; anulowanie działa zawsze. NIP, PESEL, REGON i IBAN mają sprawdzaną cyfrę kontrolną, a program dostaje zapis bez kresek i odstępów. Komunikatu ustawionego przez program biblioteka nie zmienia. |
 
 Status: szkic
 

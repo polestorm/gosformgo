@@ -140,6 +140,7 @@ func init() {
 			}
 		},
 		bindField: bindTable,
+		complete:  completeTable,
 		preview:   previewTableField,
 		fieldType: func(form, name string) string { return "sform.Table[" + form + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {
@@ -325,6 +326,9 @@ func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
 		return codec.show(f, cell, rt.locale())
 	}
 	if f.Kind() == reflect.String {
+		if pretty := vocabulary[cell.Kind].pretty; pretty != nil {
+			return pretty(cell, f.String())
+		}
 		return f.String()
 	}
 	text, _ := recordText(f) // zapis w komórce: pokazuje się tak, jak sam siebie opisuje

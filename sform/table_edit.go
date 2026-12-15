@@ -260,24 +260,8 @@ func (e tableEditor) postRow() bool {
 		e.st.editing, e.st.pending = -1, -1
 		return true
 	}
-	loc := e.rt.locale()
-	need := loc.msg("required-cell")
-	missing := false
-	for field, ed := range tableEditors(e.rt, e.n) {
-		if ed.attrs["required"].Raw != "true" {
-			continue
-		}
-		empty := e.rt.cellText(e.n, row, ed) == "" && vocabulary[ed.Kind].boolValue == false
-		switch {
-		case empty:
-			missing = true
-			e.tb.SetError(row, field, need)
-		case !empty && e.tb.cellError(row, field) == need:
-			e.tb.SetError(row, field, "")
-		}
-	}
-	if e.tb.rowHasError(row) && missing {
-		return false // procedura dostaje wiersz z wypełnionymi polami wymaganymi
+	if !e.checkRow(row) {
+		return false // procedura dostaje wiersz zgodny z plikiem formularza
 	}
 	tableCall(e.rt, e.st, e.n, "onpost", row)
 	if row >= e.tb.rowsValue().Len() {
@@ -289,6 +273,62 @@ func (e tableEditor) postRow() bool {
 	delete(e.st.fresh, row)
 	e.st.editing, e.st.pending = -1, -1
 	return true
+}
+
+// checkRow sprawdza wszystkie komórki wiersza według pliku formularza i ustawia komunikaty.
+func (e tableEditor) checkRow(row int) bool {
+	ok := true
+	for field := range tableEditors(e.rt, e.n) {
+		ok = e.checkCell(row, field, true) && ok
+	}
+	return ok
+}
+
+// checkCell sprawdza jedną komórkę; pole wymagane dopiero przy zatwierdzaniu wiersza. Komunikatu programu
+// nie rusza.
+func (e tableEditor) checkCell(row int, field string, committing bool) bool {
+	was := e.st.at
+	e.st.at = row
+	defer func() { e.st.at = was }()
+	ed, msg := tableEditors(e.rt, e.n)[field], ""
+	if spec := vocabulary[ed.Kind]; !spec.boolValue && !e.rt.cellLocked(e.n, row, field) {
+		switch value := e.rt.cellText(e.n, row, ed); {
+		case strings.TrimSpace(value) != "":
+			if spec.problem != nil {
+				msg = spec.problem(e.rt, ed, value)
+			}
+		case committing && ed.attrs["required"].Raw == "true":
+			msg = e.rt.locale().msg("required-cell")
+		}
+	}
+	key := fmt.Sprintf("%d.%s", row, field)
+	old := e.tb.cellError(row, field)
+	if old == "" || old == e.st.own[key] {
+		if e.st.own == nil {
+			e.st.own = map[string]string{}
+		}
+		e.st.own[key] = msg
+		e.tb.SetError(row, field, msg)
+	}
+	return msg == ""
+}
+
+// completeTable: przed przyciskiem domyślnym nie może zostać wiersz w edycji, a tabela z polami otwartymi
+// przez cały czas jest częścią formularza, więc sprawdza się wszystkie jej wiersze.
+func completeTable(rt *Runtime, n *Node, b *binding) bool {
+	e := editorOf(rt, n)
+	ok := e.current() < 0
+	if editAlways(n) && e.allowed("editable") {
+		for row := range e.tb.rowsValue().Len() {
+			if !e.checkRow(row) {
+				if ok {
+					*e.tb.selected() = row
+				}
+				ok = false
+			}
+		}
+	}
+	return ok
 }
 
 func (e tableEditor) cancel() { e.cancelRow(e.current()) }
@@ -514,6 +554,9 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 					}
 					f.Set(v)
 					now := codec.show(f, cell, loc)
+					if !rt.leaving {
+						editorOf(rt, n).checkCell(i, name, false)
+					}
 					if now != was {
 						rowChanged = true
 					}
@@ -522,14 +565,21 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 					}
 					continue
 				}
-				if f.Kind() != reflect.String || f.String() == val {
+				if f.Kind() != reflect.String || rt.cellText(n, i, cell) == val {
 					continue
+				}
+				if tidy := vocabulary[cell.Kind].tidy; tidy != nil {
+					val = tidy(cell, val)
+					rt.force[n.Key] = true // pole pokazuje zapis programu
 				}
 				if valid := vocabulary[cell.Kind].valid; valid != nil && !valid(rt, cell, val) {
 					continue
 				}
+				rowChanged = rowChanged || f.String() != val
 				f.SetString(val)
-				rowChanged = true
+				if !rt.leaving {
+					editorOf(rt, n).checkCell(i, name, false)
+				}
 			}
 		}
 		if rowChanged {

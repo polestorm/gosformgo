@@ -225,3 +225,11 @@ Ikony wierszy dostały stałe identyfikatory: po wpisaniu wartości i szybkich T
 
 Ikona „Dodaj” w nagłówku i przypięta kolumna przycisków obejrzane w Chrome (okno 1500 i 700 px). Formularz „Kontrahent”
 w uruchomionym programie: zmiana rodzaju na osobę fizyczną ukrywa NIP i pokazuje PESEL po 12 ms (na tej samej maszynie).
+
+## 2026-12-15: sprawdzanie pól
+
+Drzewo robocze na commicie 2344953; 54 wymagania przyjęte. Chrome bez okna, prawdziwe klawisze: w przykładzie „Sprawdzanie pól”
+siedem formatów wpisanych z kreskami, odstępami i nawiasami, komunikaty po Tab, Enter z błędami nie woła `SaveClick`
+i stawia kursor w pierwszym błędnym polu, „Anuluj” działa przy błędach. „Klient”: błędny telefon na drugiej zakładce
+wstrzymuje zapis i otwiera tę zakładkę. „Faktura”: brak nabywcy i towaru w pozycji wstrzymuje zapis.
+Strona kontrolek otwiera formularze programu jako działające; po zmianie źródła pokazuje podgląd pliku.
