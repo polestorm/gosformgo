@@ -90,7 +90,7 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 	if strings.Contains(page, "<input") || !strings.Contains(c.get("/"), `data-sf-table="Items" data-sf-selected="-1" data-sf-enter="edit"`) {
 		t.Error("before editing the table should show text, and Enter should start editing")
 	}
-	for _, want := range []string{`data-sf-insert=""><svg`, `</svg>Dodaj</button>`, `data-sf-edit="" title="Edytuj" aria-label="Edytuj"`, `data-sf-delete="" title="Usuń"`,
+	for _, want := range []string{`class="sf-actions"><span class="sf-hidden-text">Akcje</span><button type="button" id="sf-EditForm-Items-add" class="sf-button sf-icon" data-sf-insert="" title="Dodaj" aria-label="Dodaj">`, `data-sf-edit="" title="Edytuj" aria-label="Edytuj"`, `data-sf-delete="" title="Usuń"`,
 		`Nazwa <span class="sf-req" aria-hidden="true">*</span>`} {
 		if !strings.Contains(c.get("/"), want) {
 			t.Errorf("the table lacks %s", want)

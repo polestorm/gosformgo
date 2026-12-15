@@ -46,6 +46,7 @@
 - `icon` on tabs, buttons, groups and table actions names a meaning (`data`, `contact`, `save`); `App.Icons` replaces drawings.
 - `<number as="spinner" step="0.5">`, also as a column editor: up and down arrows.
 - Fixed: totals and the undo icon of a table were not refreshed when a value was typed in its final form.
+- Tables: adding a row is an icon in the header of the button column, which stays at the right edge of a wide table.
 - Tables: `dragselect` ticks rows by dragging, `nextonenter` moves to the next field with Enter. Both are opt-in.
 - `<lookup>`: a double click in an empty field opens the list.
 - Dates in tables and lists follow the language, or `App.DateFormat` when the program sets it.

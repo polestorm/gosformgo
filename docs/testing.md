@@ -222,3 +222,6 @@ Strzałki przy liczbie (`as="spinner"`), w formularzu i w kolumnie tabeli: klik,
 na `min` i `max`. Przy okazji znaleziony i poprawiony błąd: suma i ikona cofania nie odświeżały się, gdy wpisana
 wartość była od razu w docelowym zapisie (`TestChangedCellRefreshesTable`).
 Ikony wierszy dostały stałe identyfikatory: po wpisaniu wartości i szybkich Tabach kursor nie ginie przy odświeżeniu tabeli.
+
+Ikona „Dodaj” w nagłówku i przypięta kolumna przycisków obejrzane w Chrome (okno 1500 i 700 px). Formularz „Kontrahent”
+w uruchomionym programie: zmiana rodzaju na osobę fizyczną ukrywa NIP i pokazuje PESEL po 12 ms (na tej samej maszynie).

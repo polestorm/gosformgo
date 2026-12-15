@@ -199,3 +199,6 @@ wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge
 32. **[U] Enter do następnej komórki:** `nextonenter="true"` przenosi Enterem do kolejnego pola wiersza, a w ostatnim
     zatwierdza wiersz. [P] Gdy pola są otwarte zawsze, kursor idzie potem do następnego wiersza; wiersz z błędem go
     nie puszcza. Enter na otwartej liście pola wyboru nadal wybiera z listy.
+33. **[U] „Dodaj” to ikona w nagłówku kolumny przycisków**, nad ikonami wierszy, z podpowiedzią. [P] Kolumna
+    przycisków stoi przy prawej krawędzi, gdy szeroką tabelę trzeba przewijać w bok; w oknie węższym niż 40 rem
+    przewija się z resztą, bo zasłoniłaby dane.

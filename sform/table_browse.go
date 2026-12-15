@@ -561,7 +561,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	insertable := open && n.attrs["insertable"].Raw == "true"
 	deletable := open && n.attrs["deletable"].Raw == "true"
 	multi := n.attrs["multiselect"].Raw == "true"
-	rowTools := len(actions) > 0 || deletable || (editable && (!always || insertable))
+	rowTools := len(actions) > 0 || deletable || insertable || (editable && !always)
 	enter := ""
 	if _, ok := n.attrs["onopen"]; ok {
 		enter = "open"
@@ -581,17 +581,9 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	r.tag("div", a("class", wrapClass), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
 		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter),
 		on("data-sf-next", n.attrs["nextonenter"].Raw == "true"), on("data-sf-drag", enabled && n.attrs["dragselect"].Raw == "true"), on("hidden", !visible))
-	if menu || insertable {
+	if menu {
 		r.tag("div", a("class", "sf-table-tools"))
-		if insertable {
-			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-insert", ""))
-			r.icon("add")
-			r.esc(loc.msg("add-row"))
-			r.b.WriteString("</button>")
-		}
-		if menu {
-			renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
-		}
+		renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
 		r.b.WriteString("</div>\n")
 	}
 	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
@@ -639,7 +631,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.tag("th", a("scope", "col"), a("class", "sf-actions"))
 		r.tag("span", a("class", "sf-hidden-text"))
 		r.esc(loc.msg("actions"))
-		r.b.WriteString("</span></th>")
+		r.b.WriteString("</span>")
+		if insertable {
+			rowIcon(r, r.id(n)+"-add", "insert", "add", loc.msg("add-row"), enabled) // nad ikonami wierszy
+		}
+		r.b.WriteString("</th>")
 	}
 	r.b.WriteString("</tr>")
 	if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
@@ -656,7 +652,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			r.b.WriteString("</td>")
 		}
 		if rowTools {
-			r.b.WriteString("<td></td>")
+			r.b.WriteString(`<td class="sf-actions"></td>`)
 		}
 		r.b.WriteString("</tr>")
 	}
@@ -800,7 +796,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			r.b.WriteString("</td>")
 		}
 		if rowTools {
-			r.b.WriteString("<td></td>")
+			r.b.WriteString(`<td class="sf-actions"></td>`)
 		}
 		r.b.WriteString("</tr></tfoot>\n")
 	}
