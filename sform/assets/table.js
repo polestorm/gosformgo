@@ -45,10 +45,11 @@
     sform.send({ kind: "element", name: table.getAttribute("data-sf-table"), arg: arg }, button);
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action],[data-sf-nofilter]");
+    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action],[data-sf-nofilter],[data-sf-shift]");
     var table = tableOf(b);
     if (!table || b.disabled) return;
     if (b.hasAttribute("data-sf-nofilter")) tell(table, "nofilter:");
+    else if (b.hasAttribute("data-sf-shift")) tell(table, "shift:" + b.getAttribute("data-sf-shift"));
     else if (b.hasAttribute("data-sf-sort")) tell(table, "sort:" + b.getAttribute("data-sf-sort"));
     else if (b.hasAttribute("data-sf-page")) tell(table, "page:" + b.getAttribute("data-sf-page"));
     else tell(table, "action:" + b.getAttribute("data-sf-action") + ":" + b.closest("tr").getAttribute("data-sf-row"), b);
@@ -89,6 +90,82 @@
     e.target.sfSent = e.target.value;
     sendFilter(e.target, true);
   }, true);
+
+  // Układ kolumn: szerokość (przeciąganie krawędzi nagłówka), widoczność i kolejność (lista „Kolumny”
+  // albo przeciągnięcie nagłówka na inny). Szerokość nadaje skrypt, bo strona nie ma stylów w atrybutach.
+  function applyWidths(root) {
+    root.querySelectorAll(".sf-browse th[data-sf-width]").forEach(function (th) {
+      var w = th.getAttribute("data-sf-width") + "px";
+      th.style.width = th.style.minWidth = th.style.maxWidth = w;
+      var at = th.cellIndex;
+      // Każda komórka kolumny, także w wierszu filtrów: inaczej najszersza z nich rozpycha kolumnę.
+      Array.prototype.forEach.call(th.closest("table").rows, function (tr) {
+        var td = tr.cells[at];
+        if (td && td !== th && td.colSpan === 1) { td.style.maxWidth = w; td.classList.add("sf-clip"); }
+      });
+    });
+  }
+  applyWidths(document);
+  var openMenus = {};
+  document.addEventListener("toggle", function (e) {
+    var table = e.target.matches && e.target.matches("details[data-sf-columns]") && tableOf(e.target);
+    if (table) openMenus[table.getAttribute("data-sf-table")] = e.target.open;
+  }, true);
+  sform.hooks.applied.push(function (form) {
+    applyWidths(form);
+    form.querySelectorAll("details[data-sf-columns]").forEach(function (d) {
+      var table = tableOf(d);
+      if (table && openMenus[table.getAttribute("data-sf-table")]) d.open = true;
+    });
+    return null;
+  });
+  document.addEventListener("change", function (e) {
+    var box = e.target.matches && e.target.matches("[data-sf-colshow]") && e.target;
+    var table = box && tableOf(box);
+    if (table) tell(table, (box.checked ? "show:" : "hide:") + box.getAttribute("data-sf-colshow"));
+  });
+  var sizing = null;
+  document.addEventListener("pointerdown", function (e) {
+    var grip = e.target.closest && e.target.closest("[data-sf-resize]");
+    var table = grip && tableOf(grip);
+    if (!table) return;
+    e.preventDefault();
+    var th = grip.closest("th");
+    sizing = { table: table, th: th, field: grip.getAttribute("data-sf-resize"), x: e.clientX, w: th.getBoundingClientRect().width };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!sizing) return;
+    var w = Math.max(40, Math.round(sizing.w + e.clientX - sizing.x));
+    sizing.th.setAttribute("data-sf-width", w);
+    applyWidths(sizing.table);
+  });
+  document.addEventListener("pointerup", function () {
+    if (!sizing) return;
+    var s = sizing;
+    sizing = null;
+    tell(s.table, "width:" + s.field + ":" + s.th.getAttribute("data-sf-width"));
+  });
+  var moving = null;
+  document.addEventListener("dragstart", function (e) {
+    var th = e.target.closest && e.target.closest("th[data-sf-move]");
+    if (!th || sizing || !tableOf(th)) { if (sizing) e.preventDefault(); return; }
+    moving = { table: tableOf(th), field: th.getAttribute("data-sf-move") };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", moving.field);
+  });
+  function dropTarget(e) {
+    var th = moving && e.target.closest && e.target.closest("th[data-sf-move]");
+    return th && tableOf(th) === moving.table && th.getAttribute("data-sf-move") !== moving.field ? th : null;
+  }
+  document.addEventListener("dragover", function (e) { if (dropTarget(e)) e.preventDefault(); });
+  document.addEventListener("drop", function (e) {
+    var th = dropTarget(e);
+    if (!th) return;
+    e.preventDefault();
+    tell(moving.table, "move:" + moving.field + ":" + th.getAttribute("data-sf-move"));
+    moving = null;
+  });
+  document.addEventListener("dragend", function () { moving = null; });
 
   document.addEventListener("dblclick", function (e) {
     var tr = e.target.closest && e.target.closest("tr[data-sf-row]");

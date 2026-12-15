@@ -325,13 +325,7 @@ func filterEvent(rt *Runtime, n *Node, tb tableBinding, arg string) {
 
 // filterableField: kolumna pola jest widoczna i formularz pozwala ją filtrować.
 func filterableField(rt *Runtime, table *Node, field string) bool {
-	cols := tableColumns(table)
-	for _, col := range cols {
-		if col.attrs["field"].Raw == field {
-			return columnAllows(table, col, "filterable") && rt.boolProp(col, "visible", true)
-		}
-	}
-	return len(cols) == 0 && table.attrs["filterable"].Raw == "true"
+	return fieldAllows(rt, table, field, "filterable")
 }
 
 // filterCell to to, co rysowanie musi wiedzieć o filtrze jednej kolumny.

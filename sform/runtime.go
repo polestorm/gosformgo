@@ -33,6 +33,9 @@ const MaxUpload = 32 << 20
 // The program owns the state: the page sends what the user did, the program's procedures run, and the page
 // receives only the elements that changed.
 type Runtime struct {
+	pin    bool   // pinezka: stan widoku jest zapamiętywany dla właściciela
+	stored []byte // ustawienia tak, jak leżą w magazynie
+
 	// Lang is the language of the form's texts, for example "pl".
 	Lang string
 
@@ -506,6 +509,11 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 	}
 
+	if req.Event.Kind == "view" {
+		rt.viewEvent(req.Event.Name)
+	}
+	rt.saveSettings()
+
 	rt.version++
 	cur := rt.render()
 	rt.snap = cur
@@ -707,10 +715,19 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	// Pasek komunikatów okna: przejęcie przez inne okno i zbliżające się wygaśnięcie.
 	fmt.Fprintf(w, "<div class=\"sf-notice\" role=\"alert\" hidden data-other=\"%s\" data-use=\"%s\" data-expires=\"%s\" data-extend=\"%s\"></div>\n",
 		esc(loc.msg("other-window")), esc(loc.msg("use-here")), esc(loc.msg("expires")), esc(loc.msg("extend")))
-	// „Od nowa”: tylko gdy formularz tego chce i program umie utworzyć egzemplarz ponownie.
+	// Przyciski nagłówka: „od nowa” (gdy formularz tego chce i program umie utworzyć egzemplarz ponownie),
+	// pinezka i ustawienia domyślne (gdy jest magazyn ustawień i w formularzu jest co ustawić).
+	tools := ""
+	if rt.settable() {
+		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button sf-pin\" data-sf-pin aria-pressed=\"%t\">%s</button>", rt.pin, esc(loc.msg("pin")))
+		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button\" data-sf-defaults>%s</button>", esc(loc.msg("defaults")))
+	}
 	if rt.id != "" && rt.form.Root.attrs["startover"].Raw == "true" {
-		fmt.Fprintf(w, "<div class=\"sf-window-tools\" data-confirm=\"%s\" data-yes=\"%s\" data-no=\"%s\"><button type=\"button\" class=\"sf-button\" data-sf-startover>%s</button></div>\n",
-			esc(loc.msg("discard")), esc(loc.msg("yes")), esc(loc.msg("no")), esc(loc.msg("start-over")))
+		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button\" data-sf-startover>%s</button>", esc(loc.msg("start-over")))
+	}
+	if tools != "" {
+		fmt.Fprintf(w, "<div class=\"sf-window-tools\" data-confirm=\"%s\" data-yes=\"%s\" data-no=\"%s\">%s</div>\n",
+			esc(loc.msg("discard")), esc(loc.msg("yes")), esc(loc.msg("no")), tools)
 	}
 	fmt.Fprint(w, snap.html)
 	fmt.Fprint(w, "</body>\n</html>\n")

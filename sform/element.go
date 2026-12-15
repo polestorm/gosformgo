@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"encoding/json"
 	"reflect"
 	"sort"
 )
@@ -77,9 +78,14 @@ type element struct {
 	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
 	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	event     func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
-	aside     bool                                               // nazwany element w tabeli, który nie jest polem wiersza
-	clickable bool                                               // kliknięcie woła onclick
-	noCell    bool                                               // kontrolka nie może stać w kolumnie tabeli
+	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore
+	// je przywraca (bez układu: wraca do pliku), settable mówi, czy w tym elemencie jest co ustawić.
+	keep      func(rt *Runtime, n *Node, b *binding) (layout, view any)
+	restore   func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
+	settable  func(n *Node) bool
+	aside     bool // nazwany element w tabeli, który nie jest polem wiersza
+	clickable bool // kliknięcie woła onclick
+	noCell    bool // kontrolka nie może stać w kolumnie tabeli
 	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
 
@@ -180,7 +186,7 @@ func init() {
 	register("form", &element{
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
-			"startover": boolLit,
+			"startover": boolLit, "pin": boolLit,
 		},
 		children: []string{"@flow"},
 	})

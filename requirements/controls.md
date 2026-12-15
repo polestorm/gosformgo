@@ -12,6 +12,7 @@ Status: przyjęte
 | CTL-006 | Długa procedura pokazuje postęp w trakcie pracy (`<progress>`) i dowiaduje się o prośbie o przerwanie; prośba wymaga żetonu (ADR 0010). |
 | CTL-007 | Tabela przeglądowa (ADR 0012, etap 4a): wiersze z pamięci albo ze źródła oddającego stronę; kolumny wybiera formularz, a bez kolumn widać wszystkie pola wiersza; komórki sformatowane według typu pola; wskazanie, `onselect`, `onopen` i akcje na wierszu liczone osobno dla wiersza; strony i sortowanie tylko tam, gdzie formularz pozwala; po ponownym pobraniu wskazanie wraca na rekord o tym samym kluczu; kolumna spoza wiersza to błąd wiązania. |
 | CTL-008 | Filtr tabeli przeglądowej (ADR 0012 pkt 16): `filterable` na tabeli albo kolumnie daje wiersz filtrów; jeden warunek na kolumnę, rodzaje warunków według typu pola (tekst, liczba, data, tak/nie); wartość nie do odczytania daje komunikat przy polu i nie zmienia warunku; warunki trafiają do źródła z wartością w typie pola, a wiersze z pamięci filtruje tabela; program ustawia i czyta to samo; strona nie przefiltruje kolumny ani warunkiem, na które formularz nie pozwala. |
+| CTL-010 | Układ tabeli i ustawienia użytkownika (ADR 0012 pkt 18–20, ADR 0011 pkt 15–16): `resizable`, `hideable`, `movable` na tabeli albo kolumnie pozwalają użytkownikowi zmienić szerokość, widoczność i kolejność kolumn; program odrzuca zmianę, na którą formularz nie pozwala, i ukrycie ostatniej kolumny. Z magazynem `App.Settings` układ wraca w następnym egzemplarzu tego samego właściciela; pinezka zapamiętuje także porządek i filtr; „Ustawienia domyślne” kasują wszystko zapamiętane. Bez magazynu albo z `pin="false"` przycisków nie ma, a układ żyje w egzemplarzu. `FileSettings` trzyma ustawienia w plikach pod wskazanym katalogiem. |
 
 Status: szkic
 
@@ -19,5 +20,4 @@ Spisane 2026-12-15 z przeglądu interfejsu ksefbridge (ADR 0001 pkt 5); każdy k
 
 | Id | Wymaganie |
 |---|---|
-| CTL-010 | Tabela, etap 4b, część druga: magazyn ustawień użytkownika, zmiana szerokości, kolejności i widoczności kolumn przez użytkownika, pinezka i ustawienia domyślne (ADR 0012, ADR 0011 pkt 15–16). |
 | CTL-009 | Tabela, etap 4c: edycja komórek, dodawanie i usuwanie wierszy (`editable`, `insertable`, `deletable`); zastępuje zapis z obowiązkową kontrolką w kolumnie (ADR 0012). |

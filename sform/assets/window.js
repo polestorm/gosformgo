@@ -26,8 +26,14 @@
   }
 
   // „Od nowa”: program tworzy egzemplarz ponownie; gdy coś wpisano, strona najpierw pyta.
+  // Pinezka i ustawienia domyślne: decyduje program, a strona rysuje się po nich od nowa.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-sf-pin],[data-sf-defaults]");
+    if (b) sform.send({ kind: "view", name: b.hasAttribute("data-sf-pin") ? "pin" : "defaults" }, b);
+  });
+
   var tools = document.querySelector(".sf-window-tools");
-  if (!tools) return;
+  if (!tools || !tools.querySelector("[data-sf-startover]")) return;
   var typed = false;
   document.addEventListener("input", function () { typed = true; });
   var button = tools.querySelector("[data-sf-startover]");

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="InvoicesForm" caption="Faktury" oncreate="FormCreate">
-  <table name="Invoices" sortable="true" filterable="true" pagesize="10" onopen="InvoiceOpen">
-    <column field="Number" label="Numer"/>
+  <table name="Invoices" sortable="true" filterable="true" resizable="true" hideable="true" movable="true" pagesize="10" onopen="InvoiceOpen">
+    <column field="Number" label="Numer" hideable="false"/>
     <column field="Issued" label="Data" sorted="desc"/>
     <column field="Buyer" label="Nabywca" grow="true"/>
     <column field="Gross" label="Brutto"/>

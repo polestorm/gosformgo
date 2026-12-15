@@ -1,6 +1,6 @@
 # 0011 Egzemplarze formularzy: jeden program, wiele okien i wielu użytkowników
 
-Status: **przyjęte; wykonane poza punktami 15 i 16 (pinezka, ustawienia domyślne)** · 2026-12-15 (kierunek
+Status: **przyjęte; wykonane; punkty 15 i 16 według ADR 0012 pkt 18–20 (pinezka, ustawienia domyślne)** · 2026-12-15 (kierunek
 i punkty 8–16 ustalone z Michałem; punkty 1–7 to szczegóły Claude'a zgodne z kierunkiem)
 
 ## Stan wykonania (2026-12-15)

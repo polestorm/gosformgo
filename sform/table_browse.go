@@ -39,6 +39,11 @@ type browseState struct {
 	at       int    // wiersz, którego dotyczy rysowana albo wykonywana akcja; -1 poza nią
 	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
 
+	// Układ ustawiony przez użytkownika (table_layout.go).
+	order  []string
+	hidden map[string]bool
+	width  map[string]int
+
 	filters    []Filter
 	filterOp   map[string]FilterOp  // pole: rodzaj warunku wybrany przez użytkownika, także bez wartości
 	filterErr  map[string]string    // pole: komunikat o wartości, której nie dało się odczytać
@@ -241,6 +246,9 @@ type browseInfo struct {
 	kind   map[string]string // rodzaj pola dla filtra
 	filter func(field string) filterCell
 	active int // liczba warunków filtra
+	order  []string
+	hidden map[string]bool
+	width  map[string]int
 }
 
 // Podgląd bez programu: nagłówki z pliku, bez wierszy.
@@ -267,6 +275,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	st := tb.state()
 	st.page = max(st.page, 1)
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
+	info.order, info.hidden, info.width = st.order, st.hidden, st.width
 	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
@@ -365,6 +374,9 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
 		}
 	}
+	if layoutEvent(rt, n, st, verb, rest) {
+		return
+	}
 	switch verb {
 	case "filter":
 		filterEvent(rt, n, tb, rest)
@@ -428,6 +440,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	type column struct {
 		field, label, class, order string
 		num, filter                bool
+		resize, hide, move         bool
 	}
 	var cols []column
 	sortOf := func(field string) string {
@@ -439,8 +452,10 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		return ""
 	}
-	add := func(field, label, class string, sortable, filterable bool) {
-		co := column{field: field, label: label, class: class, num: info.num[field], filter: filterable}
+	add := func(field, label, class string, able func(string) bool) {
+		sortable := able("sortable")
+		co := column{field: field, label: label, class: class, num: info.num[field], filter: able("filterable"),
+			resize: able("resizable"), hide: able("hideable"), move: able("movable")}
 		if co.num {
 			co.class = strings.TrimSpace(class + " sf-num")
 		}
@@ -464,17 +479,40 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		if label == "" {
 			label = field
 		}
-		add(field, label, strings.TrimSpace(r.sizing(col)), columnSortable(n, col), columnAllows(n, col, "filterable"))
+		add(field, label, strings.TrimSpace(r.sizing(col)), func(able string) bool { return columnAllows(n, col, able) })
 	}
 	if len(declared) == 0 {
 		for _, field := range info.fields {
-			add(field, field, "", n.attrs["sortable"].Raw == "true", n.attrs["filterable"].Raw == "true")
+			add(field, field, "", func(able string) bool { return n.attrs[able].Raw == "true" })
 		}
 	}
 	actions := tableActions(n)
 
+	// Układ użytkownika: kolejność, potem ukryte kolumny; lista kolumn pokazuje wszystkie.
+	var fields []string
+	byField := map[string]column{}
+	labels, canHide, canMove := map[string]string{}, map[string]bool{}, map[string]bool{}
+	for _, co := range cols {
+		fields = append(fields, co.field)
+		byField[co.field], labels[co.field], canHide[co.field], canMove[co.field] = co, co.label, co.hide, co.move
+	}
+	fields = arrange(info.order, fields)
+	cols = cols[:0]
+	for _, f := range fields {
+		if co := byField[f]; !(co.hide && info.hidden[f]) {
+			cols = append(cols, co)
+		}
+	}
+	if len(cols) == 0 && len(fields) > 0 {
+		cols = append(cols, byField[fields[0]])
+	}
+	menu := slices.ContainsFunc(fields, func(f string) bool { return canHide[f] || canMove[f] })
+
 	r.tag("div", a("class", "sf-table-wrap sf-browse"), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
 		a("data-sf-selected", strconv.Itoa(selected)), on("hidden", !visible))
+	if menu {
+		renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
+	}
 	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
 	r.b.WriteString("\n")
 	if caption := r.text(n, "caption"); caption != "" {
@@ -485,13 +523,22 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	r.b.WriteString("<thead><tr>")
 	for _, co := range cols {
 		order, fixed := strings.CutSuffix(co.order, " fixed")
-		r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order))
+		width := ""
+		if w := info.width[co.field]; w > 0 && co.resize {
+			width = strconv.Itoa(w)
+		}
+		r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order), opt("data-sf-width", width),
+			when(co.move, a("draggable", "true")), when(co.move, a("data-sf-move", co.field)))
 		if co.order != "" && !fixed {
 			r.tag("button", a("type", "button"), a("class", "sf-sort"), a("data-sf-sort", co.field), on("disabled", !enabled))
 			r.esc(co.label)
 			r.b.WriteString("</button>")
 		} else {
 			r.esc(co.label)
+		}
+		if co.resize {
+			r.tag("span", a("class", "sf-resize"), a("data-sf-resize", co.field), a("aria-hidden", "true"))
+			r.b.WriteString("</span>")
 		}
 		r.b.WriteString("</th>")
 	}

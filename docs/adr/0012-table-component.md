@@ -91,3 +91,23 @@ pinezka).
     wartości kolumny z licznikami (wymaga od źródła drugiego zapytania, o wartości unikatowe; kandydat na 4d),
     surowego LIKE ze znakami `%` i `_` (to składnia bazy, nie zamiar), filtra w adresie strony (stan trzyma
     egzemplarz formularza, ADR 0011) i budowania SQL (sform nie zna bazy; robi to źródło).
+
+## Uzupełnienie 2026-12-15: układ kolumn i ustawienia użytkownika (etap 4b, część druga)
+
+18. **[U] Magazyn ustawień to interfejs w `App.Settings`** (zgoda Michała z 2026-12-15): `Load(owner, form)`
+    i `Save(owner, form, data)`; dane są dla programu nieprzezroczyste, puste znaczą „zapomnij”. Biblioteka
+    daje `FileSettings(dir)`: katalog na właściciela (skrót jego klucza) i plik na formularz. Zapis w
+    przeglądarce odrzucony: ustawienia nie szłyby za użytkownikiem, a o stanie decydowałaby strona.
+19. **[U] Układ kolumn.** `resizable`: krawędź nagłówka da się przeciągnąć. `hideable` i `movable`: lista
+    „Kolumny” nad tabelą (pole wyboru i strzałki, działa z klawiatury), a `movable` także przeciągnięcie
+    nagłówka na inny. Ostatniej widocznej kolumny nie da się ukryć. O `visible` nadal decyduje program:
+    kolumny, którą ukrył, użytkownik nie pokaże. Szerokość nadaje skrypt strony, bo strona nie dopuszcza
+    stylów w atrybutach (CSP).
+20. **[U] Co i kiedy jest zapisywane.** Układ (kolejność, ukryte kolumny, szerokości) zapisuje się po każdej
+    zmianie. Stan widoku (porządek i filtr) tylko przy włączonej pinezce, też po każdej zmianie, a nie przy
+    zamknięciu formularza: wynik jest ten sam, a nie ginie, gdy egzemplarz wygaśnie. Zapis odtwarzany jest
+    przez te same sprawdzenia co zdarzenia strony, więc ustawienia z dawnej wersji formularza nie zrobią
+    niczego, na co obecna nie pozwala. Odstępstwa od ADR 0011 pkt 15–16, potwierdzone przez Michała 2026-12-15: domyślne sortowanie
+    należy do stanu widoku (pinezka), nie do układu; „Ustawienia domyślne” są widoczne zawsze, gdy jest
+    pinezka, a nie tylko wtedy, gdy coś zapamiętano; opt-out to atrybut formularza `pin="false"`; rozmiar
+    strony nie jest ustawieniem użytkownika.

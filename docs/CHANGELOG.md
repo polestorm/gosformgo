@@ -21,3 +21,6 @@
   `<table>` without columns is now valid and shows every field of the row.
 - Table filters: `filterable` on a table or a column; `Filter`, `FilterOp`, `Query.Filters`, `Table.SetFilter`,
   `ClearFilter`, `Filters`.
+- User settings: `App.Settings`, the `Settings` interface and `FileSettings`; `resizable`, `hideable` and
+  `movable` on a table or a column; the pin and the default-settings button in the form header; the form
+  attribute `pin="false"`.

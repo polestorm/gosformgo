@@ -39,6 +39,9 @@ type App struct {
 	MaxPerOwner int
 	// MaxInstances limits the instances of the whole program; 0 means no limit.
 	MaxInstances int
+	// Settings keeps what users set up in forms: the layout of tables and, for a pinned form, the state
+	// of its view. Without it forms show neither the pin nor the button that restores the defaults.
+	Settings Settings
 
 	mu        sync.Mutex
 	classes   map[string]*formClass
@@ -204,6 +207,7 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	rt.path, rt.base = cl.name+"/"+id+"/", "../../"
 	rt.lastUsed.Store(a.now().UnixNano())
 	rt.created()
+	rt.loadSettings()
 	return rt, nil
 }
 
