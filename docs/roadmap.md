@@ -12,7 +12,8 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 3a | przejścia między formularzami, okna modalne, postęp, motywy (ADR 0010) | wykonany 2026-12-15 |
 | 3b | egzemplarze formularzy z identyfikatorem, właściciel, limity, `Ask`, „od nowa” (ADR 0011) | wykonany 2026-12-15; pinezka i ustawienia użytkownika razem z krokiem 4 |
 | 4a | tabela przeglądowa: źródła, kolumny opt-in, wskazanie, akcje, strony, sortowanie (ADR 0012) | wykonany 2026-12-15 |
-| 4b | filtr kolumn (wykonany 2026-12-15); magazyn ustawień, kolumny użytkownika, pinezka | w toku |
+| 4b | filtr kolumn; magazyn ustawień (`App.Settings`), kolumny użytkownika, pinezka i ustawienia domyślne | wykonany 2026-12-15 |
+| 4b+ | strona do prób formatu (`sformdemo`, adres `/play/`): edytor pliku i narysowany formularz obok | pierwsza wersja 2026-12-15 |
 | 4c | edycja w tabeli; koniec zapisu tymczasowego | — |
 | 4d | zaznaczanie wielu, podsumowanie, eksport | — |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |

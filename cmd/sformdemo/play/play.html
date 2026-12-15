@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pl" data-sf-theme="{{theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sform: próby formatu</title>
+<link rel="stylesheet" href="sform.css">
+<link rel="stylesheet" href="play.css">
+<script src="play.js" defer></script>
+</head>
+<body class="play">
+<header class="play-bar">
+  <strong>sform: próby formatu</strong>
+  <label>Przykład <select id="sample"><option value="">(mój tekst)</option>{{samples}}</select></label>
+  <span id="state" role="status"></span>
+</header>
+<main class="play-main">
+  <section class="play-source">
+    <textarea id="source" spellcheck="false" autocomplete="off" aria-label="Plik formularza"></textarea>
+    <ul id="problems" class="play-problems"></ul>
+  </section>
+  <section class="play-view">
+    <div id="preview" class="sf-page play-preview"></div>
+    <details class="play-panel" open><summary>Wartości od programu</summary><div id="values" class="play-values"></div></details>
+    <details class="play-panel" open><summary>Dziennik zdarzeń</summary><ol id="log" class="play-log"></ol></details>
+    <details class="play-panel"><summary>Kontrakt: czego formularz wymaga od programu</summary><ul id="contract" class="play-contract"></ul></details>
+  </section>
+</main>
+</body>
+</html>

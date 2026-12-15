@@ -10,8 +10,10 @@ ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadm
 Krok 3 (hasło, plik, dłuższy tekst; ADR 0009) wykonany;
 krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) i 3b (egzemplarze formularzy, właściciel, `Ask`; ADR 0011) też.
 Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
-Z 4b wykonany filtr kolumn (ADR 0012 pkt 16–17).
-Następny: reszta 4b (magazyn ustawień użytkownika, kolumny użytkownika, pinezka; ADR 0011 pkt 15–16), potem strona do prób formatu. Zacznij od `docs/adr/README.md`,
+Krok 4b wykonany: filtr kolumn, magazyn ustawień `App.Settings`, układ kolumn użytkownika, pinezka (ADR 0012
+pkt 16–20).
+Strona do prób formatu: `sformdemo`, adres `/play/` (pierwsza wersja; reszta w pytaniach otwartych).
+Następny: 4c (edycja w tabeli). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)

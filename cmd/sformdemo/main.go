@@ -31,10 +31,14 @@ func must(err error) {
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "address to listen on")
 	theme := flag.String("theme", "", "look of the program: coffee, rainy-day or empty for the default")
+	settings := flag.String("settings", "", "directory for what users set up in forms; empty keeps nothing")
 	flag.Parse()
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes
+	if *settings != "" {
+		app.Settings = sform.FileSettings(*settings)
+	}
 	// Menu jest jedno (formularz główny); pozostałe formularze otwierają się jako osobne egzemplarze,
 	// więc dwie faktury w dwóch kartach nie wchodzą sobie w drogę.
 	must(sform.RegisterSingle(app, parse(menuForm), func(*sform.Create) (*MenuForm, error) { return &MenuForm{}, nil }))
@@ -47,6 +51,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("http://%s/\n", ln.Addr())
-	log.Fatal(http.Serve(ln, app.Handler()))
+	// Obok programu: strona do prób formatu, która rysuje plik formularza bez programu po drugiej stronie.
+	mux := http.NewServeMux()
+	mux.Handle("/play/", playHandler(*theme))
+	mux.Handle("/", app.Handler())
+	fmt.Printf("http://%s/\nhttp://%s/play/\n", ln.Addr(), ln.Addr())
+	log.Fatal(http.Serve(ln, mux))
 }

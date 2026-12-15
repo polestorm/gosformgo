@@ -84,3 +84,23 @@ Go 1.26.6, darwin/arm64, drzewo robocze na commicie 07a9a4c. `go test -race -cou
 wartości, kwota ≥ 5000 (2 wiersze), tekst zamiast liczby („Wpisz liczbę”, wpisany tekst zostaje), „Wyczyść
 filtry”, lista tak/nie (15 wysłanych), zakres dat z jednym końcem. Wygląd wiersza filtrów obejrzany na zrzucie.
 Nie sprawdzono: wyjścia z pola klawiszem Tab (zdarzenie `change` wysłano skryptem) ani czytnika ekranu.
+
+## 2026-12-15: układ kolumn, magazyn ustawień, pinezka (krok 4b, część druga)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie d9452da. `go test -race -count=1 ./...` przechodzi;
+41 wymagań przyjętych. Rejestr faktur z `cmd/sformdemo -settings <katalog>` w Chrome bez okna sterowanym przez
+port diagnostyczny: przeciągnięcie krawędzi nagłówka zwęża kolumnę do 59 px i poszerza inną do 214 px (szerokość
+rzeczywista równa zadanej), lista „Kolumny” ukrywa kolumnę i przestawia ją strzałką, zostając otwarta,
+przeciągnięcie nagłówka „Data” na „Numer” zamienia je miejscami, pinezka po włączeniu przenosi porządek i filtr
+do nowego egzemplarza razem z układem, „Ustawienia domyślne” przywracają układ z pliku i opróżniają magazyn.
+Zdarzenia wskaźnika i przeciągania wysłano skryptem, nie prawdziwą myszą. Nie sprawdzono: dotyku, czytnika
+ekranu, Firefoksa i Safari.
+
+## 2026-12-15: strona do prób formatu
+
+Drzewo robocze na commicie d9452da. `go test -race -count=1 ./...` przechodzi. `sformdemo`, adres `/play/`, w
+Chrome bez okna sterowanym przez port diagnostyczny: przykład „Klient” rysuje się po otwarciu (14 pól, 22
+wiersze kontraktu), kliknięcie „Zapisz” daje w dzienniku „program wywołałby SaveClick()”, nieznany element daje
+błąd z wierszem, a kliknięcie błędu zaznacza ten wiersz w edytorze, przełączniki `{Show}` i `{Ready}` ukrywają
+pole i wyłączają przycisk, przykład „Lista faktur” rysuje nagłówki tabeli bez wierszy. Nie sprawdzono: pisania
+prawdziwą klawiaturą (tekst wstawiał skrypt), wąskiego okna.
