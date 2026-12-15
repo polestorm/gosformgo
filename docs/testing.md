@@ -104,3 +104,16 @@ wiersze kontraktu), kliknięcie „Zapisz” daje w dzienniku „program wywoła
 błąd z wierszem, a kliknięcie błędu zaznacza ten wiersz w edytorze, przełączniki `{Show}` i `{Ready}` ukrywają
 pole i wyłączają przycisk, przykład „Lista faktur” rysuje nagłówki tabeli bez wierszy. Nie sprawdzono: pisania
 prawdziwą klawiaturą (tekst wstawiał skrypt), wąskiego okna.
+
+## 2026-12-15: edycja w tabeli (krok 4c)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 273fe34. `go test -race -count=1 ./...` przechodzi;
+42 wymagania przyjęte. `cmd/sformdemo` w Chrome bez okna sterowanym przez port diagnostyczny. Rejestr faktur
+(tryb `row`): F2 zamienia wiersz w pola i kursor idzie do pierwszego, Enter z pustym polem wymaganym daje
+„Wypełnij to pole”, Enter po poprawce zatwierdza i kursor wraca na wiersz, dwuklik zaczyna edycję, Esc
+przywraca wiersz, błąd z `onpost` zostawia wiersz w edycji i wstrzymuje sortowanie, „Anuluj” go przywraca.
+Faktura (tryb `always`): „Dodaj” dokłada wiersz z wartościami domyślnymi i kursor idzie do nazwy, zmiana ceny
+przelicza wartość netto, „Usuń” usuwa wiersz. Znaleziony i poprawiony błąd: przycisk „Anuluj” w wierszu miał
+ten sam atrybut co przycisk przerwania postępu (`data-sf-cancel`) i strona wołała nie to zdarzenie; test na
+poziomie programu tego nie widział. Klawisze i kliknięcia wysyłał skrypt. Nie sprawdzono: klawiszy Insert
+i Delete, przycisku formularza przy wierszu z błędem (tylko test programu), czytnika ekranu.

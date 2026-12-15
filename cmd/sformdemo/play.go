@@ -32,7 +32,7 @@ var playSamples = []struct {
 }
 
 // eventAttrs to atrybuty, które nazywają procedury programu.
-var eventAttrs = []string{"onclick", "onchange", "onselect", "onopen", "onshow", "oncreate"}
+var eventAttrs = []string{"onclick", "onchange", "onselect", "onopen", "onshow", "oncreate", "onnewrow", "onpost", "ondelete"}
 
 type playRequest struct {
 	XML   string            `json:"xml"`

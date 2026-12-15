@@ -491,7 +491,14 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(c.row)})
 		}
 	}
-	if req.Event.Kind == "click" {
+	// Elementy domykają to, co użytkownik zostawił (np. wiersz tabeli w edycji); błąd wstrzymuje przycisk.
+	settled := true
+	for _, n := range rt.form.order {
+		if after := vocabulary[n.Kind].after; after != nil && rt.bound[n.Key] != nil {
+			settled = after(rt, n, rt.bound[n.Key], req.Event.Kind == "click") && settled
+		}
+	}
+	if req.Event.Kind == "click" && settled {
 		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian.
 		n := rt.form.byKey[req.Event.Name]
 		if n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] && rt.render().clickable[n.Key] {

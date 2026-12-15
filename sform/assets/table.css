@@ -59,3 +59,9 @@
 .sf-columns li label { flex: 1; }
 .sf-columns li .sf-button { padding: 0 0.4rem; min-height: 0; }
 .sf-pin[aria-pressed="true"] { border-color: var(--sf-accent); color: var(--sf-accent); }
+
+/* Edycja w tabeli: pola w komórkach wiersza. */
+.sf-browse td.sf-cell-edit { padding: 0.2rem 0.2rem; white-space: normal; vertical-align: top; }
+.sf-browse tr.sf-editing { background: color-mix(in srgb, var(--sf-accent) 6%, transparent); }
+.sf-table-tools { gap: 0.4rem; }
+.sf-table-tools > .sf-button { min-height: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; }

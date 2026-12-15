@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// Element <table> (ADR 0012). Ten plik trzyma część wspólną i tabelę edytowalną z kontrolką w każdej kolumnie
-// (zapis tymczasowy do etapu 4c); tabela przeglądowa jest w table_browse.go.
-// Wiersze należą do pola o nazwie tabeli; nazwy kontrolek w kolumnach i pola kolumn to pola wiersza.
+// Element <table> (ADR 0012). Ten plik trzyma część wspólną; przeglądanie jest w table_browse.go, filtr
+// w table_filter.go, układ w table_layout.go, a edycja w table_edit.go.
+// Wiersze należą do pola o nazwie tabeli; pola kolumn to pola wiersza.
 
 //go:embed assets/table.css
 var tableCSS string
@@ -52,6 +52,7 @@ func (t *Table[R]) Remove(i int) {
 	}
 	t.Rows = append(t.Rows[:i], t.Rows[i+1:]...)
 	t.errors = nil
+	t.b.dropRow(i)
 	if t.Selected >= len(t.Rows) {
 		t.Selected = len(t.Rows) - 1
 	}
@@ -91,6 +92,9 @@ type tableBinding interface {
 	state() *browseState
 	load(q Query) bool
 	hasSource() bool
+	rowHasError(row int) bool
+	clearRowErrors(row int)
+	removeRow(i int)
 }
 
 // tableState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
@@ -103,35 +107,27 @@ type tableState interface {
 	browse(table *Node) browseInfo
 	browseCell(table *Node, row int, field string) string
 	actionState(table, action *Node, row int) (visible, enabled bool)
+	cellLocked(table *Node, row int, field string) bool
 }
 
 func init() {
 	register("table", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
-			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit, "onselect": event, "onopen": event,
+			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
+			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"),
+			"onnewrow": event, "onpost": event, "ondelete": event, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
 		flow:     true, leaf: true, rowScope: true,
 		check: func(p *parser, n *Node) {
-			cols := tableColumns(n)
-			browse := isBrowse(n)
-			for _, col := range cols {
-				if (col.attrs["field"].Raw != "") != browse {
-					p.fail(col.Line, CodeConflict, "a table has either columns with a field or columns with a control, not both")
-				}
-			}
-			if !browse {
-				for _, key := range []string{"sortable", "filterable", "resizable", "hideable", "movable", "pagesize", "onopen"} {
+			if editAlways(n) {
+				// Pola przez cały czas: wiersze stoją w kolejności programu i wszystkie naraz.
+				for _, key := range []string{"sortable", "filterable", "pagesize"} {
 					if _, ok := n.attrs[key]; ok {
-						p.fail(n.Line, CodeConflict, "%s needs a table whose columns name a field", key)
+						p.fail(n.Line, CodeConflict, `%s does not go with editing="always"`, key)
 					}
 				}
-				for _, action := range tableActions(n) {
-					p.fail(action.Line, CodeMisplacedElement, "<action> needs a table whose columns name a field")
-				}
-			} else if _, ok := n.attrs["onchange"]; ok {
-				p.fail(n.Line, CodeConflict, "onchange needs a table with a control in every column")
 			}
 		},
 		bindField: bindTable,
@@ -141,10 +137,13 @@ func init() {
 			*tb.selected() = -1
 			st := tb.state()
 			st.at, st.page, st.sort = -1, 1, fileSort(n)
+			st.editing, st.pending = -1, -1
 			st.pageSize, _ = strconv.Atoi(n.attrs["pagesize"].Raw)
 		},
 		accept: acceptTable,
 		event:  tableEvent,
+		attach: attachTable,
+		after:  afterTable,
 		keep:   keepTable, restore: restoreTable, settable: tableSettable,
 		render: renderTable,
 		css:    tableCSS,
@@ -152,31 +151,34 @@ func init() {
 	})
 	register("column", &element{
 		attrs: attrs(hints, map[string]attrSpec{
-			"label": textRef, "visible": boolRef, "field": name, "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
-			"resizable": boolLit, "hideable": boolLit, "movable": boolLit,
+			"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
+			"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": boolRef,
 		}),
 		children: []string{"@control"},
 		check: func(p *parser, n *Node) {
-			if n.attrs["field"].Raw != "" {
-				if len(n.Children) != 0 {
-					p.fail(n.Line, CodeConflict, "<column> with a field cannot hold a control yet")
-				}
-				return
+			// Kolumna może mieć jedną kontrolkę: edytor pola. Pole nazywa kolumna, nie kontrolka.
+			if len(n.Children) > 1 {
+				p.fail(n.Line, CodeConflict, "<column> holds at most one control, the editor of its field")
 			}
-			for _, key := range []string{"sortable", "sorted", "filterable", "resizable", "hideable", "movable"} {
-				if _, ok := n.attrs[key]; ok {
-					p.fail(n.Line, CodeConflict, "%s needs a column with a field", key)
-				}
-			}
-			if len(n.Children) != 1 {
-				p.fail(n.Line, CodeConflict, "<column> names a field or holds exactly one control")
-			}
+			field := n.attrs["field"]
 			for _, cell := range n.Children {
 				if vocabulary[cell.Kind].noCell {
 					p.fail(cell.Line, CodeMisplacedElement, "<%s> is not allowed in a column", cell.Kind)
 				}
 				if _, ok := cell.attrs["onchange"]; ok {
 					p.fail(cell.Line, CodeConflict, "a control in a column cannot have its own onchange; use the table's onchange")
+				}
+				if _, ok := cell.attrs["name"]; ok {
+					p.fail(cell.Line, CodeConflict, "a control in a column has no name of its own; the column's field names it")
+				}
+				cell.attrs["name"] = field
+				// Typ pola wiersza wynika z kontrolki.
+				if p.scope != nil {
+					for i := range p.scope.columns {
+						if p.scope.columns[i].Name == field.Raw {
+							p.scope.columns[i].Element = cell.Kind
+						}
+					}
 				}
 			}
 		},
@@ -306,167 +308,17 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	tb := b.ext.(tableBinding)
 	rows := tb.rowsValue()
+	var changed []change
 	if sel, ok := values[n.Key].(float64); ok && seen.clickable[n.Key] {
 		if i := int(sel); i >= -1 && i < rows.Len() && i != *tb.selected() {
 			*tb.selected() = i
 			touched[n.Key] = true
 			if _, ok := n.attrs["onselect"]; ok && i >= 0 {
-				return []change{{n: n, row: i, event: "onselect", alive: func() bool { return i < tb.rowsValue().Len() }}}
+				changed = append(changed, change{n: n, row: i, event: "onselect", alive: func() bool { return i < tb.rowsValue().Len() }})
 			}
 		}
 	}
-	if isBrowse(n) {
-		return nil // nie ma komórek do przyjęcia
-	}
-	var changed []change
-	for i := range rows.Len() {
-		rowChanged := false
-		for _, col := range tableColumns(n) {
-			cell := col.Children[0]
-			name := cell.attrs["name"].Raw
-			raw, sent := values[fmt.Sprintf("%s.%d.%s", n.Key, i, name)]
-			if !sent || !seen.editable[cell.Key] {
-				continue
-			}
-			f := rows.Index(i).FieldByName(name)
-			switch val := raw.(type) {
-			case bool:
-				if f.Kind() == reflect.Bool && f.Bool() != val {
-					f.SetBool(val)
-					rowChanged = true
-				}
-			case string:
-				if codec := vocabulary[cell.Kind].cell; codec != nil {
-					loc := rt.locale()
-					was := codec.show(f, cell, loc)
-					if was == val {
-						continue
-					}
-					v, ok := codec.read(val, cell)
-					if !ok {
-						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
-						if codec.bad != "" {
-							tb.SetError(i, name, loc.msg(codec.bad))
-						}
-						rt.force[n.Key] = true
-						continue
-					}
-					if codec.bad != "" && tb.cellError(i, name) == loc.msg(codec.bad) {
-						tb.SetError(i, name, "")
-					}
-					f.Set(v)
-					now := codec.show(f, cell, loc)
-					if now != was {
-						rowChanged = true
-					}
-					if now != val {
-						rt.force[n.Key] = true // strona pokazuje zapis użytkownika, program przyjął inny
-					}
-					continue
-				}
-				if f.Kind() != reflect.String || f.String() == val {
-					continue
-				}
-				if valid := vocabulary[cell.Kind].valid; valid != nil && !valid(rt, cell, val) {
-					continue
-				}
-				f.SetString(val)
-				rowChanged = true
-			}
-		}
-		if rowChanged {
-			// Wcześniejsza procedura mogła usunąć wiersz, zanim przyjdzie kolej na jego zdarzenie.
-			changed = append(changed, change{n: n, row: i, alive: func() bool { return i < tb.rowsValue().Len() }})
-			touched[n.Key] = true
-		}
-	}
-	return changed
+	return append(acceptCells(rt, n, tb, values, seen, touched), changed...)
 }
 
-// table rysuje tabelę jako jedną jednostkę: po zmianie w dowolnej komórce program odsyła ją całą, a strona
-// przywraca fokus po identyfikatorze komórki. Kontrolka w kolumnie to zwykła kontrolka; jej wartość i błąd
-// pochodzą z wiersza.
-func renderTable(r *renderer, n *Node, c ctx) {
-	if isBrowse(n) {
-		renderBrowse(r, n, c)
-		return
-	}
-	st := r.st.(tableState)
-	visible := r.st.boolProp(n, "visible", true)
-	enabled := r.st.boolProp(n, "enabled", true)
-	readonly := r.st.boolProp(n, "readonly", false)
-	reachable := c.shown && visible
-	r.snap.clickable[n.Key] = reachable // wolno wskazać wiersz
-	selected := st.selected(n)
-
-	type column struct {
-		cell     *Node
-		name     string
-		label    string
-		class    string
-		enabled  bool
-		readonly bool
-	}
-	var cols []column
-	for _, col := range tableColumns(n) {
-		cell := col.Children[0]
-		if !r.st.boolProp(col, "visible", true) || !r.st.boolProp(cell, "visible", true) {
-			r.snap.editable[cell.Key] = false
-			continue
-		}
-		co := column{
-			cell: cell, name: cell.attrs["name"].Raw, label: r.text(col, "label"), class: strings.TrimSpace(r.sizing(col)),
-			enabled:  enabled && r.st.boolProp(cell, "enabled", true),
-			readonly: readonly || r.st.boolProp(cell, "readonly", false),
-		}
-		r.snap.editable[cell.Key] = reachable && co.enabled && !co.readonly
-		cols = append(cols, co)
-	}
-
-	r.tag("div", a("class", "sf-table-wrap"), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
-		a("data-sf-selected", strconv.Itoa(selected)), on("hidden", !visible))
-	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
-	r.b.WriteString("\n")
-	if caption := r.text(n, "caption"); caption != "" {
-		r.tag("caption")
-		r.esc(caption)
-		r.end("caption")
-	}
-	r.b.WriteString("<thead><tr>")
-	for _, co := range cols {
-		r.tag("th", a("scope", "col"), opt("class", co.class))
-		r.esc(co.label)
-		if r.lit(co.cell, "required") == "true" {
-			r.b.WriteString(` <span class="sf-req" aria-hidden="true">*</span>`)
-		}
-		r.b.WriteString("</th>")
-	}
-	r.b.WriteString("</tr></thead>\n<tbody>\n")
-	for i := range st.rows(n) {
-		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), when(i == selected, a("class", "sf-selected")))
-		r.b.WriteString("\n")
-		for _, co := range cols {
-			ct := control{
-				n: co.cell, named: true, aria: co.label,
-				id:      fmt.Sprintf("%s-%d-%s", r.id(n), i, co.name),
-				key:     fmt.Sprintf("%s.%d.%s", n.Key, i, co.name),
-				value:   st.cellText(n, i, co.cell),
-				checked: st.cellBool(n, i, co.cell),
-				enabled: co.enabled, readonly: co.readonly,
-				err: st.cellError(n, i, co.cell),
-			}
-			r.tag("td")
-			vocabulary[co.cell.Kind].input(r, ct)
-			if ct.err != "" {
-				r.tag("div", a("class", "sf-error"), a("id", ct.id+"-err"), a("role", "alert"))
-				r.esc(ct.err)
-				r.end("div")
-			}
-			r.end("td")
-		}
-		r.end("tr")
-	}
-	r.b.WriteString("</tbody>\n")
-	r.end("table")
-	r.end("div")
-}
+func renderTable(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }

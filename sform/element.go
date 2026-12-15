@@ -80,9 +80,11 @@ type element struct {
 	event     func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
 	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore
 	// je przywraca (bez układu: wraca do pliku), settable mówi, czy w tym elemencie jest co ustawić.
-	keep      func(rt *Runtime, n *Node, b *binding) (layout, view any)
-	restore   func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
-	settable  func(n *Node) bool
+	keep     func(rt *Runtime, n *Node, b *binding) (layout, view any)
+	restore  func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
+	settable func(n *Node) bool
+	// after działa po procedurach zmian i przed kliknięciem przycisku; false wstrzymuje kliknięcie.
+	after     func(rt *Runtime, n *Node, b *binding, click bool) bool
 	aside     bool // nazwany element w tabeli, który nie jest polem wiersza
 	clickable bool // kliknięcie woła onclick
 	noCell    bool // kontrolka nie może stać w kolumnie tabeli

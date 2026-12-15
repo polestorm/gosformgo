@@ -13,7 +13,8 @@ Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
 Krok 4b wykonany: filtr kolumn, magazyn ustawień `App.Settings`, układ kolumn użytkownika, pinezka (ADR 0012
 pkt 16–20).
 Strona do prób formatu: `sformdemo`, adres `/play/` (pierwsza wersja; reszta w pytaniach otwartych).
-Następny: 4c (edycja w tabeli). Zacznij od `docs/adr/README.md`,
+Krok 4c (edycja w tabeli, ADR 0012 pkt 21–27) wykonany; pkt 26–27 czekają na potwierdzenie.
+Następny: 4d (zaznaczanie wielu, podsumowanie, eksport), potem krok 5 (próba na ksefbridge). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)
@@ -44,8 +45,7 @@ Najważniejsze:
 - element to rodzaj kontrolki, atrybut to opcja; nowe atrybuty są opt-in i nazywają funkcję albo zamiar
   wartością z nazwanej listy, nigdy wygląd;
 - o stanie decyduje program; strona tylko wstawia przysłany HTML; własny skrypt, bez HTMX;
-- każda kontrolka to osobny podprojekt w tym repozytorium; tabela to osobny komponent, a ta z prototypu jest
-  tymczasowa;
+- każda kontrolka to osobny podprojekt w tym repozytorium; tabela to osobny komponent (ADR 0012);
 - format nie jest związany z Go; `gosformgo` to nazwa implementacji.
 
 ## Jak pracujemy

@@ -39,6 +39,8 @@ type browseState struct {
 	at       int    // wiersz, którego dotyczy rysowana albo wykonywana akcja; -1 poza nią
 	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
 
+	editState
+
 	// Układ ustawiony przez użytkownika (table_layout.go).
 	order  []string
 	hidden map[string]bool
@@ -249,11 +251,22 @@ type browseInfo struct {
 	order  []string
 	hidden map[string]bool
 	width  map[string]int
+
+	editors map[string]*Node // pole → edytor, dla kolumn, które wolno zmieniać
+	editing int
+	fresh   map[int]bool
 }
 
 // Podgląd bez programu: nagłówki z pliku, bez wierszy.
 func (s staticState) browse(table *Node) browseInfo {
-	return browseInfo{page: 1, pages: 1, sort: fileSort(table),
+	// Podgląd zna tylko edytory wpisane w kolumny; te z typu pola pojawiają się dopiero z programem.
+	editors := map[string]*Node{}
+	for _, col := range tableColumns(table) {
+		if len(col.Children) == 1 && columnAllows(table, col, "editable") {
+			editors[col.attrs["field"].Raw] = col.Children[0]
+		}
+	}
+	return browseInfo{page: 1, pages: 1, sort: fileSort(table), editing: -1, editors: editors,
 		filter: func(string) filterCell { return filterCell{kind: kindOfText, op: FilterContains} }}
 }
 func (s staticState) browseCell(*Node, int, string) string             { return "" }
@@ -276,6 +289,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	st.page = max(st.page, 1)
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
 	info.order, info.hidden, info.width = st.order, st.hidden, st.width
+	info.editors, info.editing, info.fresh = tableEditors(rt, table), st.editing, st.fresh
 	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
@@ -287,7 +301,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 		}
 	}
 
-	if !st.loaded {
+	if !st.loaded && st.editing < 0 { // strona nie zmienia się pod wierszem w edycji
 		q := Query{Limit: st.pageSize, Offset: (st.page - 1) * st.pageSize, Sort: slices.Clone(st.sort), Filters: slices.Clone(st.filters)}
 		if tb.load(q) && st.pageSize > 0 && tb.rowsValue().Len() == 0 && st.total > 0 {
 			// Strona za ostatnią (wiersze ubyły): pokaż ostatnią, która istnieje.
@@ -336,6 +350,9 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 			info.rows, info.first = info.rows[from:min(from+st.pageSize, info.total)], from+1
 		}
 	}
+	if e := st.editing; e >= 0 && e < rows.Len() && !slices.Contains(info.rows, e) {
+		info.rows = append(info.rows, e) // wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona by go schowały
+	}
 	info.page, info.pages, info.sort, info.err = st.page, 1, st.sort, st.err
 	if st.pageSize > 0 {
 		info.pages = max((info.total+st.pageSize-1)/st.pageSize, 1)
@@ -359,21 +376,23 @@ func (rt *Runtime) actionState(table, action *Node, row int) (visible, enabled b
 // tableEvent przyjmuje zdarzenia tabeli przeglądowej: zmianę porządku i strony, otwarcie wiersza i akcję.
 // Numer wiersza i nazwy przychodzą ze strony, więc każdą rzecz sprawdza się od nowa.
 func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
-	if !isBrowse(n) {
-		return
-	}
 	tb := b.ext.(tableBinding)
 	st := tb.state()
 	verb, rest, _ := strings.Cut(arg, ":")
+	if editEvent(rt, n, verb, rest) {
+		return
+	}
+	// Inne zdarzenie tabeli najpierw zatwierdza wiersz w edycji; wiersz z błędem je wstrzymuje.
+	if st.editing >= 0 || st.pending >= 0 {
+		if _, layout := map[string]bool{"width": true, "hide": true, "show": true, "move": true, "shift": true}[verb]; !layout && !editorOf(rt, n).post() {
+			return
+		}
+	}
 	rowOf := func(s string) (int, bool) {
 		i, err := strconv.Atoi(s)
 		return i, err == nil && i >= 0 && i < tb.rowsValue().Len()
 	}
-	callRow := func(attr *Node, key string, row int) {
-		if h, ok := attr.attrs[key]; ok {
-			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
-		}
-	}
+	callRow := func(attr *Node, key string, row int) { tableCall(rt, st, attr, key, row) }
 	if layoutEvent(rt, n, st, verb, rest) {
 		return
 	}
@@ -418,9 +437,7 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			}
 			if visible, enabled := rt.actionState(n, action, row); visible && enabled {
 				*tb.selected() = row
-				st.at = row
 				callRow(action, "onclick", row)
-				st.at = -1
 			}
 		}
 	}
@@ -441,6 +458,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		field, label, class, order string
 		num, filter                bool
 		resize, hide, move         bool
+		editor                     *Node
 	}
 	var cols []column
 	sortOf := func(field string) string {
@@ -456,6 +474,9 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		sortable := able("sortable")
 		co := column{field: field, label: label, class: class, num: info.num[field], filter: able("filterable"),
 			resize: able("resizable"), hide: able("hideable"), move: able("movable")}
+		if able("editable") {
+			co.editor = info.editors[field]
+		}
 		if co.num {
 			co.class = strings.TrimSpace(class + " sf-num")
 		}
@@ -507,11 +528,38 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		cols = append(cols, byField[fields[0]])
 	}
 	menu := slices.ContainsFunc(fields, func(f string) bool { return canHide[f] || canMove[f] })
+	// Edycja: co formularz dopuszcza i na co program teraz pozwala.
+	open := enabled && !r.st.boolProp(n, "readonly", false)
+	always := editAlways(n)
+	editable := open && slices.ContainsFunc(cols, func(co column) bool { return co.editor != nil })
+	insertable := open && n.attrs["insertable"].Raw == "true"
+	deletable := open && n.attrs["deletable"].Raw == "true"
+	rowTools := len(actions) > 0 || deletable || (editable && !always)
+	enter := ""
+	if _, ok := n.attrs["onopen"]; ok {
+		enter = "open"
+	} else if editable && !always {
+		enter = "edit"
+	}
+	for _, co := range cols {
+		if co.editor != nil {
+			r.snap.editable[co.editor.Key] = c.shown && visible && editable
+		}
+	}
 
 	r.tag("div", a("class", "sf-table-wrap sf-browse"), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
-		a("data-sf-selected", strconv.Itoa(selected)), on("hidden", !visible))
-	if menu {
-		renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
+		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter), on("hidden", !visible))
+	if menu || insertable {
+		r.tag("div", a("class", "sf-table-tools"))
+		if insertable {
+			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-insert", ""))
+			r.esc(loc.msg("add-row"))
+			r.b.WriteString("</button>")
+		}
+		if menu {
+			renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
+		}
+		r.b.WriteString("</div>\n")
 	}
 	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
 	r.b.WriteString("\n")
@@ -536,13 +584,16 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		} else {
 			r.esc(co.label)
 		}
+		if co.editor != nil && co.editor.attrs["required"].Raw == "true" {
+			r.b.WriteString(` <span class="sf-req" aria-hidden="true">*</span>`)
+		}
 		if co.resize {
 			r.tag("span", a("class", "sf-resize"), a("data-sf-resize", co.field), a("aria-hidden", "true"))
 			r.b.WriteString("</span>")
 		}
 		r.b.WriteString("</th>")
 	}
-	if len(actions) > 0 {
+	if rowTools {
 		r.tag("th", a("scope", "col"), a("class", "sf-actions"))
 		r.tag("span", a("class", "sf-hidden-text"))
 		r.esc(loc.msg("actions"))
@@ -559,22 +610,25 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			}
 			r.b.WriteString("</td>")
 		}
-		if len(actions) > 0 {
+		if rowTools {
 			r.b.WriteString("<td></td>")
 		}
 		r.b.WriteString("</tr>")
 	}
 	r.b.WriteString("</thead>\n<tbody>\n")
-	span := strconv.Itoa(len(cols) + min(len(actions), 1))
+	span := len(cols)
+	if rowTools {
+		span++
+	}
 	switch {
 	case info.err != "":
 		r.tag("tr")
-		r.tag("td", a("colspan", span), a("class", "sf-error"), a("role", "alert"))
+		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-error"), a("role", "alert"))
 		r.esc(info.err)
 		r.b.WriteString("</td></tr>\n")
 	case len(info.rows) == 0:
 		r.tag("tr")
-		r.tag("td", a("colspan", span), a("class", "sf-empty"))
+		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-empty"))
 		r.esc(loc.msg("no-rows"))
 		r.b.WriteString("</td></tr>\n")
 	}
@@ -586,22 +640,62 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		if i == selected || (at == 0 && !slices.Contains(info.rows, selected)) {
 			tab = "0" // jeden wiersz na drodze klawisza Tab; po pozostałych chodzą strzałki
 		}
-		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), a("tabindex", tab), opt("class", class))
+		inEdit := editable && (always || i == info.editing)
+		if inEdit {
+			tab = "" // w wierszu są pola; Tab chodzi po nich
+			if !always {
+				class = strings.TrimSpace(class + " sf-editing")
+			}
+		}
+		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), opt("tabindex", tab), opt("class", class))
 		for _, co := range cols {
+			if inEdit && co.editor != nil {
+				locked := st.cellLocked(n, i, co.field)
+				ct := control{
+					n: co.editor, named: true, aria: co.label,
+					id:      fmt.Sprintf("%s-%d-%s", r.id(n), i, co.field),
+					key:     fmt.Sprintf("%s.%d.%s", n.Key, i, co.field),
+					value:   st.cellText(n, i, co.editor),
+					checked: st.cellBool(n, i, co.editor),
+					enabled: true, readonly: locked,
+					err: st.cellError(n, i, co.editor),
+				}
+				r.tag("td", a("class", "sf-cell-edit"))
+				vocabulary[co.editor.Kind].input(r, ct)
+				if ct.err != "" {
+					r.tag("div", a("class", "sf-error"), a("id", ct.id+"-err"), a("role", "alert"))
+					r.esc(ct.err)
+					r.end("div")
+				}
+				r.b.WriteString("</td>")
+				continue
+			}
 			r.tag("td", when(co.num, a("class", "sf-num")))
 			r.esc(st.browseCell(n, i, co.field))
 			r.b.WriteString("</td>")
 		}
-		if len(actions) > 0 {
+		if rowTools {
 			r.tag("td", a("class", "sf-actions"))
-			for _, action := range actions {
-				vis, on2 := st.actionState(n, action, i)
-				if !vis {
-					continue
-				}
-				r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-action", action.attrs["name"].Raw), on("disabled", !enabled || !on2))
-				r.esc(r.text(action, "caption"))
+			button := func(attr, value, text string, on2 bool) {
+				r.tag("button", a("type", "button"), a("class", "sf-button"), a(attr, value), on("disabled", !enabled || !on2))
+				r.esc(text)
 				r.b.WriteString("</button>")
+			}
+			if inEdit && !always {
+				button("data-sf-post", "", loc.msg("save-row"), true)
+				button("data-sf-undo", "", loc.msg("cancel-row"), true)
+			} else {
+				for _, action := range actions {
+					if vis, on2 := st.actionState(n, action, i); vis {
+						button("data-sf-action", action.attrs["name"].Raw, r.text(action, "caption"), on2)
+					}
+				}
+				if editable && !always {
+					button("data-sf-edit", "", loc.msg("edit-row"), true)
+				}
+				if deletable {
+					button("data-sf-delete", "", loc.msg("delete-row"), true)
+				}
 			}
 			r.b.WriteString("</td>")
 		}

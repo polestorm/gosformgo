@@ -216,7 +216,6 @@ func restoreTable(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage
 // renderColumnsMenu rysuje listę kolumn: widoczność i kolejność, także z klawiatury.
 func renderColumnsMenu(r *renderer, n *Node, fields []string, label map[string]string, hide, move, hidden map[string]bool, enabled bool) {
 	loc := r.st.loc()
-	r.tag("div", a("class", "sf-table-tools"))
 	r.tag("details", a("class", "sf-columns"), a("data-sf-columns", ""))
 	r.tag("summary", a("class", "sf-button"))
 	r.esc(loc.msg("columns"))
@@ -238,5 +237,5 @@ func renderColumnsMenu(r *renderer, n *Node, fields []string, label map[string]s
 		}
 		r.b.WriteString("</li>")
 	}
-	r.b.WriteString("</ul></details></div>\n")
+	r.b.WriteString("</ul></details>")
 }

@@ -111,3 +111,35 @@ pinezka).
     należy do stanu widoku (pinezka), nie do układu; „Ustawienia domyślne” są widoczne zawsze, gdy jest
     pinezka, a nie tylko wtedy, gdy coś zapamiętano; opt-out to atrybut formularza `pin="false"`; rozmiar
     strony nie jest ustawieniem użytkownika.
+
+## Uzupełnienie 2026-12-15: edycja w tabeli (etap 4c)
+
+Kontrakt przedstawiony Michałowi i przyjęty 2026-12-15 („zgoda” na pięć decyzji: tryb domyślny, nazwy zdarzeń,
+usuwanie, stary zapis, zatwierdzanie w trybie `always`).
+
+21. **[U] Jeden zapis tabeli.** Kolumna zawsze wskazuje pole wiersza (`field` jest wymagane), a `editable`
+    pozwala je zmieniać. Dawny zapis z nazwaną kontrolką w kolumnie (`<column><edit name="Name"/></column>`)
+    jest usunięty.
+22. **[U] Dwa tryby:** `editing="row"` (domyślny; jeden wiersz naraz zamienia się w pola, wejście przez F2,
+    dwuklik, Enter albo przycisk „Edytuj”) i `editing="always"` (pola przez cały czas; bez `sortable`,
+    `filterable` i `pagesize`).
+23. **[U] Zdarzenia jak w zbiorze danych Delphi:** `onnewrow(row)`, `onchange(row)`, `onpost(row)`,
+    `ondelete(row)`. Zatwierdzenie nie udaje się, gdy wymagana komórka jest pusta albo wiersz ma błąd po
+    `onpost`. [P] `onpost` jest wołane dopiero wtedy, gdy pola wymagane są wypełnione.
+24. **[U] Usuwanie:** bez `ondelete` tabela usuwa wiersz sama; z `ondelete` decyduje program (woła `Remove`
+    albo nie, np. po `Ask`).
+25. **[U] Zatwierdzanie bez przycisku:** wyjście z wiersza i każdy przycisk formularza najpierw zatwierdzają
+    wiersz; gdy ma błąd, przycisk nie działa, a wiersz zostaje wskazany. Tak samo inne zdarzenia tej tabeli
+    (strona, porządek, filtr), poza zmianą układu kolumn.
+26. **[U] `editable` jest domyślnie wyłączone** (rekomendacja Claude'a po pytaniu Michała, do potwierdzenia):
+    samo `<table name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
+    nie tabelę, w której każdy może zmieniać dane. To ta sama reguła opt-in co przy `sortable` i `filterable`.
+    Z `editable="true"` reszta ma wartości domyślne: tryb `row`, edytory z typów pól.
+27. **[P] Odstępstwa od przedstawionego kontraktu.** (a) Opcje edytora (`required`, `decimals`, `min`,
+    `maxlength`…) stoją na kontrolce wpisanej w kolumnę, nie na kolumnie: `<column field="Quantity"><number
+    decimals="3"/></column>`. Kolumna nie zna typu pola, więc nie umiałaby ich sprawdzić, a kontrolka ma już
+    swoje reguły. Kolumna bez kontrolki dostaje edytor z typu pola: tekst, `Decimal`, data, tak/nie; pola
+    innych typów (liczby całkowite, typy z `String()`) są tylko pokazywane. (b) Pole ze znacznikiem
+    `sform:"key"` nie jest edytowalne. (c) Wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona
+    by go schowały. (d) Enter i dwuklik otwierają wiersz, gdy tabela ma `onopen`, a w przeciwnym razie
+    zaczynają edycję; F2 zawsze edytuje.

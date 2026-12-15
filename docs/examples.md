@@ -59,13 +59,13 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
     </fields>
   </group>
 
-  <table name="Lines" caption="Pozycje" onchange="LineChange">
-    <column label="Nazwa" grow="true"><edit name="Name" required="true"/></column>
-    <column label="Ilość"><number name="Quantity" decimals="3" min="0"/></column>
-    <column label="J.m."><choice name="Unit" source="Units"/></column>
-    <column label="Cena netto"><number name="NetPrice" decimals="2"/></column>
-    <column label="VAT"><choice name="VatRate" source="VatRates"/></column>
-    <column label="Wartość netto"><number name="NetValue" decimals="2" readonly="true"/></column>
+  <table name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
+    <column field="Name" label="Nazwa" grow="true"><edit required="true"/></column>
+    <column field="Quantity" label="Ilość"><number decimals="3" min="0"/></column>
+    <column field="Unit" label="J.m."><choice source="Units"/></column>
+    <column field="NetPrice" label="Cena netto"><number decimals="2"/></column>
+    <column field="VatRate" label="VAT"><choice source="VatRates"/></column>
+    <column field="NetValue" label="Wartość netto"><number decimals="2" readonly="true"/></column>
   </table>
   <row>
     <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
@@ -128,11 +128,11 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 
   <split>
     <table name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
-      <column label="Nazwa" grow="true"><edit name="Name"/></column>
-      <column label="NIP"><edit name="NIP"/></column>
-      <column label="Miejscowość"><edit name="City"/></column>
-      <column label="Klient od"><date name="Since"/></column>
-      <column label="Aktywny"><check name="Active"/></column>
+      <column field="Name" label="Nazwa" grow="true"><edit/></column>
+      <column field="NIP" label="NIP"><edit/></column>
+      <column field="City" label="Miejscowość"><edit/></column>
+      <column field="Since" label="Klient od"><date/></column>
+      <column field="Active" label="Aktywny"><check/></column>
     </table>
     <group caption="Szczegóły" visible="{HasSelection}">
       <fields>

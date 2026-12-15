@@ -55,5 +55,10 @@ func (f *InvoicesForm) RemoveClick(row int) {
 	}
 }
 
-func (f *InvoicesForm) InvoiceOpen(row int) { f.Window.Open("InvoiceForm") }
-func (f *InvoicesForm) CloseClick()         { f.Window.Close() }
+// InvoicePost sprawdza wiersz przed zatwierdzeniem; prawdziwy program zapisałby go tu do bazy.
+func (f *InvoicesForm) InvoicePost(row int) {
+	if f.Invoices.Rows[row].Sent {
+		f.Invoices.SetError(row, "Buyer", "Wysłanej faktury nie można zmienić")
+	}
+}
+func (f *InvoicesForm) CloseClick() { f.Window.Close() }

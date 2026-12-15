@@ -11,19 +11,15 @@
     </fields>
   </group>
 
-  <table name="Lines" caption="Pozycje" onchange="LineChange">
-    <column label="Nazwa" grow="true"><edit name="Name" required="true"/></column>
-    <column label="Ilość"><number name="Quantity" decimals="3" min="0"/></column>
-    <column label="J.m."><choice name="Unit" source="Units"/></column>
-    <column label="Cena netto"><number name="NetPrice" decimals="2"/></column>
-    <column label="VAT"><choice name="VatRate" source="VatRates"/></column>
-    <column label="Wartość netto"><number name="NetValue" decimals="2" readonly="true"/></column>
+  <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always"
+         onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete">
+    <column field="Name" label="Nazwa" grow="true"><edit required="true"/></column>
+    <column field="Quantity" label="Ilość"><number decimals="3" min="0"/></column>
+    <column field="Unit" label="J.m."><choice source="Units"/></column>
+    <column field="NetPrice" label="Cena netto"><number decimals="2"/></column>
+    <column field="VatRate" label="VAT"><choice source="VatRates"/></column>
+    <column field="NetValue" label="Wartość netto"><number decimals="2" readonly="true"/></column>
   </table>
-  <row>
-    <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
-    <button name="RemoveLine" caption="Usuń pozycję" enabled="{HasSelectedLine}" onclick="RemoveLineClick"/>
-  </row>
-
   <group caption="Podsumowanie">
     <fields>
       <number name="NetTotal" label="Netto" decimals="2" readonly="true"/>

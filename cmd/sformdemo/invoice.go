@@ -31,8 +31,6 @@ type InvoiceForm struct {
 	Currency          sform.Choice
 	Rate              sform.Number
 	Lines             sform.Table[InvoiceLine]
-	AddLine           sform.Button
-	RemoveLine        sform.Button
 	NetTotal          sform.Number
 	VatTotal          sform.Number
 	GrossTotal        sform.Number
@@ -81,7 +79,6 @@ func (f *InvoiceForm) VatRates() []sform.Item {
 func (f *InvoiceForm) IsForeignCurrency() bool {
 	return f.Currency.Value != "" && f.Currency.Value != "PLN"
 }
-func (f *InvoiceForm) HasSelectedLine() bool { return f.Lines.Current() != nil }
 
 // RequiresSplitPayment: uproszczenie na potrzeby demonstracji (sam próg kwoty brutto w złotych).
 func (f *InvoiceForm) RequiresSplitPayment() bool {
@@ -98,14 +95,15 @@ func (f *InvoiceForm) LineChange(row int) {
 	f.recalculate()
 }
 
-func (f *InvoiceForm) AddLineClick() {
-	f.Lines.Rows = append(f.Lines.Rows, newLine())
-	f.Lines.Selected = len(f.Lines.Rows) - 1
+// LineNew wypełnia nowy wiersz wartościami domyślnymi (przycisk „Dodaj” rysuje sama tabela).
+func (f *InvoiceForm) LineNew(row int) {
+	f.Lines.Rows[row] = newLine()
 	f.recalculate()
 }
 
-func (f *InvoiceForm) RemoveLineClick() {
-	f.Lines.Remove(f.Lines.Selected)
+// LineDelete: o usunięciu decyduje program; tu usuwa wiersz i przelicza sumy.
+func (f *InvoiceForm) LineDelete(row int) {
+	f.Lines.Remove(row)
 	f.recalculate()
 }
 

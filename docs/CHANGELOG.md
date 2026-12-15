@@ -24,3 +24,6 @@
 - User settings: `App.Settings`, the `Settings` interface and `FileSettings`; `resizable`, `hideable` and
   `movable` on a table or a column; the pin and the default-settings button in the form header; the form
   attribute `pin="false"`.
+- Table editing: `editable`, `insertable`, `deletable`, `editing="row|always"`, `onnewrow`, `onpost`,
+  `ondelete`; `Table.Insert`, `Edit`, `Post`, `Cancel`, `Editing`, `IsNew`. **Breaking:** a column always names
+  a field; a control in a column is its editor and has no name (`<column field="Name"><edit/></column>`).

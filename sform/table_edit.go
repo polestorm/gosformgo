@@ -1,0 +1,446 @@
+package sform
+
+import (
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+)
+
+// Edycja w tabeli (ADR 0012, etap 4c). Kolumna wskazuje pole wiersza, a „editable” pozwala je zmieniać.
+// Edytor wynika z typu pola albo jest kontrolką wpisaną w kolumnę. Dwa tryby: „row” (jeden wiersz naraz
+// zamienia się w pola) i „always” (pola przez cały czas, jak pozycje dokumentu).
+
+// editState to stan edycji jednej tabeli.
+type editState struct {
+	editing int           // wiersz w edycji (tryb „row”), -1 gdy żaden
+	pending int           // wiersz zmieniony i jeszcze niezatwierdzony (tryb „always”), -1 gdy żaden
+	fresh   map[int]bool  // wiersze dodane i jeszcze niezatwierdzone
+	backup  reflect.Value // wiersz sprzed edycji, do „Anuluj”
+	editors map[string]*Node
+	ops     *editOps
+}
+
+// editOps to operacje, które program woła metodami Table, a które potrzebują formularza.
+type editOps struct {
+	insert func() int
+	edit   func(row int)
+	post   func() bool
+	cancel func()
+}
+
+func (st *browseState) dropRow(i int) {
+	shift := func(v int) int {
+		switch {
+		case v == i:
+			return -1
+		case v > i:
+			return v - 1
+		}
+		return v
+	}
+	st.editing, st.pending = shift(st.editing), shift(st.pending)
+	fresh := map[int]bool{}
+	for row := range st.fresh {
+		if row != i {
+			fresh[shift(row)] = true
+		}
+	}
+	st.fresh = fresh
+}
+
+// Insert adds an empty row at the end, calls the form's onnewrow procedure and, in a table edited row by
+// row, starts editing it. It returns the index of the new row.
+func (t *Table[R]) Insert() int {
+	if t.b.ops == nil {
+		t.Rows = append(t.Rows, *new(R))
+		return len(t.Rows) - 1
+	}
+	return t.b.ops.insert()
+}
+
+// Edit starts editing the row, after posting the row edited so far.
+func (t *Table[R]) Edit(row int) {
+	if t.b.ops != nil {
+		t.b.ops.edit(row)
+	}
+}
+
+// Post ends the editing of the current row: required cells are checked and the form's onpost procedure is
+// called. It returns false, and the row stays in editing, when the row has an error.
+func (t *Table[R]) Post() bool { return t.b.ops == nil || t.b.ops.post() }
+
+// Cancel gives up the editing: the row returns to what it was, and a row that was never posted disappears.
+func (t *Table[R]) Cancel() {
+	if t.b.ops != nil {
+		t.b.ops.cancel()
+	}
+}
+
+// Editing returns the index of the row being edited, or -1.
+func (t *Table[R]) Editing() int { return t.b.editing }
+
+// IsNew reports whether the row was inserted and has not been posted yet.
+func (t *Table[R]) IsNew(row int) bool { return t.b.fresh[row] }
+
+func (t *Table[R]) rowHasError(row int) bool {
+	prefix := strconv.Itoa(row) + "."
+	for key := range t.errors {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func (t *Table[R]) clearRowErrors(row int) {
+	prefix := strconv.Itoa(row) + "."
+	for key := range t.errors {
+		if strings.HasPrefix(key, prefix) {
+			delete(t.errors, key)
+		}
+	}
+}
+
+func (t *Table[R]) removeRow(i int) { t.Remove(i) }
+
+func editAlways(table *Node) bool { return table.attrs["editing"].Raw == "always" }
+
+// columnOf zwraca kolumnę pola; nil, gdy formularz nie wymienia kolumn.
+func columnOf(table *Node, field string) *Node {
+	for _, col := range tableColumns(table) {
+		if col.attrs["field"].Raw == field {
+			return col
+		}
+	}
+	return nil
+}
+
+// editorKinds: edytor, który wynika z typu pola, gdy kolumna nie ma własnej kontrolki.
+func inferEditor(t reflect.Type) string {
+	switch {
+	case t == decimalType:
+		return "number"
+	case t == timeType:
+		return "date"
+	case t.Kind() == reflect.String:
+		return "edit"
+	case t.Kind() == reflect.Bool:
+		return "check"
+	}
+	return ""
+}
+
+// tableEditors zwraca edytory kolumn, które formularz pozwala zmieniać: pole wiersza → kontrolka.
+func tableEditors(rt *Runtime, table *Node) map[string]*Node {
+	tb := rt.bound[table.Key].ext.(tableBinding)
+	st := tb.state()
+	if st.editors != nil {
+		return st.editors
+	}
+	st.editors = map[string]*Node{}
+	rowType := tb.rowsValue().Type().Elem()
+	for _, field := range tableFields(rt, table) {
+		col := columnOf(table, field)
+		f, ok := rowType.FieldByName(field)
+		if !ok || f.Tag.Get("sform") == "key" {
+			continue // klucza rekordu użytkownik nie zmienia
+		}
+		if col != nil && !columnAllows(table, col, "editable") || col == nil && table.attrs["editable"].Raw != "true" {
+			continue
+		}
+		if col != nil && len(col.Children) == 1 {
+			st.editors[field] = col.Children[0]
+		} else if kind := inferEditor(f.Type); kind != "" {
+			st.editors[field] = &Node{Kind: kind, Key: table.Key + "." + field, Line: table.Line, attrs: map[string]Value{"name": {Raw: field}}}
+		}
+	}
+	return st.editors
+}
+
+// cellLocked: tej komórki tego wiersza nie wolno teraz zmieniać (stan od programu, liczony dla wiersza).
+func (rt *Runtime) cellLocked(table *Node, row int, field string) bool {
+	st := rt.bound[table.Key].ext.(tableBinding).state()
+	was := st.at
+	st.at = row
+	defer func() { st.at = was }()
+	if rt.boolProp(table, "readonly", false) || !rt.boolProp(table, "enabled", true) {
+		return true
+	}
+	if col := columnOf(table, field); col != nil && rt.boolProp(col, "readonly", false) {
+		return true
+	}
+	ed := tableEditors(rt, table)[field]
+	return ed == nil || rt.boolProp(ed, "readonly", false) || !rt.boolProp(ed, "enabled", true)
+}
+
+func (s staticState) cellLocked(*Node, int, string) bool { return true }
+
+// tableCall woła procedurę wiersza; Row() wskazuje w niej ten wiersz.
+func tableCall(rt *Runtime, st *browseState, node *Node, key string, row int) {
+	h, ok := node.attrs[key]
+	if !ok {
+		return
+	}
+	was := st.at
+	st.at = row
+	defer func() { st.at = was }()
+	rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
+}
+
+// tableEditor wiąże operacje edycji tabeli z formularzem.
+type tableEditor struct {
+	rt *Runtime
+	n  *Node
+	tb tableBinding
+	st *browseState
+}
+
+func editorOf(rt *Runtime, n *Node) tableEditor {
+	tb := rt.bound[n.Key].ext.(tableBinding)
+	return tableEditor{rt, n, tb, tb.state()}
+}
+
+func (e tableEditor) allowed(able string) bool {
+	return e.n.attrs[able].Raw == "true" && !e.rt.boolProp(e.n, "readonly", false) && e.rt.boolProp(e.n, "enabled", true)
+}
+
+// current to wiersz, który czeka na zatwierdzenie: w edycji albo zmieniony.
+func (e tableEditor) current() int {
+	if e.st.editing >= 0 {
+		return e.st.editing
+	}
+	return e.st.pending
+}
+
+// post zatwierdza wiersz: pola wymagane, procedura onpost, a potem żaden błąd w wierszu.
+func (e tableEditor) post() bool {
+	row := e.current()
+	if row < 0 || row >= e.tb.rowsValue().Len() {
+		e.st.editing, e.st.pending = -1, -1
+		return true
+	}
+	loc := e.rt.locale()
+	need := loc.msg("required-cell")
+	missing := false
+	for field, ed := range tableEditors(e.rt, e.n) {
+		if ed.attrs["required"].Raw != "true" {
+			continue
+		}
+		empty := e.rt.cellText(e.n, row, ed) == "" && vocabulary[ed.Kind].boolValue == false
+		switch {
+		case empty:
+			missing = true
+			e.tb.SetError(row, field, need)
+		case !empty && e.tb.cellError(row, field) == need:
+			e.tb.SetError(row, field, "")
+		}
+	}
+	if e.tb.rowHasError(row) && missing {
+		return false // procedura dostaje wiersz z wypełnionymi polami wymaganymi
+	}
+	tableCall(e.rt, e.st, e.n, "onpost", row)
+	if row >= e.tb.rowsValue().Len() {
+		return true // procedura usunęła wiersz
+	}
+	if e.tb.rowHasError(row) {
+		return false
+	}
+	delete(e.st.fresh, row)
+	e.st.editing, e.st.pending = -1, -1
+	return true
+}
+
+func (e tableEditor) cancel() {
+	row := e.st.editing
+	if row < 0 {
+		return
+	}
+	e.st.editing = -1
+	e.tb.clearRowErrors(row)
+	if e.st.fresh[row] {
+		e.tb.removeRow(row)
+	} else if e.st.backup.IsValid() && row < e.tb.rowsValue().Len() {
+		e.tb.rowsValue().Index(row).Set(e.st.backup)
+	}
+}
+
+func (e tableEditor) edit(row int) {
+	if row < 0 || row >= e.tb.rowsValue().Len() || editAlways(e.n) || !e.allowed("editable") && len(tableEditors(e.rt, e.n)) == 0 {
+		return
+	}
+	if e.rt.boolProp(e.n, "readonly", false) || !e.rt.boolProp(e.n, "enabled", true) || len(tableEditors(e.rt, e.n)) == 0 {
+		return
+	}
+	if e.st.editing == row || !e.post() {
+		return
+	}
+	e.st.editing = row
+	e.st.backup = reflect.New(e.tb.rowsValue().Type().Elem()).Elem()
+	e.st.backup.Set(e.tb.rowsValue().Index(row))
+	*e.tb.selected() = row
+}
+
+func (e tableEditor) insert() int {
+	if !e.post() {
+		return -1
+	}
+	rows := e.tb.rowsValue()
+	rows.Set(reflect.Append(rows, reflect.Zero(rows.Type().Elem())))
+	row := rows.Len() - 1
+	if e.st.fresh == nil {
+		e.st.fresh = map[int]bool{}
+	}
+	e.st.fresh[row] = true
+	*e.tb.selected() = row
+	if editAlways(e.n) {
+		e.st.pending = row
+	} else {
+		e.st.editing, e.st.backup = row, reflect.Value{}
+	}
+	tableCall(e.rt, e.st, e.n, "onnewrow", row)
+	return row
+}
+
+// remove usuwa wiersz na prośbę użytkownika: z procedurą ondelete decyduje program (woła Remove albo nie).
+func (e tableEditor) remove(row int) {
+	if e.st.editing == row {
+		fresh := e.st.fresh[row]
+		e.cancel()
+		if fresh {
+			return // niezatwierdzony wiersz zniknął razem z edycją
+		}
+	} else if !e.post() {
+		return
+	}
+	if _, ok := e.n.attrs["ondelete"]; ok {
+		tableCall(e.rt, e.st, e.n, "ondelete", row)
+		return
+	}
+	e.tb.removeRow(row)
+}
+
+// attachTable daje metodom Table dostęp do formularza.
+func attachTable(rt *Runtime, n *Node, b *binding) {
+	e := editorOf(rt, n)
+	e.st.ops = &editOps{insert: e.insert, edit: e.edit, post: e.post, cancel: e.cancel}
+}
+
+// editEvent przyjmuje ze strony zdarzenia edycji; zwraca false, gdy to nie jest takie zdarzenie.
+func editEvent(rt *Runtime, n *Node, verb, rest string) bool {
+	e := editorOf(rt, n)
+	row, err := strconv.Atoi(rest)
+	valid := err == nil && row >= 0 && row < e.tb.rowsValue().Len()
+	switch verb {
+	case "edit":
+		if valid && n.attrs["editable"].Raw == "true" || valid && len(tableEditors(rt, n)) > 0 {
+			e.edit(row)
+		}
+	case "post":
+		e.post()
+	case "cancel":
+		e.cancel()
+	case "insert":
+		if e.allowed("insertable") {
+			e.insert()
+		}
+	case "delete":
+		if valid && e.allowed("deletable") {
+			e.remove(row)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// afterTable działa po procedurach zmian, przed kliknięciem przycisku formularza: wiersz, z którego
+// użytkownik wyszedł, jest zatwierdzany. Zwraca false, gdy wiersz ma błąd; przycisk wtedy nie zadziała.
+func afterTable(rt *Runtime, n *Node, b *binding, click bool) bool {
+	e := editorOf(rt, n)
+	row := e.current()
+	if row < 0 || (!click && *e.tb.selected() == row) {
+		return true
+	}
+	if e.post() {
+		return true
+	}
+	*e.tb.selected() = row // wiersz z błędem zostaje wskazany
+	rt.force[n.Key] = true
+	return false
+}
+
+// acceptCells przyjmuje wartości komórek ze strony; zwraca zmiany, po jednej na zmieniony wiersz.
+func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
+	st := tb.state()
+	rows := tb.rowsValue()
+	editors := tableEditors(rt, n)
+	always := editAlways(n)
+	var changed []change
+	for i := range rows.Len() {
+		if !always && i != st.editing {
+			continue
+		}
+		rowChanged := false
+		for name, cell := range editors {
+			raw, sent := values[fmt.Sprintf("%s.%d.%s", n.Key, i, name)]
+			if !sent || !seen.editable[cell.Key] || rt.cellLocked(n, i, name) {
+				continue
+			}
+			f := rows.Index(i).FieldByName(name)
+			switch val := raw.(type) {
+			case bool:
+				if f.Kind() == reflect.Bool && f.Bool() != val {
+					f.SetBool(val)
+					rowChanged = true
+				}
+			case string:
+				if codec := vocabulary[cell.Kind].cell; codec != nil {
+					loc := rt.locale()
+					was := codec.show(f, cell, loc)
+					if was == val {
+						continue
+					}
+					v, ok := codec.read(val, cell)
+					if !ok {
+						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
+						if codec.bad != "" {
+							tb.SetError(i, name, loc.msg(codec.bad))
+						}
+						rt.force[n.Key] = true
+						continue
+					}
+					if codec.bad != "" && tb.cellError(i, name) == loc.msg(codec.bad) {
+						tb.SetError(i, name, "")
+					}
+					f.Set(v)
+					now := codec.show(f, cell, loc)
+					if now != was {
+						rowChanged = true
+					}
+					if now != val {
+						rt.force[n.Key] = true // strona pokazuje zapis użytkownika, program przyjął inny
+					}
+					continue
+				}
+				if f.Kind() != reflect.String || f.String() == val {
+					continue
+				}
+				if valid := vocabulary[cell.Kind].valid; valid != nil && !valid(rt, cell, val) {
+					continue
+				}
+				f.SetString(val)
+				rowChanged = true
+			}
+		}
+		if rowChanged {
+			if always {
+				st.pending = i
+			}
+			// Wcześniejsza procedura mogła usunąć wiersz, zanim przyjdzie kolej na jego zdarzenie.
+			changed = append(changed, change{n: n, row: i, alive: func() bool { return i < tb.rowsValue().Len() }})
+			touched[n.Key] = true
+		}
+	}
+	return changed
+}

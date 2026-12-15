@@ -337,7 +337,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 // check to reguły wspólne oraz te, które element sam o sobie podał.
 func (p *parser) check(n *Node) {
 	spec := vocabulary[n.Kind]
-	if spec.control {
+	if spec.control && p.scope == nil {
 		_, named := n.attrs["name"]
 		if v, ok := n.attrs["value"]; !named && !(ok && v.Ref) {
 			p.fail(n.Line, CodeMissingAttribute, "<%s> requires attribute \"name\" unless its value is supplied in braces", n.Kind)

@@ -44,11 +44,38 @@
   function tell(table, arg, button) {
     sform.send({ kind: "element", name: table.getAttribute("data-sf-table"), arg: arg }, button);
   }
+  // Edycja wiersza: po wejściu w edycję kursor idzie do pierwszego pola wiersza, po wyjściu wraca na wiersz.
+  var goEdit = false, goRow = false, tries = 0;
+  sform.hooks.applied.push(function (form) {
+    // Odpowiedź na wcześniejsze zdarzenie (np. wskazanie wiersza) może przyjść pierwsza, więc zamiar
+    // przeżywa jedną odpowiedź, w której nie było dokąd pójść.
+    var el = null;
+    if (goEdit) el = form.querySelector("tr.sf-editing [data-sf-value]:not([disabled]):not([readonly])");
+    else if (goRow) el = form.querySelector("tr.sf-editing [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]");
+    if (el || tries > 0) goEdit = goRow = false;
+    tries = el ? 0 : tries + 1;
+    return el;
+  });
+  document.addEventListener("keydown", function (e) {
+    var tr = e.target.closest && e.target.closest("tr.sf-editing");
+    var table = tr && tableOf(tr);
+    if (!table || e.target === tr) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "cancel:"); }
+    else if (e.key === "Enter" && !e.target.matches("textarea,button")) { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "post:"); }
+  }, true);
+
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action],[data-sf-nofilter],[data-sf-shift]");
+    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action],[data-sf-nofilter],[data-sf-shift],[data-sf-insert],[data-sf-edit],[data-sf-post],[data-sf-undo],[data-sf-delete]");
     var table = tableOf(b);
     if (!table || b.disabled) return;
-    if (b.hasAttribute("data-sf-nofilter")) tell(table, "nofilter:");
+    var tr = b.closest("tr[data-sf-row]");
+    var at = tr ? tr.getAttribute("data-sf-row") : "";
+    if (b.hasAttribute("data-sf-insert")) { goEdit = true; tell(table, "insert:"); }
+    else if (b.hasAttribute("data-sf-edit")) { goEdit = true; tell(table, "edit:" + at); }
+    else if (b.hasAttribute("data-sf-post")) { goRow = true; tell(table, "post:"); }
+    else if (b.hasAttribute("data-sf-undo")) { goRow = true; tell(table, "cancel:"); }
+    else if (b.hasAttribute("data-sf-delete")) { goRow = true; tell(table, "delete:" + at); }
+    else if (b.hasAttribute("data-sf-nofilter")) tell(table, "nofilter:");
     else if (b.hasAttribute("data-sf-shift")) tell(table, "shift:" + b.getAttribute("data-sf-shift"));
     else if (b.hasAttribute("data-sf-sort")) tell(table, "sort:" + b.getAttribute("data-sf-sort"));
     else if (b.hasAttribute("data-sf-page")) tell(table, "page:" + b.getAttribute("data-sf-page"));
@@ -170,17 +197,35 @@
   document.addEventListener("dblclick", function (e) {
     var tr = e.target.closest && e.target.closest("tr[data-sf-row]");
     var table = tableOf(tr);
-    if (table && !e.target.closest("button")) tell(table, "open:" + tr.getAttribute("data-sf-row"));
+    var enter = table && table.getAttribute("data-sf-enter");
+    if (!enter || e.target.closest("button,input,select,textarea")) return;
+    goEdit = enter === "edit";
+    tell(table, enter + ":" + tr.getAttribute("data-sf-row"));
   });
   document.addEventListener("keydown", function (e) {
     var tr = e.target;
     if (!tr.matches || !tr.matches("tr[data-sf-row]")) return;
     var table = tableOf(tr);
     if (!table) return;
-    if (e.key === "Enter") {
+    var row = tr.getAttribute("data-sf-row");
+    var enter = table.getAttribute("data-sf-enter");
+    if (e.key === "Enter" && enter) {
       e.preventDefault();
-      e.stopPropagation(); // Enter otwiera wiersz, a nie naciska przycisk domyślny formularza
-      tell(table, "open:" + tr.getAttribute("data-sf-row"));
+      e.stopPropagation(); // Enter otwiera albo edytuje wiersz, a nie naciska przycisk domyślny formularza
+      goEdit = enter === "edit";
+      tell(table, enter + ":" + row);
+    } else if (e.key === "F2" && table.querySelector("[data-sf-edit]")) {
+      e.preventDefault();
+      goEdit = true;
+      tell(table, "edit:" + row);
+    } else if (e.key === "Insert" && table.querySelector("[data-sf-insert]")) {
+      e.preventDefault();
+      goEdit = true;
+      tell(table, "insert:");
+    } else if (e.key === "Delete" && tr.querySelector("[data-sf-delete]")) {
+      e.preventDefault();
+      goRow = true;
+      tell(table, "delete:" + row);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       var next = e.key === "ArrowDown" ? tr.nextElementSibling : tr.previousElementSibling;
       if (next && next.matches("tr[data-sf-row]")) {

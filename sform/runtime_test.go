@@ -346,12 +346,12 @@ func TestSkeletonBinds(t *testing.T) {
 }
 
 const tableForm = `<form name="TableForm">
-  <table name="Lines" onchange="LineChange">
-    <column label="Nazwa"><edit name="Name"/></column>
-    <column label="Ilość"><number name="Quantity"/></column>
-    <column label="J.m."><choice name="Unit" source="Units"/></column>
-    <column label="Razem"><number name="Total" readonly="true"/></column>
-    <column label="Gotowe"><check name="Done"/></column>
+  <table name="Lines" onchange="LineChange" editable="true" editing="always">
+    <column field="Name" label="Nazwa"><edit/></column>
+    <column field="Quantity" label="Ilość"><number/></column>
+    <column field="Unit" label="J.m."><choice source="Units"/></column>
+    <column field="Total" label="Razem"><number readonly="true"/></column>
+    <column field="Done" label="Gotowe"><check/></column>
   </table>
   <button name="Add" caption="Dodaj" onclick="AddClick"/>
   <button name="Remove" caption="Usuń" enabled="{HasLine}" onclick="RemoveClick"/>
@@ -444,7 +444,7 @@ func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
 		t.Errorf("selected row = %d, want 1", target.Lines.Selected)
 	}
 	h, ok := patch(resp, "Lines")
-	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" class="sf-selected">`) {
+	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" id="sf-TableForm-Lines-row-1" class="sf-selected">`) {
 		t.Errorf("expected the table with the computed total and the selected row, got %+v", resp.Nodes)
 	}
 	if hh, ok := patch(resp, "Remove"); !ok || strings.Contains(hh, " disabled") {
@@ -514,9 +514,9 @@ const typedForm = `<form name="TypedForm">
   <number name="Rate" label="Kurs" value="4.25"/>
   <date name="Day" label="Dzień" value="2026-01-31"/>
   <date name="Month" label="Miesiąc" precision="month"/>
-  <table name="Lines" onchange="LineChange">
-    <column label="Cena"><number name="Net" decimals="2"/></column>
-    <column label="Dzień"><date name="Due"/></column>
+  <table name="Lines" onchange="LineChange" editable="true" editing="always">
+    <column field="Net" label="Cena"><number decimals="2"/></column>
+    <column field="Due" label="Dzień"><date/></column>
   </table>
 </form>`
 
