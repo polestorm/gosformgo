@@ -28,6 +28,10 @@
     </fields>
   </group>
 
+  <group caption="Uwagi" collapsible="true" collapsed="true">
+    <edit name="Remarks" label="Uwagi na fakturze" lines="3"/>
+  </group>
+
   <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">
     <note>Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</note>
     <check name="SplitPayment" label="Dodaj adnotację"/>

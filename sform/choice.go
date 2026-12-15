@@ -2,19 +2,23 @@ package sform
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 // Choice is the program side of <choice>. The value is the value of the chosen item, or empty.
 type Choice struct {
 	Value string
+	// Values holds the chosen items of a <choice multiple="true">, in the order of the list.
+	Values []string
 	Control
 }
 
 func init() {
 	register("choice", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
-			"value": textRef, "as": enum("dropdown", "radio", "list"), "source": {kind: kindSource},
+			"value": textRef, "as": enum("dropdown", "radio", "list"), "source": {kind: kindSource}, "multiple": boolLit,
 		}),
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true,
@@ -22,14 +26,21 @@ func init() {
 		goType: reflect.TypeFor[Choice](),
 		bind: func(field any) *binding {
 			p := field.(*Choice)
-			return &binding{ctl: &p.Control, text: &p.Value}
+			get := func(n *Node, loc locale) string {
+				if n.attrs["multiple"].Raw == "true" {
+					return strings.Join(p.Values, "\n")
+				}
+				return p.Value
+			}
+			return &binding{ctl: &p.Control, text: &p.Value, ext: p, get: get}
 		},
-		init: initText,
+		init:   initText,
+		accept: acceptChoice,
 		// Pozycję spoza listy odrzuca program; pusta wartość znaczy „nic nie wybrano”.
 		valid: func(rt *Runtime, n *Node, value string) bool { return value == "" || hasItem(rt.items(n), value) },
 		input: inputChoice,
 		label: func(r *renderer, n *Node) (labelMode, bool) {
-			if r.lit(n, "as") == "radio" {
+			if r.lit(n, "as") == "radio" || r.lit(n, "multiple") == "true" {
 				return labelGroup, false
 			}
 			return labelFor, false
@@ -45,6 +56,14 @@ func checkChoice(p *parser, n *Node) {
 		p.fail(n.Line, CodeConflict, "<choice> takes its items either from \"source\" or from <item> elements, not both")
 	case !fromProgram && len(n.Children) == 0:
 		p.fail(n.Line, CodeMissingAttribute, "<choice> needs <item> elements or a \"source\"")
+	}
+	if n.attrs["multiple"].Raw == "true" {
+		// Lista z polami wyboru ma jeden wygląd, a jej wartość (lista) przychodzi od programu.
+		for _, key := range []string{"as", "value", "required"} {
+			if _, ok := n.attrs[key]; ok {
+				p.fail(n.Line, CodeConflict, "<choice multiple=\"true\"> cannot have %q", key)
+			}
+		}
 	}
 	seen := map[string]bool{}
 	for _, it := range n.Children {
@@ -68,11 +87,74 @@ func hasItem(items []Item, value string) bool {
 	return false
 }
 
+// acceptChoice przyjmuje wybór ze strony: jedną pozycję albo, przy multiple, listę pozycji w wierszach.
+// Pozycji spoza listy i pozycji wyłączonych strona nie może wybrać.
+func acceptChoice(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
+	val, ok := values[n.Key].(string)
+	if !ok || !seen.editable[n.Key] {
+		return nil
+	}
+	p := b.ext.(*Choice)
+	if n.attrs["multiple"].Raw != "true" {
+		if p.Value == val || (val != "" && !hasItem(rt.items(n), val)) {
+			return nil
+		}
+		p.Value = val
+		touched[n.Key] = true
+		return []change{{n: n, row: -1}}
+	}
+	sent := map[string]bool{}
+	for _, v := range strings.Split(val, "\n") {
+		sent[v] = true
+	}
+	var chosen []string
+	for _, it := range rt.items(n) {
+		// Pozycja wyłączona zostaje taka, jak ustawił ją program.
+		if (it.Disabled && slices.Contains(p.Values, it.Value)) || (!it.Disabled && sent[it.Value]) {
+			chosen = append(chosen, it.Value)
+		}
+	}
+	if slices.Equal(chosen, p.Values) {
+		return nil
+	}
+	p.Values = chosen
+	touched[n.Key] = true
+	return []change{{n: n, row: -1}}
+}
+
 func inputChoice(r *renderer, ct control) {
 	n := ct.n
 	value := ct.value
 	items := r.st.items(n)
 	as := r.lit(n, "as")
+	if r.lit(n, "multiple") == "true" {
+		chosen := map[string]bool{}
+		for _, v := range strings.Split(value, "\n") {
+			chosen[v] = true
+		}
+		_, hasLabel := r.st.textProp(n, "label")
+		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "group"),
+			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
+			opt("aria-describedby", ct.describedBy()))
+		r.b.WriteString("\n")
+		for i, it := range items {
+			r.tag("label", a("class", "sf-check"))
+			r.tag("input", a("type", "checkbox"), a("id", ct.id+"-"+strconv.Itoa(i)),
+				when(ct.named, a("data-sf-value", ct.key)), a("data-sf-multi", ""), a("value", it.Value),
+				on("checked", chosen[it.Value]), on("disabled", ct.readonly || !ct.enabled || it.Disabled),
+				opt("data-update", r.lit(n, "update")))
+			r.b.WriteString(" ")
+			r.esc(it.Label)
+			if it.Hint != "" {
+				r.b.WriteString(` <span class="sf-item-hint">`)
+				r.esc(it.Hint)
+				r.b.WriteString(`</span>`)
+			}
+			r.end("label")
+		}
+		r.end("div")
+		return
+	}
 	if as == "radio" {
 		_, hasLabel := r.st.textProp(n, "label")
 		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "radiogroup"),

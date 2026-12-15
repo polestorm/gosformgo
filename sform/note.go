@@ -3,6 +3,7 @@ package sform
 import (
 	_ "embed"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -18,17 +19,25 @@ type Note struct {
 func init() {
 	register("note", &element{
 		// as="document": dłuższy tekst do czytania (instrukcja, licencja), z zachowanym podziałem na wiersze.
-		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document")}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document", "badge"), "tone": textRef}),
 		text:  true, flow: true, leaf: true, css: noteCSS,
 		goType: reflect.TypeFor[Note](),
 		bind: func(field any) *binding {
 			p := field.(*Note)
 			return &binding{ctl: &p.Control, text: &p.Text}
 		},
-		init:   func(b *binding, n *Node, s staticState) { *b.text = n.Text },
+		init: func(b *binding, n *Node, s staticState) { *b.text = n.Text },
+		check: func(p *parser, n *Node) {
+			if v, ok := n.attrs["tone"]; ok && !v.Ref && !slices.Contains(tones, v.Raw) {
+				p.fail(n.Line, CodeBadValue, "tone=%q: expected one of %s", v.Raw, strings.Join(tones, ", "))
+			}
+		},
 		render: renderNote,
 	})
 }
+
+// tones to nazwana lista znaczeń notatki i znaczka stanu.
+var tones = []string{"neutral", "info", "success", "warning", "danger"}
 
 func renderNote(r *renderer, n *Node, c ctx) {
 	hidden := on("hidden", !r.st.boolProp(n, "visible", true))
@@ -39,7 +48,15 @@ func renderNote(r *renderer, n *Node, c ctx) {
 		r.end("div")
 		return
 	}
-	r.tag("p", a("class", "sf-note"), a("data-sf-node", n.Key), hidden)
+	class := "sf-note"
+	if r.lit(n, "as") == "badge" {
+		class += " sf-badge"
+	}
+	// Znaczenie podaje program albo plik; kolor dla niego wybiera motyw. Nieznane znaczenie nic nie zmienia.
+	if tone := r.text(n, "tone"); slices.Contains(tones, tone) {
+		class += " sf-tone-" + tone
+	}
+	r.tag("p", a("class", class), a("data-sf-node", n.Key), hidden)
 	r.esc(r.st.content(n))
 	r.end("p")
 }

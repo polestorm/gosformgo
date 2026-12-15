@@ -42,6 +42,10 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   To cecha tabel wynikowych, a tabela sform jest częściej edytowalna. Kierunek zanotowany na później: program
   nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd wybiera motyw;
   warunku w pliku nie zapisujemy.
+- **Procedura rysowania komórki tabeli** (pomysł Michała z 2026-12-15, jak `OnCustomDrawCell` w Delphi):
+  program zamienia wartość komórki na coś innego niż tekst, np. znaczek stanu albo obrazek SVG z liczby. Do
+  rozstrzygnięcia razem z formatowaniem warunkowym: co procedura zwraca (znaczenie z listy, gotowy HTML, SVG),
+  jak to się ma do zasady, że wygląd wybiera motyw, i jak rysuje to odbiorca inny niż HTML (wydruk).
 - **Strona do prób formatu** (Michał, 2026-12-15). Pierwsza wersja jest w `cmd/sformdemo` pod `/play/`: edytor,
   podgląd, błędy z wierszem, przełączniki wartości w klamrach, dziennik zdarzeń, kontrakt. Zostaje do
   ustalenia: przykładowe wiersze w tabelach (dziś puste, bo odbiorca bez programu nie ma skąd ich wziąć),

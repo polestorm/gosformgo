@@ -36,6 +36,7 @@ type InvoiceForm struct {
 	GrossTotal        sform.Number
 	SplitPaymentPanel sform.Panel
 	SplitPayment      sform.Check
+	Remarks           sform.Edit
 	Status            sform.Note
 	Save              sform.Button
 	Cancel            sform.Button

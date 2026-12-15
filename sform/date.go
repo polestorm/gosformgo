@@ -5,7 +5,9 @@ import (
 	"time"
 )
 
-// Date is the program side of <date>. The zero Value means an empty field; only the calendar date counts.
+// Date is the program side of <date>. The zero Value means an empty field. Only the calendar date counts,
+// unless the element has as="datetime" (date and time to the minute) or as="time" (the time of day alone,
+// on the zero date).
 type Date struct {
 	Value time.Time
 	Control
@@ -16,8 +18,22 @@ func init() {
 	register("date", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
+			"as": enum("date", "datetime", "time"),
 		}),
 		flow: true, control: true, leaf: true,
+		check: func(p *parser, n *Node) {
+			// Godzina nie ma precyzji miesiąca, a granice są zapisane jako daty.
+			if as := n.attrs["as"].Raw; as == "datetime" || as == "time" {
+				for _, key := range []string{"precision", "min", "max"} {
+					if _, ok := n.attrs[key]; ok {
+						p.fail(n.Line, CodeConflict, "<date as=%q> cannot have %q", as, key)
+					}
+				}
+				if v, ok := n.attrs["value"]; ok && !v.Ref {
+					p.fail(n.Line, CodeConflict, "<date as=%q> takes its value from the program", as)
+				}
+			}
+		},
 		goType: reflect.TypeFor[Date](),
 		bind:   bindDate,
 		init: func(b *binding, n *Node, s staticState) {
@@ -38,6 +54,12 @@ func init() {
 
 // dateLayout to zapis, którym strona i program wymieniają datę: ISO, przy precyzji miesiąca bez dnia.
 func dateLayout(n *Node) string {
+	switch n.attrs["as"].Raw {
+	case "datetime":
+		return "2006-01-02T15:04"
+	case "time":
+		return "15:04"
+	}
 	if n.attrs["precision"].Raw == "month" {
 		return "2006-01"
 	}
@@ -56,6 +78,10 @@ func readDate(raw string, n *Node) (time.Time, bool) {
 		return time.Time{}, true
 	}
 	t, err := time.ParseInLocation(dateLayout(n), raw, time.Local)
+	if err != nil && n.attrs["as"].Raw != "" && len(raw) > 16 {
+		// Przeglądarka dopisuje sekundy, gdy wartość je miała; liczymy do minuty.
+		t, err = time.ParseInLocation(dateLayout(n), raw[:len(dateLayout(n))], time.Local)
+	}
 	return t, err == nil
 }
 
@@ -79,7 +105,12 @@ func bindDate(field any) *binding {
 func inputDate(r *renderer, ct control) {
 	n := ct.n
 	typ := "date"
-	if r.lit(n, "precision") == "month" {
+	switch {
+	case r.lit(n, "as") == "datetime":
+		typ = "datetime-local"
+	case r.lit(n, "as") == "time":
+		typ = "time"
+	case r.lit(n, "precision") == "month":
 		typ = "month"
 	}
 	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", typ),

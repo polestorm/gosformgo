@@ -27,7 +27,7 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit}),
+		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef}),
 		flow:  true, control: true, leaf: true,
 		goType: reflect.TypeFor[Number](),
 		bind:   bindNumber,
@@ -135,5 +135,11 @@ func inputNumber(r *renderer, ct control) {
 	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", "text"),
 		a("inputmode", "decimal"), a("class", "sf-input sf-number"), opt("value", ct.value),
 		opt("data-min", r.text(n, "min")), opt("data-max", r.text(n, "max")), opt("data-decimals", r.lit(n, "decimals")))...)
+	if unit := r.text(n, "unit"); unit != "" {
+		// Jednostka to stały napis za polem; użytkownik jej nie wybiera.
+		r.b.WriteString(` <span class="sf-unit">`)
+		r.esc(unit)
+		r.b.WriteString(`</span>`)
+	}
 	r.b.WriteString("\n")
 }

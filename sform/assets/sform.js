@@ -16,7 +16,17 @@
   // element, który po odpowiedzi programu ma dostać kursor.
   var hooks = { values: [], applied: [], done: [] };
 
+  // Lista z polami wyboru: wartością jest lista zaznaczonych pozycji, po jednej w wierszu.
+  function chosen(key) {
+    var out = [];
+    form.querySelectorAll("[data-sf-multi]").forEach(function (el) {
+      if (el.getAttribute("data-sf-value") === key && el.checked) out.push(el.value);
+    });
+    return out.join("\n");
+  }
+
   function current(el) {
+    if (el.hasAttribute("data-sf-multi")) return chosen(el.getAttribute("data-sf-value"));
     return el.type === "checkbox" ? el.checked : el.value;
   }
 

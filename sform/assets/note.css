@@ -4,3 +4,14 @@
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
 .sf-document:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+
+/* Znaczenie notatki i znaczek stanu. Kolory należą do motywu. */
+.sf-tone-info { color: var(--sf-info); }
+.sf-tone-success { color: var(--sf-ok); }
+.sf-tone-warning { color: var(--sf-warn); }
+.sf-tone-danger { color: var(--sf-err); }
+.sf-tone-neutral { color: var(--sf-muted); }
+.sf-badge {
+  display: inline-block; width: fit-content; padding: 0.1rem 0.6rem; font-size: 0.85rem; font-weight: 600;
+  border: 1px solid currentColor; border-radius: 999px; background: var(--sf-surface);
+}

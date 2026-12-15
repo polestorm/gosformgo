@@ -95,3 +95,22 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     możliwości w `Item.Disabled` i `Item.Hint`. Strona nie może wybrać pozycji wyłączonej, program może ją
     ustawić (wartość zapisana wcześniej). W liście rozwijanej powód stoi w nawiasie za nazwą pozycji, bo
     pozycja nie ma miejsca na osobny element. Kolumna tabeli nie ma `hint`: komórka nie ma na nią miejsca.
+
+19c. **[U] Dodatki do istniejących kontrolek** (ustalone z Michałem 2026-12-15 przy ocenie QMS jako konsumenta):
+    - `<date as="datetime|time">`: data z godziną albo sama godzina, do minuty. [P] Bez `precision`, `min`
+      i `max`; sama godzina leży w `time.Time` na dacie zerowej.
+    - `unit` na `<number>`: stały napis jednostki za polem („kg”). Jednostka do wyboru to `<number>` i `<choice>`
+      w jednym `<row>`, bez nowego atrybutu.
+    - `<choice multiple="true">`: lista pól wyboru (w Delphi `TCheckListBox`); po stronie programu
+      `Choice.Values`. [P] Bez `as`, `value` i `required`. Tabela z `multiselect` zostaje dla pozycji o kilku
+      kolumnach.
+    - `<group collapsible="true">` z opcjonalnym `collapsed="true"` (stan początkowy; uzupełnienie Michała).
+      [P] Zwijanie robi przeglądarka (`details`/`summary`), więc stan otwarcia należy do strony i nie jest
+      zapamiętywany między wejściami; zapamiętanie w ustawieniach użytkownika to osobny krok.
+    - `tone` na `<note>` (`neutral`, `info`, `success`, `warning`, `danger`; literał albo `{Nazwa}`) oraz
+      `as="badge"`, czyli znaczek stanu w formularzu. Kolor wybiera motyw. **Znaczek w kolumnie tabeli nie
+      powstaje tą drogą**: Michał wskazał, że w tabeli właściwym miejscem jest formatowanie warunkowe albo
+      procedura rysowania komórki (jak `OnCustomDrawCell`, np. zamiana liczby na SVG); oba są w pytaniach
+      otwartych.
+    Osobne kontrolki, jeszcze nie zrobione: `<lookup>` (jak `TDBLookupComboBox`), `<files>`, `<tree>` (wiersze
+    z kluczem i rodzicem, po przeczytaniu `gotreego`), kalendarz.

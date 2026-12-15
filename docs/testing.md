@@ -139,3 +139,12 @@ i przycisk „Edytuj” ją poszerzyły).
 Drzewo robocze na commicie 2c2d7f4. `go test -race -count=1 ./...` przechodzi; 45 wymagań przyjętych.
 Wzorzec `invoice.golden.html` bez zmian (nowe atrybuty są opt-in). Zrzut faktury z `cmd/sformdemo` w Chrome
 bez okna: podpowiedź pod polem „Termin płatności”.
+
+## 2026-12-15: dodatki do kontrolek (data z godziną, jednostka, wybór wielu, zwijana grupa, znaczek stanu)
+
+Drzewo robocze na commicie 86a4b63. `go test -race -count=1 ./...` przechodzi; 46 wymagań przyjętych. Wzorzec
+`invoice.golden.html` bez zmian. Formularz próbny (poza repozytorium) w Chrome bez okna: grupa z `collapsed`
+zaczyna zwinięta i rozwija się po kliknięciu tytułu, zaznaczenie dwóch pozycji listy idzie do programu
+i grupa zostaje rozwinięta po odpowiedzi, pozycja wyłączona jest nieaktywna, znaczek stanu ma kolor ostrzeżenia,
+jednostka stoi za polem. Kliknięcia wysyłał skrypt. Nie sprawdzono: motywu ciemnego, czytnika ekranu,
+wpisywania daty z godziną z klawiatury.

@@ -1,0 +1,142 @@
+package sform
+
+import (
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+const additionsForm = `<form name="AddForm">
+  <note name="Status" as="badge" tone="{StatusTone}">Otwarta</note>
+  <note tone="warning">Termin mija jutro.</note>
+  <group caption="Pomiar" collapsible="true" collapsed="true" hint="Wypełnia laboratorium.">
+    <fields>
+      <number name="Weight" label="Masa" decimals="2" unit="kg"/>
+      <date name="Taken" label="Pobrano" as="datetime"/>
+      <date name="Shift" label="Zmiana od" as="time"/>
+    </fields>
+  </group>
+  <group caption="Zakres">
+    <choice name="Areas" label="Obszary" multiple="true" onchange="AreasChange">
+      <item value="prd" label="Produkcja"/>
+      <item value="lab" label="Laboratorium"/>
+      <item value="adm" label="Administracja" enabled="false" hint="brak uprawnień"/>
+    </choice>
+  </group>
+</form>`
+
+type additionsTarget struct {
+	Status       Note
+	Weight       Number
+	Taken, Shift Date
+	Areas        Choice
+	tone         string
+	changes      int
+}
+
+func (f *additionsTarget) StatusTone() string { return f.tone }
+func (f *additionsTarget) AreasChange()       { f.changes++ }
+
+func newAdditions(t *testing.T) (*liveClient, *additionsTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(additionsForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &additionsTarget{tone: "warning"}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	return c, target
+}
+
+// REQ: CTL-014
+func TestBadgeUnitAndCollapsibleGroup(t *testing.T) {
+	c, target := newAdditions(t)
+	page := c.get("/")
+	for _, want := range []string{
+		`<p class="sf-note sf-badge sf-tone-warning" data-sf-node="Status">Otwarta</p>`,
+		`<p class="sf-note sf-tone-warning"`,
+		`class="sf-group sf-collapsible"><summary>Pomiar</summary>`, // collapsed: bez open
+		`<p class="sf-hint">Wypełnia laboratorium.</p>`,
+		`<span class="sf-unit">kg</span>`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	// Znaczenie spoza listy niczego nie dodaje do strony.
+	target.tone = `x" onclick="alert(1)`
+	if page = c.get("/"); !strings.Contains(page, `<p class="sf-note sf-badge" data-sf-node="Status">`) {
+		t.Error("an unknown tone should be ignored")
+	}
+	for name, src := range map[string]string{
+		"collapsed without collapsible": `<form name="F"><group caption="A" collapsed="true"/></form>`,
+		"collapsible without a caption": `<form name="F"><group collapsible="true"/></form>`,
+		"unknown tone":                  `<form name="F"><note tone="red">x</note></form>`,
+		"time with a precision":         `<form name="F"><date name="D" as="time" precision="month"/></form>`,
+		"multiple with a look":          `<form name="F"><choice name="C" multiple="true" as="radio"><item value="a"/></choice></form>`,
+	} {
+		if _, err := Parse(strings.NewReader(src)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+// REQ: CTL-014
+func TestDateWithTime(t *testing.T) {
+	c, target := newAdditions(t)
+	target.Taken.Value = time.Date(2026, 12, 15, 9, 30, 0, 0, time.Local)
+	page := c.get("/")
+	if !strings.Contains(page, `type="datetime-local" class="sf-input sf-date" value="2026-12-15T09:30"`) || !strings.Contains(page, `type="time"`) {
+		t.Errorf("date and time fields are drawn wrong")
+	}
+	c.send("change", "Taken", map[string]any{"Taken": "2026-12-16T14:05", "Shift": "06:00"})
+	if got := target.Taken.Value; !got.Equal(time.Date(2026, 12, 16, 14, 5, 0, 0, time.Local)) {
+		t.Errorf("Taken = %v", got)
+	}
+	if got := target.Shift.Value; got.Hour() != 6 || got.Minute() != 0 || got.IsZero() {
+		t.Errorf("Shift = %v", got)
+	}
+	c.send("change", "Taken", map[string]any{"Taken": "2026-12-16T14:05:59", "Shift": "bzdura"})
+	if target.Taken.Value.Minute() != 5 || target.Shift.Value.Hour() != 6 {
+		t.Errorf("seconds are dropped and nonsense is refused: %v %v", target.Taken.Value, target.Shift.Value)
+	}
+}
+
+// REQ: CTL-014
+func TestChoiceMultiple(t *testing.T) {
+	c, target := newAdditions(t)
+	target.Areas.Values = []string{"adm"} // program może ustawić pozycję wyłączoną
+	page := c.get("/")
+	for _, want := range []string{
+		`role="group" aria-labelledby="sf-AddForm-Areas-label"`,
+		`type="checkbox" id="sf-AddForm-Areas-0" data-sf-value="Areas" data-sf-multi="" value="prd">`,
+		`value="adm" checked disabled> Administracja <span class="sf-item-hint">brak uprawnień</span>`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	// Kolejność jak na liście; pozycja spoza listy odpada; wyłączona zostaje, jak była.
+	c.send("change", "Areas", map[string]any{"Areas": "lab\nprd\nobca"})
+	if !slices.Equal(target.Areas.Values, []string{"prd", "lab", "adm"}) || target.changes != 1 {
+		t.Errorf("Values = %v, changes %d", target.Areas.Values, target.changes)
+	}
+	c.send("change", "Areas", map[string]any{"Areas": "lab\nprd"})
+	if target.changes != 1 {
+		t.Error("the same choice is not a change")
+	}
+	c.send("change", "Areas", map[string]any{"Areas": ""})
+	if !slices.Equal(target.Areas.Values, []string{"adm"}) {
+		t.Errorf("after clearing: %v", target.Areas.Values)
+	}
+}

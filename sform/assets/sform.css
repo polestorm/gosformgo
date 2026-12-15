@@ -9,6 +9,9 @@
   --sf-accent: #0369a1;
   --sf-accent-text: #ffffff;
   --sf-err: #b91c1c;
+  --sf-ok: #15803d;
+  --sf-warn: #b45309;
+  --sf-info: #0369a1;
   --sf-radius: 0.375rem;
   --sf-control: 2.25rem;
   --sf-gap: 0.75rem;
@@ -24,6 +27,9 @@
     --sf-accent: #38bdf8;
     --sf-accent-text: #06202e;
     --sf-err: #f87171;
+    --sf-ok: #4ade80;
+    --sf-warn: #fbbf24;
+    --sf-info: #38bdf8;
   }
 }
 
@@ -87,6 +93,10 @@
 }
 
 /* Błąd przy kontrolce i stan połączenia z programem. */
+.sf-unit { color: var(--sf-muted); }
+.sf-collapsible > summary { font-weight: 600; cursor: pointer; }
+.sf-collapsible[open] > summary { margin-bottom: var(--sf-gap); }
+.sf-collapsible > * + * { margin-top: var(--sf-gap); }
 .sf-hint { margin: 0.25rem 0 0; color: var(--sf-muted); font-size: 0.9rem; }
 .sf-cell > .sf-hint { flex: 0 0 100%; margin-top: 0; }
 .sf-item-hint { color: var(--sf-muted); font-size: 0.9rem; }

@@ -32,3 +32,5 @@
   (`Table.Checked`, `SetChecked`).
 - `hint` on value controls and groups; `<item enabled="false" hint="…">` and `Item.Disabled`, `Item.Hint`.
   **Breaking:** `Item` has more fields, so unkeyed literals no longer compile.
+- `<date as="datetime|time">`, `unit` on `<number>`, `<choice multiple="true">` with `Choice.Values`,
+  `<group collapsible collapsed>`, `tone` on `<note>` and `<note as="badge">`.
