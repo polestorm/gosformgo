@@ -69,3 +69,25 @@ pinezka).
 | 4b | `filterable`; magazyn ustawień; `resizable`, `hideable`, `movable`; pinezka i ustawienia domyślne (ADR 0011 pkt 15–16) |
 | 4c | edycja: `editable`, `insertable`, `deletable`; zastępuje dzisiejszy zapis z obowiązkową kontrolką w kolumnie |
 | 4d | `multiselect`, wiersz podsumowania, eksport CSV |
+
+## Uzupełnienie 2026-12-15: filtr (etap 4b, część pierwsza)
+
+16. **[U] Filtr kolumny.** `filterable` daje pod nagłówkami wiersz filtrów. Kolumna ma najwyżej jeden warunek;
+    warunki różnych kolumn łączy „i”. Rodzaje warunków zależą od typu pola:
+
+    | typ pola | warunki |
+    |---|---|
+    | tekst | zawiera, nie zawiera, równe, różne od, zaczyna się od, kończy się na, puste, niepuste |
+    | liczba | równe, różne od, <, ≤, >, ≥, od–do |
+    | data | jak liczba (liczą się dni), do tego puste i niepuste |
+    | tak/nie | lista: wszystkie, tak, nie |
+
+    Tekst porównujemy bez rozróżniania wielkości liter. Warunek idzie do programu po Enterze, wyjściu z pola
+    albo zmianie rodzaju warunku; puste pole go zdejmuje. Wartość, której nie da się odczytać, daje komunikat
+    przy polu, a poprzedni warunek zostaje. Źródło dostaje warunki w `Query.Filters` z wartością już w typie
+    pola (`string`, `Decimal`, `time.Time`, `bool`) i samo przekłada je na zapytanie; wiersze z pamięci
+    filtruje tabela. Program ma `SetFilter`, `ClearFilter`, `Filters`.
+17. **[U] Czego z GoGridGo nie przenosimy teraz** (przejrzane 2026-12-15, tylko do odczytu): wyboru z listy
+    wartości kolumny z licznikami (wymaga od źródła drugiego zapytania, o wartości unikatowe; kandydat na 4d),
+    surowego LIKE ze znakami `%` i `_` (to składnia bazy, nie zamiar), filtra w adresie strony (stan trzyma
+    egzemplarz formularza, ADR 0011) i budowania SQL (sform nie zna bazy; robi to źródło).

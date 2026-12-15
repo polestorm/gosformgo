@@ -19,3 +19,5 @@
 - Browsing tables: `<column field="…">`, `<action>`, `sortable`, `sorted`, `pagesize`, `onopen`, `onselect`;
   `Table.Source`, `Query`, `SortKey`, `Row`, `Refresh`, `SetSort`, `GoTo`; a row field tagged `sform:"key"`.
   `<table>` without columns is now valid and shows every field of the row.
+- Table filters: `filterable` on a table or a column; `Filter`, `FilterOp`, `Query.Filters`, `Table.SetFilter`,
+  `ClearFilter`, `Filters`.

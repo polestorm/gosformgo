@@ -45,13 +45,51 @@
     sform.send({ kind: "element", name: table.getAttribute("data-sf-table"), arg: arg }, button);
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action]");
+    var b = e.target.closest && e.target.closest("[data-sf-sort],[data-sf-page],[data-sf-action],[data-sf-nofilter]");
     var table = tableOf(b);
     if (!table || b.disabled) return;
-    if (b.hasAttribute("data-sf-sort")) tell(table, "sort:" + b.getAttribute("data-sf-sort"));
+    if (b.hasAttribute("data-sf-nofilter")) tell(table, "nofilter:");
+    else if (b.hasAttribute("data-sf-sort")) tell(table, "sort:" + b.getAttribute("data-sf-sort"));
     else if (b.hasAttribute("data-sf-page")) tell(table, "page:" + b.getAttribute("data-sf-page"));
     else tell(table, "action:" + b.getAttribute("data-sf-action") + ":" + b.closest("tr").getAttribute("data-sf-row"), b);
   });
+  // Filtr kolumny: warunek idzie do programu po zatwierdzeniu wartości (Enter albo wyjście z pola) i po
+  // zmianie rodzaju warunku. Tabela wraca wtedy narysowana od nowa, więc kursor trzeba oddać polu filtra.
+  var back = null;
+  function sendFilter(el, keep) {
+    var table = tableOf(el);
+    var box = el.closest(".sf-filter");
+    if (!table || !box) return;
+    var value = box.querySelector("[data-sf-filter]");
+    var to = box.querySelector("[data-sf-filter-to]");
+    var op = box.querySelector("[data-sf-filter-op]");
+    var field = value ? value.getAttribute("data-sf-filter") : op.getAttribute("data-sf-filter-op");
+    back = keep ? el.id : null;
+    tell(table, "filter:" + JSON.stringify({
+      field: field,
+      op: op ? op.value : value.getAttribute("data-sf-op"),
+      value: value ? value.value : "",
+      to: to ? to.value : ""
+    }));
+  }
+  sform.hooks.applied.push(function () {
+    var el = back && document.getElementById(back);
+    back = null;
+    return el || null;
+  });
+  document.addEventListener("change", function (e) {
+    if (!e.target.matches || !e.target.matches("[data-sf-filter],[data-sf-filter-to],[data-sf-filter-op]")) return;
+    if (e.target.sfSent === e.target.value) return; // Enter już wysłał tę wartość
+    sendFilter(e.target, e.target.matches("select"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || !e.target.matches || !e.target.matches("input[data-sf-filter],input[data-sf-filter-to]")) return;
+    e.preventDefault();
+    e.stopPropagation(); // Enter zatwierdza filtr, a nie naciska przycisk domyślny formularza
+    e.target.sfSent = e.target.value;
+    sendFilter(e.target, true);
+  }, true);
+
   document.addEventListener("dblclick", function (e) {
     var tr = e.target.closest && e.target.closest("tr[data-sf-row]");
     var table = tableOf(tr);

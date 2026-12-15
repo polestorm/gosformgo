@@ -42,6 +42,9 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   („zaległe na czerwono”) to logika, a plik nie zawiera wyrażeń ani wyglądu. Kierunek do rozważenia: program
   nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd tego znaczenia
   wybiera motyw; plik najwyżej wskazuje, skąd tabela bierze to znaczenie.
+- **Strona do prób formatu** (Michał, 2026-12-15): edytor pliku sform po lewej, narysowany formularz po prawej,
+  bez programu po drugiej stronie; do zrobienia po etapie 4b. Do ustalenia: skąd przykładowe wiersze tabel
+  i wartości w klamrach oraz czy klikanie ma pokazywać, którą procedurę by wywołało.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 

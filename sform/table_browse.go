@@ -24,6 +24,8 @@ type Query struct {
 	Offset int
 	Limit  int
 	Sort   []SortKey
+	// Filters are the conditions of the table, one for a field at most; a source applies all of them.
+	Filters []Filter
 }
 
 // browseState to stan przeglądania jednej tabeli, niezależny od typu wiersza.
@@ -36,6 +38,11 @@ type browseState struct {
 	err      string // błąd źródła
 	at       int    // wiersz, którego dotyczy rysowana albo wykonywana akcja; -1 poza nią
 	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
+
+	filters    []Filter
+	filterOp   map[string]FilterOp  // pole: rodzaj warunku wybrany przez użytkownika, także bez wartości
+	filterErr  map[string]string    // pole: komunikat o wartości, której nie dało się odczytać
+	filterText map[string][2]string // pole: to, co wtedy wpisał użytkownik
 }
 
 // Row returns the row an action is being drawn or carried out for; outside of that it is the selected row.
@@ -210,11 +217,14 @@ func childrenOf(n *Node, kind string) []*Node {
 }
 
 // columnSortable: możliwość z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
-func columnSortable(table, col *Node) bool {
-	if v, ok := col.attrs["sortable"]; ok {
+func columnSortable(table, col *Node) bool { return columnAllows(table, col, "sortable") }
+
+// columnAllows: możliwość (sortable, filterable…) z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
+func columnAllows(table, col *Node, able string) bool {
+	if v, ok := col.attrs[able]; ok {
 		return v.Raw == "true"
 	}
-	return table.attrs["sortable"].Raw == "true"
+	return table.attrs[able].Raw == "true"
 }
 
 // browseInfo to wszystko, co rysowanie musi wiedzieć o stanie tabeli przeglądowej.
@@ -228,11 +238,15 @@ type browseInfo struct {
 	total  int
 	sort   []SortKey
 	err    string
+	kind   map[string]string // rodzaj pola dla filtra
+	filter func(field string) filterCell
+	active int // liczba warunków filtra
 }
 
 // Podgląd bez programu: nagłówki z pliku, bez wierszy.
 func (s staticState) browse(table *Node) browseInfo {
-	return browseInfo{page: 1, pages: 1, sort: fileSort(table)}
+	return browseInfo{page: 1, pages: 1, sort: fileSort(table),
+		filter: func(string) filterCell { return filterCell{kind: kindOfText, op: FilterContains} }}
 }
 func (s staticState) browseCell(*Node, int, string) string             { return "" }
 func (s staticState) actionState(*Node, *Node, int) (visible, on bool) { return true, true }
@@ -252,18 +266,20 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	tb := rt.bound[table.Key].ext.(tableBinding)
 	st := tb.state()
 	st.page = max(st.page, 1)
-	info := browseInfo{num: map[string]bool{}}
+	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
+	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
 		f := rowType.Field(i)
 		if ok, num := showable(f.Type); ok && f.IsExported() {
 			info.fields = append(info.fields, f.Name)
 			info.num[f.Name] = num
+			info.kind[f.Name] = fieldKind(f.Type)
 		}
 	}
 
 	if !st.loaded {
-		q := Query{Limit: st.pageSize, Offset: (st.page - 1) * st.pageSize, Sort: slices.Clone(st.sort)}
+		q := Query{Limit: st.pageSize, Offset: (st.page - 1) * st.pageSize, Sort: slices.Clone(st.sort), Filters: slices.Clone(st.filters)}
 		if tb.load(q) && st.pageSize > 0 && tb.rowsValue().Len() == 0 && st.total > 0 {
 			// Strona za ostatnią (wiersze ubyły): pokaż ostatnią, która istnieje.
 			st.page = (st.total + st.pageSize - 1) / st.pageSize
@@ -280,6 +296,16 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 		info.total, info.first = st.total, (st.page-1)*st.pageSize+1
 	} else {
 		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
+		if len(st.filters) > 0 {
+			info.rows = slices.DeleteFunc(info.rows, func(i int) bool {
+				for _, f := range st.filters {
+					if v := rows.Index(i).FieldByName(f.Field); v.IsValid() && !matches(v, f) {
+						return true
+					}
+				}
+				return false
+			})
+		}
 		if len(st.sort) > 0 {
 			slices.SortStableFunc(info.rows, func(a, b int) int {
 				for _, k := range st.sort {
@@ -340,6 +366,13 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		}
 	}
 	switch verb {
+	case "filter":
+		filterEvent(rt, n, tb, rest)
+		if tb.hasSource() {
+			*tb.selected() = -1
+		}
+	case "nofilter":
+		st.filters, st.filterOp, st.filterErr, st.filterText, st.page, st.loaded = nil, nil, nil, nil, 1, false
 	case "sort":
 		for _, col := range tableColumns(n) {
 			if col.attrs["field"].Raw != rest || !columnSortable(n, col) || !rt.boolProp(col, "visible", true) {
@@ -394,7 +427,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 
 	type column struct {
 		field, label, class, order string
-		num                        bool
+		num, filter                bool
 	}
 	var cols []column
 	sortOf := func(field string) string {
@@ -406,8 +439,8 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		return ""
 	}
-	add := func(field, label, class string, sortable bool) {
-		co := column{field: field, label: label, class: class, num: info.num[field]}
+	add := func(field, label, class string, sortable, filterable bool) {
+		co := column{field: field, label: label, class: class, num: info.num[field], filter: filterable}
 		if co.num {
 			co.class = strings.TrimSpace(class + " sf-num")
 		}
@@ -431,11 +464,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		if label == "" {
 			label = field
 		}
-		add(field, label, strings.TrimSpace(r.sizing(col)), columnSortable(n, col))
+		add(field, label, strings.TrimSpace(r.sizing(col)), columnSortable(n, col), columnAllows(n, col, "filterable"))
 	}
 	if len(declared) == 0 {
 		for _, field := range info.fields {
-			add(field, field, "", n.attrs["sortable"].Raw == "true")
+			add(field, field, "", n.attrs["sortable"].Raw == "true", n.attrs["filterable"].Raw == "true")
 		}
 	}
 	actions := tableActions(n)
@@ -468,7 +501,23 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.esc(loc.msg("actions"))
 		r.b.WriteString("</span></th>")
 	}
-	r.b.WriteString("</tr></thead>\n<tbody>\n")
+	r.b.WriteString("</tr>")
+	if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
+		// Wiersz filtrów: warunek pod nagłówkiem każdej kolumny, którą formularz pozwala filtrować.
+		r.b.WriteString("\n<tr class=\"sf-filters\">")
+		for _, co := range cols {
+			r.tag("td")
+			if co.filter {
+				renderFilter(r, n, co.field, co.label, info.filter(co.field), enabled)
+			}
+			r.b.WriteString("</td>")
+		}
+		if len(actions) > 0 {
+			r.b.WriteString("<td></td>")
+		}
+		r.b.WriteString("</tr>")
+	}
+	r.b.WriteString("</thead>\n<tbody>\n")
 	span := strconv.Itoa(len(cols) + min(len(actions), 1))
 	switch {
 	case info.err != "":
@@ -513,20 +562,29 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	}
 	r.b.WriteString("</tbody>\n")
 	r.end("table")
-	if info.pages > 1 {
+	if info.pages > 1 || info.active > 0 {
 		r.tag("div", a("class", "sf-pager"))
 		r.tag("span", a("class", "sf-pager-count"))
-		r.esc(fmt.Sprintf("%d–%d %s %d", info.first, info.first+len(info.rows)-1, loc.msg("of"), info.total))
+		if len(info.rows) > 0 {
+			r.esc(fmt.Sprintf("%d–%d %s %d", info.first, info.first+len(info.rows)-1, loc.msg("of"), info.total))
+		}
 		r.b.WriteString("</span>")
-		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page-1)),
-			a("aria-label", loc.msg("prev-page")), on("disabled", !enabled || info.page <= 1))
-		r.b.WriteString("‹</button>")
-		r.tag("span", a("class", "sf-pager-page"))
-		r.esc(fmt.Sprintf("%d / %d", info.page, info.pages))
-		r.b.WriteString("</span>")
-		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page+1)),
-			a("aria-label", loc.msg("next-page")), on("disabled", !enabled || info.page >= info.pages))
-		r.b.WriteString("›</button>")
+		if info.active > 0 {
+			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-nofilter", ""), on("disabled", !enabled))
+			r.esc(loc.msg("filter-clear"))
+			r.b.WriteString("</button>")
+		}
+		if info.pages > 1 {
+			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page-1)),
+				a("aria-label", loc.msg("prev-page")), on("disabled", !enabled || info.page <= 1))
+			r.b.WriteString("‹</button>")
+			r.tag("span", a("class", "sf-pager-page"))
+			r.esc(fmt.Sprintf("%d / %d", info.page, info.pages))
+			r.b.WriteString("</span>")
+			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-page", strconv.Itoa(info.page+1)),
+				a("aria-label", loc.msg("next-page")), on("disabled", !enabled || info.page >= info.pages))
+			r.b.WriteString("›</button>")
+		}
 		r.end("div")
 	}
 	r.end("div")

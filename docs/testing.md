@@ -75,3 +75,12 @@ i z powrotem, akcja „Wyślij” (wiersz zmienia się na „tak”, przycisk ga
 w dół (kursor i wskazanie przechodzą do następnego wiersza), „Usuń” z oknem pytania (47 → 46 wierszy, powrót
 do tego samego egzemplarza), Enter na wierszu (otwiera formularz faktury). Dwukliku nie sprawdzono; idzie tą
 samą drogą co Enter.
+
+## 2026-12-15: filtr tabeli (krok 4b, część pierwsza)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 07a9a4c. `go test -race -count=1 ./...` przechodzi;
+40 wymagań przyjętych. Rejestr faktur z `cmd/sformdemo` w Chrome bez okna sterowanym przez port diagnostyczny:
+„zawiera” na nabywcy (7 z 47, kursor wraca do pola filtra), zmiana rodzaju warunku na „≥” zostaje przed wpisaniem
+wartości, kwota ≥ 5000 (2 wiersze), tekst zamiast liczby („Wpisz liczbę”, wpisany tekst zostaje), „Wyczyść
+filtry”, lista tak/nie (15 wysłanych), zakres dat z jednym końcem. Wygląd wiersza filtrów obejrzany na zrzucie.
+Nie sprawdzono: wyjścia z pola klawiszem Tab (zdarzenie `change` wysłano skryptem) ani czytnika ekranu.

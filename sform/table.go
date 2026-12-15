@@ -109,7 +109,7 @@ func init() {
 	register("table", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
-			"sortable": boolLit, "pagesize": intLit, "onselect": event, "onopen": event,
+			"sortable": boolLit, "filterable": boolLit, "pagesize": intLit, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
 		flow:     true, leaf: true, rowScope: true,
@@ -122,7 +122,7 @@ func init() {
 				}
 			}
 			if !browse {
-				for _, key := range []string{"sortable", "pagesize", "onopen"} {
+				for _, key := range []string{"sortable", "filterable", "pagesize", "onopen"} {
 					if _, ok := n.attrs[key]; ok {
 						p.fail(n.Line, CodeConflict, "%s needs a table whose columns name a field", key)
 					}
@@ -151,7 +151,7 @@ func init() {
 	})
 	register("column", &element{
 		attrs: attrs(hints, map[string]attrSpec{
-			"label": textRef, "visible": boolRef, "field": name, "sortable": boolLit, "sorted": enum("asc", "desc"),
+			"label": textRef, "visible": boolRef, "field": name, "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
 		}),
 		children: []string{"@control"},
 		check: func(p *parser, n *Node) {
@@ -161,7 +161,7 @@ func init() {
 				}
 				return
 			}
-			for _, key := range []string{"sortable", "sorted"} {
+			for _, key := range []string{"sortable", "sorted", "filterable"} {
 				if _, ok := n.attrs[key]; ok {
 					p.fail(n.Line, CodeConflict, "%s needs a column with a field", key)
 				}

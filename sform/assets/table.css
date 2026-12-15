@@ -30,3 +30,15 @@
 .sf-pager { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--sf-line); color: var(--sf-muted); }
 .sf-pager-count { margin-right: auto; }
 .sf-pager .sf-button { min-height: 0; padding: 0.1rem 0.6rem; }
+
+/* Wiersz filtrów pod nagłówkami. */
+.sf-table tr.sf-filters td { padding: 0.2rem 0.25rem 0.4rem; border-bottom: 1px solid var(--sf-line); vertical-align: top; white-space: normal; }
+.sf-filter { display: flex; flex-direction: column; gap: 0.2rem; }
+/* Szerokość 0 z minimum 100%: pole wypełnia kolumnę, ale jej nie poszerza. */
+.sf-filter .sf-input { width: 0; min-width: 100%; min-height: 0; padding: 0.15rem 0.3rem; font-size: 0.85rem; font-weight: 400; box-sizing: border-box; }
+.sf-filter input[type="date"].sf-input { min-width: max(100%, 6.6rem); padding-right: 0; }
+.sf-filter select.sf-input { min-width: max(100%, 5.8rem); }
+.sf-filter-op { width: 0; min-width: 100%; box-sizing: border-box; font: inherit; font-size: 0.85rem; color: var(--sf-muted); background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); padding: 0.1rem 0.2rem; }
+.sf-filter[data-active] .sf-input, .sf-filter[data-active] .sf-filter-op { border-color: var(--sf-accent); }
+.sf-filter .sf-error { font-size: 0.8rem; white-space: normal; }
+.sf-pager .sf-button[data-sf-nofilter] { padding: 0.1rem 0.6rem; }
