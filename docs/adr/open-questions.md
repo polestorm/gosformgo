@@ -37,8 +37,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   izolację wymuszoną przez kompilator, ale program pisałby `edit.Edit` zamiast `sform.Edit` i importował każdą
   kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
   dla komponentu tabeli, który ma być osobnym pakietem.
-- **Typ liczby i daty po stronie programu** (krok 2a). Możliwości: tekst jak dziś z metodami pomocniczymi,
-  `float64` i `time.Time`, albo własny typ dziesiętny dla kwot.
 
 ## Z budowy prototypu (2026-12-14, 2026-12-15)
 
@@ -56,8 +54,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   `f.X.Visible = …` w Go jest po cichu ignorowane. Powinno to być błędem albo ostrzeżeniem.
 - **Wybrana zakładka** jest stanem strony, nie programu: program nie umie przełączyć zakładki (np. na tę
   z błędem), a ukrycie aktywnej zakładki nie wybiera innej.
-- **Liczba i data po stronie Go** są w prototypie tekstem (sprawa otwarta, wyżej). W fakturze widać koszt:
-  program sam zamienia tekst na liczbę i z powrotem, a `decimals` z pliku nie formatuje wartości.
 - **Tabela jest odsyłana w całości** po zmianie w dowolnej komórce. Przy kilku wierszach to bez znaczenia;
   przy setkach trzeba będzie odsyłać pojedyncze wiersze.
 - **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie

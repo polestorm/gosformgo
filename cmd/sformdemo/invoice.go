@@ -3,7 +3,6 @@ package main
 import (
 	_ "embed"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -16,11 +15,11 @@ var invoiceForm []byte
 // InvoiceLine is one row of the table Lines: plain data, named like the controls in the columns.
 type InvoiceLine struct {
 	Name     string
-	Quantity string
+	Quantity sform.Decimal
 	Unit     string
-	NetPrice string
+	NetPrice sform.Decimal
 	VatRate  string
-	NetValue string
+	NetValue sform.Decimal
 }
 
 // InvoiceForm is the program side of the form InvoiceForm.
@@ -43,23 +42,25 @@ type InvoiceForm struct {
 	Save              sform.Button
 	Cancel            sform.Button
 
-	gross float64
+	gross sform.Decimal
 }
 
-func newLine() InvoiceLine { return InvoiceLine{Quantity: "1", Unit: "szt.", VatRate: "23"} }
+func newLine() InvoiceLine {
+	return InvoiceLine{Quantity: sform.NewDecimal(1, 0), Unit: "szt.", VatRate: "23"}
+}
 
 func (f *InvoiceForm) FormShow() {
 	now := time.Now()
 	f.Number.Value = now.Format("FV/2006/01/") + "001"
-	f.IssueDate.Value = now.Format("2006-01-02")
-	f.DueDate.Value = now.AddDate(0, 0, 14).Format("2006-01-02")
+	f.IssueDate.Value = now
+	f.DueDate.Value = now.AddDate(0, 0, 14)
 	f.Currency.Value = "PLN"
 	f.Lines.Rows = []InvoiceLine{newLine()}
 	f.Lines.Selected = -1
 	f.recalculate()
 }
 
-func (f *InvoiceForm) MaxIssueDate() string { return time.Now().Format("2006-01-02") }
+func (f *InvoiceForm) MaxIssueDate() time.Time { return time.Now() }
 
 func (f *InvoiceForm) Customers() []sform.Item {
 	return []sform.Item{{Value: "1", Label: "Acme sp. z o.o."}, {Value: "2", Label: "Borealis S.A."}, {Value: "3", Label: "Cumulus GmbH"}}
@@ -83,9 +84,13 @@ func (f *InvoiceForm) IsForeignCurrency() bool {
 func (f *InvoiceForm) HasSelectedLine() bool { return f.Lines.Current() != nil }
 
 // RequiresSplitPayment: uproszczenie na potrzeby demonstracji (sam próg kwoty brutto w złotych).
-func (f *InvoiceForm) RequiresSplitPayment() bool { return !f.IsForeignCurrency() && f.gross > 15000 }
+func (f *InvoiceForm) RequiresSplitPayment() bool {
+	return !f.IsForeignCurrency() && f.gross.Cmp(splitPaymentLimit) > 0
+}
 
-func (f *InvoiceForm) CurrencyChange() { f.Rate.Value = "" }
+var splitPaymentLimit = sform.NewDecimal(15000, 0)
+
+func (f *InvoiceForm) CurrencyChange() { f.Rate.Clear() }
 
 // LineChange dostaje numer wiersza, w którym użytkownik coś zmienił.
 func (f *InvoiceForm) LineChange(row int) {
@@ -122,7 +127,7 @@ func (f *InvoiceForm) SaveClick() {
 		f.Status.Text = "Popraw zaznaczone pola."
 		return
 	}
-	f.Status.Text = fmt.Sprintf("Zapisano fakturę %s, %d poz., brutto %s %s.", f.Number.Value, len(f.Lines.Rows), f.GrossTotal.Value, f.Currency.Value)
+	f.Status.Text = fmt.Sprintf("Zapisano fakturę %s, %d poz., brutto %s %s.", f.Number.Value, len(f.Lines.Rows), strings.Replace(f.GrossTotal.Value.String(), ".", ",", 1), f.Currency.Value)
 }
 
 func (f *InvoiceForm) CancelClick() {
@@ -133,24 +138,20 @@ func (f *InvoiceForm) CancelClick() {
 	f.FormShow()
 }
 
-// recalculate liczy wartości pozycji i podsumowanie. Liczby zmiennoprzecinkowe wystarczą demonstracji;
-// prawdziwy program liczyłby pieniądze typem dziesiętnym.
+// recalculate liczy wartości pozycji i podsumowanie na liczbach dziesiętnych, bez błędów zaokrągleń
+// binarnych: wartość pozycji i VAT pozycji są zaokrąglane do groszy, a sumy są sumami groszy.
 func (f *InvoiceForm) recalculate() {
-	var net, vat float64
+	var net, vat sform.Decimal
+	hundred := sform.NewDecimal(100, 0)
 	for i := range f.Lines.Rows {
 		line := &f.Lines.Rows[i]
-		value := number(line.Quantity) * number(line.NetPrice)
-		line.NetValue = money(value)
-		net += value
-		vat += value * number(line.VatRate) / 100
+		line.NetValue = line.Quantity.Mul(line.NetPrice).Round(2)
+		net = net.Add(line.NetValue)
+		if rate, err := sform.ParseDecimal(line.VatRate); err == nil {
+			vat = vat.Add(line.NetValue.Mul(rate).Quo(hundred, 2))
+		}
 	}
-	f.gross = net + vat
-	f.NetTotal.Value, f.VatTotal.Value, f.GrossTotal.Value = money(net), money(vat), money(f.gross)
+	f.gross = net.Add(vat)
+	f.NetTotal.Value, f.VatTotal.Value, f.GrossTotal.Value = net, vat, f.gross
+	f.NetTotal.Empty, f.VatTotal.Empty, f.GrossTotal.Empty = false, false, false
 }
-
-func number(s string) float64 {
-	v, _ := strconv.ParseFloat(strings.ReplaceAll(strings.ReplaceAll(strings.TrimSpace(s), " ", ""), ",", "."), 64)
-	return v
-}
-
-func money(v float64) string { return strings.Replace(strconv.FormatFloat(v, 'f', 2, 64), ".", ",", 1) }

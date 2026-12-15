@@ -6,3 +6,6 @@
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`
   command (`check`, `contract`, `skeleton`, `render`) and the demonstration `sformdemo`.
 - Repository set up in the layout of the go*go family.
+- Every form element in its own file with a registry entry; the core names no element.
+- Numbers are exact decimals (`sform.Decimal`) and dates are `time.Time` on the program side, also in table
+  cells.

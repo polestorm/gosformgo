@@ -10,7 +10,15 @@ import (
 // and an empty method for everything the form requires. It is a starting point to be edited by hand.
 func (c Contract) Skeleton(pkg string) (string, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "package %s\n\nimport \"github.com/polestorm/gosformgo/sform\"\n\n", pkg)
+	imports := "\"github.com/polestorm/gosformgo/sform\""
+	for _, t := range c.Tables {
+		for _, col := range t.Columns {
+			if strings.HasPrefix(cellType(col.Element), "time.") && !strings.Contains(imports, "\"time\"") {
+				imports = "\"time\"\n\n" + imports
+			}
+		}
+	}
+	fmt.Fprintf(&b, "package %s\n\nimport (\n%s\n)\n\n", pkg, imports)
 	fmt.Fprintf(&b, "// %s is the program side of the form %s.\ntype %s struct {\n", c.FormName, c.FormName, c.FormName)
 	for _, f := range c.Fields {
 		spec := vocabulary[f.Element]
@@ -43,7 +51,7 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		case "bool":
 			typ, zero = "bool", "false"
 		case "number":
-			typ, zero = "float64", "0"
+			typ, zero = "sform.Decimal", "sform.Decimal{}"
 		}
 		fmt.Fprintf(&b, "\n// %s supplies {%s} (%s).\nfunc (f *%s) %s() %s { return %s }\n", v.Name, v.Name, v.Type, c.FormName, v.Name, typ, zero)
 	}

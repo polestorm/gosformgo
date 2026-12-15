@@ -7,7 +7,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 0 | prototyp: parser, odbiorca HTML, zdarzenia przez serwer lokalny, tabela tymczasowa, panele | wykonany 2026-12-14 i 2026-12-15 |
 | 1 | repozytorium w układzie rodziny, ADR-y, wymagania z testem pokrycia | wykonany 2026-12-15 |
 | 2 | kontrolki w osobnych obszarach (pkt 19a) | wykonany 2026-12-15; skrypt strony jeszcze wspólny |
-| 2a | typy liczby i daty po stronie programu | czeka na decyzję (pytania otwarte) |
+| 2a | typy liczby i daty po stronie programu (ADR 0008) | wykonany 2026-12-15 |
 | 3 | hasło, wybór pliku, dłuższy tekst, przejścia między formularzami, postęp długiej operacji | — |
 | 4 | komponent tabeli: przeglądanie z akcjami w wierszu | — |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |

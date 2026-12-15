@@ -68,6 +68,7 @@ type element struct {
 	// Strona programu.
 	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
 	boolValue bool                     // wartość to prawda/fałsz, w pozostałych kontrolkach tekst
+	cell      *cellCodec               // wartość jako pole wiersza, gdy nie jest tekstem
 	bind      func(field any) *binding // field to wskaźnik na pole typu goType
 	bindField func(field reflect.Value, name string, c Contract) (*binding, string)
 	fieldType func(form, name string) string // typ pola w szkielecie, gdy nie wynika z goType

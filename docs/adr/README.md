@@ -13,5 +13,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0005](0005-behaviour.md) | zapis zwrotny, walidacja, opóźnienie, własny skrypt | 23–27a |
 | [0006](0006-designer.md) | kreator graficzny | 28–29 |
 | [0007](0007-gogridgo.md) | GoGridGo a tabela sform | — |
+| [0008](0008-decimal-and-time.md) | liczba dziesiętna i data po stronie programu | — |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

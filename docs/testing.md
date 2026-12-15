@@ -28,3 +28,10 @@ Go 1.26.6, darwin/arm64, drzewo robocze przed pierwszym commitem. `gofmt -l .` b
 Go 1.26.6, darwin/arm64, drzewo robocze na commicie 6eba435. Wzorce HTML formularzy kontrahenta i faktury
 bez zmian co do bajta (test bez `-update`); arkusz po podziale na fragmenty ma te same reguły (porównanie
 posortowanych wierszy z wersją z 6eba435). `go test -race -count=1 ./...` przechodzi; 23 wymagania przyjęte.
+
+## 2026-12-15: liczba dziesiętna i data (krok 2a)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie f68ed4d. `go test -race -count=1 ./...` przechodzi;
+24 wymagania przyjęte. Faktura z `cmd/sformdemo` sprawdzona w Chromie: 2 × 1500,5 daje wartość 3001,00, VAT
+690,23 i brutto 3691,23; 3 × 0,1 daje 0,30 (w `float64` 0,30000000000000004); „drogo” w cenie zostawia 1500,50
+z komunikatem „Wpisz liczbę”; kurs „4,3” wraca jako „4,3000”; daty przechodzą jako `time.Time`.

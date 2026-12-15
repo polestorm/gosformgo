@@ -61,8 +61,8 @@ The names in the file are a contract: at start the library reports every field a
 
 Where it is weaker, by design or for now: no layout in pixels and no colours or fonts in a form; no expressions
 in the file (a condition is a value the program supplies); only the HTML renderer exists; the table is a
-temporary stand-in for a separate component; numbers and dates reach the program as text; nothing has been
-fuzzed.
+temporary stand-in for a separate component; the library does not yet check `required`, `min`, `max` or
+formats itself; nothing has been fuzzed.
 
 ## Contents
 

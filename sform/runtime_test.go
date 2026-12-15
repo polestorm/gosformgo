@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 const liveForm = `<form name="LiveForm" caption="Test" onshow="FormShow">
@@ -345,9 +346,9 @@ const tableForm = `<form name="TableForm">
 
 type tableRow struct {
 	Name     string
-	Quantity string
+	Quantity Decimal
 	Unit     string
-	Total    string
+	Total    Decimal
 	Done     bool
 }
 
@@ -365,7 +366,7 @@ func (f *tableTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, table
 func (f *tableTarget) RemoveClick()  { f.Lines.Remove(f.Lines.Selected) }
 func (f *tableTarget) LineChange(row int) {
 	f.changedRows = append(f.changedRows, row)
-	f.Lines.Rows[row].Total = f.Lines.Rows[row].Quantity + "x"
+	f.Lines.Rows[row].Total = f.Lines.Rows[row].Quantity.Mul(NewDecimal(2, 0))
 }
 
 func newTable(t *testing.T) (*liveClient, *tableTarget) {
@@ -412,7 +413,7 @@ func TestTableBindReportsRowFields(t *testing.T) {
 		t.Fatalf("expected *BindError, got %v", err)
 	}
 	all := strings.Join(be.Problems, "\n")
-	for _, want := range []string{"Lines sform.Table[R]", "Quantity string", "Done bool", "func LineChange(row int)", "func Units() []sform.Item"} {
+	for _, want := range []string{"Lines sform.Table[R]", "Quantity sform.Decimal", "Done bool", "func LineChange(row int)", "func Units() []sform.Item"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("problems do not mention %q:\n%s", want, all)
 		}
@@ -430,7 +431,7 @@ func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
 		t.Errorf("selected row = %d, want 1", target.Lines.Selected)
 	}
 	h, ok := patch(resp, "Lines")
-	if !ok || !strings.Contains(h, `value="3x"`) || !strings.Contains(h, `<tr data-sf-row="1" class="sf-selected">`) {
+	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" class="sf-selected">`) {
 		t.Errorf("expected the table with the computed total and the selected row, got %+v", resp.Nodes)
 	}
 	if hh, ok := patch(resp, "Remove"); !ok || strings.Contains(hh, " disabled") {
@@ -459,7 +460,7 @@ func TestTableRejectsForbiddenCells(t *testing.T) {
 	c.send("change", "", map[string]any{"Lines": 7, "Lines.0.Total": "999", "Lines.0.Unit": "tona", "Lines.5.Name": "x", "Lines.0.Done": true})
 	row := target.Lines.Rows[0]
 	// Total ustawia procedura LineChange (wywołana przez dozwoloną zmianę Done), nie wartość ze strony.
-	if row.Total == "999" || row.Unit != "szt" || target.Lines.Selected != -1 || len(target.Lines.Rows) != 2 {
+	if row.Total.Cmp(NewDecimal(999, 0)) == 0 || row.Unit != "szt" || target.Lines.Selected != -1 || len(target.Lines.Rows) != 2 {
 		t.Errorf("forbidden changes were accepted: %+v selected=%d", row, target.Lines.Selected)
 	}
 	if !row.Done {
@@ -492,5 +493,163 @@ func TestTableCellError(t *testing.T) {
 	page := c.get("/")
 	if !strings.Contains(page, `id="sf-TableForm-Lines-1-Name-err" role="alert">Podaj nazwę`) {
 		t.Error("the cell error is not shown")
+	}
+}
+
+const typedForm = `<form name="TypedForm">
+  <number name="Price" label="Cena" decimals="2" onchange="PriceChange"/>
+  <number name="Rate" label="Kurs" value="4.25"/>
+  <date name="Day" label="Dzień" value="2026-01-31"/>
+  <date name="Month" label="Miesiąc" precision="month"/>
+  <table name="Lines" onchange="LineChange">
+    <column label="Cena"><number name="Net" decimals="2"/></column>
+    <column label="Dzień"><date name="Due"/></column>
+  </table>
+</form>`
+
+type typedRow struct {
+	Net Decimal
+	Due time.Time
+}
+
+type typedTarget struct {
+	Price, Rate Number
+	Day, Month  Date
+	Lines       Table[typedRow]
+
+	prices, lines int
+}
+
+func (f *typedTarget) PriceChange()   { f.prices++ }
+func (f *typedTarget) LineChange(int) { f.lines++ }
+
+func newTyped(t *testing.T) (*liveClient, *typedTarget) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(typedForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &typedTarget{}
+	target.Lines.Rows = []typedRow{{}}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = regexp.MustCompile(`data-token="([0-9a-f]+)"`).FindStringSubmatch(c.get("/"))[1]
+	return c, target
+}
+
+// REQ: CTL-001
+func TestNumberAndDateStartFromTheFile(t *testing.T) {
+	c, target := newTyped(t)
+	if !target.Price.Empty || !target.Price.Value.IsZero() {
+		t.Errorf("Price should start empty: %+v", target.Price)
+	}
+	if target.Rate.Empty || target.Rate.Value.String() != "4.25" {
+		t.Errorf("Rate = %s, empty=%v", target.Rate.Value, target.Rate.Empty)
+	}
+	if got := target.Day.Value.Format("2006-01-02"); got != "2026-01-31" || !target.Month.Value.IsZero() {
+		t.Errorf("Day = %s, Month zero = %v", got, target.Month.Value.IsZero())
+	}
+	page := c.get("/")
+	for _, want := range []string{`name="Price" data-sf-value="Price"`, `name="Rate" data-sf-value="Rate"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("page lacks %s", want)
+		}
+	}
+	// Język okna to polski: przecinek dziesiętny; pole puste nie pokazuje zera.
+	if !strings.Contains(page, `value="4,25"`) || !strings.Contains(page, `value="2026-01-31"`) || strings.Contains(page, `id="sf-TypedForm-Price" name="Price" data-sf-value="Price" class="sf-input sf-number" value=`) {
+		t.Errorf("initial values are shown wrongly:\n%s", page)
+	}
+}
+
+// REQ: CTL-001
+func TestNumberIsReadRoundedAndShownBack(t *testing.T) {
+	c, target := newTyped(t)
+	resp := c.send("change", "Price", map[string]any{"Price": "1 500,5"})
+	if target.prices != 1 || target.Price.Value.String() != "1500.50" || target.Price.Empty {
+		t.Fatalf("Price = %s (empty %v), procedure ran %d times", target.Price.Value, target.Price.Empty, target.prices)
+	}
+	// Strona pokazuje zapis użytkownika, więc dostaje zapis programu, choć zmieniła tylko to pole.
+	if h, ok := patch(resp, "Price"); !ok || !strings.Contains(h, `value="1500,50"`) {
+		t.Errorf("the normalised value was not sent back: %+v", resp.Nodes)
+	}
+	// Ta sama wartość w innym zapisie nie jest zmianą.
+	c.send("change", "Price", map[string]any{"Price": "1500.500"})
+	if target.prices != 1 {
+		t.Errorf("an equal value counted as a change")
+	}
+	// Program ustawia wartość; pole puste wraca przez Clear.
+	c.send("change", "Price", map[string]any{"Price": ""})
+	if target.prices != 2 || !target.Price.Empty {
+		t.Errorf("clearing the field: procedure ran %d times, empty %v", target.prices, target.Price.Empty)
+	}
+}
+
+// REQ: CTL-001
+func TestUnreadableNumberKeepsTheTextAndTheValue(t *testing.T) {
+	c, target := newTyped(t)
+	c.send("change", "Price", map[string]any{"Price": "12"})
+	resp := c.send("change", "Price", map[string]any{"Price": "tuzin"})
+	if target.prices != 1 || target.Price.Value.String() != "12.00" || target.Price.Error != "Wpisz liczbę" {
+		t.Fatalf("value %s, error %q, procedure ran %d times", target.Price.Value, target.Price.Error, target.prices)
+	}
+	if h, ok := patch(resp, "Price"); !ok || !strings.Contains(h, `value="tuzin"`) || !strings.Contains(h, "Wpisz liczbę") {
+		t.Errorf("the field should keep the text and show the message: %+v", resp.Nodes)
+	}
+	resp = c.send("change", "Price", map[string]any{"Price": "13"})
+	if target.Price.Error != "" || target.Price.Value.String() != "13.00" || target.prices != 2 {
+		t.Errorf("after a readable value: error %q, value %s", target.Price.Error, target.Price.Value)
+	}
+	// Komunikat programu nie znika sam.
+	target.Price.Error = "Za drogo"
+	c.send("change", "Price", map[string]any{"Price": "14"})
+	if target.Price.Error != "Za drogo" {
+		t.Errorf("the program's own message was removed")
+	}
+}
+
+// REQ: CTL-001
+func TestDateIsTimeOnTheProgramSide(t *testing.T) {
+	c, target := newTyped(t)
+	c.send("change", "Day", map[string]any{"Day": "2026-02-28", "Month": "2026-03"})
+	if got := target.Day.Value; got.Year() != 2026 || got.Month() != time.February || got.Day() != 28 {
+		t.Errorf("Day = %v", got)
+	}
+	if got := target.Month.Value.Format("2006-01-02"); got != "2026-03-01" {
+		t.Errorf("Month = %s", got)
+	}
+	c.send("change", "Day", map[string]any{"Day": "wczoraj"})
+	if target.Day.Value.Day() != 28 {
+		t.Error("an unreadable date changed the value")
+	}
+	c.send("change", "Day", map[string]any{"Day": ""})
+	if !target.Day.Value.IsZero() {
+		t.Error("an empty field should give the zero time")
+	}
+}
+
+// REQ: CTL-001
+func TestTypedCells(t *testing.T) {
+	c, target := newTyped(t)
+	resp := c.send("change", "Lines.0.Net", map[string]any{"Lines": 0, "Lines.0.Net": "20000", "Lines.0.Due": "2026-05-01"})
+	row := target.Lines.Rows[0]
+	if row.Net.String() != "20000.00" || row.Due.Format("2006-01-02") != "2026-05-01" || target.lines != 1 {
+		t.Fatalf("row = %+v, procedure ran %d times", row, target.lines)
+	}
+	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, `value="20000,00"`) {
+		t.Errorf("the table should come back with the normalised number: %+v", resp.Nodes)
+	}
+	resp = c.send("change", "Lines.0.Net", map[string]any{"Lines": 0, "Lines.0.Net": "dużo"})
+	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, "Wpisz liczbę") || !strings.Contains(h, `value="20000,00"`) || target.lines != 1 {
+		t.Errorf("an unreadable cell should keep the value and show the message: %+v", resp.Nodes)
+	}
+	c.send("change", "Lines.0.Net", map[string]any{"Lines": 0, "Lines.0.Net": "5"})
+	if target.Lines.cellError(0, "Net") != "" || target.Lines.Rows[0].Net.String() != "5.00" {
+		t.Errorf("after a readable value the message should go: %q", target.Lines.cellError(0, "Net"))
 	}
 }

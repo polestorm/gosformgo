@@ -38,9 +38,9 @@ func (f *CustomerForm) FormShow() {
 	f.Since.Value = f.Today()
 }
 
-func (f *CustomerForm) IsCompany() bool { return f.Kind.Value == "company" }
-func (f *CustomerForm) IsPerson() bool  { return f.Kind.Value == "person" }
-func (f *CustomerForm) Today() string   { return time.Now().Format("2006-01-02") }
+func (f *CustomerForm) IsCompany() bool  { return f.Kind.Value == "company" }
+func (f *CustomerForm) IsPerson() bool   { return f.Kind.Value == "person" }
+func (f *CustomerForm) Today() time.Time { return time.Now() }
 
 func (f *CustomerForm) Countries() []sform.Item {
 	return []sform.Item{{Value: "PL", Label: "Polska"}, {Value: "DE", Label: "Niemcy"}, {Value: "FR", Label: "Francja"}}

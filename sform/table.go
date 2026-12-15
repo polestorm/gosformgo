@@ -73,6 +73,7 @@ type tableBinding interface {
 	selected() *int
 	control() *Control
 	cellError(row int, column string) string
+	SetError(row int, column, message string)
 }
 
 // tableState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
@@ -121,10 +122,23 @@ func init() {
 
 // cellType to typ pola wiersza dla kontrolki w kolumnie.
 func cellType(element string) string {
-	if vocabulary[element].boolValue {
+	switch spec := vocabulary[element]; {
+	case spec.boolValue:
 		return "bool"
+	case spec.cell != nil:
+		return spec.cell.goName
 	}
 	return "string"
+}
+
+func cellGoType(element string) reflect.Type {
+	switch spec := vocabulary[element]; {
+	case spec.boolValue:
+		return reflect.TypeFor[bool]()
+	case spec.cell != nil:
+		return spec.cell.typ
+	}
+	return reflect.TypeFor[string]()
 }
 
 // Podgląd bez programu nie ma wierszy: tabela pokazuje same nagłówki.
@@ -147,7 +161,11 @@ func (rt *Runtime) cell(table *Node, row int, cell *Node) reflect.Value {
 }
 
 func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
-	if f := rt.cell(table, row, cell); f.Kind() == reflect.String {
+	f := rt.cell(table, row, cell)
+	if codec := vocabulary[cell.Kind].cell; codec != nil {
+		return codec.show(f, cell, rt.locale())
+	}
+	if f.Kind() == reflect.String {
 		return f.String()
 	}
 	return ""
@@ -187,11 +205,7 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 		return nil, missing
 	}
 	for _, col := range columns {
-		kind := reflect.String
-		if vocabulary[col.Element].boolValue {
-			kind = reflect.Bool
-		}
-		if f, ok := row.FieldByName(col.Name); !ok || f.Type.Kind() != kind || !f.IsExported() {
+		if f, ok := row.FieldByName(col.Name); !ok || f.Type != cellGoType(col.Element) || !f.IsExported() {
 			return nil, missing
 		}
 	}
@@ -226,6 +240,34 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 					rowChanged = true
 				}
 			case string:
+				if codec := vocabulary[cell.Kind].cell; codec != nil {
+					loc := rt.locale()
+					was := codec.show(f, cell, loc)
+					if was == val {
+						continue
+					}
+					v, ok := codec.read(val, cell)
+					if !ok {
+						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
+						if codec.bad != "" {
+							tb.SetError(i, name, loc.msg(codec.bad))
+						}
+						rt.force[n.Key] = true
+						continue
+					}
+					if codec.bad != "" && tb.cellError(i, name) == loc.msg(codec.bad) {
+						tb.SetError(i, name, "")
+					}
+					f.Set(v)
+					now := codec.show(f, cell, loc)
+					if now != was {
+						rowChanged = true
+					}
+					if now != val {
+						rt.force[n.Key] = true // strona pokazuje zapis użytkownika, program przyjął inny
+					}
+					continue
+				}
 				if f.Kind() != reflect.String || f.String() == val {
 					continue
 				}

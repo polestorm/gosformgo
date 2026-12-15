@@ -32,7 +32,8 @@ type Runtime struct {
 	bound  map[string]*binding
 	token  string
 
-	mu      sync.Mutex // zdarzenia jednego formularza idą po kolei
+	mu      sync.Mutex      // zdarzenia jednego formularza idą po kolei
+	force   map[string]bool // elementy, które strona pokazuje inaczej, niż program je przyjął
 	shown   bool
 	version int64
 	snap    *snapshot
@@ -48,8 +49,9 @@ func (e *BindError) Error() string {
 }
 
 var (
-	itemsType = reflect.TypeFor[[]Item]()
-	timeType  = reflect.TypeFor[time.Time]()
+	itemsType   = reflect.TypeFor[[]Item]()
+	decimalType = reflect.TypeFor[Decimal]()
+	timeType    = reflect.TypeFor[time.Time]()
 )
 
 // Bind connects form with target, a pointer to a struct that has a field for every named control and a
@@ -120,7 +122,9 @@ func Bind(form *Form, target any) (*Runtime, error) {
 				return returns(reflect.String)(t) || (t.NumIn() == 0 && t.NumOut() == 1 && t.Out(0) == timeType)
 			})
 		case "number":
-			method(s.Name, "() float64  // or int, or string", returns(reflect.Float64, reflect.Int, reflect.String))
+			method(s.Name, "() sform.Decimal  // or float64, int, string", func(t reflect.Type) bool {
+				return returns(reflect.Float64, reflect.Int, reflect.String)(t) || (t.NumIn() == 0 && t.NumOut() == 1 && t.Out(0) == decimalType)
+			})
 		default:
 			problems = append(problems, fmt.Sprintf("{%s.…}: values with a dot are not supported yet", s.Name))
 		}
@@ -158,6 +162,8 @@ func Bind(form *Form, target any) (*Runtime, error) {
 }
 
 // --- stan dla renderera: struktura programu zamiast pliku ---
+
+func (rt *Runtime) locale() locale { return locale{rt.Lang} }
 
 func (rt *Runtime) call(name string) reflect.Value {
 	out := rt.target.MethodByName(name).Call(nil)
@@ -205,6 +211,8 @@ func (rt *Runtime) textProp(n *Node, key string) (string, bool) {
 				return "", true
 			}
 			return out.Format("2006-01-02"), true
+		case Decimal:
+			return rt.locale().number(out.String()), true
 		case float64:
 			return strconv.FormatFloat(out, 'f', -1, 64), true
 		case int:
@@ -212,8 +220,13 @@ func (rt *Runtime) textProp(n *Node, key string) (string, bool) {
 		}
 		return "", true
 	}
-	if b := rt.bound[n.Key]; b != nil && key == "value" && b.text != nil {
-		return *b.text, true
+	if b := rt.bound[n.Key]; b != nil && key == "value" {
+		switch {
+		case b.get != nil:
+			return b.get(n, rt.locale()), true
+		case b.text != nil:
+			return *b.text, true
+		}
 	}
 	return v.Raw, ok
 }
@@ -335,8 +348,8 @@ func (rt *Runtime) event(req *eventRequest) (resp eventResponse) {
 	rt.snap = cur
 	resp.Version = rt.version
 	for _, n := range rt.form.order {
-		if h, ok := cur.leaf[n.Key]; ok && h != prev.leaf[n.Key] {
-			if touched[n.Key] && h == echo.leaf[n.Key] {
+		if h, ok := cur.leaf[n.Key]; ok && (h != prev.leaf[n.Key] || rt.force[n.Key]) {
+			if touched[n.Key] && h == echo.leaf[n.Key] && !rt.force[n.Key] {
 				continue // różni się tylko wartością, którą strona sama przysłała
 			}
 			resp.Nodes = append(resp.Nodes, nodePatch{n.Key, h})
@@ -362,6 +375,7 @@ type change struct {
 // odrzuca program.
 func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []change, touched map[string]bool) {
 	touched = map[string]bool{}
+	rt.force = map[string]bool{}
 	for _, n := range rt.form.order {
 		b := rt.bound[n.Key]
 		if b == nil {
@@ -384,6 +398,17 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 				touched[n.Key] = true
 			}
 		case string:
+			if b.set != nil {
+				changed, redraw := b.set(n, val, rt.locale())
+				if changed {
+					changes = append(changes, change{n: n, row: -1})
+					touched[n.Key] = true
+				}
+				if redraw {
+					rt.force[n.Key] = true
+				}
+				continue
+			}
 			if b.text == nil || *b.text == val {
 				continue
 			}

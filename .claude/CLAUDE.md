@@ -6,8 +6,8 @@ wyglądu i bez logiki. `gosformgo` to implementacja w Go: parser z kontraktem, o
 strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, tylko biblioteka standardowa.
 
 Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
-ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). Następne: typ liczby
-i daty (czeka na decyzję), potem krok 3. Zacznij od `docs/adr/README.md`,
+ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, data to `time.Time` (ADR 0008).
+Następny: krok 3. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)
