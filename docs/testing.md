@@ -240,3 +240,6 @@ Drzewo robocze na commicie 9b4a89a; 56 wymagań przyjętych. Chrome bez okna, pr
 jednej i kilku pozycji, Esc w trakcie, Alt ze strzałką, dwuklik, Enter, Delete, zaznaczanie z Shift i Ctrl, przyciski,
 wąskie miejsce (panele jeden pod drugim), `required` i „Zapisz”. Nie sprawdzono: ekranu dotykowego, czytnika ekranu,
 Safari i Firefoksa.
+
+Pole szukania w `<transfer filterable="true">` (commit b8ad3f6 i zmiany robocze), Chrome, prawdziwe klawisze: słowa
+w innej kolejności, „lodz” znajduje „Łódź”, Enter przenosi, Esc czyści, strzałka w dół i Ctrl+A biorą tylko widoczne pozycje.

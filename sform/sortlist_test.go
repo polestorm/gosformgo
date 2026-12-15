@@ -83,7 +83,7 @@ func newLists(t *testing.T) (*liveClient, *listsTarget) {
   <sortlist name="Order" label="Kolejność" readonly="{Locked}" onchange="OrderChange"><item value="a" label="&lt;A&gt;"/><item value="b"/><item value="c"/></sortlist>
   <sortlist name="Free" label="Od programu"/>
   <transfer name="People" label="Osoby" ordered="true" required="true" onchange="PeopleChange"><item value="x" label="Xawery"/><item value="y"/><item value="z"/></transfer>
-  <transfer name="Rights" label="Prawa" source="AllRights" onchange="RightsChange"/></fields>
+  <transfer name="Rights" label="Prawa" filterable="true" source="AllRights" onchange="RightsChange"/></fields>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/></form>`))
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +149,8 @@ func TestTransfer(t *testing.T) {
 	// Bez ordered kolejność jest kolejnością wszystkich pozycji; nieznana wartość programu zostaje widoczna.
 	if page := c.get("/"); !strings.Contains(page, `data-sf-item="old"`) {
 		t.Error("a value outside the items is not shown")
+	} else if strings.Count(page, `type="search"`) != 1 || !strings.Contains(page, `data-sf-filter="sf-F-Rights-available"`) {
+		t.Error("only the available items of Rights should have a search field")
 	}
 	c.tell("Rights", `{"op":"add","items":["write"]}`)
 	c.tell("Rights", `{"op":"place","items":["read"]}`)

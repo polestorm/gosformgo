@@ -4,12 +4,15 @@
 .sf-transfer-panel { display: flex; flex-direction: column; min-width: 0; }
 .sf-transfer-name { color: var(--sf-muted); font-size: 0.9rem; }
 /* Stała wysokość: przyciski nie uciekają spod myszy, gdy pozycje zmieniają panel. */
-.sf-transfer .sf-list { flex: none; height: 13rem; }
+.sf-transfer .sf-list { flex: 1 0 13rem; height: 13rem; max-height: none; }
+.sf-list-filter { margin-bottom: 0.35rem; }
+.sf-list-none { color: var(--sf-muted); font-size: 0.9rem; }
+.sf-list-none:not(:empty) { margin-bottom: 0.35rem; }
 .sf-field:has(.sf-transfer) > .sf-label-top { padding-top: 0; }
 .sf-transfer .sf-list-tools { justify-content: center; padding-top: 1.35rem; }
 @container (max-width: 26rem) {
   .sf-transfer { grid-template-columns: minmax(0, 1fr); }
-  .sf-transfer .sf-list { height: 9rem; }
+  .sf-transfer .sf-list { flex-basis: 9rem; height: 9rem; }
   .sf-transfer .sf-list-tools { flex-direction: row; padding-top: 0; }
   .sf-transfer-between .sf-svg { transform: rotate(90deg); }
 }

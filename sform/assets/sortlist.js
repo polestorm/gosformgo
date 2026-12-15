@@ -11,11 +11,30 @@
     return list && sform.form().contains(list) ? list : null;
   }
   function state(list) {
-    return states[list.id] || (states[list.id] = { active: null, anchor: null, marked: [], index: 0, scroll: 0, show: false });
+    return states[list.id] || (states[list.id] = { active: null, anchor: null, marked: [], index: 0, scroll: 0, show: false, filter: "" });
   }
-  function rows(list) { return Array.prototype.slice.call(list.children); }
+  // rows to pozycje widoczne: odfiltrowanych nie da się zaznaczyć ani przenieść.
+  function rows(list) { return Array.prototype.filter.call(list.children, function (li) { return !li.hidden; }); }
   function value(li) { return li.getAttribute("data-sf-item"); }
   function values(list) { return rows(list).map(value); }
+
+  // Szukanie nie zważa na wielkość liter ani znaki diakrytyczne; pasuje pozycja, która ma wszystkie wpisane słowa.
+  function plain(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
+  }
+  function sift(list) {
+    var field = document.getElementById(list.id + "-filter");
+    if (!field) return;
+    var text = state(list).filter, words = plain(text).split(/\s+/).filter(Boolean), hits = 0;
+    if (field.value !== text) field.value = text;
+    Array.prototype.forEach.call(list.children, function (li) {
+      var own = plain(li.textContent);
+      li.hidden = !words.every(function (w) { return own.indexOf(w) >= 0; });
+      if (!li.hidden) hits++;
+    });
+    var none = document.getElementById(list.id + "-none");
+    none.textContent = words.length && !hits ? none.getAttribute("data-text") : "";
+  }
 
   // Najbliższa pozycja od podanego miejsca, w dół, a potem w górę; wyłączona tylko wtedy, gdy innych nie ma.
   function nextFree(list, from) {
@@ -28,6 +47,7 @@
 
   // Zaznaczenie wraca po podmianie listy według wartości. Gdy wskazana pozycja zniknęła, bierze ją następna.
   function paint(list) {
+    sift(list);
     var s = state(list), all = values(list);
     s.marked = s.marked.filter(function (v) { return all.indexOf(v) >= 0; });
     if (s.active !== null && all.indexOf(s.active) < 0) {
@@ -119,8 +139,8 @@
   });
   document.addEventListener("focusin", function (e) {
     var list = listAt(e.target);
-    if (list && e.target === list && state(list).active === null && list.children.length && !drag) {
-      state(list).active = state(list).anchor = value(list.children[0]);
+    if (list && e.target === list && state(list).active === null && rows(list).length && !drag) {
+      state(list).active = state(list).anchor = value(rows(list)[0]);
       paint(list);
     }
   });
@@ -169,6 +189,42 @@
     }
     e.preventDefault();
   });
+
+  // Pole szukania: wpisanie zaznacza pierwszą pasującą pozycję, Enter ją przenosi, strzałka w dół przechodzi na
+  // listę, Esc czyści. Nasłuch w fazie przechwytywania, bo Enter i Esc mają też znaczenie dla formularza.
+  function filtered(el) {
+    var id = el.getAttribute && el.getAttribute("data-sf-filter");
+    return id && sform.form().contains(el) ? document.getElementById(id) : null;
+  }
+  function search(list, text) {
+    var s = state(list);
+    s.filter = text;
+    sift(list);
+    s.active = s.anchor = text.trim() ? nextFree(list, 0) : null;
+    s.marked = s.active === null ? [] : [s.active];
+    s.scroll = 0;
+    s.show = true;
+    paint(list);
+  }
+  document.addEventListener("input", function (e) {
+    var list = filtered(e.target);
+    if (list) search(list, e.target.value);
+  });
+  document.addEventListener("keydown", function (e) {
+    var list = filtered(e.target);
+    if (!list || e.isComposing) return;
+    if (e.key === "ArrowDown") {
+      list.focus();
+    } else if (e.key === "Enter" && e.target.value.trim()) {
+      across(list);
+      e.target.select();
+    } else if (e.key === "Escape" && e.target.value) {
+      search(list, "");
+    } else {
+      return;
+    }
+    e.preventDefault();
+  }, true);
 
   // Przeciąganie. Mysz chwyta całą pozycję, palec i pióro tylko uchwyt, bo reszta listy się przewija.
   var drag = null;

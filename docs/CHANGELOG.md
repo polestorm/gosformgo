@@ -67,3 +67,4 @@
 - `<sortlist>`: a list the user puts in order by dragging, with Alt and the arrow keys or with buttons; `sform.SortList`.
 - `<transfer>`: two panels, available and chosen items, with `ordered` and `required`; `sform.Transfer`.
 - `<sortlist>` and `<transfer>`: the dragged item follows the pointer, with the number of items when there are several.
+- `<transfer filterable="true">`: a search field above the available items.

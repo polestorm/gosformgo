@@ -20,7 +20,7 @@ type Transfer struct {
 }
 
 func init() {
-	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit})
+	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit, "filterable": boolLit})
 	delete(base, "update")
 	register("transfer", &element{
 		attrs:    base,
@@ -140,6 +140,14 @@ func inputTransfer(r *renderer, ct control) {
 		r.tag("span", a("id", id+"-name"), a("class", "sf-transfer-name"))
 		r.esc(loc.msg(side))
 		r.end("span")
+		if side == "available" && ct.enabled && r.lit(n, "filterable") == "true" {
+			// Szuka strona, wśród pozycji, które już ma; program dowiaduje się dopiero o przeniesieniu.
+			r.tag("input", a("type", "search"), a("class", "sf-input sf-list-filter"), a("id", id+"-filter"), a("data-sf-filter", id),
+				a("autocomplete", "off"), a("placeholder", loc.msg("search")), a("aria-label", loc.msg("search")+": "+loc.msg(side)), a("aria-controls", id))
+			r.b.WriteString("\n")
+			r.tag("span", a("class", "sf-list-none"), a("id", id+"-none"), a("role", "status"), a("data-text", loc.msg("lookup-none")))
+			r.end("span")
+		}
 		r.list(ct, listBox{id: id, side: side, items: items, ordered: ordered && side == "chosen", usable: usable, invalid: invalid,
 			name: []attr{a("aria-labelledby", id+"-name")}})
 		r.end("div")

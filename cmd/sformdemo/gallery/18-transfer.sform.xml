@@ -9,7 +9,16 @@
       <item value="marek" label="Marek Dąb"/>
       <item value="ola" label="Ola Brzoza"/>
     </transfer>
-    <transfer name="Rights" label="Uprawnienia" source="AllRights"/>
+    <transfer name="Rights" label="Uprawnienia" filterable="true">
+      <item value="read" label="Odczyt dokumentów"/>
+      <item value="write" label="Zmiana dokumentów"/>
+      <item value="approve" label="Zatwierdzanie dokumentów"/>
+      <item value="audit" label="Planowanie audytów"/>
+      <item value="people" label="Użytkownicy i role"/>
+      <item value="lodz" label="Oddział Łódź"/>
+      <item value="settings" label="Ustawienia programu"/>
+    </transfer>
+    <transfer name="FromProgram" label="Od programu" source="Units"/>
   </fields>
   <buttons>
     <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
