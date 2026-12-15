@@ -2,7 +2,7 @@ package sform
 
 func init() {
 	register("group", &element{
-		attrs:    attrs(stateAttrs, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit}),
+		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit}),
 		children: []string{"@flow"}, flow: true,
 		check: func(p *parser, n *Node) {
 			_, collapsed := n.attrs["collapsed"]
@@ -11,6 +11,9 @@ func init() {
 			}
 			if _, ok := n.attrs["caption"]; !ok && n.attrs["collapsible"].Raw == "true" {
 				p.fail(n.Line, CodeMissingAttribute, "a collapsible <group> needs a caption to click")
+			}
+			if _, ok := n.attrs["caption"]; !ok && n.attrs["icon"].Raw != "" {
+				p.fail(n.Line, CodeMissingAttribute, "the icon of a <group> needs a caption to stand next to")
 			}
 		},
 		goType: panelType, bind: bindPanel, render: renderGroup,
@@ -25,6 +28,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		// należy do strony; collapsed mówi tylko, od czego grupa zaczyna.
 		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", r.lit(n, "collapsed") != "true"))...)
 		r.tag("summary")
+		r.icon(r.lit(n, "icon"))
 		r.esc(caption)
 		r.end("summary")
 		if hint := r.text(n, "hint"); hint != "" {
@@ -39,6 +43,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 	r.tag("fieldset", with(at, a("class", "sf-group"))...)
 	if caption != "" {
 		r.tag("legend")
+		r.icon(r.lit(n, "icon"))
 		r.esc(caption)
 		r.end("legend")
 	}

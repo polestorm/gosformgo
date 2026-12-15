@@ -112,5 +112,9 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
       powstaje tą drogą**: Michał wskazał, że w tabeli właściwym miejscem jest formatowanie warunkowe albo
       procedura rysowania komórki (jak `OnCustomDrawCell`, np. zamiana liczby na SVG); oba są w pytaniach
       otwartych.
+    - `<number as="spinner" step="0.5">`: strzałki góra/dół przy liczbie (w Delphi `TSpinEdit`), według przykładu
+      z pkt 19a. To postać liczby, a nie osobny element ani rodzaj kolumny, więc w tabeli pisze się
+      `type="number" as="spinner"`. [P] Krok domyślny to 1; klik, przytrzymanie i klawisze góra/dół nie wychodzą
+      poza `min` i `max`; program dostaje jedną zmianę, po puszczeniu. Pole nadal przyjmuje wpisany tekst.
     Osobne kontrolki, jeszcze nie zrobione: `<lookup>` (jak `TDBLookupComboBox`), `<files>`, `<tree>` (wiersze
     z kluczem i rodzicem, po przeczytaniu `gotreego`), kalendarz.

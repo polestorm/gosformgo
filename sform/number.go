@@ -1,10 +1,17 @@
 package sform
 
 import (
+	_ "embed"
 	"reflect"
 	"strconv"
 	"strings"
 )
+
+//go:embed assets/number.css
+var numberCSS string
+
+//go:embed assets/number.js
+var numberJS string
 
 // Number is the program side of <number>. Value is exact (see Decimal). An empty field has Empty set and a
 // zero Value; setting a non-zero Value is enough to show it, and Clear empties the field again. To show a
@@ -27,8 +34,22 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef}),
-		flow:  true, control: true, leaf: true,
+		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
+			"as": enum("field", "spinner"), "step": {kind: kindNumber}}),
+		flow: true, control: true, leaf: true,
+		css: numberCSS, js: numberJS,
+		check: func(p *parser, n *Node) {
+			raw, ok := n.attrs["step"]
+			if !ok {
+				return
+			}
+			if n.attrs["as"].Raw != "spinner" {
+				p.fail(n.Line, CodeConflict, `step needs as="spinner"`)
+			}
+			if d, err := ParseDecimal(raw.Raw); err == nil && d.Cmp(Decimal{}) <= 0 {
+				p.fail(n.Line, CodeBadValue, "step must be greater than zero")
+			}
+		},
 		goType: reflect.TypeFor[Number](),
 		bind:   bindNumber,
 		init: func(b *binding, n *Node, s staticState) {
@@ -132,9 +153,29 @@ func bindNumber(field any) *binding {
 
 func inputNumber(r *renderer, ct control) {
 	n := ct.n
+	spinner := r.lit(n, "as") == "spinner"
+	step, now := "", ""
+	if spinner {
+		if step = r.lit(n, "step"); step == "" {
+			step = "1"
+		}
+		if d, err := ParseDecimal(ct.value); err == nil {
+			now = d.String()
+		}
+		r.tag("span", a("class", "sf-spin"))
+	}
 	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", "text"),
 		a("inputmode", "decimal"), a("class", "sf-input sf-number"), opt("value", ct.value),
-		opt("data-min", r.text(n, "min")), opt("data-max", r.text(n, "max")), opt("data-decimals", r.lit(n, "decimals")))...)
+		opt("data-min", r.text(n, "min")), opt("data-max", r.text(n, "max")), opt("data-decimals", r.lit(n, "decimals")),
+		opt("data-sf-step", step), when(spinner, a("data-sf-point", r.st.loc().number("."))), when(spinner, a("role", "spinbutton")),
+		opt("aria-valuenow", now), when(spinner, opt("aria-valuemin", r.text(n, "min"))), when(spinner, opt("aria-valuemax", r.text(n, "max"))))...)
+	if spinner {
+		// Strzałki są tylko dla myszy i palca; z klawiatury i czytnika ekranu działa samo pole.
+		if ct.enabled && !ct.readonly {
+			r.b.WriteString(`<span class="sf-spin-up" data-sf-spin="1" aria-hidden="true"></span><span class="sf-spin-down" data-sf-spin="-1" aria-hidden="true"></span>`)
+		}
+		r.end("span")
+	}
 	if unit := r.text(n, "unit"); unit != "" {
 		// Jednostka to stały napis za polem; użytkownik jej nie wybiera.
 		r.b.WriteString(` <span class="sf-unit">`)

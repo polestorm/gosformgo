@@ -143,6 +143,9 @@
   function mark(button) {
     document.querySelectorAll("[data-sample]").forEach(function (b) { b.removeAttribute("aria-current"); });
     if (button) button.setAttribute("aria-current", "true");
+    var live = button && button.getAttribute("data-live");
+    byId("live").hidden = !live;
+    if (live) byId("live-link").href = live;
   }
   function open(button) {
     mark(button);

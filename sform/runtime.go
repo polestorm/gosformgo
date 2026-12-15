@@ -42,6 +42,8 @@ type Runtime struct {
 	Lang string
 	// DateFormat is how dates are written in tables and lists; see App.DateFormat.
 	DateFormat string
+	// Icons replaces drawings of icons; see App.Icons.
+	Icons map[string]string
 
 	form   *Form
 	method func(name string) reflect.Value // procedura programu o tej nazwie

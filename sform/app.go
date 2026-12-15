@@ -24,6 +24,9 @@ type App struct {
 	// "02.01.2006". When empty, the language decides. A date field being edited is drawn by the browser,
 	// which follows the user's own settings.
 	DateFormat string
+	// Icons replaces drawings of icons: the key is a meaning from IconNames, the value the content of an <svg>
+	// with a 24 by 24 view box, drawn with lines. It goes to the page as it is.
+	Icons map[string]string
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -137,6 +140,9 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 	}
 	if a.DateFormat != "" {
 		rt.DateFormat = a.DateFormat
+	}
+	if a.Icons != nil {
+		rt.Icons = a.Icons
 	}
 }
 

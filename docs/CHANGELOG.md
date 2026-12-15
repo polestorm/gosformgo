@@ -43,6 +43,11 @@
 - Table with `editing="always"`: a new or changed row can be undone (button and Esc); `oncancel` tells the program.
 - Row buttons are icons with hints in fixed places, and entering a row does not move columns or rows.
 - A yes/no value in a table cell looks like a check box.
+- `icon` on tabs, buttons, groups and table actions names a meaning (`data`, `contact`, `save`); `App.Icons` replaces drawings.
+- `<number as="spinner" step="0.5">`, also as a column editor: up and down arrows.
+- Fixed: totals and the undo icon of a table were not refreshed when a value was typed in its final form.
+- Tables: `dragselect` ticks rows by dragging, `nextonenter` moves to the next field with Enter. Both are opt-in.
+- `<lookup>`: a double click in an empty field opens the list.
 - Dates in tables and lists follow the language, or `App.DateFormat` when the program sets it.
 - Labels stand on the text line of their field, also when a hint or an error is shown below it.
 - Fixed: a form button worked although an earlier changed row still had an error.

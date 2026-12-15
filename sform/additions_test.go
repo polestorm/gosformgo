@@ -140,3 +140,40 @@ func TestChoiceMultiple(t *testing.T) {
 		t.Errorf("after clearing: %v", target.Areas.Values)
 	}
 }
+
+// REQ: CTL-014
+func TestSpinner(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F">
+  <number name="A" as="spinner" step="0.5" min="0" max="10" decimals="1" value="2.5"/>
+  <number name="B" as="spinner" readonly="true"/><number name="C"/>
+  <table name="T" editable="true" editing="always"><column field="H" type="number" as="spinner" step="0.25"/></table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &struct {
+		A, B, C Number
+		T       Table[struct{ H Decimal }]
+	}{}
+	target.T.Rows = make([]struct{ H Decimal }, 1)
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang = "pl"
+	html := rt.render().html
+	for _, want := range []string{`value="2,5"`, `data-sf-step="0.5"`, `data-sf-step="1"`, `data-sf-step="0.25"`, `data-sf-point=","`,
+		`role="spinbutton" aria-valuenow="2.5" aria-valuemin="0" aria-valuemax="10"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	// Strzałki mają pole A i komórka; pole tylko do odczytu i zwykła liczba ich nie mają.
+	if got := strings.Count(html, `data-sf-spin="1"`); got != 2 {
+		t.Errorf("%d fields have arrows, want 2", got)
+	}
+	for _, bad := range []string{`step="2"`, `as="spinner" step="0"`, `as="spinner" step="-1"`, `as="spinner" step="x"`, `as="wheel"`} {
+		if _, err := Parse(strings.NewReader(`<form name="F"><number name="A" ` + bad + `/></form>`)); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}

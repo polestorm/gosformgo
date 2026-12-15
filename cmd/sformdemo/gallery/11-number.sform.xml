@@ -1,6 +1,7 @@
 <form name="NumberForm" caption="Liczba">
   <fields>
-    <number name="Count" label="Całkowita" value="3" min="0" max="10"/>
+    <number name="Count" label="Całkowita" value="3" min="0" max="10" as="spinner"/>
+    <number name="Dose" label="Co pół" decimals="1" value="2.5" unit="mg" as="spinner" step="0.5" min="0"/>
     <number name="Price" label="Dwa miejsca" decimals="2" value="1234.5" unit="zł"/>
     <number name="Rate" label="Procent" decimals="1" unit="%" onchange="RateChange"/>
   </fields>

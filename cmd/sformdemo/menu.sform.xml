@@ -3,12 +3,12 @@
   <panels>
     <group caption="Formularze">
       <buttons>
-        <button name="Customer" caption="Kontrahent" onclick="CustomerClick"/>
-        <button name="Invoices" caption="Lista faktur" onclick="InvoicesClick"/>
-        <button name="Invoice" caption="Faktura" onclick="InvoiceClick"/>
-        <button name="Units" caption="Struktura" onclick="UnitsClick"/>
-        <button name="Plan" caption="Plan audytów" onclick="PlanClick"/>
-        <button name="Certificate" caption="Certyfikat" onclick="CertificateClick"/>
+        <button name="Customer" caption="Kontrahent" icon="company" onclick="CustomerClick"/>
+        <button name="Invoices" caption="Lista faktur" icon="list" onclick="InvoicesClick"/>
+        <button name="Invoice" caption="Faktura" icon="invoice" onclick="InvoiceClick"/>
+        <button name="Units" caption="Struktura" icon="structure" onclick="UnitsClick"/>
+        <button name="Plan" caption="Plan audytów" icon="date" onclick="PlanClick"/>
+        <button name="Certificate" caption="Certyfikat" icon="certificate" onclick="CertificateClick"/>
       </buttons>
     </group>
     <group caption="Długa operacja">
@@ -18,7 +18,7 @@
       <progress name="Sending" label="Wysyłka" visible="false"/>
       <note name="Result" visible="false"/>
       <buttons>
-        <button name="Send" caption="Wyślij" default="true" onclick="SendClick"/>
+        <button name="Send" caption="Wyślij" icon="send" default="true" onclick="SendClick"/>
       </buttons>
     </group>
   </panels>

@@ -54,10 +54,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Przenoszenie pozycji między dwoma panelami** (Michał, 2026-12-15, wkrótce). Propozycja: `<transfer>` z dwoma
   podpisami, „dostępne” i „wybrane”; wartością są wybrane pozycje w kolejności. Ten sam kod przeciągania, do tego
   dwuklik i przyciski między panelami.
-- **Ikony w formularzu** (Michał, 2026-12-15): atrybut `icon` ze znaczeniem z zamkniętej listy (`data`,
-  `contact`), nigdy z rysunkiem. Propozycja: słownik w silniku, nieznana nazwa jest błędem pliku z podpowiedzią,
-  program może podmienić rysunki całym zestawem. Do rozstrzygnięcia: źródło rysunków (własne czy zestaw
-  z licencją i wpisem w `NOTICE`), lista znaczeń, na których elementach.
 - **Wyróżnienie aktywnego pola kolorem** (Michał, 2026-12-15, na później). Kierunek: zmienna motywu, np.
   `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
 - **Pozycja listy w tabeli.** Komórka z `type="choice"`, która nie jest w edycji, pokazuje wartość, a nie opis

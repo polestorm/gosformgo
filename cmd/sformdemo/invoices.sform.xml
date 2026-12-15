@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="InvoicesForm" caption="Faktury" oncreate="FormCreate">
-  <table name="Invoices" sortable="true" filterable="true" resizable="true" hideable="true" movable="true" pagesize="10" multiselect="true" onpost="InvoicePost">
+  <table name="Invoices" sortable="true" filterable="true" resizable="true" hideable="true" movable="true" pagesize="10" multiselect="true" dragselect="true" onpost="InvoicePost">
     <column field="Number" label="Numer" hideable="false"/>
     <column field="Issued" label="Data" sorted="desc"/>
     <column field="Buyer" label="Nabywca" grow="true" editable="true" type="edit" required="true" maxlength="60"/>
     <column field="Gross" label="Brutto" summary="sum"/>
     <column field="Sent" label="Wysłana" sortable="false"/>
-    <action name="Send" caption="Wyślij" enabled="{CanSend}" onclick="SendClick"/>
-    <action name="Remove" caption="Usuń" onclick="RemoveClick"/>
+    <action name="Send" caption="Wyślij" icon="send" enabled="{CanSend}" onclick="SendClick"/>
+    <action name="Remove" caption="Usuń" icon="delete" onclick="RemoveClick"/>
   </table>
   <buttons>
-    <button name="SendChecked" caption="Wyślij zaznaczone" enabled="{HasChecked}" onclick="SendCheckedClick"/>
-    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
+    <button name="SendChecked" caption="Wyślij zaznaczone" icon="send" enabled="{HasChecked}" onclick="SendCheckedClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
   </buttons>
 </form>

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CertificateForm" caption="Certyfikat KSeF" onshow="FormShow">
   <panels>
-    <group caption="Pliki">
+    <group caption="Pliki" icon="key">
       <fields>
         <file name="Certificate" label="Certyfikat" accept="crt,cer,pem" required="true" onchange="FilesChange"/>
         <file name="Key" label="Klucz prywatny" accept="key,pem" required="true" onchange="FilesChange"/>
         <edit name="Password" label="Hasło klucza" secret="true"/>
       </fields>
     </group>
-    <group caption="Jak to działa">
+    <group caption="Jak to działa" icon="help">
       <note name="Guide" as="document">
         1. Pobierz certyfikat i klucz z Modułu certyfikatów i uprawnień.
         2. Wskaż oba pliki obok.
@@ -20,8 +20,8 @@
   </panels>
   <note name="Status" visible="false"/>
   <buttons>
-    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
-    <button name="Forget" caption="Zapomnij" enabled="{HasAnything}" onclick="ForgetClick"/>
-    <button name="Check" caption="Sprawdź" default="true" enabled="{HasBothFiles}" onclick="CheckClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
+    <button name="Forget" caption="Zapomnij" icon="delete" enabled="{HasAnything}" onclick="ForgetClick"/>
+    <button name="Check" caption="Sprawdź" icon="confirm" default="true" enabled="{HasBothFiles}" onclick="CheckClick"/>
   </buttons>
 </form>

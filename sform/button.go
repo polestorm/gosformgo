@@ -9,7 +9,7 @@ type Button struct {
 
 func init() {
 	register("button", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{
+		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": boolRef, "default": boolLit, "cancel": boolLit, "onclick": event,
 		}),
 		flow: true, leaf: true, clickable: true,
@@ -35,6 +35,7 @@ func renderButton(r *renderer, n *Node, c ctx) {
 		a("data-sf-node", n.Key), a("data-sf-button", n.Key),
 		on("data-default", r.lit(n, "default") == "true"), on("data-cancel", r.lit(n, "cancel") == "true"),
 		on("disabled", !enabled), on("hidden", !visible))
+	r.icon(r.lit(n, "icon"))
 	r.esc(r.text(n, "caption"))
 	r.end("button")
 }

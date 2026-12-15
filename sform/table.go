@@ -121,12 +121,15 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
-			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit,
+			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
 			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
 		flow:     true, leaf: true, rowScope: true, plainEvents: []string{"oncancel"},
 		check: func(p *parser, n *Node) {
+			if _, ok := n.attrs["dragselect"]; ok && n.attrs["multiselect"].Raw != "true" {
+				p.fail(n.Line, CodeConflict, `dragselect needs multiselect="true"`)
+			}
 			if editAlways(n) {
 				// Pola przez cały czas: wiersze stoją w kolejności programu i wszystkie naraz.
 				for _, key := range []string{"sortable", "filterable", "pagesize"} {
@@ -226,9 +229,9 @@ func init() {
 	})
 	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
 	register("action", &element{
-		attrs: map[string]attrSpec{
+		attrs: attrs(iconAttr, map[string]attrSpec{
 			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": boolRef, "onclick": event,
-		},
+		}),
 		aside: true,
 	})
 }
@@ -248,6 +251,10 @@ var columnAttrs = attrs(hints, map[string]attrSpec{
 func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
 	for key, as := range vocabulary[kind].attrs {
+		if key == "as" && kind == "number" { // strzałki mieszczą się w komórce, inne postacie kontrolek nie
+			out[key] = as
+			continue
+		}
 		switch key {
 		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit", "display":
 			continue
@@ -399,7 +406,7 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 	if seen.clickable[n.Key] {
 		acceptChecked(n, tb, values, touched)
 	}
-	return append(acceptCells(rt, n, tb, values, seen, touched), changed...)
+	return append(acceptCells(rt, n, tb, values, seen), changed...)
 }
 
 func renderTable(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }

@@ -16,11 +16,11 @@
       <date name="Until" label="Do dnia" enabled="{HasEntry}" onchange="EntryChange"/>
     </fields>
     <buttons>
-      <button name="Add" caption="Dodaj w tym dniu" enabled="{HasDay}" onclick="AddClick"/>
-      <button name="Remove" caption="Usuń" enabled="{HasEntry}" onclick="RemoveClick"/>
+      <button name="Add" caption="Dodaj w tym dniu" icon="add" enabled="{HasDay}" onclick="AddClick"/>
+      <button name="Remove" caption="Usuń" icon="delete" enabled="{HasEntry}" onclick="RemoveClick"/>
     </buttons>
   </group>
   <buttons>
-    <button name="CloseForm" caption="Zamknij" cancel="true" onclick="CloseClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
   </buttons>
 </form>

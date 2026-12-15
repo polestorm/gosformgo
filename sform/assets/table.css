@@ -25,11 +25,11 @@
 .sf-row-tools { display: inline-flex; justify-content: flex-end; min-width: 4.3rem; vertical-align: middle; }
 .sf-row-edit .sf-row-tools { justify-content: flex-start; }
 .sf-table td.sf-actions .sf-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; padding: 0; }
-.sf-icon svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sf-icon .sf-svg { width: 1.1rem; height: 1.1rem; margin: 0; }
 .sf-icon[data-sf-post] { color: var(--sf-ok); }
 .sf-icon[data-sf-undo] { color: var(--sf-err); }
 /* Tak albo nie w komórce: ten sam rozmiar co pole zaznaczenia, ale bez wyglądu czegoś do kliknięcia. */
-.sf-bool { display: inline-block; position: relative; width: 1.05rem; height: 1.05rem; border: 1px solid var(--sf-line); border-radius: 3px; vertical-align: middle; }
+.sf-bool { display: inline-block; position: relative; width: 1.05rem; height: 1.05rem; border: 1px solid var(--sf-line); border-radius: 3px; vertical-align: calc((1cap - 1.05rem) / 2); }
 .sf-bool[data-sf-on] { border-color: var(--sf-muted); }
 .sf-bool[data-sf-on]::after { content: ""; position: absolute; left: 33%; top: 8%; width: 30%; height: 62%; border: solid var(--sf-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .sf-table td.sf-empty { color: var(--sf-muted); text-align: center; padding: 1rem; }
@@ -101,8 +101,10 @@
 .sf-table-tools { gap: 0.4rem; }
 .sf-table-tools > .sf-button { min-height: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; }
 
-/* Zaznaczanie wielu wierszy i wiersz podsumowania. */
+/* Zaznaczanie wielu wierszy i wiersz podsumowania. Środek pola stoi na wysokości środka wielkich liter obok,
+   w każdym piśmie. */
 .sf-table .sf-check-col { width: 1%; padding-right: 0; }
-.sf-table .sf-check-col input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--sf-accent); vertical-align: middle; }
+.sf-table .sf-check-col input { font: inherit; width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--sf-accent); vertical-align: calc((1cap - 1.05rem) / 2); }
+.sf-dragging, .sf-dragging * { user-select: none; -webkit-user-select: none; cursor: default; }
 .sf-table tr.sf-summary td { padding: 0.4rem 0.4rem; font-weight: 600; white-space: nowrap; border-top: 2px solid var(--sf-line); }
 .sf-summary-kind { font-weight: 400; color: var(--sf-muted); }

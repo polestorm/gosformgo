@@ -207,3 +207,18 @@ takie same (Chrome, zaokrąglenie do piksela). Komunikat o błędzie podwyższa 
 
 Etykiety: w żadnym z 23 przykładów środek etykiety nie odbiega od środka pierwszego wiersza pola o więcej niż 2 px,
 także przy podpowiedzi pod polem (Chrome).
+
+## 2026-12-15: ikony
+
+Drzewo robocze na commicie a08b5ae. `go test -race -count=1 ./...` w obu modułach przechodzi; 53 wymagania przyjęte.
+Formularz „Ikony” w Chrome pokazuje wszystkie znaczenia; zakładki, przyciski, grupy i akcje obejrzane na zrzutach.
+
+Uwagi po obejrzeniu demo, Chrome bez okna, prawdziwe zdarzenia myszy i klawiszy: środek pola zaznaczenia i środek
+wielkich liter obok różnią się najwyżej o 0,02 px (pismo systemowe, Georgia, Optima, Verdana); `dragselect` w dół,
+z cofnięciem i odznaczanie w górę; `nextonenter` w obu trybach edycji, w edycji wierszami także z błędem; dwuklik
+w pustym polu wyboru otwiera listę, w polu z tekstem zaznacza słowo. Safari i Firefox niesprawdzone.
+
+Strzałki przy liczbie (`as="spinner"`), w formularzu i w kolumnie tabeli: klik, przytrzymanie, klawisze, zatrzymanie
+na `min` i `max`. Przy okazji znaleziony i poprawiony błąd: suma i ikona cofania nie odświeżały się, gdy wpisana
+wartość była od razu w docelowym zapisie (`TestChangedCellRefreshesTable`).
+Ikony wierszy dostały stałe identyfikatory: po wpisaniu wartości i szybkich Tabach kursor nie ginie przy odświeżeniu tabeli.

@@ -469,7 +469,7 @@ func afterTable(rt *Runtime, n *Node, b *binding, click bool) bool {
 }
 
 // acceptCells przyjmuje wartości komórek ze strony; zwraca zmiany, po jednej na zmieniony wiersz.
-func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
+func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, seen *snapshot) []change {
 	st := tb.state()
 	rows := tb.rowsValue()
 	editors := tableEditors(rt, n)
@@ -536,7 +536,8 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 			editorOf(rt, n).changing(i, before)
 			// Wcześniejsza procedura mogła usunąć wiersz, zanim przyjdzie kolej na jego zdarzenie.
 			changed = append(changed, change{n: n, row: i, alive: func() bool { return i < tb.rowsValue().Len() }})
-			touched[n.Key] = true
+			// Strona zna nową wartość komórki, ale nie to, co z niej wynika: sumy, wygląd wiersza i jego ikony.
+			rt.force[n.Key] = true
 		}
 	}
 	return changed

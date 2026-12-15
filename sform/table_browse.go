@@ -579,11 +579,13 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		wrapClass += " sf-row-edit"
 	}
 	r.tag("div", a("class", wrapClass), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
-		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter), on("hidden", !visible))
+		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter),
+		on("data-sf-next", n.attrs["nextonenter"].Raw == "true"), on("data-sf-drag", enabled && n.attrs["dragselect"].Raw == "true"), on("hidden", !visible))
 	if menu || insertable {
 		r.tag("div", a("class", "sf-table-tools"))
 		if insertable {
 			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-insert", ""))
+			r.icon("add")
 			r.esc(loc.msg("add-row"))
 			r.b.WriteString("</button>")
 		}
@@ -746,14 +748,15 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		if rowTools {
 			r.tag("td", a("class", "sf-actions"))
-			button := func(attr, value, text string, on2 bool) {
+			button := func(attr, value, icon, text string, on2 bool) {
 				r.tag("button", a("type", "button"), a("class", "sf-button"), a(attr, value), on("disabled", !enabled || !on2))
+				r.icon(icon)
 				r.esc(text)
 				r.b.WriteString("</button>")
 			}
 			for _, action := range actions {
 				if vis, on2 := st.actionState(n, action, i); vis {
-					button("data-sf-action", action.attrs["name"].Raw, r.text(action, "caption"), on2)
+					button("data-sf-action", action.attrs["name"].Raw, r.lit(action, "icon"), r.text(action, "caption"), on2)
 				}
 			}
 			if editable || deletable {
@@ -761,14 +764,14 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				r.tag("span", a("class", "sf-row-tools"))
 				switch {
 				case undo || inEdit && !always:
-					rowIcon(r, "post", loc.msg("save-row"), enabled)
-					rowIcon(r, "undo", loc.msg("cancel-row"), enabled)
+					rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "post", "confirm", loc.msg("save-row"), enabled)
+					rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "undo", "cancel", loc.msg("cancel-row"), enabled)
 				default:
 					if editable && !always {
-						rowIcon(r, "edit", loc.msg("edit-row"), enabled)
+						rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "edit", "edit", loc.msg("edit-row"), enabled)
 					}
 					if deletable {
-						rowIcon(r, "delete", loc.msg("delete-row"), enabled)
+						rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "delete", "delete", loc.msg("delete-row"), enabled)
 					}
 				}
 				r.end("span")
@@ -830,15 +833,10 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// rowIcons to rysunki przycisków wiersza; nazwę niesie podpowiedź.
-var rowIcons = map[string]string{
-	"edit":   "M3 13l.7-2.9L10.8 3 13 5.2l-7.1 7.1z",
-	"delete": "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.9 7v3.7M9.1 7v3.7",
-	"post":   "M3.2 8.6l3 3 6.6-7",
-	"undo":   "M4 4l8 8M12 4l-8 8",
-}
-
-func rowIcon(r *renderer, verb, name string, enabled bool) {
-	r.tag("button", a("type", "button"), a("class", "sf-button sf-icon"), a("data-sf-"+verb, ""), a("title", name), a("aria-label", name), on("disabled", !enabled))
-	r.b.WriteString(`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="` + rowIcons[verb] + `"/></svg></button>`)
+// rowIcon rysuje przycisk wiersza: samą ikonę, a nazwę niesie podpowiedź. Dwa miejsca na ikony mają stałe
+// identyfikatory, dzięki czemu kursor zostaje na ikonie, gdy odpowiedź programu podmieni tabelę.
+func rowIcon(r *renderer, id, verb, icon, name string, enabled bool) {
+	r.tag("button", a("type", "button"), a("id", id), a("class", "sf-button sf-icon"), a("data-sf-"+verb, ""), a("title", name), a("aria-label", name), on("disabled", !enabled))
+	r.icon(icon)
+	r.b.WriteString("</button>")
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomerForm" caption="Kontrahent" onshow="FormShow" focus="Name">
   <tabs>
-    <tab caption="Dane podstawowe">
+    <tab caption="Dane podstawowe" icon="data">
       <fields>
         <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
         <choice name="Kind" label="Rodzaj" as="radio" value="company" onchange="KindChange">
@@ -15,7 +15,7 @@
         <check name="Active" label="Aktywny" value="true"/>
       </fields>
     </tab>
-    <tab caption="Adres">
+    <tab caption="Adres" icon="address">
       <fields>
         <edit name="Street" label="Ulica i numer"/>
         <row label="Kod i miejscowość">
@@ -26,13 +26,13 @@
         <edit name="Phone" label="Telefon"/>
       </fields>
     </tab>
-    <tab caption="Uwagi">
+    <tab caption="Uwagi" icon="note">
       <edit name="Notes" lines="8"/>
     </tab>
   </tabs>
   <note name="Status" visible="false"/>
   <buttons>
-    <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
-    <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
+    <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
+    <button name="Cancel" caption="Anuluj" icon="cancel" cancel="true" onclick="CancelClick"/>
   </buttons>
 </form>

@@ -94,6 +94,13 @@
     tell(box, "pick:" + row.getAttribute("data-sf-pick"));
   });
 
+  // Dwuklik w pustym polu otwiera listę; w polu z tekstem zaznacza go, jak w każdym innym.
+  document.addEventListener("dblclick", function (e) {
+    var box = boxOf(e.target);
+    if (!box || !e.target.matches("input") || e.target.readOnly || e.target.value !== "" || e.target.hasAttribute("data-sf-open")) return;
+    show(box, e.target);
+  });
+
   // Wyjście z pola. Gdy wiadomo, dokąd idzie kursor, wpis idzie do programu od razu, przed zdarzeniami
   // następnego pola; bez celu może to być tylko podmiana pola, więc trzeba chwilę poczekać.
   document.addEventListener("focusout", function (e) {

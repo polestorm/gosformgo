@@ -15,7 +15,7 @@
     </fields>
   </group>
 
-  <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always"
+  <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always" nextonenter="true"
          onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete" oncancel="LinesCancel">
     <column field="Product" label="Towar" grow="true" required="true" type="lookup" source="FindProducts" placeholder="kod albo nazwa">
       <column field="Code" label="Kod"/>
@@ -36,7 +36,7 @@
     </fields>
   </group>
 
-  <group caption="Uwagi i załączniki" collapsible="true" collapsed="true">
+  <group caption="Uwagi i załączniki" icon="attachment" collapsible="true" collapsed="true">
     <edit name="Remarks" label="Uwagi na fakturze" lines="3"/>
     <files name="Attachments" label="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka plików naraz."/>
   </group>
@@ -48,7 +48,7 @@
 
   <note name="Status" visible="false"/>
   <buttons>
-    <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
-    <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
+    <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
+    <button name="Cancel" caption="Anuluj" icon="cancel" cancel="true" onclick="CancelClick"/>
   </buttons>
 </form>

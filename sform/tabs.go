@@ -14,7 +14,7 @@ func init() {
 		goType: panelType, bind: bindPanel, render: renderTabs, css: tabsCSS,
 	})
 	register("tab", &element{
-		attrs:    attrs(stateAttrs, map[string]attrSpec{"caption": required(textRef)}),
+		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef)}),
 		children: []string{"@flow"}, goType: panelType, bind: bindPanel,
 	})
 }
@@ -33,6 +33,7 @@ func renderTabs(r *renderer, n *Node, c ctx) {
 		// Zakładki bez skryptu: pole radiowe, jego etykieta i panel; resztę robi arkusz.
 		r.tag("input", with(tabAt, a("type", "radio"), a("class", "sf-tab-radio"), a("name", r.id(n)), a("id", id), on("checked", checked))...)
 		r.tag("label", with(tabAt, a("class", "sf-tab-label"), a("for", id))...)
+		r.icon(r.lit(tab, "icon"))
 		r.esc(caption)
 		r.end("label")
 		r.tag("div", with(tabAt, a("class", "sf-tab-panel"))...)

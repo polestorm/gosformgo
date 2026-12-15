@@ -238,7 +238,11 @@ func playPage(theme string) []byte {
 	group := func(title string, first int, samples []playSample) {
 		fmt.Fprintf(&list, "<h2>%s</h2>\n", title)
 		for i, s := range samples {
-			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\">%s</button>\n", first+i, html.EscapeString(s.name))
+			live := ""
+			if first > 0 {
+				live = " data-live=\"../" + parse(s.text).Contract.FormName + "/\""
+			}
+			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\"%s>%s</button>\n", first+i, live, html.EscapeString(s.name))
 		}
 	}
 	group("Kontrolki", 0, gallerySamples)

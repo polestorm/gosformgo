@@ -3,4 +3,12 @@ Copyright 2026 Michał Głębowski
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-It uses only the Go standard library and contains no material by other authors.
+It uses only the Go standard library.
+
+Material by other authors:
+
+- sform/assets/icons.txt: 55 icon drawings from Lucide 1.92.0 (https://lucide.dev),
+  Copyright (c) 2026 Lucide Icons and Contributors, ISC License; some of them
+  derived from Feather, Copyright (c) 2013-present Cole Bemis, MIT License.
+  Full texts: sform/assets/icons-LICENSE.txt. A program built with this library
+  contains the drawings, so these notices apply to it as well.

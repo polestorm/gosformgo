@@ -174,3 +174,54 @@ func TestDateFormatInCells(t *testing.T) {
 		t.Errorf("the program's format does not reach its forms: %v", err)
 	}
 }
+
+// Przeciąganie po polach wyboru i Enter do następnej komórki są tylko na życzenie formularza.
+// REQ: CTL-009 CTL-012
+func TestDragSelectAndNextOnEnterAreOptIn(t *testing.T) {
+	page := func(attrs string) (string, error) {
+		form, err := Parse(strings.NewReader(`<form name="F"><table name="T" ` + attrs + `><column field="A"/></table></form>`))
+		if err != nil {
+			return "", err
+		}
+		rt, err := Bind(form, &struct{ T Table[struct{ A string }] }{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rt.render().html, nil
+	}
+	if html, _ := page(`multiselect="true" editable="true"`); strings.Contains(html, "data-sf-drag") || strings.Contains(html, "data-sf-next") {
+		t.Error("nobody asked for dragging or for Enter moving to the next cell")
+	}
+	if html, _ := page(`multiselect="true" dragselect="true" editable="true" nextonenter="true"`); !strings.Contains(html, "data-sf-drag") || !strings.Contains(html, "data-sf-next") {
+		t.Error("the page was not told about the options")
+	}
+	if _, err := page(`dragselect="true"`); err == nil {
+		t.Error("dragselect without multiselect has nothing to tick")
+	}
+}
+
+// Wartość wpisana od razu w docelowym zapisie też odświeża to, co z niej wynika: sumę i ikonę cofania.
+// REQ: CTL-009 CTL-011
+func TestChangedCellRefreshesTable(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="T" editable="true" deletable="true" editing="always">
+  <column field="Amount" type="number" decimals="1" summary="sum"/></table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &struct {
+		T Table[struct{ Amount Decimal }]
+	}{}
+	target.T.Rows = append(make([]struct{ Amount Decimal }, 1), struct{ Amount Decimal }{NewDecimal(2, 0)})
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	defer srv.Close()
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	resp := c.send("change", "T.0.Amount", map[string]any{"T": 0, "T.0.Amount": "1.5", "T.1.Amount": "2.0"})
+	if len(resp.Nodes) != 1 || !strings.Contains(resp.Nodes[0].HTML, ">3.5</td>") || !strings.Contains(resp.Nodes[0].HTML, "data-sf-undo") {
+		t.Errorf("the new total and the undo icon did not reach the page: %+v", resp.Nodes)
+	}
+}

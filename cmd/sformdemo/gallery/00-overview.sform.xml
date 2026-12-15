@@ -26,7 +26,7 @@
   </panels>
   <table name="Actions" caption="Działania" editable="true" insertable="true" deletable="true" editing="always">
     <column field="Action" label="Działanie" required="true"/>
-    <column field="Hours" label="Godziny" type="number" decimals="1" summary="sum"/>
+    <column field="Hours" label="Godziny" type="number" as="spinner" step="0.5" min="0" decimals="1" summary="sum"/>
     <column field="Done" label="Wykonane" type="check"/>
   </table>
   <buttons>

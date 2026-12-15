@@ -30,7 +30,7 @@ pinezka).
    | Poziom | Możliwości | Stan |
    |---|---|---|
    | tabela i kolumna | `sortable`, `filterable`, `resizable`, `hideable`, `movable`, `editable` | `sorted="asc\|desc"`, `width`, `visible`, `readonly` |
-   | tylko tabela | `insertable`, `deletable`, `multiselect` | `pagesize`, `enabled` |
+   | tylko tabela | `insertable`, `deletable`, `multiselect`, `dragselect`, `nextonenter` | `pagesize`, `enabled` |
 
 5. **[U] Filtr początkowy nie jest zapisywany w pliku** (byłby wyrażeniem): ustawia go program albo samo
    źródło. W pliku jest tylko `filterable`.
@@ -192,3 +192,10 @@ wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge
     Akcje na zaznaczonych to zwykłe przyciski formularza. Zaznaczenie jest niezależne od wiersza wskazanego
     (`Selected`). „Wszystkie” dotyczy wierszy pokazanej strony; przy tabeli ze źródłem zaznaczenie znika po
     zmianie strony, bo numery wierszy dotyczą jednej strony.
+31. **[U] Zaznaczanie przeciągnięciem:** `dragselect="true"` (tylko z `multiselect`) pozwala zaznaczyć albo odznaczyć
+    kilka wierszy, przeciągając po nich wciśniętą myszą w dół lub w górę; o tym, czy zaznacza, decyduje pierwszy
+    wiersz, a cofnięcie myszy przywraca wiersze, z których zeszła. Program dostaje jedno zdarzenie po puszczeniu.
+    Dotyk zostawiamy przewijaniu. Wzór zachowania: `PullFocusing` w siatkach DevExpress.
+32. **[U] Enter do następnej komórki:** `nextonenter="true"` przenosi Enterem do kolejnego pola wiersza, a w ostatnim
+    zatwierdza wiersz. [P] Gdy pola są otwarte zawsze, kursor idzie potem do następnego wiersza; wiersz z błędem go
+    nie puszcza. Enter na otwartej liście pola wyboru nadal wybiera z listy.

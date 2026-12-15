@@ -60,23 +60,48 @@
     sform.send({ kind: "select", name: table.getAttribute("data-sf-table") });
   });
 
+  var usable = ":is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])";
   // Edycja wiersza: po wejściu w edycję kursor idzie do pierwszego pola wiersza, po wyjściu wraca na wiersz.
-  var goEdit = false, goRow = false, tries = 0;
+  var goEdit = false, goRow = false, goPast = null, tries = 0;
   sform.hooks.applied.push(function (form) {
     // Odpowiedź na wcześniejsze zdarzenie (np. wskazanie wiersza) może przyjść pierwsza, więc zamiar
     // przeżywa jedną odpowiedź, w której nie było dokąd pójść.
     var el = null;
-    if (goEdit) el = form.querySelector("tr.sf-editing :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])");
-    else if (goRow) el = form.querySelector(":is(tr.sf-editing,tr.sf-pending) [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]") ||
-      form.querySelector(".sf-browse tr.sf-selected :is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])");
-    if (el || tries > 0) goEdit = goRow = false;
+    if (goEdit) el = form.querySelector("tr.sf-editing " + usable);
+    else if (goPast) {
+      // Po ostatnim polu wiersza, gdy pola stoją otwarte zawsze: pierwsze pole następnego wiersza, a w ostatnim
+      // wierszu kursor zostaje. Wiersz z błędem nie puszcza dalej.
+      var past = form.querySelector('[data-sf-table="' + goPast.key + '"] tr[data-sf-row="' + goPast.row + '"]');
+      var after = past && past.nextElementSibling;
+      el = past && past.querySelector("[aria-invalid=true]") || after && after.matches("tr[data-sf-row]") && after.querySelector(usable) ||
+        past && Array.prototype.slice.call(past.querySelectorAll(usable)).pop() || null;
+    } else if (goRow) el = form.querySelector(":is(tr.sf-editing,tr.sf-pending) [aria-invalid=true]") || form.querySelector(".sf-browse tr.sf-selected[tabindex]") ||
+      form.querySelector(".sf-browse tr.sf-selected " + usable);
+    if (el || tries > 0) goEdit = goRow = goPast = null;
     tries = el ? 0 : tries + 1;
     return el;
   });
   document.addEventListener("keydown", function (e) {
-    var tr = e.target.closest && e.target.closest("tr.sf-editing,tr.sf-pending");
+    var tr = e.target.closest && e.target.closest("tr[data-sf-row]");
     var table = tr && tableOf(tr);
     if (!table || e.target === tr || e.defaultPrevented) return; // klawisz obsłużył już edytor komórki
+    if (e.key === "Enter" && table.hasAttribute("data-sf-next") && e.target.matches("input:not([data-sf-check]),select")) {
+      // nextonenter: Enter idzie do następnego pola wiersza, a w ostatnim zatwierdza wiersz.
+      e.preventDefault();
+      e.stopPropagation();
+      var cells = Array.prototype.slice.call(tr.querySelectorAll(usable));
+      var next = cells[cells.indexOf(e.target) + 1];
+      if (!next) {
+        if (tr.matches(".sf-editing")) goRow = true;
+        else goPast = { key: table.getAttribute("data-sf-table"), row: tr.getAttribute("data-sf-row") };
+        tell(table, "post:");
+        return;
+      }
+      next.focus();
+      if (next.select) next.select();
+      return;
+    }
+    if (!tr.matches(".sf-editing,.sf-pending")) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "cancel:" + tr.getAttribute("data-sf-row")); }
     else if (e.key === "Enter" && tr.matches(".sf-editing") && !e.target.matches("textarea,button")) { e.preventDefault(); e.stopPropagation(); goRow = true; tell(table, "post:"); }
   }, true);
@@ -98,6 +123,62 @@
     else if (b.hasAttribute("data-sf-page")) tell(table, "page:" + b.getAttribute("data-sf-page"));
     else tell(table, "action:" + b.getAttribute("data-sf-action") + ":" + b.closest("tr").getAttribute("data-sf-row"), b);
   });
+  // dragselect: przeciągnięcie wciśniętą myszą po wierszach zaznacza je albo odznacza, zależnie od tego, jaki był
+  // pierwszy. Powrót w górę cofa wiersze, z których mysz zeszła. Tabelę w tym czasie może podmienić odpowiedź
+  // programu, więc pamiętamy numery wierszy, a nie elementy.
+  var drag = null;
+  function boxesOf(key) {
+    return Array.prototype.slice.call(sform.form().querySelectorAll('[data-sf-table="' + key + '"] [data-sf-check]'));
+  }
+  function paintDrag() {
+    var boxes = boxesOf(drag.key);
+    var rows = boxes.map(function (b) { return b.getAttribute("data-sf-check"); });
+    var a = rows.indexOf(drag.from), z = rows.indexOf(drag.to);
+    if (a < 0 || z < 0) return;
+    boxes.forEach(function (b, i) {
+      b.checked = i >= Math.min(a, z) && i <= Math.max(a, z) ? drag.on : !!drag.was[rows[i]];
+    });
+  }
+  document.addEventListener("pointerdown", function (e) {
+    drag = null;
+    var tr = e.target.closest && e.target.closest("tr[data-sf-row]");
+    var table = tr && tableOf(tr);
+    if (!table || !table.hasAttribute("data-sf-drag") || e.button !== 0 || e.pointerType === "touch") return;
+    if (e.target.closest("button,select,textarea,a,input:not([data-sf-check])")) return;
+    var row = tr.getAttribute("data-sf-row"), was = {};
+    boxesOf(table.getAttribute("data-sf-table")).forEach(function (b) { was[b.getAttribute("data-sf-check")] = b.checked; });
+    drag = { key: table.getAttribute("data-sf-table"), from: row, to: row, was: was, on: !was[row], moved: false };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    if (!(e.buttons & 1)) { drag = null; return; }
+    var at = document.elementFromPoint(e.clientX, e.clientY);
+    var tr = at && at.closest("tr[data-sf-row]");
+    var table = tr && tableOf(tr);
+    if (!table || table.getAttribute("data-sf-table") !== drag.key) return;
+    var row = tr.getAttribute("data-sf-row");
+    if (row === drag.to) return;
+    drag.to = row;
+    drag.moved = true;
+    document.documentElement.classList.add("sf-dragging");
+    window.getSelection().removeAllRanges();
+    paintDrag();
+  });
+  sform.hooks.applied.push(function () { if (drag && drag.moved) paintDrag(); return null; });
+  document.addEventListener("pointerup", function () {
+    var done = drag;
+    if (done && done.moved) {
+      paintDrag();
+      // Kliknięcie po puszczeniu myszy na tym samym polu przestawiłoby je jeszcze raz.
+      var stop = function (e) { e.preventDefault(); e.stopPropagation(); };
+      document.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(function () { document.removeEventListener("click", stop, true); }, 0);
+      sform.send({ kind: "select", name: done.key });
+    }
+    drag = null;
+    document.documentElement.classList.remove("sf-dragging");
+  });
+
   // Filtr kolumny: warunek idzie do programu po zatwierdzeniu wartości (Enter albo wyjście z pola) i po
   // zmianie rodzaju warunku. Tabela wraca wtedy narysowana od nowa, więc kursor trzeba oddać polu filtra.
   var back = null;

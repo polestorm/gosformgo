@@ -1,0 +1,75 @@
+<form name="IconForm" caption="Ikony">
+  <!-- icon podaje znaczenie, a nie rysunek. Podpis przycisku to nazwa do wpisania w atrybucie. -->
+  <group caption="Czynności" icon="confirm">
+    <buttons>
+      <button name="Add" caption="add" icon="add"/>
+      <button name="Edit" caption="edit" icon="edit"/>
+      <button name="Delete" caption="delete" icon="delete"/>
+      <button name="Save" caption="save" icon="save"/>
+      <button name="Confirm" caption="confirm" icon="confirm"/>
+      <button name="Cancel" caption="cancel" icon="cancel"/>
+      <button name="Close" caption="close" icon="close"/>
+      <button name="Undo" caption="undo" icon="undo"/>
+      <button name="Refresh" caption="refresh" icon="refresh"/>
+      <button name="Copy" caption="copy" icon="copy"/>
+      <button name="Search" caption="search" icon="search"/>
+      <button name="Filter" caption="filter" icon="filter"/>
+      <button name="Open" caption="open" icon="open"/>
+      <button name="Send" caption="send" icon="send"/>
+      <button name="Print" caption="print" icon="print"/>
+      <button name="Download" caption="download" icon="download"/>
+      <button name="Upload" caption="upload" icon="upload"/>
+    </buttons>
+  </group>
+  <group caption="Dane i dokumenty" icon="document">
+    <buttons>
+      <button name="Data" caption="data" icon="data"/>
+      <button name="Document" caption="document" icon="document"/>
+      <button name="Invoice" caption="invoice" icon="invoice"/>
+      <button name="Certificate" caption="certificate" icon="certificate"/>
+      <button name="Attachment" caption="attachment" icon="attachment"/>
+      <button name="Image" caption="image" icon="image"/>
+      <button name="Folder" caption="folder" icon="folder"/>
+      <button name="Note" caption="note" icon="note"/>
+      <button name="Comment" caption="comment" icon="comment"/>
+      <button name="List" caption="list" icon="list"/>
+      <button name="Task" caption="task" icon="task"/>
+      <button name="Chart" caption="chart" icon="chart"/>
+      <button name="Structure" caption="structure" icon="structure"/>
+      <button name="Link" caption="link" icon="link"/>
+    </buttons>
+  </group>
+  <group caption="Osoby, firmy, sprawy" icon="people">
+    <buttons>
+      <button name="Person" caption="person" icon="person"/>
+      <button name="People" caption="people" icon="people"/>
+      <button name="Company" caption="company" icon="company"/>
+      <button name="Contact" caption="contact" icon="contact"/>
+      <button name="Email" caption="email" icon="email"/>
+      <button name="Address" caption="address" icon="address"/>
+      <button name="Money" caption="money" icon="money"/>
+      <button name="Product" caption="product" icon="product"/>
+      <button name="Date" caption="date" icon="date"/>
+      <button name="Time" caption="time" icon="time"/>
+      <button name="History" caption="history" icon="history"/>
+      <button name="Home" caption="home" icon="home"/>
+      <button name="Settings" caption="settings" icon="settings"/>
+      <button name="Security" caption="security" icon="security"/>
+      <button name="Key" caption="key" icon="key"/>
+      <button name="Favorite" caption="favorite" icon="favorite"/>
+    </buttons>
+  </group>
+  <group caption="Stany i kierunki" icon="info">
+    <buttons>
+      <button name="Info" caption="info" icon="info"/>
+      <button name="Help" caption="help" icon="help"/>
+      <button name="Success" caption="success" icon="success"/>
+      <button name="Warning" caption="warning" icon="warning"/>
+      <button name="Error" caption="error" icon="error"/>
+      <button name="Up" caption="up" icon="up"/>
+      <button name="Down" caption="down" icon="down"/>
+      <button name="Left" caption="left" icon="left"/>
+      <button name="Right" caption="right" icon="right"/>
+    </buttons>
+  </group>
+</form>

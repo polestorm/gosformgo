@@ -22,12 +22,20 @@ func TestEverySampleRuns(t *testing.T) {
 	var walk func(n *sform.Node)
 	walk = func(n *sform.Node) {
 		shown[n.Kind] = true
+		if icon, ok := n.Attr("icon"); ok {
+			shown["icon "+icon.Raw] = true
+		}
 		for _, ch := range n.Children {
 			walk(ch)
 		}
 	}
 	for _, s := range gallerySamples {
 		walk(parse(s.text).Root)
+	}
+	for _, name := range sform.IconNames() {
+		if !shown["icon "+name] {
+			t.Errorf("no sample in the gallery shows the icon %s", name)
+		}
 	}
 	for _, e := range sform.Vocabulary() {
 		if !shown[e.Name] {

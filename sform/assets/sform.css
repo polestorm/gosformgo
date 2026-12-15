@@ -78,7 +78,10 @@
 .sf-group > legend { padding: 0 0.4rem; font-weight: 600; }
 .sf-note { margin-block: 0; color: var(--sf-muted); }
 
-.sf-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+/* Ikona obok podpisu: rozmiar i kolor bierze z tekstu. */
+.sf-svg { width: 1.15em; height: 1.15em; margin-right: 0.45em; vertical-align: -0.22em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.sf-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 .sf-button {
   min-height: var(--sf-control); padding: 0.3rem 1.1rem; font: inherit; color: var(--sf-text); cursor: pointer;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
