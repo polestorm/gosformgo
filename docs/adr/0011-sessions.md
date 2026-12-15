@@ -93,14 +93,24 @@ Claude'a („komplet formularzy na sesję”) jest przez to zastąpiona: sesja p
     sortowanie) to ustawienia użytkownika dla danej tabeli, wspólne dla jej egzemplarzy. Ustawienia trzyma
     magazyn podany przez program (odczyt i zapis po kluczu właściciel + formularz + tabela); bez magazynu układ
     żyje tylko w egzemplarzu. Zapisane filtry z nazwą to późniejszy etap komponentu tabeli.
-16. **[U, kierunek; szczegóły P] Pinezka i powrót do ustawień domyślnych** (pomysł Michała). Formularz może
-    mieć pinezkę (opt-in): włączona znaczy, że zamknięcie formularza zapamiętuje dla tego użytkownika także
-    to, co zwykle ginie z egzemplarzem (stan przeglądania tabel, wybraną zakładkę itp.), a następne otwarcie
-    to przywraca. Obok jest „ustawienia domyślne”: zapomnij wszystko, co dla tego formularza i użytkownika
-    jest zapamiętane, łącznie z układem kolumn. Propozycja Claude'a do potwierdzenia: obie rzeczy rysuje
-    odbiorca w nagłówku formularza (nie są kontrolkami w treści), pinezkę włącza atrybut formularza, a „ustawienia
-    domyślne” pojawiają się zawsze, gdy cokolwiek jest zapamiętane; pinezka nie zapamiętuje wartości pól
-    z danymi (to byłby szkic z pkt 10), tylko ustawienia widoku. Wymaga magazynu z pkt 15.
+16. **[U] Pinezka, ustawienia domyślne i „od nowa”** (pomysły Michała; wykonanie zaproponował Claude,
+    potwierdzone 2026-12-15). Trzy przyciski w nagłówku formularza; rysuje je odbiorca, nie są kontrolkami w treści.
+    - **Pinezka.** „Opt-in” dotyczy jej stanu, nie widoczności: pinezka jest widoczna na każdym formularzu,
+      w którym użytkownik ma co ustawić (tabela, zakładki itp.), domyślnie **wyłączona**, i włącza ją
+      użytkownik. Włączona znaczy: zamknięcie formularza zapamiętuje dla tego użytkownika także stan widoku,
+      który zwykle ginie z egzemplarzem (filtry i sortowanie tabel, wybraną zakładkę), a następne otwarcie go
+      przywraca. Sam stan pinezki też jest ustawieniem użytkownika. Formularz może z pinezki zrezygnować
+      (opt-out atrybutem formularza). Formularz, w którym nie ma czego ustawiać, nie pokazuje ani pinezki, ani
+      ustawień domyślnych; odbiorca wie to z rodzajów elementów, bez deklaracji.
+    - **Ustawienia domyślne.** Zapomnij wszystko, co dla tego formularza i użytkownika jest zapamiętane,
+      łącznie z układem kolumn z pkt 15. [P] Widoczne tylko wtedy, gdy cokolwiek jest zapamiętane.
+    - **„Od nowa”.** Kasuje to, co użytkownik wpisał, i pokazuje formularz jak świeżo otwarty. [P] Wykonanie:
+      sform nie czyści pól sam (nie wie, które wartości są początkowe), tylko tworzy egzemplarz ponownie tym
+      samym konstruktorem i z tym samym argumentem, więc formularz rekordu wraca do stanu z bazy, a pusty do
+      pustego. [U] Opt-in atrybutem formularza, bo to przycisk niszczący pracę; gdy cokolwiek zmieniono, pyta
+      o potwierdzenie (`Ask`). Ustawień widoku nie rusza.
+    - [U] Pinezka nie zapamiętuje wartości pól z danymi (to byłby szkic z pkt 10), tylko ustawienia widoku.
+      Pinezka i ustawienia domyślne wymagają magazynu z pkt 15; bez niego się nie pokazują.
 
 ## Czego to nie zmienia
 
