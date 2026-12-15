@@ -1,0 +1,33 @@
+/* Lista pozycji do układania i przenoszenia: <sortlist> i panele <transfer>. */
+.sf-sortlist { display: flex; gap: 0.5rem; align-items: flex-start; max-width: 28rem; }
+.sf-list {
+  flex: 1; min-width: 0; min-height: calc(var(--sf-control) * 2); max-height: 18rem; margin: 0; padding: 0.2rem; overflow: auto; list-style: none;
+  background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
+}
+.sf-list:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+.sf-list[aria-invalid="true"] { border-color: var(--sf-err); }
+.sf-list[aria-disabled="true"] { color: var(--sf-muted); background: var(--sf-bg); }
+.sf-list li {
+  position: relative; display: flex; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--sf-radius);
+  overflow-wrap: anywhere; user-select: none; -webkit-user-select: none;
+}
+.sf-list[data-sf-movable] li:not([aria-disabled]) { cursor: grab; }
+.sf-list li[aria-disabled] { color: var(--sf-muted); }
+.sf-list li[aria-selected="true"] { background: color-mix(in srgb, var(--sf-accent) 18%, var(--sf-surface)); }
+.sf-list:focus-visible li.sf-active { outline: 1px dotted var(--sf-accent); outline-offset: -1px; }
+/* Uchwyt: sześć kropek; na ekranie dotykowym tylko on zaczyna przeciąganie, reszta listy się przewija. */
+.sf-grip {
+  flex: none; width: 0.6rem; height: 1rem; touch-action: none; opacity: 0.6;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 0.3rem 0.33rem;
+}
+.sf-list li[aria-disabled] .sf-grip { visibility: hidden; }
+.sf-dragging, .sf-dragging .sf-list li { cursor: grabbing !important; }
+.sf-list li.sf-drag { opacity: 0.45; }
+.sf-list li.sf-before::before, .sf-list li.sf-after::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--sf-accent); pointer-events: none;
+}
+.sf-list li.sf-before::before { top: -1.5px; }
+.sf-list li.sf-after::after { bottom: -1.5px; }
+.sf-list.sf-over { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+.sf-list-tools { flex: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.sf-list-tools .sf-icon { display: inline-flex; align-items: center; justify-content: center; width: var(--sf-control); padding: 0; }

@@ -64,3 +64,5 @@
   the field shows a readable one; the `pattern` attribute is gone from the page.
 - `cmd/sformdemo`: the controls page shows the program's own forms running, and a preview once their source is edited.
 - The unit of a `<number>` is read by screen readers together with the field.
+- `<sortlist>`: a list the user puts in order by dragging, with Alt and the arrow keys or with buttons; `sform.SortList`.
+- `<transfer>`: two panels, available and chosen items, with `ordered` and `required`; `sform.Transfer`.

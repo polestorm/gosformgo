@@ -1,0 +1,15 @@
+/* Dwa panele „Dostępne” i „Wybrane”; w wąskim miejscu jeden pod drugim, a strzałki między nimi w pionie. */
+.sf-control:has(> .sf-transfer), .sf-block:has(> .sf-transfer), .sf-cell:has(> .sf-transfer) { container-type: inline-size; width: 100%; }
+.sf-transfer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: stretch; }
+.sf-transfer-panel { display: flex; flex-direction: column; min-width: 0; }
+.sf-transfer-name { color: var(--sf-muted); font-size: 0.9rem; }
+/* Stała wysokość: przyciski nie uciekają spod myszy, gdy pozycje zmieniają panel. */
+.sf-transfer .sf-list { flex: none; height: 13rem; }
+.sf-field:has(.sf-transfer) > .sf-label-top { padding-top: 0; }
+.sf-transfer .sf-list-tools { justify-content: center; padding-top: 1.35rem; }
+@container (max-width: 26rem) {
+  .sf-transfer { grid-template-columns: minmax(0, 1fr); }
+  .sf-transfer .sf-list { height: 9rem; }
+  .sf-transfer .sf-list-tools { flex-direction: row; padding-top: 0; }
+  .sf-transfer-between .sf-svg { transform: rotate(90deg); }
+}

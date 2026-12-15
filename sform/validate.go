@@ -26,6 +26,9 @@ func (rt *Runtime) problem(n *Node, b *binding) string {
 	case b.check != nil:
 		empty, need = !*b.check, "required-check"
 	}
+	if spec.need != "" {
+		need = spec.need
+	}
 	switch {
 	case empty && n.attrs["required"].Raw == "true":
 		return rt.locale().msg(need)

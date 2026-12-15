@@ -25,5 +25,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0017](0017-focus-and-preview.md) | kursor po otwarciu (`focus`, `SetFocus`), podgląd bez programu, strona kontrolek | 6 |
 | [0018](0018-icons.md) | ikony podawane znaczeniem, rysunki z zestawu Lucide | 6 |
 | [0019](0019-validation.md) | sprawdzanie wartości: kiedy, formaty, komunikaty, przycisk domyślny i anulowanie | 9 |
+| [0020](0020-lists.md) | lista do ułożenia `<sortlist>` i dwa panele `<transfer>` | 8 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

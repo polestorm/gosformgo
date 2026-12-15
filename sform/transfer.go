@@ -1,0 +1,164 @@
+package sform
+
+import (
+	_ "embed"
+	"reflect"
+)
+
+// Element <transfer>: dwa panele, „Dostępne” i „Wybrane”. Użytkownik przenosi pozycje między nimi, a przy
+// ordered="true" układa też kolejność wybranych (ADR 0020).
+
+//go:embed assets/transfer.css
+var transferCSS string
+
+// Transfer is the program side of <transfer>. Values holds the values of the chosen items: in the order the
+// user has arranged when the file says ordered="true", otherwise in the order of all the items. A value that
+// is not among the items is shown as it is, so nothing disappears unnoticed.
+type Transfer struct {
+	Values []string
+	Control
+}
+
+func init() {
+	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit})
+	delete(base, "update")
+	register("transfer", &element{
+		attrs:    base,
+		children: []string{"item"},
+		flow:     true, control: true, leaf: true, noCell: true,
+		check: func(p *parser, n *Node) {
+			checkItems(p, n)
+			uniqueItems(p, n)
+		},
+		goType: reflect.TypeFor[Transfer](),
+		bind:   func(field any) *binding { p := field.(*Transfer); return &binding{ctl: &p.Control, ext: p} },
+		empty:  func(b *binding) bool { return len(b.ext.(*Transfer).Values) == 0 },
+		need:   "required-item",
+		event:  transferEvent,
+		input:  inputTransfer,
+		label:  func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
+		css:    transferCSS,
+	})
+}
+
+// split dzieli pozycje na wybrane i dostępne.
+func (p *Transfer) split(all []Item, ordered bool) (chosen, available []Item) {
+	known, picked := map[string]Item{}, map[string]bool{}
+	for _, it := range all {
+		known[it.Value] = it
+	}
+	var strangers []Item
+	for _, v := range p.Values {
+		it, ok := known[v]
+		switch {
+		case picked[v]:
+			continue
+		case !ok:
+			it = Item{Value: v, Label: v}
+			if !ordered {
+				strangers = append(strangers, it)
+			}
+		}
+		picked[v] = true
+		if ordered {
+			chosen = append(chosen, it)
+		}
+	}
+	for _, it := range all {
+		switch {
+		case !picked[it.Value]:
+			available = append(available, it)
+		case !ordered:
+			chosen = append(chosen, it)
+		}
+	}
+	return append(chosen, strangers...), available
+}
+
+func transferEvent(rt *Runtime, n *Node, b *binding, arg string) {
+	p, all, ordered := b.ext.(*Transfer), rt.items(n), n.attrs["ordered"].Raw == "true"
+	chosen, available := p.split(all, ordered)
+	m, ok := readMove(arg, append(append([]Item(nil), chosen...), available...))
+	if !ok {
+		return
+	}
+	changed := false
+	switch m.Op {
+	case "add", "place":
+		for _, it := range available {
+			if m.marked[it.Value] {
+				chosen, changed = append(chosen, it), true
+			}
+		}
+		if m.Op == "place" && ordered {
+			var moved bool
+			chosen, moved = rearrange(chosen, m)
+			changed = changed || moved
+		}
+	case "remove":
+		var kept []Item
+		for _, it := range chosen {
+			if !m.marked[it.Value] {
+				kept = append(kept, it)
+			}
+		}
+		chosen, changed = kept, len(kept) < len(chosen)
+	case "up", "down":
+		if ordered {
+			chosen, changed = rearrange(chosen, m)
+		}
+	}
+	if !changed {
+		return
+	}
+	p.Values = make([]string, len(chosen))
+	for i, it := range chosen {
+		p.Values[i] = it.Value
+	}
+	if !ordered { // dołożone pozycje wracają na swoje miejsce w kolejności wszystkich
+		chosen, _ = p.split(all, false)
+		for i, it := range chosen {
+			p.Values[i] = it.Value
+		}
+	}
+	rt.changed(n)
+}
+
+func inputTransfer(r *renderer, ct control) {
+	n, loc := ct.n, r.st.loc()
+	p := &Transfer{}
+	if rt, ok := r.st.(*Runtime); ok {
+		p = rt.bound[n.Key].ext.(*Transfer)
+	}
+	ordered := r.lit(n, "ordered") == "true"
+	chosen, available := p.split(r.st.items(n), ordered)
+	usable := ct.enabled && !ct.readonly
+	r.snap.clickable[n.Key] = usable
+	panel := func(side string, items []Item, invalid bool) {
+		id := ct.id + "-" + side
+		r.tag("div", a("class", "sf-transfer-panel"))
+		r.tag("span", a("id", id+"-name"), a("class", "sf-transfer-name"))
+		r.esc(loc.msg(side))
+		r.end("span")
+		r.list(ct, listBox{id: id, side: side, items: items, ordered: ordered && side == "chosen", usable: usable, invalid: invalid,
+			name: []attr{a("aria-labelledby", id+"-name")}})
+		r.end("div")
+	}
+	r.tag("div", a("class", "sf-transfer"), a("id", ct.id), a("role", "group"), opt("aria-label", ct.aria),
+		when(ct.aria == "", a("aria-labelledby", ct.id+"-label")), opt("aria-describedby", ct.describedBy()))
+	panel("available", available, false)
+	if usable {
+		r.tag("div", a("class", "sf-list-tools sf-transfer-between"))
+		r.listButton(ct.id+"-available", "add", "right", "choose-item")
+		r.listButton(ct.id+"-chosen", "remove", "left", "drop-item")
+		r.end("div")
+	}
+	panel("chosen", chosen, ct.err != "")
+	if usable && ordered {
+		r.tag("div", a("class", "sf-list-tools"))
+		r.listButton(ct.id+"-chosen", "up", "up", "move-up")
+		r.listButton(ct.id+"-chosen", "down", "down", "move-down")
+		r.end("div")
+	}
+	r.end("div")
+}

@@ -89,6 +89,7 @@ type element struct {
 	// tekstem, a complete o elemencie złożonym (tabela) przed przyciskiem domyślnym.
 	problem  func(rt *Runtime, n *Node, value string) string
 	empty    func(b *binding) bool
+	need     string // kod komunikatu o braku wartości; pusty: „Wypełnij to pole”
 	complete func(rt *Runtime, n *Node, b *binding) bool
 	// Tekst w komórce: tidy zamienia wpis na to, co dostaje program, pretty odwrotnie.
 	tidy   func(n *Node, raw string) string

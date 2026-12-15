@@ -233,3 +233,10 @@ siedem formatów wpisanych z kreskami, odstępami i nawiasami, komunikaty po Tab
 i stawia kursor w pierwszym błędnym polu, „Anuluj” działa przy błędach. „Klient”: błędny telefon na drugiej zakładce
 wstrzymuje zapis i otwiera tę zakładkę. „Faktura”: brak nabywcy i towaru w pozycji wstrzymuje zapis.
 Strona kontrolek otwiera formularze programu jako działające; po zmianie źródła pokazuje podgląd pliku.
+
+## 2026-12-15: listy do układania
+
+Drzewo robocze na commicie 9b4a89a; 56 wymagań przyjętych. Chrome bez okna, prawdziwa mysz i klawisze: przeciągnięcie
+jednej i kilku pozycji, Esc w trakcie, Alt ze strzałką, dwuklik, Enter, Delete, zaznaczanie z Shift i Ctrl, przyciski,
+wąskie miejsce (panele jeden pod drugim), `required` i „Zapisz”. Nie sprawdzono: ekranu dotykowego, czytnika ekranu,
+Safari i Firefoksa.

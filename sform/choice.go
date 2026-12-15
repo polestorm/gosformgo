@@ -49,14 +49,19 @@ func init() {
 	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "enabled": boolLit, "hint": textLit}})
 }
 
-func checkChoice(p *parser, n *Node) {
+// checkItems: pozycje są albo w pliku, albo od programu.
+func checkItems(p *parser, n *Node) {
 	_, fromProgram := n.attrs["source"]
 	switch {
 	case fromProgram && len(n.Children) > 0:
-		p.fail(n.Line, CodeConflict, "<choice> takes its items either from \"source\" or from <item> elements, not both")
+		p.fail(n.Line, CodeConflict, "<%s> takes its items either from \"source\" or from <item> elements, not both", n.Kind)
 	case !fromProgram && len(n.Children) == 0:
-		p.fail(n.Line, CodeMissingAttribute, "<choice> needs <item> elements or a \"source\"")
+		p.fail(n.Line, CodeMissingAttribute, "<%s> needs <item> elements or a \"source\"", n.Kind)
 	}
+}
+
+func checkChoice(p *parser, n *Node) {
+	checkItems(p, n)
 	if n.attrs["multiple"].Raw == "true" {
 		// Lista z polami wyboru ma jeden wygląd, a jej wartość (lista) przychodzi od programu.
 		for _, key := range []string{"as", "value", "required"} {
@@ -65,14 +70,7 @@ func checkChoice(p *parser, n *Node) {
 			}
 		}
 	}
-	seen := map[string]bool{}
-	for _, it := range n.Children {
-		v := it.attrs["value"].Raw
-		if seen[v] {
-			p.fail(it.Line, CodeConflict, "<item> value %q is repeated", v)
-		}
-		seen[v] = true
-	}
+	seen := uniqueItems(p, n)
 	if v, ok := n.attrs["value"]; ok && !v.Ref && len(seen) > 0 && !seen[v.Raw] {
 		p.fail(n.Line, CodeBadValue, "value=%q: not among the items", v.Raw)
 	}
