@@ -5,8 +5,9 @@ Projekt: interfejsy programów w Go projektowane jak formularze Delphi. Formular
 wyglądu i bez logiki. `gosformgo` to implementacja w Go: parser z kontraktem, odbiorca HTML, wiązanie ze
 strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, tylko biblioteka standardowa.
 
-Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, krok 1 planu wykonany** (układ rodziny,
-ADR-y, wymagania). Następny: krok 2, kontrolki w osobnych obszarach. Zacznij od `docs/adr/README.md`,
+Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
+ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). Następne: typ liczby
+i daty (czeka na decyzję), potem krok 3. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)
@@ -43,6 +44,7 @@ Najważniejsze:
 
 ## Jak pracujemy
 
+- nowy element to nowy plik z `register(...)`; rdzeń nie wymienia elementów z nazwy (`TestCoreNamesNoElement`);
 - najpierw test, potem kod; każde przyjęte wymaganie z `requirements/` ma test z `REQ:`;
 - repozytorium `github.com/polestorm/gosformgo` (na razie tylko lokalne); commit i push tylko na prośbę
   właściciela;

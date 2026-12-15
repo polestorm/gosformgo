@@ -99,7 +99,7 @@ func (f *Form) index() {
 		}
 		f.byKey[n.Key] = n
 		f.order = append(f.order, n)
-		if n.Kind == "table" {
+		if vocabulary[n.Kind].rowScope {
 			prefix = n.Key + "." // nazwy w kolumnach należą do wiersza tej tabeli
 		}
 		for _, ch := range n.Children {
@@ -157,8 +157,8 @@ type parser struct {
 	contract Contract
 
 	fields, handlers, refs, sources []declared
-	defaults, cancels               int
-	scope                           *tableScope // niepuste wewnątrz tabeli
+	singles                         map[string]bool // reguły „najwyżej jeden w formularzu”, które już zajęto
+	scope                           *tableScope     // niepuste wewnątrz elementu z własnymi wierszami
 }
 
 func (p *parser) fail(line int, code, format string, args ...any) {
@@ -243,7 +243,7 @@ func (p *parser) element(n *Node) {
 	}
 
 	outer := p.scope
-	if n.Kind == "table" {
+	if spec.rowScope {
 		p.scope = &tableScope{seen: map[string]bool{}}
 	}
 	var kept []*Node
@@ -252,7 +252,7 @@ func (p *parser) element(n *Node) {
 			p.fail(ch.Line, CodeUnknownElement, "unknown element <%s>", ch.Kind)
 			continue
 		}
-		if !slices.Contains(spec.children, ch.Kind) {
+		if !spec.allows(ch.Kind) {
 			p.fail(ch.Line, CodeMisplacedElement, "<%s> is not allowed inside <%s>", ch.Kind, n.Kind)
 			continue
 		}
@@ -260,7 +260,7 @@ func (p *parser) element(n *Node) {
 		kept = append(kept, ch)
 	}
 	n.Children = kept
-	if n.Kind == "table" {
+	if spec.rowScope {
 		p.contract.Tables = append(p.contract.Tables, TableContract{Name: n.attrs["name"].Raw, Columns: p.scope.columns})
 		p.scope = outer
 	}
@@ -314,7 +314,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		}
 		switch {
 		case as.kind == kindEvent:
-			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: n.Kind == "table"})
+			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: vocabulary[n.Kind].rowScope})
 		case as.kind == kindSource:
 			p.sources = append(p.sources, declared{name: raw, line: n.Line})
 		case n.Kind == "form":
@@ -332,79 +332,48 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 	return Value{Raw: raw}, true
 }
 
-// check to reguły poszczególnych elementów, których nie wyraża sama lista atrybutów.
+// check to reguły wspólne oraz te, które element sam o sobie podał.
 func (p *parser) check(n *Node) {
-	positive := func(key string, max int) {
-		v, ok := n.attrs[key]
-		if !ok {
-			return
-		}
-		if i, _ := strconv.Atoi(v.Raw); i < 1 || (max > 0 && i > max) {
-			if max > 0 {
-				p.fail(n.Line, CodeBadValue, "%s=%q: expected a number from 1 to %d", key, v.Raw, max)
-			} else {
-				p.fail(n.Line, CodeBadValue, "%s=%q: expected a number of at least 1", key, v.Raw)
-			}
-		}
-	}
-
-	if slices.Contains(controls, n.Kind) {
+	spec := vocabulary[n.Kind]
+	if spec.control {
 		_, named := n.attrs["name"]
 		if v, ok := n.attrs["value"]; !named && !(ok && v.Ref) {
 			p.fail(n.Line, CodeMissingAttribute, "<%s> requires attribute \"name\" unless its value is supplied in braces", n.Kind)
 		}
 	}
+	if spec.check != nil {
+		spec.check(p, n)
+	}
+}
 
-	switch n.Kind {
-	case "edit":
-		positive("lines", 0)
-		positive("maxlength", 0)
-	case "fields":
-		positive("columns", 4)
-	case "table":
-		if len(n.Children) == 0 {
-			p.fail(n.Line, CodeMissingAttribute, "<table> needs at least one <column>")
-		}
-	case "column":
-		if len(n.Children) != 1 {
-			p.fail(n.Line, CodeConflict, "<column> holds exactly one control")
-		}
-		for _, cell := range n.Children {
-			if _, ok := cell.attrs["onchange"]; ok {
-				p.fail(cell.Line, CodeConflict, "a control in a column cannot have its own onchange; use the table's onchange")
-			}
-		}
-	case "button":
-		if v := n.attrs["default"]; v.Raw == "true" {
-			if p.defaults++; p.defaults == 2 {
-				p.fail(n.Line, CodeConflict, "only one button can be the default one")
-			}
-		}
-		if v := n.attrs["cancel"]; v.Raw == "true" {
-			if p.cancels++; p.cancels == 2 {
-				p.fail(n.Line, CodeConflict, "only one button can be the cancel one")
-			}
-		}
-	case "choice":
-		_, fromProgram := n.attrs["source"]
-		switch {
-		case fromProgram && len(n.Children) > 0:
-			p.fail(n.Line, CodeConflict, "<choice> takes its items either from \"source\" or from <item> elements, not both")
-		case !fromProgram && len(n.Children) == 0:
-			p.fail(n.Line, CodeMissingAttribute, "<choice> needs <item> elements or a \"source\"")
-		}
-		seen := map[string]bool{}
-		for _, it := range n.Children {
-			v := it.attrs["value"].Raw
-			if seen[v] {
-				p.fail(it.Line, CodeConflict, "<item> value %q is repeated", v)
-			}
-			seen[v] = true
-		}
-		if v, ok := n.attrs["value"]; ok && !v.Ref && len(seen) > 0 && !seen[v.Raw] {
-			p.fail(n.Line, CodeBadValue, "value=%q: not among the items", v.Raw)
+// positive wymaga, żeby atrybut liczbowy był co najmniej 1 i, gdy max > 0, najwyżej max.
+func (p *parser) positive(n *Node, key string, max int) {
+	v, ok := n.attrs[key]
+	if !ok {
+		return
+	}
+	if i, _ := strconv.Atoi(v.Raw); i < 1 || (max > 0 && i > max) {
+		if max > 0 {
+			p.fail(n.Line, CodeBadValue, "%s=%q: expected a number from 1 to %d", key, v.Raw, max)
+		} else {
+			p.fail(n.Line, CodeBadValue, "%s=%q: expected a number of at least 1", key, v.Raw)
 		}
 	}
+}
+
+// single zgłasza drugi w formularzu element danego rodzaju z atrybutem key="true".
+func (p *parser) single(n *Node, key, message string) {
+	if n.attrs[key].Raw != "true" {
+		return
+	}
+	rule := n.Kind + "/" + key
+	if p.singles[rule] {
+		p.fail(n.Line, CodeConflict, "%s", message)
+	}
+	if p.singles == nil {
+		p.singles = map[string]bool{}
+	}
+	p.singles[rule] = true
 }
 
 // finish sprawdza nazwy w skali całego formularza i układa kontrakt. Pola, procedury, źródła i wartości
@@ -451,7 +420,7 @@ func (p *parser) finish() {
 		if role[rootName] == "control name" {
 			// Odwołanie do pola tego samego formularza: program niczego nie dostarcza. Dopuszczone tylko
 			// „idź za tym polem wyboru”; negacja i porównania to już logika, czyli metoda w programie.
-			if dotted || d.detail != "bool" || element[rootName] != "check" {
+			if dotted || d.detail != "bool" || !vocabulary[element[rootName]].boolValue {
 				p.fail(d.line, CodeBadReference, "{%s} names a control of this form; only a <check> can be followed, and only by a true/false attribute", d.name)
 			}
 			continue

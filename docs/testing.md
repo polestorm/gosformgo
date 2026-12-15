@@ -22,3 +22,9 @@ Go 1.26.6, darwin/arm64, drzewo robocze przed pierwszym commitem. `gofmt -l .` b
 `go test -race -count=1 ./...` przechodzi. Formularze kontrahenta i faktury sprawdzone ręcznie w Chromie przez
 `cmd/sformdemo` (przebieg opisany w `docs/roadmap.md`). Panele sprawdzone na zrzutach przy szerokościach 1300,
 800 i 520 px.
+
+## 2026-12-15: przebudowa na elementy w osobnych plikach (krok 2)
+
+Go 1.26.6, darwin/arm64, drzewo robocze na commicie 6eba435. Wzorce HTML formularzy kontrahenta i faktury
+bez zmian co do bajta (test bez `-update`); arkusz po podziale na fragmenty ma te same reguły (porównanie
+posortowanych wierszy z wersją z 6eba435). `go test -race -count=1 ./...` przechodzi; 23 wymagania przyjęte.

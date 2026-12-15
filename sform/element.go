@@ -1,0 +1,175 @@
+package sform
+
+import (
+	"reflect"
+	"sort"
+)
+
+// Rejestr elementów formatu. Każdy element (kontrolka albo kontener) opisuje się sam w swoim pliku i wpisuje
+// tu przez register; rdzeń (parser, odbiorca HTML, wiązanie, szkielet) zna tylko ten opis i nie wymienia
+// żadnego elementu z nazwy poza <form> (ADR 0004 pkt 19a). Docelowo słownik ma też postać schematu XSD (pkt 22).
+
+type kind int
+
+const (
+	kindText   kind = iota // dowolny tekst
+	kindBool               // true | false
+	kindInt                // liczba całkowita nieujemna
+	kindNumber             // liczba
+	kindDate               // data ISO: 2026-01-31
+	kindEnum               // jedna z nazwanych wartości
+	kindName               // nazwa deklarowana przez formularz (pole)
+	kindEvent              // nazwa procedury zdarzenia
+	kindSource             // nazwa źródła pozycji
+)
+
+// refType to typ wartości, którą program podaje pod nazwą w klamrach.
+func (k kind) refType() string {
+	switch k {
+	case kindBool:
+		return "bool"
+	case kindDate:
+		return "date"
+	case kindNumber, kindInt:
+		return "number"
+	}
+	return "text"
+}
+
+type attrSpec struct {
+	kind     kind
+	enum     []string
+	ref      bool // czy dopuszcza {Nazwa}
+	required bool
+}
+
+// labelMode mówi, jak kontrolka z wartością nosi etykietę.
+type labelMode int
+
+const (
+	labelFor   labelMode = iota // <label for="…"> przy kontrolce
+	labelOwn                    // kontrolka sama niesie etykietę
+	labelGroup                  // grupa pól: nazwa grupy jako tekst z identyfikatorem
+)
+
+// element to wszystko, co rdzeń wie o jednym elemencie formatu. Pola funkcyjne są opcjonalne: brak znaczy
+// „zachowanie wspólne”. To odpowiednik klasy bazowej z metodami wirtualnymi, tyle że w drugą stronę: rdzeń
+// woła element, a element korzysta z pomocników rdzenia.
+type element struct {
+	// Format.
+	attrs    map[string]attrSpec
+	children []string // nazwy elementów; "@flow" i "@control" oznaczają grupy
+	text     bool     // element ma treść tekstową
+	flow     bool     // może stać wprost w formularzu, zakładce i grupie
+	control  bool     // kontrolka z wartością
+	rowScope bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
+	check    func(p *parser, n *Node)
+
+	// Strona programu.
+	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
+	boolValue bool                     // wartość to prawda/fałsz, w pozostałych kontrolkach tekst
+	bind      func(field any) *binding // field to wskaźnik na pole typu goType
+	bindField func(field reflect.Value, name string, c Contract) (*binding, string)
+	fieldType func(form, name string) string // typ pola w szkielecie, gdy nie wynika z goType
+	init      func(b *binding, n *Node, s staticState)
+	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
+	accept    func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
+	clickable bool // kliknięcie woła onclick
+
+	// Odbiorca HTML.
+	leaf   bool // HTML elementu jest jednostką, którą serwer zdarzeń podmienia
+	render func(r *renderer, n *Node, c ctx)
+	input  func(r *renderer, ct control) // sam element z wartością; etykietę i błąd dokłada rdzeń
+	label  func(r *renderer, n *Node) (mode labelMode, top bool)
+	css    string
+}
+
+var vocabulary = map[string]*element{}
+
+func register(name string, e *element) {
+	if _, dup := vocabulary[name]; dup {
+		panic("sform: element registered twice: " + name)
+	}
+	vocabulary[name] = e
+}
+
+// allows mówi, czy element może zawierać element child.
+func (e *element) allows(child string) bool {
+	ch := vocabulary[child]
+	for _, c := range e.children {
+		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) {
+			return true
+		}
+	}
+	return false
+}
+
+// elementCSS składa fragmenty arkusza elementów w stałej kolejności.
+func elementCSS() string {
+	var names []string
+	for name, e := range vocabulary {
+		if e.css != "" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	out := ""
+	for _, name := range names {
+		out += "\n" + vocabulary[name].css
+	}
+	return out
+}
+
+var (
+	textLit = attrSpec{kind: kindText}
+	textRef = attrSpec{kind: kindText, ref: true}
+	boolLit = attrSpec{kind: kindBool}
+	boolRef = attrSpec{kind: kindBool, ref: true}
+	intLit  = attrSpec{kind: kindInt}
+	name    = attrSpec{kind: kindName}
+	event   = attrSpec{kind: kindEvent}
+)
+
+func enum(values ...string) attrSpec { return attrSpec{kind: kindEnum, enum: values} }
+
+func required(a attrSpec) attrSpec { a.required = true; return a }
+
+func attrs(groups ...map[string]attrSpec) map[string]attrSpec {
+	out := map[string]attrSpec{}
+	for _, g := range groups {
+		for k, v := range g {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// Stan wspólny każdej kontrolki i kontenera.
+var stateAttrs = map[string]attrSpec{"name": name, "visible": boolRef}
+
+// Wskazówki układu: opt-in, tylko nazwane wartości (ustalenia, pkt 4).
+var hints = map[string]attrSpec{"width": enum("narrow", "wide"), "grow": boolLit}
+
+// Atrybuty wspólne kontrolek z wartością.
+var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
+	"label":    textRef,
+	"enabled":  boolRef,
+	"readonly": boolRef,
+	"required": boolLit,
+	"update":   enum("commit", "typing"),
+	"onchange": event,
+})
+
+// Typ wspólny nazwanych kontenerów po stronie programu.
+var panelType = reflect.TypeFor[Panel]()
+
+func bindPanel(field any) *binding { return &binding{ctl: &field.(*Panel).Control} }
+
+func init() {
+	register("form", &element{
+		attrs: map[string]attrSpec{
+			"name": required(name), "caption": textRef, "onshow": event, "update": enum("commit", "typing"),
+		},
+		children: []string{"@flow"},
+	})
+}

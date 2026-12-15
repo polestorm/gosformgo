@@ -65,21 +65,21 @@ func Bind(form *Form, target any) (*Runtime, error) {
 	c := form.Contract
 
 	for _, f := range c.Fields {
+		spec := vocabulary[f.Element]
 		field := v.Elem().FieldByName(f.Name)
-		if f.Element == "table" {
-			if b, problem := bindTable(field, f.Name, c); problem != "" {
+		if spec.bindField != nil {
+			if b, problem := spec.bindField(field, f.Name, c); problem != "" {
 				problems = append(problems, problem)
 			} else {
 				rt.bound[f.Name] = b
 			}
 			continue
 		}
-		want := controlTypes[f.Element]
-		if !field.IsValid() || field.Type() != want {
-			problems = append(problems, fmt.Sprintf("missing field: %s sform.%s", f.Name, want.Name()))
+		if !field.IsValid() || field.Type() != spec.goType {
+			problems = append(problems, fmt.Sprintf("missing field: %s sform.%s", f.Name, spec.goType.Name()))
 			continue
 		}
-		rt.bound[f.Name] = bindField(field)
+		rt.bound[f.Name] = spec.bind(field.Addr().Interface())
 	}
 	method := func(name, signature string, ok func(t reflect.Type) bool) {
 		m := v.MethodByName(name)
@@ -144,15 +144,8 @@ func Bind(form *Form, target any) (*Runtime, error) {
 		b.ctl.Visible = static.boolProp(n, "visible", true)
 		b.ctl.Enabled = static.boolProp(n, "enabled", true)
 		b.ctl.ReadOnly = static.boolProp(n, "readonly", false)
-		switch {
-		case b.table != nil:
-			*b.table.selected() = -1
-		case n.Kind == "note":
-			*b.text = n.Text
-		case b.text != nil:
-			*b.text, _ = static.textProp(n, "value")
-		case b.check != nil:
-			*b.check = static.boolProp(n, "value", false)
+		if init := vocabulary[n.Kind].init; init != nil {
+			init(b, n, static)
 		}
 	}
 
@@ -232,8 +225,8 @@ func (rt *Runtime) items(n *Node) []Item {
 	return staticItems(n)
 }
 
-func (rt *Runtime) noteText(n *Node) string {
-	if b := rt.bound[n.Key]; b != nil {
+func (rt *Runtime) content(n *Node) string {
+	if b := rt.bound[n.Key]; b != nil && b.text != nil {
 		return *b.text
 	}
 	return n.Text
@@ -244,70 +237,6 @@ func (rt *Runtime) errorText(n *Node) string {
 		return b.ctl.Error
 	}
 	return ""
-}
-
-func (rt *Runtime) rows(table *Node) int { return rt.bound[table.Key].table.rowsValue().Len() }
-
-func (rt *Runtime) selected(table *Node) int { return *rt.bound[table.Key].table.selected() }
-
-func (rt *Runtime) cell(table *Node, row int, cell *Node) reflect.Value {
-	return rt.bound[table.Key].table.rowsValue().Index(row).FieldByName(cell.attrs["name"].Raw)
-}
-
-func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
-	if f := rt.cell(table, row, cell); f.Kind() == reflect.String {
-		return f.String()
-	}
-	return ""
-}
-
-func (rt *Runtime) cellBool(table *Node, row int, cell *Node) bool {
-	f := rt.cell(table, row, cell)
-	return f.Kind() == reflect.Bool && f.Bool()
-}
-
-func (rt *Runtime) cellError(table *Node, row int, cell *Node) string {
-	return rt.bound[table.Key].table.cellError(row, cell.attrs["name"].Raw)
-}
-
-// bindTable sprawdza pole tabeli: Table[R], gdzie R ma pole dla każdej kontrolki w kolumnach.
-func bindTable(field reflect.Value, name string, c Contract) (*binding, string) {
-	var columns []Field
-	for _, t := range c.Tables {
-		if t.Name == name {
-			columns = t.Columns
-		}
-	}
-	var want []string
-	for _, col := range columns {
-		typ := "string"
-		if col.Element == "check" {
-			typ = "bool"
-		}
-		want = append(want, col.Name+" "+typ)
-	}
-	missing := fmt.Sprintf("missing field: %s sform.Table[R], where the row struct R has: %s", name, strings.Join(want, "; "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	tb, ok := field.Addr().Interface().(tableBinding)
-	if !ok {
-		return nil, missing
-	}
-	row := tb.rowsValue().Type().Elem()
-	if row.Kind() != reflect.Struct {
-		return nil, missing
-	}
-	for _, col := range columns {
-		kind := reflect.String
-		if col.Element == "check" {
-			kind = reflect.Bool
-		}
-		if f, ok := row.FieldByName(col.Name); !ok || f.Type.Kind() != kind || !f.IsExported() {
-			return nil, missing
-		}
-	}
-	return &binding{ctl: tb.control(), table: tb}, ""
 }
 
 func (rt *Runtime) render() *snapshot {
@@ -384,17 +313,17 @@ func (rt *Runtime) event(req *eventRequest) (resp eventResponse) {
 	for _, c := range changed {
 		h, ok := c.n.attrs["onchange"]
 		switch {
-		case !ok:
+		case !ok || (c.alive != nil && !c.alive()):
 		case c.row < 0:
 			rt.call(h.Raw)
-		case c.row < rt.rows(c.n): // wcześniejsza procedura mogła usunąć wiersz
+		default:
 			rt.target.MethodByName(h.Raw).Call([]reflect.Value{reflect.ValueOf(c.row)})
 		}
 	}
 	if req.Event.Kind == "click" {
 		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian.
 		n := rt.form.byKey[req.Event.Name]
-		if n != nil && n.Kind == "button" && prev.clickable[n.Key] && rt.render().clickable[n.Key] {
+		if n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] && rt.render().clickable[n.Key] {
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}
@@ -419,10 +348,12 @@ func (rt *Runtime) event(req *eventRequest) (resp eventResponse) {
 	return resp
 }
 
-// change to kontrolka, której wartość zmienił użytkownik; row to wiersz tabeli albo -1.
+// change to element, którego wartość zmienił użytkownik. row to numer wiersza albo -1; alive mówi, czy
+// zmiana nadal ma sens w chwili wołania procedury (nil: zawsze).
 type change struct {
-	n   *Node
-	row int
+	n     *Node
+	row   int
+	alive func() bool
 }
 
 // accept zapisuje wartości ze strony do struktury programu. Zwraca zmiany, dla których trzeba wywołać
@@ -436,10 +367,9 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 		if b == nil {
 			continue
 		}
-		if b.table != nil {
-			for _, row := range rt.acceptTable(n, b.table, values, seen, touched) {
-				changes = append(changes, change{n, row})
-			}
+		spec := vocabulary[n.Kind]
+		if spec.accept != nil {
+			changes = append(changes, spec.accept(rt, n, b, values, seen, touched)...)
 			continue
 		}
 		raw, sent := values[n.Key]
@@ -450,76 +380,22 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 		case bool:
 			if b.check != nil && *b.check != val {
 				*b.check = val
-				changes = append(changes, change{n, -1})
+				changes = append(changes, change{n: n, row: -1})
 				touched[n.Key] = true
 			}
 		case string:
 			if b.text == nil || *b.text == val {
 				continue
 			}
-			if n.Kind == "choice" && val != "" && !hasItem(rt.items(n), val) {
+			if spec.valid != nil && !spec.valid(rt, n, val) {
 				continue
 			}
 			*b.text = val
-			changes = append(changes, change{n, -1})
+			changes = append(changes, change{n: n, row: -1})
 			touched[n.Key] = true
 		}
 	}
 	return changes, touched
-}
-
-// acceptTable przyjmuje wskazany wiersz i wartości komórek; zwraca numery zmienionych wierszy.
-func (rt *Runtime) acceptTable(n *Node, tb tableBinding, values map[string]any, seen *snapshot, touched map[string]bool) []int {
-	rows := tb.rowsValue()
-	if sel, ok := values[n.Key].(float64); ok && seen.clickable[n.Key] {
-		if i := int(sel); i >= -1 && i < rows.Len() && i != *tb.selected() {
-			*tb.selected() = i
-			touched[n.Key] = true
-		}
-	}
-	var changed []int
-	for i := range rows.Len() {
-		rowChanged := false
-		for _, col := range n.Children {
-			cell := col.Children[0]
-			name := cell.attrs["name"].Raw
-			raw, sent := values[fmt.Sprintf("%s.%d.%s", n.Key, i, name)]
-			if !sent || !seen.editable[cell.Key] {
-				continue
-			}
-			f := rows.Index(i).FieldByName(name)
-			switch val := raw.(type) {
-			case bool:
-				if f.Kind() == reflect.Bool && f.Bool() != val {
-					f.SetBool(val)
-					rowChanged = true
-				}
-			case string:
-				if f.Kind() != reflect.String || f.String() == val {
-					continue
-				}
-				if cell.Kind == "choice" && val != "" && !hasItem(rt.items(cell), val) {
-					continue
-				}
-				f.SetString(val)
-				rowChanged = true
-			}
-		}
-		if rowChanged {
-			changed = append(changed, i)
-			touched[n.Key] = true
-		}
-	}
-	return changed
-}
-
-func hasItem(items []Item, value string) bool {
-	for _, it := range items {
-		if it.Value == value {
-			return true
-		}
-	}
-	return false
 }
 
 // --- serwer lokalny ---
@@ -537,7 +413,7 @@ func (rt *Runtime) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", rt.servePage)
 	mux.HandleFunc("GET /sform.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		fmt.Fprint(w, stylesheet)
+		fmt.Fprint(w, Stylesheet())
 	})
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")

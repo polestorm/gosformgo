@@ -1,0 +1,18 @@
+/* Zakładki bez skryptu: pole radiowe + etykieta + panel, panele pod wierszem etykiet. */
+.sf-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 0.25rem; }
+.sf-tab-radio { position: absolute; opacity: 0; pointer-events: none; }
+.sf-tab-label {
+  order: 1; position: relative; z-index: 1; margin-bottom: -1px; padding: 0.45rem 1rem; cursor: pointer;
+  color: var(--sf-muted); border: 1px solid transparent; border-bottom: 0;
+  border-radius: var(--sf-radius) var(--sf-radius) 0 0;
+}
+.sf-tab-label:hover { color: var(--sf-text); }
+.sf-tab-radio:checked + .sf-tab-label {
+  color: var(--sf-text); font-weight: 600; background: var(--sf-surface); border-color: var(--sf-line);
+}
+.sf-tab-radio:focus-visible + .sf-tab-label { outline: 2px solid var(--sf-accent); outline-offset: -2px; }
+.sf-tab-panel {
+  order: 2; flex: 0 0 100%; display: none; padding: 1.25rem; background: var(--sf-surface);
+  border: 1px solid var(--sf-line); border-radius: 0 var(--sf-radius) var(--sf-radius) var(--sf-radius);
+}
+.sf-tab-radio:checked + .sf-tab-label + .sf-tab-panel { display: block; }

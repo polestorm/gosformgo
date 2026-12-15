@@ -6,7 +6,8 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 |---|---|---|
 | 0 | prototyp: parser, odbiorca HTML, zdarzenia przez serwer lokalny, tabela tymczasowa, panele | wykonany 2026-12-14 i 2026-12-15 |
 | 1 | repozytorium w układzie rodziny, ADR-y, wymagania z testem pokrycia | wykonany 2026-12-15 |
-| 2 | kontrolki w osobnych obszarach (pkt 19a); typy liczby i daty | następny |
+| 2 | kontrolki w osobnych obszarach (pkt 19a) | wykonany 2026-12-15; skrypt strony jeszcze wspólny |
+| 2a | typy liczby i daty po stronie programu | czeka na decyzję (pytania otwarte) |
 | 3 | hasło, wybór pliku, dłuższy tekst, przejścia między formularzami, postęp długiej operacji | — |
 | 4 | komponent tabeli: przeglądanie z akcjami w wierszu | — |
 | 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
@@ -22,10 +23,24 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
 | K5 | spełnione |
 | K6 | brak: nie ma fuzzerów ani limitów wejścia |
-| K7 | brak: słownik i odbiorca HTML są wspólnymi plikami |
+| K7 | spełnione dla Go i arkusza (`TestCoreNamesNoElement`); skrypt strony zna jeszcze tabelę |
 | K8 | spełnione |
 | K9 | brak |
 | K10 | szkielet |
+
+## Układ kodu (od 2026-12-15)
+
+Pakiet `sform`. Rdzeń nie wymienia żadnego elementu z nazwy; czyta rejestr.
+
+- rdzeń: `element.go` (rejestr, opis elementu, atrybuty wspólne), `sform.go` (parser, kontrakt), `html.go`
+  (odbiorca HTML: szkielet strony, etykieta, błąd, opakowanie kontrolki), `runtime.go` (wiązanie, zdarzenia,
+  serwer lokalny), `skeleton.go`, `controls.go` (`Control`, `Panel`), `errors.go`, `assets/sform.css`, `assets/sform.js`;
+- element w swoim pliku: `edit.go`, `number.go`, `date.go`, `check.go`, `choice.go`, `button.go`, `note.go`,
+  kontenery `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, oraz `table.go`
+  (tabela tymczasowa); fragmenty arkusza: `assets/tabs.css`, `assets/panels.css`, `assets/table.css`.
+
+Nowy element to nowy plik z `register(...)`; plików rdzenia i innych elementów się nie zmienia. Wyjątek do
+usunięcia: `assets/sform.js` zna tabelę (wskazany wiersz).
 
 ## Co zawiera prototyp
 

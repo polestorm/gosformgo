@@ -10,24 +10,23 @@ import (
 // and an empty method for everything the form requires. It is a starting point to be edited by hand.
 func (c Contract) Skeleton(pkg string) (string, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "package %s\n\nimport \"sform\"\n\n", pkg)
+	fmt.Fprintf(&b, "package %s\n\nimport \"github.com/polestorm/gosformgo/sform\"\n\n", pkg)
 	fmt.Fprintf(&b, "// %s is the program side of the form %s.\ntype %s struct {\n", c.FormName, c.FormName, c.FormName)
 	for _, f := range c.Fields {
-		if f.Element == "table" {
-			fmt.Fprintf(&b, "\t%s sform.Table[%s%sRow]\n", f.Name, c.FormName, f.Name)
-			continue
+		spec := vocabulary[f.Element]
+		var typ string
+		if spec.fieldType != nil {
+			typ = spec.fieldType(c.FormName, f.Name)
+		} else {
+			typ = "sform." + spec.goType.Name()
 		}
-		fmt.Fprintf(&b, "\t%s sform.%s\n", f.Name, controlTypes[f.Element].Name())
+		fmt.Fprintf(&b, "\t%s %s\n", f.Name, typ)
 	}
 	b.WriteString("}\n")
 	for _, t := range c.Tables {
 		fmt.Fprintf(&b, "\n// %s%sRow is one row of the table %s.\ntype %s%sRow struct {\n", c.FormName, t.Name, t.Name, c.FormName, t.Name)
 		for _, col := range t.Columns {
-			typ := "string"
-			if col.Element == "check" {
-				typ = "bool"
-			}
-			fmt.Fprintf(&b, "\t%s %s\n", col.Name, typ)
+			fmt.Fprintf(&b, "\t%s %s\n", col.Name, cellType(col.Element))
 		}
 		b.WriteString("}\n")
 	}

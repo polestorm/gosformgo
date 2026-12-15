@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -291,5 +292,56 @@ func TestPanelsHoldGroupsSideBySide(t *testing.T) {
 	}
 	if got := b.String(); !strings.Contains(got, `<div data-sf-vis="Both" hidden class="sf-panels">`) || strings.Count(got, `class="sf-group"`) != 2 {
 		t.Errorf("panels not rendered as a hideable container of two groups:\n%s", got)
+	}
+}
+
+// Rdzeń nie wymienia żadnego elementu z nazwy: wszystko, co wie o kontrolce, czyta z rejestru (pkt 19a, K7).
+// REQ: API-004
+func TestCoreNamesNoElement(t *testing.T) {
+	core := []string{"sform.go", "html.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
+	for _, file := range core {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name := range vocabulary {
+			if name == "form" {
+				continue // formularz jest pojęciem rdzenia
+			}
+			// Nazwy typów wartości („date”, „number”) pokrywają się z nazwami elementów, więc szukamy
+			// porównań rodzaju elementu i sięgania do rejestru po nazwie, a nie każdego wystąpienia.
+			asked := regexp.MustCompile(`(Kind|Element) [=!]= "` + name + `"|vocabulary\["` + name + `"\]`)
+			if asked.Match(src) {
+				t.Errorf("%s names the element %q; it should ask the registry", file, name)
+			}
+		}
+	}
+	// Każdy element da się narysować, a nazwany ma typ po stronie programu.
+	for name, e := range vocabulary {
+		_, named := e.attrs["name"]
+		if named && name != "form" && e.goType == nil && e.bindField == nil {
+			t.Errorf("<%s> can be named but has no type on the program side", name)
+		}
+		if e.control && e.input == nil {
+			t.Errorf("<%s> is a value control without an input", name)
+		}
+	}
+}
+
+// REQ: RUN-001
+func TestEveryNamedContainerBinds(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><panels name="Both"><group name="G"><fields name="Fs">
+<row name="R"><edit name="A"/></row></fields></group></panels><tabs name="Ts"><tab name="T" caption="t"/></tabs>
+<buttons name="Bs"><button name="B" caption="b"/></buttons></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type target struct {
+		Both, G, Fs, R, Ts, T, Bs Panel
+		A                         Edit
+		B                         Button
+	}
+	if _, err := Bind(form, &target{}); err != nil {
+		t.Fatal(err)
 	}
 }

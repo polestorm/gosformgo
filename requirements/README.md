@@ -9,7 +9,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `HTML` | `html.md` | odbiorca HTML: wynik, podgląd, escapowanie | przyjęte |
 | `RUN` | `runtime.md` | wiązanie z programem i zdarzenia przez serwer lokalny | przyjęte |
 | `SAFE` | `safety.md` | zależności, dostęp do serwera, wrogie wejście | przyjęte poza SAFE-003 |
-| `API` | `api.md` | repozytorium, układ kodu | przyjęte (API-001–003), reszta szkic |
+| `API` | `api.md` | repozytorium, układ kodu | przyjęte (API-001–004), reszta szkic |
 | `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | szkic |
 
 ## Szkic a wymaganie przyjęte

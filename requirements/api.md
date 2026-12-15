@@ -7,10 +7,10 @@ Status: przyjęte
 | API-001 | Każde przyjęte wymaganie ma test, a każde odwołanie `REQ:` wskazuje istniejące wymaganie. |
 | API-002 | Katalog główny mieści najwyżej `LICENSE`, `NOTICE`, `README.md` i `go.mod`; szkielet `docs/` i `requirements/` jest na miejscu; licencja to Apache 2.0. |
 | API-003 | Każdy `go.mod` ma `go 1.26`; CI testuje na 1.26 i bieżącym wydaniu. |
+| API-004 | Każdy element formatu opisuje się sam w swoim pliku i wpisuje do rejestru: atrybuty i reguły, typ po stronie programu, rysowanie w HTML, fragment arkusza. Rdzeń (parser, odbiorca, wiązanie, szkielet) nie wymienia żadnego elementu z nazwy poza `<form>` (pkt 19a, K7). Przyjęte 2026-12-15; skrypt strony jest jeszcze wspólny. |
 
 Status: szkic
 
 | Id | Wymaganie |
 |---|---|
-| API-004 | Każda kontrolka leży w swoim obszarze: wpis w słowniku, reguły sprawdzania, typ po stronie Go, rysowanie w każdym odbiorcy, własny fragment stylu i skryptu; rdzeń zna tylko wspólny interfejs i rejestr (pkt 19a, K7). |
 | API-005 | Nowy atrybut kontrolki jest opt-in i nazywa funkcję albo zamiar wartością z nazwanej listy, nie wygląd (pkt 19a). |

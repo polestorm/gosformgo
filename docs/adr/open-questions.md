@@ -32,6 +32,14 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Publikacja.** Repozytorium jest przeznaczone do publikacji (Apache 2.0); kiedy staje się publiczne, nie
   ustalono.
 
+- **Pakiet na kontrolkę czy plik na kontrolkę.** Od 2026-12-15 każdy element ma własny plik w pakiecie `sform`
+  i wpis w rejestrze; izolacji pilnuje test, nie kompilator. Osobny pakiet na kontrolkę (`sform/edit`) dałby
+  izolację wymuszoną przez kompilator, ale program pisałby `edit.Edit` zamiast `sform.Edit` i importował każdą
+  kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
+  dla komponentu tabeli, który ma być osobnym pakietem.
+- **Typ liczby i daty po stronie programu** (krok 2a). Możliwości: tekst jak dziś z metodami pomocniczymi,
+  `float64` i `time.Time`, albo własny typ dziesiętny dla kwot.
+
 ## Z budowy prototypu (2026-12-14, 2026-12-15)
 
 - **Pola w wierszu bez etykiety** (kod pocztowy i miejscowość) dostają dla czytników ekranu etykietę wiersza,

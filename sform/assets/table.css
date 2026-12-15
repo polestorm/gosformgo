@@ -1,0 +1,14 @@
+/* Tabela: kontrolki w komórkach, wskazany wiersz wyróżniony. */
+.sf-table-wrap { overflow-x: auto; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
+.sf-table { width: 100%; border-collapse: collapse; }
+.sf-table > caption { padding: 0.6rem 0.75rem 0.2rem; font-weight: 600; text-align: left; }
+.sf-table th { padding: 0.4rem 0.4rem 0.3rem; font-size: 0.85rem; font-weight: 600; text-align: left; color: var(--sf-muted); white-space: nowrap; border-bottom: 1px solid var(--sf-line); }
+.sf-table td { padding: 0.25rem 0.2rem; vertical-align: top; }
+.sf-table th:first-child, .sf-table td:first-child { padding-left: 0.75rem; }
+.sf-table th:last-child, .sf-table td:last-child { padding-right: 0.75rem; }
+.sf-table th.sf-grow { width: 100%; }
+.sf-table td .sf-input { width: 100%; min-width: 5.5rem; }
+.sf-table td .sf-select { min-width: 4.5rem; }
+.sf-table tbody tr:last-child td { padding-bottom: 0.6rem; }
+.sf-table tr.sf-selected { background: color-mix(in srgb, var(--sf-accent) 9%, transparent); }
+.sf-table tr.sf-selected td:first-child { box-shadow: inset 3px 0 0 var(--sf-accent); }
