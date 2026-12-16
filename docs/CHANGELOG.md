@@ -83,3 +83,6 @@
 - `ShowModal` returns after the event that closed the window has ended.
 - `cmd/sformdemo`: an approval window with a reason and a password, shared by the steps of the nonconformity card.
 - After a modal window the cursor returns to the button that opened it, unless the program moved it.
+- The open tab and collapsed groups stay as the user left them after a modal window and after a reload, and with the pin
+  also when the form is opened again. `SetFocus` opens the tab of its control; when the open tab disappears, the first
+  visible one opens.

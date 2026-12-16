@@ -103,6 +103,10 @@ type element struct {
 	keep     func(rt *Runtime, n *Node, b *binding) (layout, view any)
 	restore  func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
 	settable func(n *Node) bool
+	// Element, który pokazuje tylko część treści (zakładki, zwijana grupa): opens mówi, czy taki stan jest
+	// możliwy, a reveal podaje stan, w którym widać dane dziecko.
+	opens  func(n *Node, value string) bool
+	reveal func(child *Node) string
 	// attrsFor zastępuje attrs, gdy lista atrybutów zależy od wartości innego atrybutu (rodzaj edytora
 	// kolumny); attrHint dopowiada, czego brakuje, gdy atrybut nie jest dozwolony.
 	attrsFor func(raw []xml.Attr) map[string]attrSpec

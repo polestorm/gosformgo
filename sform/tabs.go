@@ -2,16 +2,22 @@ package sform
 
 import (
 	_ "embed"
+	"slices"
 	"strconv"
 )
 
 //go:embed assets/tabs.css
 var tabsCSS string
 
+//go:embed assets/tabs.js
+var tabsJS string
+
 func init() {
 	register("tabs", &element{
 		attrs: stateAttrs, children: []string{"tab"}, flow: true,
-		goType: panelType, bind: bindPanel, render: renderTabs, css: tabsCSS,
+		goType: panelType, bind: bindPanel, render: renderTabs, css: tabsCSS, js: tabsJS,
+		opens: hasChild, reveal: func(tab *Node) string { return tab.Key },
+		keep: keepOpened, restore: restoreOpened,
 	})
 	register("tab", &element{
 		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef)}),
@@ -24,11 +30,16 @@ func renderTabs(r *renderer, n *Node, c ctx) {
 	r.tag("div", with(at, a("class", "sf-tabs"))...)
 	r.b.WriteString("\n")
 	chosen := false
+	// Zakładka otwarta przez użytkownika, a gdy jej nie ma albo jest ukryta, pierwsza widoczna.
+	open := r.st.opened(n)
+	if !slices.ContainsFunc(n.Children, func(tab *Node) bool { return tab.Key == open && r.st.boolProp(tab, "visible", true) }) {
+		open = ""
+	}
 	for i, tab := range n.Children {
 		id := r.id(n) + "-" + strconv.Itoa(i)
 		caption := r.text(tab, "caption")
 		tabAt, tabVisible := r.container(tab)
-		checked := tabVisible && !chosen
+		checked := tabVisible && !chosen && (open == "" || tab.Key == open)
 		chosen = chosen || checked
 		// Zakładki bez skryptu: pole radiowe, jego etykieta i panel; resztę robi arkusz.
 		r.tag("input", with(tabAt, a("type", "radio"), a("class", "sf-tab-radio"), a("name", r.id(n)), a("id", id), on("checked", checked))...)

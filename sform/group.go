@@ -1,5 +1,10 @@
 package sform
 
+import _ "embed"
+
+//go:embed assets/group.js
+var groupJS string
+
 func init() {
 	register("group", &element{
 		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit}),
@@ -16,17 +21,26 @@ func init() {
 				p.fail(n.Line, CodeMissingAttribute, "the icon of a <group> needs a caption to stand next to")
 			}
 		},
-		goType: panelType, bind: bindPanel, render: renderGroup,
+		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS,
+		opens:  func(n *Node, value string) bool { return collapsible(n) && (value == "true" || value == "false") },
+		reveal: func(*Node) string { return "true" },
+		keep:   keepOpened, restore: restoreOpened, settable: collapsible,
 	})
 }
+
+func collapsible(n *Node) bool { return n.attrs["collapsible"].Raw == "true" }
 
 func renderGroup(r *renderer, n *Node, c ctx) {
 	caption := r.text(n, "caption")
 	at, visible := r.container(n)
 	if r.lit(n, "collapsible") == "true" {
-		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. Stan otwarcia
-		// należy do strony; collapsed mówi tylko, od czego grupa zaczyna.
-		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", r.lit(n, "collapsed") != "true"))...)
+		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. collapsed mówi
+		// tylko, od czego grupa zaczyna.
+		open := r.lit(n, "collapsed") != "true"
+		if was := r.st.opened(n); was != "" {
+			open = was == "true"
+		}
+		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", open))...)
 		r.tag("summary")
 		r.icon(r.lit(n, "icon"))
 		r.esc(caption)

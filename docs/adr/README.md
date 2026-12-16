@@ -28,5 +28,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0020](0020-lists.md) | lista do ułożenia `<sortlist>` i dwa panele `<transfer>` | 8 |
 | [0021](0021-markdown-note.md) | markdown w notatce, konwerter podłącza program | 7 |
 | [0022](0022-dialogs.md) | okna dialogowe `RegisterDialog`, `result` na przycisku | 6 |
+| [0023](0023-opened-parts.md) | otwarta zakładka i zwinięta grupa: pamięć egzemplarza i pinezka | 6 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

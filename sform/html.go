@@ -42,7 +42,8 @@ type state interface {
 	items(n *Node) []Item
 	content(n *Node) string // treść elementu, który ma tekst
 	errorText(n *Node) string
-	loc() locale // język okna
+	opened(n *Node) string // co użytkownik otworzył w elemencie; pusty: jeszcze nic
+	loc() locale           // język okna
 }
 
 type staticState struct {

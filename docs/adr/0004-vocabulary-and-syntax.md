@@ -106,8 +106,8 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
       `Choice.Values`. [P] Bez `as`, `value` i `required`. Tabela z `multiselect` zostaje dla pozycji o kilku
       kolumnach.
     - `<group collapsible="true">` z opcjonalnym `collapsed="true"` (stan początkowy; uzupełnienie Michała).
-      [P] Zwijanie robi przeglądarka (`details`/`summary`), więc stan otwarcia należy do strony i nie jest
-      zapamiętywany między wejściami; zapamiętanie w ustawieniach użytkownika to osobny krok.
+      [P] Zwijanie robi przeglądarka (`details`/`summary`), a co użytkownik
+      zostawił otwarte, pamięta egzemplarz (ADR 0023).
     - `tone` na `<note>` (`neutral`, `info`, `success`, `warning`, `danger`; literał albo `{Nazwa}`) oraz
       `as="badge"`, czyli znaczek stanu w formularzu. Kolor wybiera motyw. **Znaczek w kolumnie tabeli nie
       powstaje tą drogą**: Michał wskazał, że w tabeli właściwym miejscem jest formatowanie warunkowe albo

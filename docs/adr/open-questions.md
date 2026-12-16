@@ -58,8 +58,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
 - **Data z godziną w kolumnie tabeli** (karta niezgodności, 2026-12-15). Edytor kolumny zna tylko dzień, bo `as`
   na kolumnie dopuszcza tylko `type="number"`. Kolumna bez `type` pokazuje godzinę, ale jej nie edytuje.
-- **Otwarta zakładka po oknie modalnym** (2026-12-16). Okno modalne to osobna strona (ADR 0010 pkt 4), więc po powrocie
-  formularz pokazuje pierwszą zakładkę, o ile kursor nie stoi w innej. Wybraną zakładkę musiałby pamiętać egzemplarz.
 - **Reguły między polami** (karta niezgodności, 2026-12-15). Komunikat o całej tabeli („dodaj co najmniej jedno
   działanie”) trafia do notatki nad przyciskami, bo tabela nie ma własnego miejsca na błąd.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
@@ -79,8 +77,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   biblioteka powinna dać gotowe „przywróć stan z pliku formularza”.
 - **Pole stanu a atrybut w klamrach.** Gdy `visible` jest w pliku nazwą w klamrach, przypisanie
   `f.X.Visible = …` w Go jest po cichu ignorowane. Powinno to być błędem albo ostrzeżeniem.
-- **Wybrana zakładka** jest stanem strony, nie programu: program nie umie przełączyć zakładki (np. na tę
-  z błędem), a ukrycie aktywnej zakładki nie wybiera innej.
 - **Tabela jest odsyłana w całości** po zmianie w dowolnej komórce. Przy kilku wierszach to bez znaczenia;
   przy setkach trzeba będzie odsyłać pojedyncze wiersze.
 - **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie

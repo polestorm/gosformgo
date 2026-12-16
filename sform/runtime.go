@@ -90,11 +90,12 @@ type Runtime struct {
 	liveMu   sync.Mutex
 	live     map[string]string
 	liveSeq  int64
-	livePage *snapshot       // cała strona w stanie pośrednim, dla okna otwartego w trakcie procedury
-	force    map[string]bool // elementy, które strona pokazuje inaczej, niż program je przyjął
-	leaving  bool            // trwa kliknięcie przycisku anulowania
-	typing   string          // kontrolka, w której użytkownik jest w trakcie pisania
-	entered  map[string]bool // kontrolki, w których użytkownik coś zmienił w tym zdarzeniu
+	livePage *snapshot         // cała strona w stanie pośrednim, dla okna otwartego w trakcie procedury
+	force    map[string]bool   // elementy, które strona pokazuje inaczej, niż program je przyjął
+	leaving  bool              // trwa kliknięcie przycisku anulowania
+	open     map[string]string // co użytkownik otworzył: element → stan (open.go)
+	typing   string            // kontrolka, w której użytkownik jest w trakcie pisania
+	entered  map[string]bool   // kontrolki, w których użytkownik coś zmienił w tym zdarzeniu
 	shown    bool
 	version  int64
 	snap     *snapshot
@@ -516,9 +517,16 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	}()
 
 	rt.show()
+	if req.Event.Kind == "open" {
+		rt.openEvent(req.Event.Name, req.Event.Arg)
+		rt.saveSettings()
+	}
 	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
 	if rt.snap == nil || req.Version != rt.version || req.Event.Kind == "sync" {
 		return rt.full()
+	}
+	if req.Event.Kind == "open" {
+		return eventResponse{Version: rt.version}
 	}
 	prev := rt.snap
 
@@ -744,6 +752,9 @@ func (rt *Runtime) takeFocus() string {
 			b.ctl.focus = 0
 		}
 	}
+	if key != "" {
+		rt.reveal(key)
+	}
 	return key
 }
 
@@ -884,13 +895,13 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rt.show()
+	focus := rt.takeFocus()
+	if focus == "" {
+		focus = rt.firstFocus()
+	}
 	rt.snap = rt.render()
 	snap := rt.snap
-	focus := rt.takeFocus()
 	rt.mu.Unlock()
-	if focus == "" {
-		focus = rt.form.Root.attrs["focus"].Raw
-	}
 
 	rt.writePage(w, snap, false, focus)
 }

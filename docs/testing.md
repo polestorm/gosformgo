@@ -261,3 +261,7 @@ Nie sprawdzono: Safari, Firefoksa, ekranu dotykowego, czytnika ekranu.
 Drzewo robocze na commicie 0a13583, 58 wymagań przyjętych. Chrome bez okna, prawdziwa mysz i klawisze: zatwierdzenie decyzji
 z pustymi polami, ze złym hasłem (Enter), powrót przez Esc, zatwierdzenie, potem zamknięcie karty samym hasłem; powód jest
 w historii karty. Kursor po powrocie stoi na przycisku, który otworzył okno.
+
+Zakładki i zwijane grupy (commit 61e7a11 i zmiany robocze, 59 wymagań przyjętych), Chrome, mysz i klawisze, karta
+niezgodności: wybrana zakładka i zwinięta instrukcja zostają po oknie zatwierdzenia zamkniętym przez Esc i po odświeżeniu
+strony, także po zmianie zakładki strzałką.
