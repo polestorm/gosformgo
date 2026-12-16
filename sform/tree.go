@@ -258,46 +258,48 @@ func renderTree(r *renderer, n *Node, c ctx) {
 	_, opens := n.attrs["onopen"]
 	r.tag("div", a("class", "sf-table-wrap sf-browse sf-tree"), a("data-sf-node", n.Key), a("data-sf-tree", n.Key),
 		on("data-sf-opens", opens), on("inert", !enabled), on("hidden", !visible))
-	caption := r.text(n, "caption")
-	r.tag("table", a("class", "sf-table"), a("role", "treegrid"), when(caption == "", a("aria-label", c.fallback)))
-	if caption != "" {
-		r.tag("caption")
-		r.esc(caption)
-		r.end("caption")
-	}
-	var t treeBinding
-	if rt, ok := r.st.(*Runtime); ok {
-		t = rt.bound[n.Key].ext.(treeBinding)
-	}
-	fields := treeFields(n, t)
-	var num map[string]bool
-	if t != nil {
-		num = map[string]bool{}
-		for _, f := range fields {
-			sf, _ := t.rowsValue().Type().Elem().FieldByName(f)
-			_, num[f] = showable(sf.Type)
+	r.scrollArea(n, func() {
+		caption := r.text(n, "caption")
+		r.tag("table", a("class", "sf-table"), a("role", "treegrid"), when(caption == "", a("aria-label", c.fallback)))
+		if caption != "" {
+			r.tag("caption")
+			r.esc(caption)
+			r.end("caption")
 		}
-	}
-	if len(n.Children) > 1 {
-		r.b.WriteString("<thead><tr>")
-		for _, col := range n.Children {
-			r.tag("th", a("scope", "col"), when(num[col.attrs["field"].Raw], a("class", "sf-num")))
-			r.esc(r.text(col, "label"))
-			r.b.WriteString("</th>")
+		var t treeBinding
+		if rt, ok := r.st.(*Runtime); ok {
+			t = rt.bound[n.Key].ext.(treeBinding)
 		}
-		r.b.WriteString("</tr></thead>\n")
-	}
-	r.b.WriteString("<tbody>\n")
-	if t == nil || t.rowsValue().Len() == 0 {
-		r.tag("tr")
-		r.tag("td", a("class", "sf-empty"), a("colspan", strconv.Itoa(max(len(fields), 1))))
-		r.esc(loc.msg("no-rows"))
-		r.b.WriteString("</td></tr>\n")
-	} else {
-		drawTree(r, n, t, fields, num)
-	}
-	r.b.WriteString("</tbody>\n")
-	r.end("table")
+		fields := treeFields(n, t)
+		var num map[string]bool
+		if t != nil {
+			num = map[string]bool{}
+			for _, f := range fields {
+				sf, _ := t.rowsValue().Type().Elem().FieldByName(f)
+				_, num[f] = showable(sf.Type)
+			}
+		}
+		if len(n.Children) > 1 {
+			r.b.WriteString("<thead><tr>")
+			for _, col := range n.Children {
+				r.tag("th", a("scope", "col"), when(num[col.attrs["field"].Raw], a("class", "sf-num")))
+				r.esc(r.text(col, "label"))
+				r.b.WriteString("</th>")
+			}
+			r.b.WriteString("</tr></thead>\n")
+		}
+		r.b.WriteString("<tbody>\n")
+		if t == nil || t.rowsValue().Len() == 0 {
+			r.tag("tr")
+			r.tag("td", a("class", "sf-empty"), a("colspan", strconv.Itoa(max(len(fields), 1))))
+			r.esc(loc.msg("no-rows"))
+			r.b.WriteString("</td></tr>\n")
+		} else {
+			drawTree(r, n, t, fields, num)
+		}
+		r.b.WriteString("</tbody>\n")
+		r.end("table")
+	})
 	r.end("div")
 }
 

@@ -206,3 +206,8 @@ wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge
     etykietę pozycji, a `type="date"` sam dzień. W tabeli z wierszami w pamięci filtr i porządek takiej kolumny też
     dotyczą etykiet, także filtr ustawiony przez program. Tabela ze źródłem dostaje w `Query` tekst wpisany przez
     użytkownika, więc etykiety rozpoznaje program.
+35. **[U] Widać, że kolumny się schowały** (Michał, 2026-12-16): pasek przewijania bywa niewidoczny (macOS) albo daleko na
+    dole. [P] Brzeg, za którym są dalsze kolumny, ma cień na całej wysokości i strzałkę, która przewija, a w podpowiedzi
+    wymienia schowane kolumny; przy przewijaniu strony strzałka zostaje na ekranie. Działa bez atrybutu, tak samo
+    w `<tree>` i `<calendar>` (`scroll.go`). Przewinięcie zostaje po odpowiedzi programu, a „Kolumny” i pasek stron
+    nie przewijają się z tabelą.

@@ -627,226 +627,228 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
 		r.b.WriteString("</div>\n")
 	}
-	r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
-	r.b.WriteString("\n")
-	if caption := r.text(n, "caption"); caption != "" {
-		r.tag("caption")
-		r.esc(caption)
-		r.end("caption")
-	}
-	r.b.WriteString("<thead><tr>")
-	if multi {
-		r.tag("th", a("scope", "col"), a("class", "sf-check-col"))
-		r.tag("input", a("type", "checkbox"), a("data-sf-checkall", ""), a("aria-label", loc.msg("check-all")), on("disabled", !enabled))
-		r.b.WriteString("</th>")
-	}
-	for _, co := range cols {
-		order, fixed := strings.CutSuffix(co.order, " fixed")
-		width := ""
-		if w := info.width[co.field]; w > 0 && co.resize {
-			width = strconv.Itoa(w)
+	r.scrollArea(n, func() {
+		r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
+		r.b.WriteString("\n")
+		if caption := r.text(n, "caption"); caption != "" {
+			r.tag("caption")
+			r.esc(caption)
+			r.end("caption")
 		}
-		if editable && !always && co.editor != nil {
-			// Kolumna od początku ma miejsce na swój edytor.
-			co.class = strings.TrimSpace(co.class + " sf-for-" + co.editor.Kind)
-		}
-		r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order), opt("data-sf-width", width),
-			when(co.move, a("draggable", "true")), when(co.move, a("data-sf-move", co.field)))
-		if co.order != "" && !fixed {
-			r.tag("button", a("type", "button"), a("class", "sf-sort"), a("data-sf-sort", co.field), on("disabled", !enabled))
-			r.esc(co.label)
-			r.b.WriteString("</button>")
-		} else {
-			r.esc(co.label)
-		}
-		if co.required {
-			r.b.WriteString(` <span class="sf-req" aria-hidden="true">*</span>`)
-		}
-		if co.resize {
-			r.tag("span", a("class", "sf-resize"), a("data-sf-resize", co.field), a("aria-hidden", "true"))
-			r.b.WriteString("</span>")
-		}
-		r.b.WriteString("</th>")
-	}
-	if rowTools {
-		r.tag("th", a("scope", "col"), a("class", "sf-actions"))
-		r.tag("span", a("class", "sf-hidden-text"))
-		r.esc(loc.msg("actions"))
-		r.b.WriteString("</span>")
-		if insertable {
-			rowIcon(r, r.id(n)+"-add", "insert", "add", loc.msg("add-row"), enabled) // nad ikonami wierszy
-		}
-		r.b.WriteString("</th>")
-	}
-	r.b.WriteString("</tr>")
-	if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
-		// Wiersz filtrów: warunek pod nagłówkiem każdej kolumny, którą formularz pozwala filtrować.
-		r.b.WriteString("\n<tr class=\"sf-filters\">")
+		r.b.WriteString("<thead><tr>")
 		if multi {
-			r.b.WriteString("<td></td>")
+			r.tag("th", a("scope", "col"), a("class", "sf-check-col"))
+			r.tag("input", a("type", "checkbox"), a("data-sf-checkall", ""), a("aria-label", loc.msg("check-all")), on("disabled", !enabled))
+			r.b.WriteString("</th>")
 		}
 		for _, co := range cols {
-			r.tag("td")
-			if co.filter {
-				renderFilter(r, n, co.field, co.label, info.filter(co.field), enabled)
+			order, fixed := strings.CutSuffix(co.order, " fixed")
+			width := ""
+			if w := info.width[co.field]; w > 0 && co.resize {
+				width = strconv.Itoa(w)
 			}
-			r.b.WriteString("</td>")
+			if editable && !always && co.editor != nil {
+				// Kolumna od początku ma miejsce na swój edytor.
+				co.class = strings.TrimSpace(co.class + " sf-for-" + co.editor.Kind)
+			}
+			r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order), opt("data-sf-width", width),
+				when(co.move, a("draggable", "true")), when(co.move, a("data-sf-move", co.field)))
+			if co.order != "" && !fixed {
+				r.tag("button", a("type", "button"), a("class", "sf-sort"), a("data-sf-sort", co.field), on("disabled", !enabled))
+				r.esc(co.label)
+				r.b.WriteString("</button>")
+			} else {
+				r.esc(co.label)
+			}
+			if co.required {
+				r.b.WriteString(` <span class="sf-req" aria-hidden="true">*</span>`)
+			}
+			if co.resize {
+				r.tag("span", a("class", "sf-resize"), a("data-sf-resize", co.field), a("aria-hidden", "true"))
+				r.b.WriteString("</span>")
+			}
+			r.b.WriteString("</th>")
 		}
 		if rowTools {
-			r.b.WriteString(`<td class="sf-actions"></td>`)
+			r.tag("th", a("scope", "col"), a("class", "sf-actions"))
+			r.tag("span", a("class", "sf-hidden-text"))
+			r.esc(loc.msg("actions"))
+			r.b.WriteString("</span>")
+			if insertable {
+				rowIcon(r, r.id(n)+"-add", "insert", "add", loc.msg("add-row"), enabled) // nad ikonami wierszy
+			}
+			r.b.WriteString("</th>")
 		}
 		r.b.WriteString("</tr>")
-	}
-	r.b.WriteString("</thead>\n<tbody>\n")
-	span := len(cols)
-	if multi {
-		span++
-	}
-	if rowTools {
-		span++
-	}
-	switch {
-	case info.err != "":
-		r.tag("tr")
-		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-error"), a("role", "alert"))
-		r.esc(info.err)
-		r.b.WriteString("</td></tr>\n")
-	case len(info.rows) == 0:
-		r.tag("tr")
-		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-empty"))
-		r.esc(loc.msg("no-rows"))
-		r.b.WriteString("</td></tr>\n")
-	}
-	for at, i := range info.rows {
-		class, tab := "", "-1"
-		if i == selected {
-			class = "sf-selected"
-		}
-		if i == selected || (at == 0 && !slices.Contains(info.rows, selected)) {
-			tab = "0" // jeden wiersz na drodze klawisza Tab; po pozostałych chodzą strzałki
-		}
-		inEdit := editable && (always || i == info.editing)
-		if inEdit {
-			tab = "" // w wierszu są pola; Tab chodzi po nich
-			if !always {
-				class = strings.TrimSpace(class + " sf-editing")
+		if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
+			// Wiersz filtrów: warunek pod nagłówkiem każdej kolumny, którą formularz pozwala filtrować.
+			r.b.WriteString("\n<tr class=\"sf-filters\">")
+			if multi {
+				r.b.WriteString("<td></td>")
 			}
-		}
-		undo := inEdit && always && info.undo != nil && info.undo(i)
-		if undo {
-			class = strings.TrimSpace(class + " sf-pending")
-		}
-		r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), opt("tabindex", tab), opt("class", class))
-		if multi {
-			r.tag("td", a("class", "sf-check-col"))
-			r.tag("input", a("type", "checkbox"), a("data-sf-check", strconv.Itoa(i)), a("aria-label", loc.msg("check-row")),
-				on("checked", info.checked[i]), on("disabled", !enabled))
-			r.b.WriteString("</td>")
-		}
-		for _, co := range cols {
-			if inEdit && co.editor != nil {
-				locked := st.cellLocked(n, i, co.field)
-				ct := control{
-					n: co.editor, named: true, aria: co.label,
-					id:      fmt.Sprintf("%s-%d-%s", r.id(n), i, co.field),
-					key:     fmt.Sprintf("%s.%d.%s", n.Key, i, co.field),
-					value:   st.cellText(n, i, co.editor),
-					checked: st.cellBool(n, i, co.editor),
-					enabled: true, readonly: locked,
-					err: st.cellError(n, i, co.editor), table: n, row: i,
-				}
-				r.tag("td", a("class", "sf-cell-edit"))
-				if (!always || co.num) && co.editor.Kind != "check" {
-					// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją. Gdy pola są widoczne
-					// stale, robi to tylko dla liczb: ucięta kwota wygląda jak inna kwota, a długi tekst rozpychałby tabelę.
-					size := "sf-cell-size"
-					if co.num {
-						size += " sf-num"
-					}
-					r.tag("span", a("class", size), a("aria-hidden", "true"))
-					r.esc(st.browseCell(n, i, co.field))
-					r.b.WriteString("</span>")
-				}
-				vocabulary[co.editor.Kind].input(r, ct)
-				if ct.err != "" {
-					r.tag("div", a("class", "sf-error"), a("id", ct.id+"-err"), a("role", "alert"))
-					r.esc(ct.err)
-					r.end("div")
+			for _, co := range cols {
+				r.tag("td")
+				if co.filter {
+					renderFilter(r, n, co.field, co.label, info.filter(co.field), enabled)
 				}
 				r.b.WriteString("</td>")
-				continue
 			}
-			r.tag("td", when(co.num, a("class", "sf-num")))
-			if text := st.browseCell(n, i, co.field); info.kind[co.field] == kindOfBool {
-				// Tak albo nie wygląda tak samo jak pole zaznaczenia w edycji; słowo zostaje dla czytnika ekranu.
-				r.tag("span", a("class", "sf-bool"), on("data-sf-on", text == loc.msg("cell-yes")))
-				r.tag("span", a("class", "sf-hidden-text"))
-				r.esc(text)
-				r.b.WriteString("</span></span>")
-			} else {
-				r.esc(text)
+			if rowTools {
+				r.b.WriteString(`<td class="sf-actions"></td>`)
 			}
-			r.b.WriteString("</td>")
+			r.b.WriteString("</tr>")
 		}
-		if rowTools {
-			r.tag("td", a("class", "sf-actions"))
-			button := func(attr, value, icon, text string, on2 bool) {
-				r.tag("button", a("type", "button"), a("class", "sf-button"), a(attr, value), on("disabled", !enabled || !on2))
-				r.icon(icon)
-				r.esc(text)
-				r.b.WriteString("</button>")
-			}
-			for _, action := range actions {
-				if vis, on2 := st.actionState(n, action, i); vis {
-					button("data-sf-action", action.attrs["name"].Raw, r.lit(action, "icon"), r.text(action, "caption"), on2)
-				}
-			}
-			if editable || deletable {
-				// Stałe miejsce na dwie ikony: przejście w edycję niczego nie przesuwa.
-				r.tag("span", a("class", "sf-row-tools"))
-				switch {
-				case undo || inEdit && !always:
-					rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "post", "confirm", loc.msg("save-row"), enabled)
-					rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "undo", "cancel", loc.msg("cancel-row"), enabled)
-				default:
-					if editable && !always {
-						rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "edit", "edit", loc.msg("edit-row"), enabled)
-					}
-					if deletable {
-						rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "delete", "delete", loc.msg("delete-row"), enabled)
-					}
-				}
-				r.end("span")
-			}
-			r.b.WriteString("</td>")
-		}
-		r.b.WriteString("</tr>\n")
-	}
-	r.b.WriteString("</tbody>\n")
-	if slices.ContainsFunc(cols, func(co column) bool { return co.summary != "" }) {
-		// Wiersz podsumowania: suma bez podpisu, pozostałe rodzaje z podpisem.
-		r.b.WriteString("<tfoot><tr class=\"sf-summary\">")
+		r.b.WriteString("</thead>\n<tbody>\n")
+		span := len(cols)
 		if multi {
-			r.b.WriteString("<td></td>")
-		}
-		for _, co := range cols {
-			r.tag("td", when(co.num, a("class", "sf-num")), when(co.summary != "", a("aria-label", loc.msg("summary-"+co.summary)+": "+co.label)))
-			if text := info.summary[co.field]; co.summary != "" && text != "" {
-				if co.summary != "sum" {
-					r.tag("span", a("class", "sf-summary-kind"))
-					r.esc(loc.msg("summary-" + co.summary))
-					r.b.WriteString("</span> ")
-				}
-				r.esc(text)
-			}
-			r.b.WriteString("</td>")
+			span++
 		}
 		if rowTools {
-			r.b.WriteString(`<td class="sf-actions"></td>`)
+			span++
 		}
-		r.b.WriteString("</tr></tfoot>\n")
-	}
-	r.end("table")
+		switch {
+		case info.err != "":
+			r.tag("tr")
+			r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-error"), a("role", "alert"))
+			r.esc(info.err)
+			r.b.WriteString("</td></tr>\n")
+		case len(info.rows) == 0:
+			r.tag("tr")
+			r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-empty"))
+			r.esc(loc.msg("no-rows"))
+			r.b.WriteString("</td></tr>\n")
+		}
+		for at, i := range info.rows {
+			class, tab := "", "-1"
+			if i == selected {
+				class = "sf-selected"
+			}
+			if i == selected || (at == 0 && !slices.Contains(info.rows, selected)) {
+				tab = "0" // jeden wiersz na drodze klawisza Tab; po pozostałych chodzą strzałki
+			}
+			inEdit := editable && (always || i == info.editing)
+			if inEdit {
+				tab = "" // w wierszu są pola; Tab chodzi po nich
+				if !always {
+					class = strings.TrimSpace(class + " sf-editing")
+				}
+			}
+			undo := inEdit && always && info.undo != nil && info.undo(i)
+			if undo {
+				class = strings.TrimSpace(class + " sf-pending")
+			}
+			r.tag("tr", a("data-sf-row", strconv.Itoa(i)), a("id", fmt.Sprintf("%s-row-%d", r.id(n), i)), opt("tabindex", tab), opt("class", class))
+			if multi {
+				r.tag("td", a("class", "sf-check-col"))
+				r.tag("input", a("type", "checkbox"), a("data-sf-check", strconv.Itoa(i)), a("aria-label", loc.msg("check-row")),
+					on("checked", info.checked[i]), on("disabled", !enabled))
+				r.b.WriteString("</td>")
+			}
+			for _, co := range cols {
+				if inEdit && co.editor != nil {
+					locked := st.cellLocked(n, i, co.field)
+					ct := control{
+						n: co.editor, named: true, aria: co.label,
+						id:      fmt.Sprintf("%s-%d-%s", r.id(n), i, co.field),
+						key:     fmt.Sprintf("%s.%d.%s", n.Key, i, co.field),
+						value:   st.cellText(n, i, co.editor),
+						checked: st.cellBool(n, i, co.editor),
+						enabled: true, readonly: locked,
+						err: st.cellError(n, i, co.editor), table: n, row: i,
+					}
+					r.tag("td", a("class", "sf-cell-edit"))
+					if (!always || co.num) && co.editor.Kind != "check" {
+						// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją. Gdy pola są widoczne
+						// stale, robi to tylko dla liczb: ucięta kwota wygląda jak inna kwota, a długi tekst rozpychałby tabelę.
+						size := "sf-cell-size"
+						if co.num {
+							size += " sf-num"
+						}
+						r.tag("span", a("class", size), a("aria-hidden", "true"))
+						r.esc(st.browseCell(n, i, co.field))
+						r.b.WriteString("</span>")
+					}
+					vocabulary[co.editor.Kind].input(r, ct)
+					if ct.err != "" {
+						r.tag("div", a("class", "sf-error"), a("id", ct.id+"-err"), a("role", "alert"))
+						r.esc(ct.err)
+						r.end("div")
+					}
+					r.b.WriteString("</td>")
+					continue
+				}
+				r.tag("td", when(co.num, a("class", "sf-num")))
+				if text := st.browseCell(n, i, co.field); info.kind[co.field] == kindOfBool {
+					// Tak albo nie wygląda tak samo jak pole zaznaczenia w edycji; słowo zostaje dla czytnika ekranu.
+					r.tag("span", a("class", "sf-bool"), on("data-sf-on", text == loc.msg("cell-yes")))
+					r.tag("span", a("class", "sf-hidden-text"))
+					r.esc(text)
+					r.b.WriteString("</span></span>")
+				} else {
+					r.esc(text)
+				}
+				r.b.WriteString("</td>")
+			}
+			if rowTools {
+				r.tag("td", a("class", "sf-actions"))
+				button := func(attr, value, icon, text string, on2 bool) {
+					r.tag("button", a("type", "button"), a("class", "sf-button"), a(attr, value), on("disabled", !enabled || !on2))
+					r.icon(icon)
+					r.esc(text)
+					r.b.WriteString("</button>")
+				}
+				for _, action := range actions {
+					if vis, on2 := st.actionState(n, action, i); vis {
+						button("data-sf-action", action.attrs["name"].Raw, r.lit(action, "icon"), r.text(action, "caption"), on2)
+					}
+				}
+				if editable || deletable {
+					// Stałe miejsce na dwie ikony: przejście w edycję niczego nie przesuwa.
+					r.tag("span", a("class", "sf-row-tools"))
+					switch {
+					case undo || inEdit && !always:
+						rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "post", "confirm", loc.msg("save-row"), enabled)
+						rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "undo", "cancel", loc.msg("cancel-row"), enabled)
+					default:
+						if editable && !always {
+							rowIcon(r, fmt.Sprintf("%s-a%d", r.id(n), i), "edit", "edit", loc.msg("edit-row"), enabled)
+						}
+						if deletable {
+							rowIcon(r, fmt.Sprintf("%s-b%d", r.id(n), i), "delete", "delete", loc.msg("delete-row"), enabled)
+						}
+					}
+					r.end("span")
+				}
+				r.b.WriteString("</td>")
+			}
+			r.b.WriteString("</tr>\n")
+		}
+		r.b.WriteString("</tbody>\n")
+		if slices.ContainsFunc(cols, func(co column) bool { return co.summary != "" }) {
+			// Wiersz podsumowania: suma bez podpisu, pozostałe rodzaje z podpisem.
+			r.b.WriteString("<tfoot><tr class=\"sf-summary\">")
+			if multi {
+				r.b.WriteString("<td></td>")
+			}
+			for _, co := range cols {
+				r.tag("td", when(co.num, a("class", "sf-num")), when(co.summary != "", a("aria-label", loc.msg("summary-"+co.summary)+": "+co.label)))
+				if text := info.summary[co.field]; co.summary != "" && text != "" {
+					if co.summary != "sum" {
+						r.tag("span", a("class", "sf-summary-kind"))
+						r.esc(loc.msg("summary-" + co.summary))
+						r.b.WriteString("</span> ")
+					}
+					r.esc(text)
+				}
+				r.b.WriteString("</td>")
+			}
+			if rowTools {
+				r.b.WriteString(`<td class="sf-actions"></td>`)
+			}
+			r.b.WriteString("</tr></tfoot>\n")
+		}
+		r.end("table")
+	})
 	if info.pages > 1 || info.active > 0 {
 		r.tag("div", a("class", "sf-pager"))
 		r.tag("span", a("class", "sf-pager-count"))

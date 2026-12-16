@@ -1,5 +1,5 @@
 /* Tabela: kontrolki w komórkach, wskazany wiersz wyróżniony. */
-.sf-table-wrap { overflow-x: auto; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
+.sf-table-wrap { background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
 .sf-table { width: 100%; border-collapse: collapse; }
 .sf-table > caption { padding: 0.6rem 0.75rem 0.2rem; font-weight: 600; text-align: left; }
 .sf-table th { padding: 0.4rem 0.4rem 0.3rem; font-size: 0.85rem; font-weight: 600; text-align: left; color: var(--sf-muted); white-space: nowrap; border-bottom: 1px solid var(--sf-line); }

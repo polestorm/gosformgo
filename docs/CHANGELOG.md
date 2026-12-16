@@ -91,3 +91,6 @@
 - Fixed: in an English window `1,234.50` was refused and `1,234` was read as 1.234. The same holds for the dot in German,
   Spanish and Italian.
 - Fixed: in a table with `editing="always"` a number column grows to fit the number, so a long amount is no longer cut.
+- When a table, a tree or a calendar is wider than the form, a shadow and an arrow at the edge show that there are more
+  columns; the arrow scrolls and its tooltip names them. The scroll position stays after an answer of the program, and
+  the column menu and the pager no longer scroll away with the table.

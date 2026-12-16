@@ -159,8 +159,8 @@ func init() {
 		after:  afterTable,
 		keep:   keepTable, restore: restoreTable, settable: tableSettable,
 		render: renderTable,
-		css:    tableCSS,
-		js:     tableJS,
+		css:    scrollCSS + tableCSS,
+		js:     scrollJS + tableJS,
 	})
 	register("column", &element{
 		attrs:    columnAttrs,

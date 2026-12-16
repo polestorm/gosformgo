@@ -302,55 +302,57 @@ func renderCalendar(r *renderer, n *Node, c ctx) {
 	}
 	r.end("div")
 
-	r.tag("table", a("role", "grid"), a("aria-labelledby", r.id(n)+"-month"))
-	r.b.WriteString("<thead><tr>")
-	for i := range 7 {
-		r.tag("th", a("scope", "col"))
-		r.esc(loc.msg("weekday-" + strconv.Itoa(i+1)))
-		r.b.WriteString("</th>")
-	}
-	r.b.WriteString("</tr></thead>\n<tbody>\n")
-	// Klawiaturą wchodzi się na wskazany dzień, a gdy go nie widać, na dzisiejszy albo pierwszy miesiąca.
-	enter := first
-	for _, d := range []dayNo{today, chosen} {
-		if d >= first && d <= last {
-			enter = d
+	r.scrollArea(n, func() {
+		r.tag("table", a("role", "grid"), a("aria-labelledby", r.id(n)+"-month"))
+		r.b.WriteString("<thead><tr>")
+		for i := range 7 {
+			r.tag("th", a("scope", "col"))
+			r.esc(loc.msg("weekday-" + strconv.Itoa(i+1)))
+			r.b.WriteString("</th>")
 		}
-	}
-	for d := from; d <= to; d++ {
-		if (d-from)%7 == 0 {
-			r.b.WriteString("<tr>")
+		r.b.WriteString("</tr></thead>\n<tbody>\n")
+		// Klawiaturą wchodzi się na wskazany dzień, a gdy go nie widać, na dzisiejszy albo pierwszy miesiąca.
+		enter := first
+		for _, d := range []dayNo{today, chosen} {
+			if d >= first && d <= last {
+				enter = d
+			}
 		}
-		iso, class := d.time().Format("2006-01-02"), "sf-day"
-		if d < first || d > last {
-			class += " sf-outside"
+		for d := from; d <= to; d++ {
+			if (d-from)%7 == 0 {
+				r.b.WriteString("<tr>")
+			}
+			iso, class := d.time().Format("2006-01-02"), "sf-day"
+			if d < first || d > last {
+				class += " sf-outside"
+			}
+			if d == chosen {
+				class += " sf-selected"
+			}
+			tab := "-1"
+			if d == enter {
+				tab = "0"
+			}
+			r.tag("td", a("class", class), a("data-sf-day", iso), a("id", r.id(n)+"-day-"+iso), a("tabindex", tab),
+				a("aria-selected", strconv.FormatBool(d == chosen)), when(d == today, a("aria-current", "date")))
+			r.tag("span", a("class", "sf-day-no"))
+			r.b.WriteString(strconv.Itoa(d.time().Day()) + "</span>")
+			for _, i := range entries[d] {
+				text := entryText(cal, i, d, fields, loc)
+				picked := i == *cal.selected()
+				r.tag("button", a("type", "button"), a("class", map[bool]string{false: "sf-entry", true: "sf-entry sf-selected"}[picked]),
+					a("id", fmt.Sprintf("%s-%s-%d", r.id(n), iso, i)), a("data-sf-entry", strconv.Itoa(i)), a("title", text), when(picked, a("aria-pressed", "true")))
+				r.esc(text)
+				r.b.WriteString("</button>")
+			}
+			r.b.WriteString("</td>")
+			if (d-from)%7 == 6 {
+				r.b.WriteString("</tr>\n")
+			}
 		}
-		if d == chosen {
-			class += " sf-selected"
-		}
-		tab := "-1"
-		if d == enter {
-			tab = "0"
-		}
-		r.tag("td", a("class", class), a("data-sf-day", iso), a("id", r.id(n)+"-day-"+iso), a("tabindex", tab),
-			a("aria-selected", strconv.FormatBool(d == chosen)), when(d == today, a("aria-current", "date")))
-		r.tag("span", a("class", "sf-day-no"))
-		r.b.WriteString(strconv.Itoa(d.time().Day()) + "</span>")
-		for _, i := range entries[d] {
-			text := entryText(cal, i, d, fields, loc)
-			picked := i == *cal.selected()
-			r.tag("button", a("type", "button"), a("class", map[bool]string{false: "sf-entry", true: "sf-entry sf-selected"}[picked]),
-				a("id", fmt.Sprintf("%s-%s-%d", r.id(n), iso, i)), a("data-sf-entry", strconv.Itoa(i)), a("title", text), when(picked, a("aria-pressed", "true")))
-			r.esc(text)
-			r.b.WriteString("</button>")
-		}
-		r.b.WriteString("</td>")
-		if (d-from)%7 == 6 {
-			r.b.WriteString("</tr>\n")
-		}
-	}
-	r.b.WriteString("</tbody>\n")
-	r.end("table")
+		r.b.WriteString("</tbody>\n")
+		r.end("table")
+	})
 	r.end("div")
 }
 

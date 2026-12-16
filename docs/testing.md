@@ -270,3 +270,7 @@ Kwoty i ilości (commit c98d441 i zmiany robocze, 60 wymagań przyjętych), Chro
 wpisanie `12345,6` i `1 250` daje `12 345,60`, `1 250` i przeliczone sumy z walutą. Zapis angielski i niemiecki sprawdzają testy.
 Pomiar w Chrome wykrył ucinanie kwoty `12 345,60` w tabeli `editing="always"` (pole 67 px, tekst 77 px); po poprawce pole
 ma 77 px, a pole z `15 432 000,00` mieści całą kwotę. Tabela jest wtedy szersza niż formularz (731 px na 702) i przewija się w bok.
+
+Schowane kolumny (commit 30d9714 i zmiany robocze, 61 wymagań przyjętych), Chrome bez okna, szerokości 1300, 660, 500 i 420 px:
+cień i strzałka na liście faktur i w planie miesiąca, brak obu w drzewie, które się mieści; przewinięcie strzałką (mysz i Enter),
+zachowane po sortowaniu i zmianie strony. Safari, Firefox i ekran dotykowy niesprawdzone.
