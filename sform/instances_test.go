@@ -447,3 +447,82 @@ func TestStartOverRecreatesTheInstance(t *testing.T) {
 		t.Errorf("a form without the attribute should not start over: %d", status)
 	}
 }
+
+const afterAskForm = `<form name="AfterAsk" focus="First">
+  <edit name="First"/><edit name="Second"/>
+  <buttons><button name="Many" caption="Pytania" onclick="ManyClick"/><button name="Leave" caption="Dalej" onclick="LeaveClick"/></buttons>
+</form>`
+
+type afterAskTarget struct {
+	Window        Window
+	First, Second Edit
+	Many, Leave   Button
+	answers       []string
+}
+
+func (f *afterAskTarget) ManyClick() {
+	for _, q := range []string{"a", "b", "c", "d"} {
+		f.answers = append(f.answers, f.Window.Ask(q, "Tak", "Nie"))
+	}
+	f.Second.SetFocus()
+}
+
+func (f *afterAskTarget) LeaveClick() {
+	f.Window.Ask("Wyjść?", "Tak")
+	f.Window.Open("HubForm")
+}
+
+// Po oknie modalnym odpowiedź zdarzenia nie ma już odbiorcy: kursor i przejście do innego formularza
+// dostaje strona, która się potem załaduje. Pytań w jednej procedurze może być dowolnie wiele.
+// REQ: APP-001
+func TestProcedureContinuesAfterQuestions(t *testing.T) {
+	wb := newInstances(t, false)
+	form, err := Parse(strings.NewReader(afterAskForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &afterAskTarget{}
+	if err := RegisterSingle(wb.app, form, func(*Create) (*afterAskTarget, error) { return f, nil }); err != nil {
+		t.Fatal(err)
+	}
+	c, path, _ := wb.open("/AfterAsk/")
+	// Pytanie n-te i kolejne stoją pod adresem formularza, który na nie czeka.
+	answer := func() {
+		t.Helper()
+		for range 400 {
+			status, loc, _ := wb.do("GET", path)
+			if status == http.StatusSeeOther && strings.Contains(loc, "Ask") {
+				q, _, _ := wb.open(resolve(path, loc))
+				q.send("click", "A1", nil)
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatal("no question is waiting")
+	}
+	c.send("click", "Many", nil)
+	for range 4 {
+		answer()
+	}
+	focus := ""
+	p, _, page := wb.open(path)
+	if strings.Contains(page, "data-sf-sync") {
+		focus = p.send("sync", "", nil).Focus
+	} else if m := regexp.MustCompile(`data-sf-focus="([^"]+)"`).FindStringSubmatch(page); m != nil {
+		focus = m[1]
+	}
+	if len(f.answers) != 4 || focus != "Second" {
+		t.Errorf("answers %q, focus on %q", f.answers, focus)
+	}
+	c, _, _ = wb.open(path)
+	c.send("click", "Leave", nil)
+	answer()
+	status, loc, page := wb.do("GET", path)
+	if status == 200 && strings.Contains(page, "data-sf-sync") {
+		p, _, _ = wb.open(path)
+		loc = p.send("sync", "", nil).Go
+	}
+	if !strings.Contains(loc, "HubForm") {
+		t.Errorf("after the answer the program opened HubForm, the page got %q (%d)", loc, status)
+	}
+}

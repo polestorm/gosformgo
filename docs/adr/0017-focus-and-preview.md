@@ -17,7 +17,8 @@ puste, a drzewo, plan miesiąca i wybór zapisu nie działały.
    inna nazwa to błąd pliku. Zakładka i zwinięta grupa, w których stoi kontrolka, otwierają się same.
    Bez `focus` nic się nie zmienia: kursor nie stoi nigdzie (Delphi wybrałoby pierwszą kontrolkę).
 3. **[P] W programie `f.NIP.SetFocus()`**, jak w Delphi: kursor przechodzi po zakończeniu procedury, wygrywa
-   ostatnie wywołanie, a wywołanie przed pokazaniem okna ma pierwszeństwo przed `focus` z pliku.
+   ostatnie wywołanie, a wywołanie przed pokazaniem okna ma pierwszeństwo przed `focus` z pliku. Działa też
+   po `Ask` i `ShowModal`: kursor dostaje strona, która ładuje się po zamknięciu okna.
 4. **[P] `sform.Preview` uruchamia formularz bez programu** w zwykłym oknie tego samego silnika. Kontrakt
    mówi, czego brakuje: wiersze i listy dostają dane przykładowe, a każda procedura istnieje i tylko zgłasza,
    że ją zawołano. `ondelete` dodatkowo usuwa wiersz, bo w programie to ona o tym decyduje. `sform.Vocabulary`

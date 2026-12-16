@@ -16,7 +16,8 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 4b+ | strona kontrolek (`sformdemo`, adres `/play/`): spis, edytor pliku, działający podgląd, motywy (ADR 0017) | wykonane 2026-12-15 |
 | 4c | edycja w tabeli: `editable`, `insertable`, `deletable`, tryby `row` i `always`; koniec zapisu tymczasowego | wykonany 2026-12-15 |
 | 4d | wiersz podsumowania (`summary`) i zaznaczanie wielu wierszy (`multiselect`); eksport CSV i lista wartości w filtrze odłożone za krok 5 | wykonany 2026-12-15 |
-| 5 | próba na ksefbridge (osobny katalog roboczy gita): ustawienia, certyfikat, lista faktur | — |
+| 4e | karta niezgodności według QMS w `sformdemo`: jeden zapis, cztery etapy; braki formatu w `open-questions.md` | wykonana 2026-12-15 |
+| 5 | próba na ksefbridge: ustawienia, certyfikat, lista faktur | zarzucona 2026-12-15, zastępuje ją krok 4e |
 | później | fuzzing i v0.1.0, drugi odbiorca (terminal), kreator | — |
 
 ## Stan kryteriów MVP (ADR 0001)
@@ -31,7 +32,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | K6 | brak: nie ma fuzzerów ani limitów wejścia |
 | K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
 | K8 | spełnione |
-| K9 | brak |
+| K9 | w części (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`; brakuje zatwierdzenia z hasłem albo powodem (`open-questions.md`) |
 | K10 | szkielet |
 
 ## Układ kodu (od 2026-12-15)

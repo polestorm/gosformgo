@@ -539,7 +539,11 @@ func (w *Window) ShowModal(form string, arg ...any) string {
 	rt.st.Lock()
 	rt.waiting = target
 	rt.st.Unlock()
-	rt.modalCh <- rt.base + target.path // strona przechodzi do okna; procedura czeka niżej
+	rt.asked = true
+	select {
+	case rt.modalCh <- rt.base + target.path: // strona przechodzi do okna; procedura czeka niżej
+	default: // kolejne okno tej samej procedury: na odpowiedź nikt już nie czeka, stronę kieruje tu enter
+	}
 	return <-result
 }
 

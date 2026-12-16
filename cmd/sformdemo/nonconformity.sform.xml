@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="NonconformityForm" caption="{Title}" oncreate="FormCreate" focus="Subject" width="wide">
+  <note name="Stage" as="badge" tone="{StageTone}"/>
+  <group caption="Co zrobić na tym etapie" icon="help" collapsible="true">
+    <note name="Guide" format="markdown"/>
+  </group>
+  <tabs>
+    <tab caption="Zgłoszenie" icon="warning">
+      <fields>
+        <edit name="Subject" label="Czego dotyczy" required="true" maxlength="120" readonly="{IsClosed}"/>
+        <choice name="Source" label="Źródło" as="radio" readonly="{IsDecided}" onchange="SourceChange">
+          <item value="product" label="Wyrób"/>
+          <item value="process" label="Proces"/>
+          <item value="delivery" label="Dostawa"/>
+          <item value="audit" label="Audyt"/>
+        </choice>
+        <lookup name="Batch" label="Partia" required="true" visible="{ConcernsBatch}" readonly="{IsDecided}" placeholder="numer albo wyrób">
+          <column field="Number" label="Partia"/>
+          <column field="Product" label="Wyrób"/>
+          <column field="Supplier" label="Dostawca"/>
+        </lookup>
+        <number name="Quantity" label="Ilość niezgodna" required="true" min="1" max="{BatchSize}" unit="szt." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
+        <date name="Detected" label="Wykryto" as="datetime" required="true" max="{Today}" readonly="{IsDecided}"/>
+        <choice name="Severity" label="Waga" as="radio" hint="Duża: wpływ na bezpieczeństwo albo na spełnienie wymagań wyrobu." readonly="{IsDecided}">
+          <item value="minor" label="Mała"/>
+          <item value="major" label="Duża"/>
+        </choice>
+        <edit name="Description" label="Opis" lines="5" required="true" hint="Co stwierdzono, względem jakiego wymagania i jak to wykryto." readonly="{IsDecided}"/>
+        <files name="Evidence" label="Dowody" accept="pdf,png,jpg" readonly="{IsClosed}"/>
+      </fields>
+    </tab>
+    <tab caption="Ocena i decyzja" icon="confirm" visible="{IsHeld}">
+      <fields>
+        <edit name="Place" label="Miejsce odłożenia" required="true" hint="Gdzie stoi oddzielony i oznaczony wyrób." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
+        <transfer name="Team" label="Oceniają" source="People" required="true" ordered="true" hint="Pierwsza osoba prowadzi ocenę." readonly="{IsDecided}"/>
+        <edit name="Assessment" label="Ocena" lines="4" required="true" readonly="{IsDecided}"/>
+        <choice name="Decision" label="Decyzja" required="true" source="Decisions" readonly="{IsDecided}"/>
+        <edit name="Reason" label="Uzasadnienie zezwolenia" lines="3" required="true" visible="{IsConcession}" readonly="{IsDecided}"/>
+        <choice name="Approver" label="Zezwolenia udziela" required="true" source="People" visible="{IsConcession}" readonly="{IsDecided}"/>
+      </fields>
+    </tab>
+    <tab caption="Działania" icon="task" visible="{IsHeld}">
+      <table name="Actions" caption="Korekcje i działania korygujące" readonly="{IsClosed}" editable="true" insertable="true" deletable="true" onnewrow="ActionNew" ondelete="ActionDelete">
+        <column field="What" label="Działanie" grow="true" required="true"/>
+        <column field="Kind" label="Rodzaj" type="choice" source="ActionKinds" required="true"/>
+        <column field="Person" label="Odpowiada" type="choice" source="People" required="true"/>
+        <column field="Due" label="Termin" type="date" required="true" min="{DetectedDay}"/>
+        <column field="Done" label="Wykonane"/>
+      </table>
+      <check name="NeedsCAPA" label="Przyczyna wymaga osobnego postępowania CAPA" readonly="{IsClosed}"/>
+    </tab>
+    <tab caption="Historia" icon="history">
+      <table name="History">
+        <column field="At" label="Kiedy"/>
+        <column field="Who" label="Kto"/>
+        <column field="What" label="Co" grow="true"/>
+      </table>
+    </tab>
+  </tabs>
+  <note name="Status" visible="false" tone="{StatusTone}"/>
+  <buttons>
+    <button name="Save" caption="Zapisz szkic" icon="save" visible="{IsOpen}" onclick="SaveClick"/>
+    <button name="Next" caption="{NextStep}" default="true" visible="{IsOpen}" onclick="NextClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
+  </buttons>
+</form>

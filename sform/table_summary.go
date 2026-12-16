@@ -61,9 +61,9 @@ func summarize(rt *Runtime, table *Node, rows reflect.Value, shown []int) map[st
 		}
 		switch {
 		case dates && op == "min":
-			out[field] = showField(reflect.ValueOf(first), loc)
+			out[field] = rt.columnText(col, reflect.ValueOf(first))
 		case dates && op == "max":
-			out[field] = showField(reflect.ValueOf(last), loc)
+			out[field] = rt.columnText(col, reflect.ValueOf(last))
 		case dates:
 		case op == "sum":
 			out[field] = rt.columnText(col, reflect.ValueOf(sum))

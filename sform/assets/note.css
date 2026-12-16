@@ -20,7 +20,6 @@
 .sf-plain { white-space: pre-wrap; }
 .sf-markdown { white-space: normal; overflow-wrap: anywhere; }
 .sf-markdown:not([class*="sf-tone-"]) { color: var(--sf-text); }
-.sf-note.sf-markdown:not(:first-child), .sf-markdown + .sf-note { margin-top: var(--sf-gap); }
 .sf-markdown li:has(> input[type="checkbox"]) { margin-left: -1.25rem; list-style: none; }
 .sf-markdown > :first-child { margin-top: 0; }
 .sf-markdown > :last-child { margin-bottom: 0; }

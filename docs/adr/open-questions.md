@@ -56,8 +56,12 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   dwuklik i przyciski między panelami.
 - **Wyróżnienie aktywnego pola kolorem** (Michał, 2026-12-15, na później). Kierunek: zmienna motywu, np.
   `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
-- **Pozycja listy w tabeli.** Komórka z `type="choice"`, która nie jest w edycji, pokazuje wartość, a nie opis
-  pozycji (`label`). Zmiana musi objąć też filtr i sortowanie, żeby szukały tego, co widać.
+- **Data z godziną w kolumnie tabeli** (karta niezgodności, 2026-12-15). Edytor kolumny zna tylko dzień, bo `as`
+  na kolumnie dopuszcza tylko `type="number"`. Kolumna bez `type` pokazuje godzinę, ale jej nie edytuje.
+- **Podpis i zatwierdzenie** (karta niezgodności, 2026-12-15). `Window.Ask` potwierdza krok, ale nie pyta o hasło ani
+  powód; dziś program musi mieć na to własny formularz modalny.
+- **Reguły między polami** (karta niezgodności, 2026-12-15). Komunikat o całej tabeli („dodaj co najmniej jedno
+  działanie”) trafia do notatki nad przyciskami, bo tabela nie ma własnego miejsca na błąd.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 

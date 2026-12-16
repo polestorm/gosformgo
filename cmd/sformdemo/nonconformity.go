@@ -1,0 +1,242 @@
+package main
+
+import (
+	_ "embed"
+	"strings"
+	"time"
+
+	"github.com/polestorm/gosformgo/sform"
+)
+
+//go:embed nonconformity.sform.xml
+var nonconformityForm []byte
+
+// Etapy karty według wzorca „kwarantanna → decyzja” z QMS: zgłoszona, wstrzymana, po decyzji, zamknięta.
+type ncStage int
+
+const (
+	ncReported ncStage = iota
+	ncHeld
+	ncDecided
+	ncClosed
+)
+
+// ncStages opisuje etap: znaczek, jego znaczenie, przycisk następnego kroku i instrukcję.
+var ncStages = [...]struct{ name, tone, next, guide string }{
+	ncReported: {"zgłoszona", "warning", "Wstrzymaj", `Opisz **fakty**, bez szukania winnych i przyczyny.
+
+1. Podaj, czego dotyczy niezgodność i gdzie ją wykryto.
+2. Dołącz dowody: zdjęcie, protokół pomiaru.
+3. Naciśnij _Wstrzymaj_. Od tej chwili partii **nie wolno użyć** do czasu decyzji.`},
+	ncHeld: {"wstrzymana", "danger", "Zatwierdź decyzję", `Wyrób jest wstrzymany. Oceń go i zdecyduj, co dalej:
+
+| Decyzja | Kiedy |
+|---|---|
+| przeróbka | da się usunąć wadę według zatwierdzonej instrukcji |
+| zezwolenie | wyrób spełnia wymagania prawne, a odstępstwo jest uzasadnione |
+| zwrot | wada powstała u dostawcy |
+| złomowanie | w pozostałych przypadkach |
+
+Przy wadze **dużej** potrzebne jest co najmniej jedno działanie korygujące.`},
+	ncDecided: {"po decyzji", "info", "Zamknij kartę", `Decyzja jest zatwierdzona i nie można jej zmienić. Wykonaj działania i zaznacz je jako _wykonane_; potem zamknij kartę.`},
+	ncClosed:  {"zamknięta", "success", "", `Karta jest zamknięta. Można ją tylko przeglądać.`},
+}
+
+// NCBatch to partia wyrobu wskazywana w zgłoszeniu.
+type NCBatch struct {
+	Number, Product, Supplier string
+	Size                      int
+}
+
+func (b NCBatch) String() string { return b.Number + " " + b.Product }
+
+var ncBatches = []NCBatch{
+	{"P-2611-04", "Kaniula 18G", "własna produkcja", 5000},
+	{"P-2611-09", "Kaniula 20G", "własna produkcja", 5000},
+	{"D-2612-01", "Folia opakowaniowa", "Epsilon Logistics", 120},
+	{"D-2612-02", "Etykiety UDI", "Helios Druk", 20000},
+}
+
+// NCAction to jedna korekcja albo działanie korygujące.
+type NCAction struct {
+	What, Kind, Person string
+	Due                time.Time
+	Done               bool
+}
+
+// NCEvent to wpis historii karty.
+type NCEvent struct {
+	At   time.Time
+	Who  string
+	What string
+}
+
+// NonconformityForm is a nonconformity card modelled on the records of a quality system: one record that goes
+// through four stages, each with its own required fields.
+type NonconformityForm struct {
+	Window      sform.Window
+	Stage       sform.Note
+	Guide       sform.Note
+	Subject     sform.Edit
+	Source      sform.Choice
+	Batch       sform.Lookup[NCBatch]
+	Quantity    sform.Number
+	Detected    sform.Date
+	Severity    sform.Choice
+	Description sform.Edit
+	Evidence    sform.Files
+	Place       sform.Edit
+	Team        sform.Transfer
+	Assessment  sform.Edit
+	Decision    sform.Choice
+	Reason      sform.Edit
+	Approver    sform.Choice
+	Actions     sform.Table[NCAction]
+	NeedsCAPA   sform.Check
+	History     sform.Table[NCEvent]
+	Status      sform.Note
+	Save        sform.Button
+	Next        sform.Button
+	CloseForm   sform.Button
+
+	stage      ncStage
+	statusTone string
+}
+
+func (f *NonconformityForm) FormCreate() {
+	f.Source.Value, f.Severity.Value = "product", "minor"
+	f.Detected.Value = time.Now()
+	f.Batch.Find = func(text string) (out []NCBatch) {
+		for _, b := range ncBatches {
+			if strings.Contains(strings.ToLower(b.Number+" "+b.Product+" "+b.Supplier), strings.ToLower(strings.TrimSpace(text))) {
+				out = append(out, b)
+			}
+		}
+		return out
+	}
+	f.enter(ncReported, "Założenie karty")
+}
+
+// enter przechodzi na etap i dopisuje wpis historii; ostatnie zdarzenie jest na górze.
+func (f *NonconformityForm) enter(stage ncStage, what string) {
+	f.stage = stage
+	f.Stage.Text, f.Guide.Text = ncStages[stage].name, ncStages[stage].guide
+	f.History.Rows = append([]NCEvent{{time.Now(), "Anna Wilk", what}}, f.History.Rows...)
+}
+
+func (f *NonconformityForm) Title() string {
+	return "Niezgodność NC-" + time.Now().Format("2006") + "-018"
+}
+func (f *NonconformityForm) StageTone() string  { return ncStages[f.stage].tone }
+func (f *NonconformityForm) StatusTone() string { return f.statusTone }
+func (f *NonconformityForm) NextStep() string   { return ncStages[f.stage].next }
+
+func (f *NonconformityForm) IsHeld() bool    { return f.stage >= ncHeld }
+func (f *NonconformityForm) IsDecided() bool { return f.stage >= ncDecided }
+func (f *NonconformityForm) IsClosed() bool  { return f.stage == ncClosed }
+func (f *NonconformityForm) IsOpen() bool    { return f.stage != ncClosed }
+
+func (f *NonconformityForm) ConcernsBatch() bool {
+	return f.Source.Value == "product" || f.Source.Value == "delivery"
+}
+func (f *NonconformityForm) IsConcession() bool     { return f.Decision.Value == "concession" }
+func (f *NonconformityForm) Today() time.Time       { return time.Now() }
+func (f *NonconformityForm) DetectedDay() time.Time { return f.Detected.Value }
+
+// BatchSize ogranicza ilość niezgodną do wielkości partii.
+func (f *NonconformityForm) BatchSize() sform.Decimal {
+	if !f.Batch.Chosen {
+		return sform.NewDecimal(1_000_000, 0)
+	}
+	return sform.NewDecimal(int64(f.Batch.Row.Size), 0)
+}
+
+func (f *NonconformityForm) People() []sform.Item {
+	return []sform.Item{{Value: "anna", Label: "Anna Wilk"}, {Value: "ewa", Label: "Ewa Sowa"}, {Value: "jan", Label: "Jan Kos"},
+		{Value: "marek", Label: "Marek Dąb"}, {Value: "ola", Label: "Ola Brzoza"}}
+}
+
+// Decisions: przeróbka i złomowanie dotyczą wyrobu, a zwrot tylko dostawy.
+func (f *NonconformityForm) Decisions() []sform.Item {
+	if !f.ConcernsBatch() {
+		return []sform.Item{{Value: "correct", Label: "Poprawa procesu"}, {Value: "accept", Label: "Bez dalszych działań"}}
+	}
+	return []sform.Item{{Value: "rework", Label: "Przeróbka"}, {Value: "concession", Label: "Przyjęcie w ramach zezwolenia"},
+		{Value: "return", Label: "Zwrot do dostawcy", Disabled: f.Source.Value != "delivery", Hint: "tylko dostawa"}, {Value: "scrap", Label: "Złomowanie"}}
+}
+
+func (f *NonconformityForm) ActionKinds() []sform.Item {
+	return []sform.Item{{Value: "correction", Label: "Korekcja"}, {Value: "corrective", Label: "Korygujące"}}
+}
+
+// SourceChange: decyzja zależy od źródła, więc po jego zmianie trzeba ją podjąć od nowa.
+func (f *NonconformityForm) SourceChange() { f.Decision.Value = "" }
+
+func (f *NonconformityForm) ActionNew(row int) {
+	f.Actions.Rows[row] = NCAction{Kind: "correction", Due: time.Now().AddDate(0, 0, 14)}
+}
+
+func (f *NonconformityForm) ActionDelete(row int) { f.Actions.Remove(row) }
+
+// missing to reguły między polami, których plik formularza nie opisuje; pusty tekst znaczy, że można iść dalej.
+func (f *NonconformityForm) missing() string {
+	corrective, open := false, 0
+	for _, a := range f.Actions.Rows {
+		corrective = corrective || a.Kind == "corrective"
+		if !a.Done {
+			open++
+		}
+	}
+	switch {
+	case f.stage == ncHeld && f.Severity.Value == "major" && !corrective:
+		return "Przy dużej wadze dodaj co najmniej jedno działanie korygujące."
+	case f.stage == ncDecided && open > 0:
+		return "Karty nie można zamknąć, dopóki wszystkie działania nie są wykonane."
+	}
+	return ""
+}
+
+func (f *NonconformityForm) say(tone, text string) {
+	f.statusTone, f.Status.Text, f.Status.Visible = tone, text, true
+}
+
+// SaveClick zapisuje szkic: pola wymagane mogą być jeszcze puste.
+func (f *NonconformityForm) SaveClick() {
+	f.say("success", "Zapisano szkic ("+time.Now().Format("15:04:05")+").")
+}
+
+// NextClick działa dopiero wtedy, gdy pola widoczne na tym etapie zgadzają się z plikiem formularza.
+func (f *NonconformityForm) NextClick() {
+	f.Status.Visible = false
+	if text := f.missing(); text != "" {
+		f.say("danger", text)
+		f.Actions.SetFocus()
+		return
+	}
+	switch f.stage {
+	case ncReported:
+		f.enter(ncHeld, "Wstrzymanie")
+		f.Place.SetFocus()
+	case ncHeld:
+		if f.Window.Ask("Zatwierdzić decyzję? Później nie można jej zmienić.", "Zatwierdź", "Wróć") != "Zatwierdź" {
+			return
+		}
+		f.enter(ncDecided, "Decyzja: "+f.decisionName())
+		f.Actions.SetFocus()
+	case ncDecided:
+		if f.Window.Ask("Zamknąć kartę?", "Zamknij kartę", "Wróć") == "Zamknij kartę" {
+			f.enter(ncClosed, "Zamknięcie karty")
+		}
+	}
+}
+
+func (f *NonconformityForm) decisionName() string {
+	for _, it := range f.Decisions() {
+		if it.Value == f.Decision.Value {
+			return it.Label
+		}
+	}
+	return f.Decision.Value
+}
+
+func (f *NonconformityForm) CloseClick() { f.Window.Close() }

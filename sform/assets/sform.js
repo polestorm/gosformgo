@@ -106,13 +106,14 @@
       .catch(function () { /* następne pytanie spróbuje ponownie */ });
   }
 
-  // Między naciśnięciem a puszczeniem przycisku myszy odpowiedź czeka: podmieniony w tym czasie przycisk
-  // nie dostałby kliknięcia (np. wyjście ze zmienionej komórki prosto na przycisk w jej wierszu).
+  // Między naciśnięciem a puszczeniem przycisku myszy odpowiedź czeka: podmieniony albo przesunięty w tym czasie
+  // element nie dostałby kliknięcia (np. wyjście z pola z błędem prosto na przycisk: komunikat znika i wszystko
+  // pod nim idzie w górę). Na liście i w tabeli czeka chwilę dłużej, bo może to być początek dwukliku.
   var held = Promise.resolve();
   document.addEventListener("pointerdown", function (e) {
-    if (!e.target.closest || !e.target.closest("button")) return;
+    var twice = e.target.closest && e.target.closest("[role=listbox],tr");
     held = new Promise(function (release) {
-      function up() { setTimeout(release, 0); }
+      function up() { setTimeout(release, twice ? 300 : 0); }
       document.addEventListener("pointerup", up, { once: true });
       document.addEventListener("pointercancel", up, { once: true });
       setTimeout(release, 2000);

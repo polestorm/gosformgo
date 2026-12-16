@@ -18,8 +18,8 @@ Strona kontrolek: `sformdemo`, adres `/play/` (działający podgląd przez `sfor
 musi mieć przykład w `cmd/sformdemo/gallery/` (pilnuje tego test) i, gdy ma własny typ pola, hak `preview`.
 Krok 4c (edycja w tabeli, ADR 0012 pkt 21–28) wykonany; edytor kolumny w zapisie C (`type` na kolumnie, pkt 27).
 Krok 4d (podsumowanie i zaznaczanie wielu wierszy, pkt 29–30) wykonany; eksport CSV odłożony.
-Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); kandydatem
-jest QMS, K9 czeka na przepisanie. Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
+Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); zastąpiła ją
+karta niezgodności według QMS (`cmd/sformdemo/nonconformity.*`, krok 4e, nowe K9). Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
 zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013),
 `<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Ikony przez znaczenie: `icon`,
 lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`).
@@ -39,7 +39,7 @@ Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartoś
 | K6 | wrogie wejście bez paniki, limity, fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje | I |
 | K7 | każda kontrolka w swoim obszarze | przegląd, test układu | E |
 | K8 | tylko biblioteka standardowa, bez cgo | `TestDependencies`, CI | I |
-| K9 | ekrany ustawień i certyfikatu ksefbridge przepisane bez obejść | próba | O |
+| K9 | karta niezgodności według QMS przechodzi wszystkie etapy bez obejść | `sformdemo` | O |
 | K10 | README i dokumentacja według reguł rodziny | przegląd | O |
 
 Po każdym kroku dopisz pomiar do `docs/testing.md` i zaktualizuj `docs/roadmap.md`.

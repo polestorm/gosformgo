@@ -94,6 +94,8 @@ type element struct {
 	// Tekst w komórce: tidy zamienia wpis na to, co dostaje program, pretty odwrotnie.
 	tidy   func(n *Node, raw string) string
 	pretty func(n *Node, value string) string
+	// title podaje nazwę, pod którą użytkownik zna wartość (etykieta pozycji); pokazuje ją komórka poza edycją.
+	title  func(rt *Runtime, n *Node, value string) string
 	accept func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	event  func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
 	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore
@@ -217,6 +219,7 @@ func init() {
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
 			"startover": boolLit, "pin": boolLit, "focus": textLit,
+			"width": enum("wide"), // miejsce na szeroką tabelę
 		},
 		children: []string{"@flow"},
 	})

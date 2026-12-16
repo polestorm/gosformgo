@@ -326,10 +326,11 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 		info.summary = sourceSummary(rt, table, tb.totals())
 	} else {
 		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
+		value := rt.shownValues(table, rows)
 		if len(st.filters) > 0 {
 			info.rows = slices.DeleteFunc(info.rows, func(i int) bool {
 				for _, f := range st.filters {
-					if v := rows.Index(i).FieldByName(f.Field); v.IsValid() && !matches(v, f) {
+					if v := value(f.Field, i); v.IsValid() && !matches(v, f) {
 						return true
 					}
 				}
@@ -339,7 +340,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 		if len(st.sort) > 0 {
 			slices.SortStableFunc(info.rows, func(a, b int) int {
 				for _, k := range st.sort {
-					c := compareField(rows.Index(a).FieldByName(k.Field), rows.Index(b).FieldByName(k.Field))
+					c := compareField(value(k.Field, a), value(k.Field, b))
 					if k.Desc {
 						c = -c
 					}
@@ -368,20 +369,54 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	return info
 }
 
+// shownValues daje wartość pola do filtra i porządku. Kolumna z listą szuka i porządkuje według etykiet, czyli
+// tego, co widać; etykiety liczy się raz na wiersz, bo pozycje może podawać program.
+func (rt *Runtime) shownValues(table *Node, rows reflect.Value) func(field string, row int) reflect.Value {
+	labels := map[string][]reflect.Value{}
+	return func(field string, row int) reflect.Value {
+		v := rows.Index(row).FieldByName(field)
+		col := columnOf(table, field)
+		if !v.IsValid() || v.Kind() != reflect.String || col == nil || len(col.Children) != 1 || vocabulary[col.Children[0].Kind].title == nil {
+			return v
+		}
+		if labels[field] == nil {
+			labels[field] = make([]reflect.Value, rows.Len())
+		}
+		if l := labels[field][row]; l.IsValid() {
+			return l
+		}
+		labels[field][row] = reflect.ValueOf(rt.browseCell(table, row, field))
+		return labels[field][row]
+	}
+}
+
 func (rt *Runtime) browseCell(table *Node, row int, field string) string {
-	rows := rt.bound[table.Key].ext.(tableBinding).rowsValue()
+	tb := rt.bound[table.Key].ext.(tableBinding)
+	rows, st := tb.rowsValue(), tb.state()
+	was := st.at
+	st.at = row // pozycje listy mogą zależeć od wiersza
+	defer func() { st.at = was }()
 	return rt.columnText(columnOf(table, field), rows.Index(row).FieldByName(field))
 }
 
-// columnText zamienia wartość na tekst; liczba ma tyle miejsc po przecinku, ile mówi kolumna.
+// columnText zamienia wartość na tekst według rodzaju kolumny: liczba ma tyle miejsc po przecinku, ile mówi
+// kolumna, kolumna type="date" pokazuje sam dzień, a pozycja listy swoją etykietę.
 func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 	if col != nil && len(col.Children) == 1 {
 		ed := col.Children[0]
 		if d, ok := v.Interface().(Decimal); ok && ed.attrs["decimals"].Raw != "" {
 			return showNumber(d, ed, rt.locale())
 		}
-		if pretty := vocabulary[ed.Kind].pretty; pretty != nil && v.Kind() == reflect.String {
-			return pretty(ed, v.String())
+		if t, ok := v.Interface().(time.Time); ok && !t.IsZero() {
+			return rt.locale().date(dayOf(t)) // edytor daty w kolumnie zna tylko dzień
+		}
+		if el := vocabulary[ed.Kind]; v.Kind() == reflect.String {
+			switch {
+			case el.title != nil:
+				return el.title(rt, ed, v.String())
+			case el.pretty != nil:
+				return el.pretty(ed, v.String())
+			}
 		}
 	}
 	return showField(v, rt.locale())

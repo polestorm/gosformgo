@@ -8,6 +8,7 @@
         <button name="Invoice" caption="Faktura" icon="invoice" onclick="InvoiceClick"/>
         <button name="Units" caption="Struktura" icon="structure" onclick="UnitsClick"/>
         <button name="Plan" caption="Plan audytów" icon="date" onclick="PlanClick"/>
+        <button name="Nonconformity" caption="Niezgodność" icon="warning" onclick="NonconformityClick"/>
         <button name="Certificate" caption="Certyfikat" icon="certificate" onclick="CertificateClick"/>
       </buttons>
     </group>

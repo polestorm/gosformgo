@@ -39,6 +39,14 @@ func init() {
 		// Pozycję spoza listy odrzuca program; pusta wartość znaczy „nic nie wybrano”.
 		valid: func(rt *Runtime, n *Node, value string) bool { return value == "" || hasItem(rt.items(n), value) },
 		input: inputChoice,
+		title: func(rt *Runtime, n *Node, value string) string {
+			for _, it := range rt.items(n) {
+				if it.Value == value {
+					return it.Label
+				}
+			}
+			return value // wartość spoza listy widać taką, jaka jest
+		},
 		label: func(r *renderer, n *Node) (labelMode, bool) {
 			if r.lit(n, "as") == "radio" || r.lit(n, "multiple") == "true" {
 				return labelGroup, false

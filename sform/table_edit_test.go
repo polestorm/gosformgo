@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const editForm = `<form name="EditForm">
@@ -284,5 +285,76 @@ func TestDecimalsOutsideTheEditor(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Errorf("the table lacks %s\n%s", want, html)
 		}
+	}
+}
+
+type labelledRow struct {
+	Kind, Person string
+	Due          time.Time
+	At           time.Time
+}
+
+type labelledTarget struct{ Items Table[labelledRow] }
+
+func (f *labelledTarget) People() []Item {
+	if f.Items.Row() == nil {
+		return nil
+	}
+	return []Item{{Value: "jan", Label: "Jan (" + f.Items.Row().Kind + ")"}}
+}
+
+// Komórka poza edycją pokazuje to, co użytkownik zna z pola: etykietę pozycji i datę bez godziny.
+// REQ: CTL-009
+func TestCellShowsWhatTheEditorShows(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="Items" editable="true">
+  <column field="Kind" type="choice"><item value="fix" label="Korekcja"/></column>
+  <column field="Person" type="choice" source="People"/>
+  <column field="Due" type="date" summary="max"/>
+  <column field="At"/>
+</table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 29, 23, 11, 0, 0, time.UTC)
+	f := &labelledTarget{}
+	f.Items.Rows = []labelledRow{{"fix", "jan", at, at}, {"old", "", time.Time{}, at}}
+	rt, err := Bind(form, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := rt.render().html
+	for _, want := range []string{"<td>Korekcja</td>", "<td>Jan (fix)</td>", "<td>2026-12-29</td>", "<td>2026-12-29 23:11</td>", "<td>old</td>"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("no %s in:\n%s", want, html)
+		}
+	}
+	if strings.Count(html, "2026-12-29 23:11") != 2 {
+		t.Error("the summary of a day column should show the day alone")
+	}
+}
+
+// Filtr i porządek kolumny z listą dotyczą etykiet, nie wartości, których użytkownik nie widzi.
+// REQ: CTL-009
+func TestChoiceColumnSearchesLabels(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><table name="Items" sortable="true" filterable="true">
+  <column field="Kind" type="choice"><item value="a" label="Złomowanie"/><item value="b" label="Korekcja"/></column>
+</table></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &labelledTarget{}
+	f.Items.Rows = []labelledRow{{Kind: "a"}, {Kind: "b"}}
+	rt, err := Bind(form, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := form.byKey["Items"]
+	f.Items.SetSort("Kind", false)
+	if got := rt.browse(table).rows; !slices.Equal(got, []int{1, 0}) {
+		t.Errorf("rows in the order of labels: %v", got)
+	}
+	f.Items.SetFilter("Kind", FilterContains, "złom")
+	if got := rt.browse(table).rows; !slices.Equal(got, []int{0}) {
+		t.Errorf("rows found by a label: %v", got)
 	}
 }

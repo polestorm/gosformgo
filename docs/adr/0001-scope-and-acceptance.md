@@ -21,14 +21,15 @@ bez dotykania `main` (pkt 5 planu).
 3. **Bez mierzonego porównania z konkurencją** (reguła rodziny z 2026-12-07): nie ma biblioteki robiącej to samo,
    a pomiar czasu rysowania formularza nic nie mówi. README ma tabelę cech bez medali i liczb;
    `docs/methodology.md` mówi dlaczego.
-4. **MVP** to stan, w którym ekrany ustawień i certyfikatu ksefbridge dają się przepisać na sform bez obejść.
+4. **MVP** to stan, w którym karta niezgodności według QMS przechodzi wszystkie etapy bez obejść (decyzja Michała
+   z 2026-12-16; wcześniej: przepisanie ekranów ustawień i certyfikatu ksefbridge, próba zarzucona 2026-12-15).
 5. **Plan** (kolejność zaproponowana przez Claude'a 2026-12-15 i przyjęta):
    1. repozytorium w układzie rodziny, ustalenia jako ADR-y, wymagania z testem pokrycia;
    2. przebudowa na kontrolki w osobnych obszarach (ADR 0004 pkt 19a) razem z typami liczby i daty;
    3. kontrolki potrzebne ksefbridge: hasło, wybór pliku, dłuższy tekst, przejścia między formularzami,
       postęp długiej operacji;
    4. komponent tabeli, zakres pierwszy: przeglądanie z akcjami w wierszu (ADR 0004 pkt 19, ADR 0007);
-   5. próba na ksefbridge w osobnym katalogu roboczym gita, ekran po ekranie: ustawienia, certyfikat, lista faktur.
+   5. próba na karcie niezgodności według QMS (do 2026-12-15: na ksefbridge, zarzucona).
    Drugi odbiorca (terminal) i kreator (ADR 0006) dopiero po próbie.
 
 ## Kryteria gotowości MVP
@@ -43,7 +44,7 @@ bez dotykania `main` (pkt 5 planu).
 | K6 | wrogie wejście (plik sform, zdarzenie): kod błędu, bez paniki, limity; fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje fuzzingu | I |
 | K7 | każda kontrolka w swoim obszarze; dodanie kontrolki nie zmienia cudzych plików | przegląd, test układu | E |
 | K8 | zależności: tylko biblioteka standardowa, `CGO_ENABLED=0` | `TestDependencies`, CI | I |
-| K9 | ekrany ustawień i certyfikatu ksefbridge przepisane bez obejść | próba (plan, krok 5) | O |
+| K9 | karta niezgodności według QMS przechodzi wszystkie etapy bez obejść | `sformdemo` (plan, krok 4e) | O |
 | K10 | README i dokumentacja według reguł rodziny | przegląd | O |
 
 Stan kryteriów: `docs/roadmap.md`.

@@ -202,3 +202,7 @@ wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge
 33. **[U] „Dodaj” to ikona w nagłówku kolumny przycisków**, nad ikonami wierszy, z podpowiedzią. [P] Kolumna
     przycisków stoi przy prawej krawędzi, gdy szeroką tabelę trzeba przewijać w bok; w oknie węższym niż 40 rem
     przewija się z resztą, bo zasłoniłaby dane.
+34. **[P] Komórka poza edycją pokazuje to, co jej edytor** (2026-12-15, karta niezgodności): kolumna `type="choice"`
+    etykietę pozycji, a `type="date"` sam dzień. W tabeli z wierszami w pamięci filtr i porządek takiej kolumny też
+    dotyczą etykiet, także filtr ustawiony przez program. Tabela ze źródłem dostaje w `Query` tekst wpisany przez
+    użytkownika, więc etykiety rozpoznaje program.

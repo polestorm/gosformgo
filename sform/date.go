@@ -22,10 +22,10 @@ func init() {
 		}),
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
-			// Godzina nie ma precyzji miesiąca, a granice są zapisane jako daty.
+			// Granice są dniami, więc data z godziną je ma, a sama godzina nie. Precyzji miesiąca nie ma żadna z nich.
 			if as := n.attrs["as"].Raw; as == "datetime" || as == "time" {
 				for _, key := range []string{"precision", "min", "max"} {
-					if _, ok := n.attrs[key]; ok {
+					if _, ok := n.attrs[key]; ok && (as == "time" || key == "precision") {
 						p.fail(n.Line, CodeConflict, "<date as=%q> cannot have %q", as, key)
 					}
 				}
@@ -103,7 +103,8 @@ func bindDate(field any) *binding {
 	return &binding{ctl: &p.Control, ext: p, get: get, set: set}
 }
 
-// problemDate porównuje daty jako tekst ISO; przy precyzji miesiąca liczy się miesiąc granicy.
+// problemDate porównuje daty jako tekst ISO: przy precyzji miesiąca liczy się miesiąc granicy, a data z godziną
+// mieści się w granicy przez cały jej dzień.
 func problemDate(rt *Runtime, n *Node, value string) string {
 	less := func(a, b string) bool {
 		size := min(len(a), len(b))
@@ -120,16 +121,22 @@ func problemDate(rt *Runtime, n *Node, value string) string {
 
 func inputDate(r *renderer, ct control) {
 	n := ct.n
-	typ := "date"
+	typ, low, high := "date", r.text(n, "min"), r.text(n, "max")
 	switch {
 	case r.lit(n, "as") == "datetime":
 		typ = "datetime-local"
+		if low != "" {
+			low += "T00:00"
+		}
+		if high != "" {
+			high += "T23:59"
+		}
 	case r.lit(n, "as") == "time":
 		typ = "time"
 	case r.lit(n, "precision") == "month":
 		typ = "month"
 	}
 	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", typ),
-		a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", r.text(n, "min")), opt("max", r.text(n, "max")))...)
+		a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", low), opt("max", high))...)
 	r.b.WriteString("\n")
 }

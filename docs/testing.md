@@ -246,3 +246,12 @@ w innej kolejności, „lodz” znajduje „Łódź”, Enter przenosi, Esc czy�
 
 `<note format="markdown">` (commit 3f760aa i zmiany robocze, gomdgo v0.1.1 w demo): przykład „Tekst markdown” w Chrome,
 lista, tabela, cytat, pola zadań, odnośnik w nowej karcie; `<script>` w źródle widać jako tekst.
+
+## 2026-12-15: karta niezgodności
+
+Drzewo robocze na commicie 78f907c, formularz `cmd/sformdemo/nonconformity.sform.xml` według opisu procesu w QMS.Studio
+(sam proces i słownictwo, bez jego kodu). Chrome bez okna, prawdziwa mysz: cała droga zgłoszona → wstrzymana →
+po decyzji → zamknięta, z brakami na pierwszych dwóch etapach, za dużą ilością, regułą o działaniu korygującym i pytaniem
+przed krokiem nieodwracalnym. Znalezione i poprawione: utracone kliknięcie po zniknięciu komunikatu, utracony kursor
+i `Window.Open` po `Ask`, zawieszenie przy trzecim `Ask` w procedurze, wartości zamiast etykiet w komórkach.
+Nie sprawdzono: Safari, Firefoksa, ekranu dotykowego, czytnika ekranu.

@@ -13,25 +13,27 @@ var menuForm []byte
 
 // MenuForm is the main form of the demonstration: it opens the other forms and runs a long operation.
 type MenuForm struct {
-	Window      sform.Window
-	Customer    sform.Button
-	Invoices    sform.Button
-	Invoice     sform.Button
-	Units       sform.Button
-	Plan        sform.Button
-	Certificate sform.Button
-	Count       sform.Number
-	Sending     sform.Progress
-	Result      sform.Note
-	Send        sform.Button
+	Window        sform.Window
+	Customer      sform.Button
+	Invoices      sform.Button
+	Invoice       sform.Button
+	Units         sform.Button
+	Plan          sform.Button
+	Nonconformity sform.Button
+	Certificate   sform.Button
+	Count         sform.Number
+	Sending       sform.Progress
+	Result        sform.Note
+	Send          sform.Button
 }
 
-func (f *MenuForm) CustomerClick()    { f.Window.Open("CustomerForm") }
-func (f *MenuForm) InvoicesClick()    { f.Window.Open("InvoicesForm") }
-func (f *MenuForm) InvoiceClick()     { f.Window.Open("InvoiceForm") }
-func (f *MenuForm) UnitsClick()       { f.Window.Open("UnitsForm") }
-func (f *MenuForm) PlanClick()        { f.Window.Open("PlanForm") }
-func (f *MenuForm) CertificateClick() { f.Window.Open("CertificateForm") }
+func (f *MenuForm) CustomerClick()      { f.Window.Open("CustomerForm") }
+func (f *MenuForm) InvoicesClick()      { f.Window.Open("InvoicesForm") }
+func (f *MenuForm) InvoiceClick()       { f.Window.Open("InvoiceForm") }
+func (f *MenuForm) UnitsClick()         { f.Window.Open("UnitsForm") }
+func (f *MenuForm) PlanClick()          { f.Window.Open("PlanForm") }
+func (f *MenuForm) NonconformityClick() { f.Window.Open("NonconformityForm") }
+func (f *MenuForm) CertificateClick()   { f.Window.Open("CertificateForm") }
 
 // SendClick pyta w oknie pytania, a potem „wysyła” faktury, pokazując postęp; da się ją przerwać.
 func (f *MenuForm) SendClick() {

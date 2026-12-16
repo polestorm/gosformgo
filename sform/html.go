@@ -226,7 +226,11 @@ func with(base []attr, more ...attr) []attr {
 }
 
 func (r *renderer) formElement(n *Node) {
-	at := []attr{a("class", "sf-form"), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true)}
+	class := "sf-form"
+	if r.lit(n, "width") == "wide" {
+		class += " sf-wide"
+	}
+	at := []attr{a("class", class), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true)}
 	if r.live != nil {
 		at = append(at, a("data-token", r.live.token), a("data-version", strconv.FormatInt(r.live.version, 10)))
 	}

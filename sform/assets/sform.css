@@ -35,6 +35,7 @@
 
 .sf-page { margin: 0; background: var(--sf-bg); color: var(--sf-text); font: 1rem/1.5 var(--sf-font); }
 .sf-form { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: var(--sf-text); font: 1rem/1.5 var(--sf-font); }
+.sf-form.sf-wide { max-width: 62rem; }
 .sf-form *, .sf-form *::before, .sf-form *::after { box-sizing: border-box; }
 .sf-form [hidden] { display: none !important; }
 .sf-title { font-size: 1.4rem; line-height: 1.25; margin: 0 0 1rem; }
@@ -76,7 +77,8 @@
 
 .sf-group { margin-inline: 0; padding: 1rem 1.25rem; border: 1px solid var(--sf-line); border-radius: var(--sf-radius); background: var(--sf-surface); }
 .sf-group > legend { padding: 0 0.4rem; font-weight: 600; }
-.sf-note { margin-block: 0; color: var(--sf-muted); }
+.sf-note { color: var(--sf-muted); }
+:where(.sf-note) { margin-block: 0; } /* słabsze od odstępu między elementami kontenera */
 
 /* Ikona obok podpisu: rozmiar i kolor bierze z tekstu. */
 .sf-svg { width: 1.15em; height: 1.15em; margin-right: 0.45em; vertical-align: -0.22em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

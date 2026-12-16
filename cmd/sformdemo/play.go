@@ -54,6 +54,7 @@ var demoSamples = []playSample{
 	{"Lista faktur", invoicesForm},
 	{"Struktura", unitsForm},
 	{"Plan audytów", planForm},
+	{"Niezgodność", nonconformityForm},
 	{"Certyfikat", certificateForm},
 	{"Menu", menuForm},
 }

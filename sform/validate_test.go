@@ -255,3 +255,30 @@ func FuzzFormats(f *testing.F) {
 		}
 	})
 }
+
+// Data z godziną ma granice liczone całymi dniami; sama godzina granic nie ma.
+// REQ: CTL-020
+func TestDateTimeLimits(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F" width="wide"><date name="At" as="datetime" min="2026-12-10" max="2026-12-15"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &struct{ At Date }{}
+	rt, err := Bind(form, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := rt.render().html
+	if !strings.Contains(html, `min="2026-12-10T00:00" max="2026-12-15T23:59"`) || !strings.Contains(html, `class="sf-form sf-wide"`) {
+		t.Errorf("the page: %s", html)
+	}
+	for at, ok := range map[string]bool{"2026-12-09T23:59": false, "2026-12-10T00:00": true, "2026-12-15T23:59": true, "2026-12-16T00:00": false} {
+		f.At.Value, _ = time.ParseInLocation("2006-01-02T15:04", at, time.Local)
+		if msg := rt.problem(form.byKey["At"], rt.bound["At"]); (msg == "") != ok {
+			t.Errorf("%s: %q", at, msg)
+		}
+	}
+	if _, err := Parse(strings.NewReader(`<form name="F"><date name="At" as="time" max="2026-12-15"/></form>`)); err == nil {
+		t.Error("a time of day cannot have a day as its limit")
+	}
+}

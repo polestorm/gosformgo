@@ -69,3 +69,11 @@
 - `<sortlist>` and `<transfer>`: the dragged item follows the pointer, with the number of items when there are several.
 - `<transfer filterable="true">`: a search field above the available items.
 - `<note format="markdown">`: the program plugs in the converter with `App.Markdown`, for example gomdgo.
+- `<date as="datetime">` accepts `min` and `max`; a limit covers its whole day.
+- `<form width="wide">`: more room for a form with a wide table.
+- Table cells show what their editor shows: a `type="choice"` column the label of the item, also for its filter and
+  order when the rows are in memory, and a `type="date"` column the day without the time.
+- Fixed: after `Ask` or `ShowModal` a procedure lost its `SetFocus` and `Window.Open`, and it hung at the third question.
+- Fixed: a click was lost when leaving a field removed a message and moved the button from under the pointer.
+- Fixed: notes inside a form had no space above them.
+- `cmd/sformdemo`: a nonconformity card that goes through four stages.

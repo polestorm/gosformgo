@@ -97,10 +97,11 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     pozycja nie ma miejsca na osobny element. Kolumna tabeli nie ma `hint`: komórka nie ma na nią miejsca.
 
 19c. **[U] Dodatki do istniejących kontrolek** (ustalone z Michałem 2026-12-15 przy ocenie QMS jako konsumenta):
-    - `<date as="datetime|time">`: data z godziną albo sama godzina, do minuty. [P] Bez `precision`, `min`
-      i `max`; sama godzina leży w `time.Time` na dacie zerowej.
+    - `<date as="datetime|time">`: data z godziną albo sama godzina, do minuty. [P] Bez `precision`; `min`
+      i `max` ma tylko data z godziną, a granicą jest cały dzień; sama godzina leży w `time.Time` na dacie zerowej.
     - `unit` na `<number>`: stały napis jednostki za polem („kg”). Jednostka do wyboru to `<number>` i `<choice>`
       w jednym `<row>`, bez nowego atrybutu.
+    - [P] `<form width="wide">`: formularz z szeroką tabelą dostaje więcej miejsca (karta niezgodności).
     - `<choice multiple="true">`: lista pól wyboru (w Delphi `TCheckListBox`); po stronie programu
       `Choice.Values`. [P] Bez `as`, `value` i `required`. Tabela z `multiselect` zostaje dla pozycji o kilku
       kolumnach.

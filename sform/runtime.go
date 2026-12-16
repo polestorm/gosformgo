@@ -82,6 +82,7 @@ type Runtime struct {
 	result  chan string // tu trafia wynik okna modalnego
 	waiting *Runtime    // okno modalne, na które czeka procedura tego formularza
 	modalCh chan string // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
+	asked   bool        // trwające zdarzenie otworzyło okno modalne, więc jego odpowiedź nie ma odbiorcy
 
 	// Stan pokazywany w trakcie długiej procedury (postęp).
 	liveMu   sync.Mutex
@@ -480,7 +481,7 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 // run wykonuje zdarzenie pod blokadą formularza. Strona przysyła bieżące wartości wszystkich kontrolek,
 // więc procedura zawsze widzi to, co użytkownik ma na ekranie.
 func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
-	rt.inEvent = true
+	rt.inEvent, rt.asked = true, false
 	rt.liveMu.Lock()
 	rt.live, rt.livePage = nil, nil
 	rt.liveMu.Unlock()
@@ -495,6 +496,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			resp.Error = fmt.Sprint(p)
 		}
 		rt.inEvent = false
+		if rt.asked {
+			return // kursor i przejście czekają na stronę, która załaduje się po oknie modalnym
+		}
 		resp.Focus = rt.takeFocus()
 		rt.st.Lock()
 		resp.Go, rt.nav = rt.nav, ""
@@ -803,6 +807,15 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "the form is busy", http.StatusServiceUnavailable)
 			return
 		}
+		relativeRedirect(w, redirect)
+		return
+	}
+	// Procedura skończyła się po oknie modalnym i otworzyła inny formularz: strona idzie prosto do niego.
+	rt.st.Lock()
+	redirect, rt.nav = rt.nav, ""
+	rt.st.Unlock()
+	if redirect != "" {
+		rt.mu.Unlock()
 		relativeRedirect(w, redirect)
 		return
 	}
