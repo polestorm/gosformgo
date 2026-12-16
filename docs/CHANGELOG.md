@@ -133,3 +133,6 @@
 - The chosen answer of a `<checklist>` with icons stays visible in the high contrast mode of Windows (not yet checked there).
 - `<viewer>`: shows a PDF, an image or a text next to the fields, from a list of attachments or given by the program; `sform.Viewer`.
   The browser draws the PDF.
+- `App.RichText` recognises blocks with the line-by-line algorithm of the CommonMark specification instead of rules that
+  guessed where a list ends. Fixed on the way: a tab in the info string of a code block (```` ```go<TAB>x ````) made the
+  whole document impossible to save.

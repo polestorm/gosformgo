@@ -415,3 +415,20 @@ Próba 29 na M6: 955 s, 57,1 mln wykonań do znaleziska: akapit z samego znaku U
 **Poprawione**: taki akapit zostaje nietknięty.
 
 Próba 30 na M6: 2 s do znaleziska: `&nbsp0;` to zwykły tekst, a pakiet `html` czyta początek jako twardą spację. **Poprawione**.
+
+Próba 31 na M6 (commit c998035): przerwana znaleziskiem: pusty punkt po punkcie z nagłówkiem, który skończył listę. Ostatni
+błąd dawnego rozpoznawania końca listy; ziarno `heading-under-item`.
+
+## 2026-12-16: bloki w edytorze według algorytmu CommonMark
+
+Commit c998035 i zmiany robocze (ADR 0027 pkt 14). Przykłady ze specyfikacji (652 CommonMark 0.31.2, 673 GFM 0.29): wszystkie
+zgodne, jak przedtem; z blokiem, którego edytor nie zmienia: 346 i 353 (dawniej 349 i 357). Korpus 61 trudnych przypadków:
+zgodny. Nowy `TestRandomSources`: 100 tys. źródeł z samych początków bloków, także ze zmianą tylko jednego bloku; przy
+pierwszym uruchomieniu z 800 tys. źródeł bez znalezisk. Po drodze znalazł akapit tuż nad tabelą i tabulator w opisie bloku
+kodu, przez który dokumentu nie dało się odesłać (błąd także dawnego kodu). **Poprawione**.
+
+Porównanie na plikach lokalnych (dane prywatne, niepowtarzalne z zewnątrz): 3428 plików `.md`, 28,9 MB, oba parsery oddają każdy co
+do znaku; niezmienianych 10,38 MB (dawniej 10,39 MB); czas czytania 0,72 s (dawniej 0,99 s; jeden przebieg, Mac właściciela).
+
+Znaleziony błąd gomdgo v0.1.1 (zgłoszony): wiersz tabeli zakończony ukośnikiem gubi ostatnią komórkę. Do poprawki testy
+pomijają wiersze z `|` zakończone ukośnikiem. Lokalnie `FuzzRoundTrip` 110 s, 537 tys. wykonań, bez znalezisk.

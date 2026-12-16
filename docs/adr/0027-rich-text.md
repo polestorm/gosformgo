@@ -45,6 +45,12 @@ położeń kursora w źródle i w wyniku, uzgadnianej po każdej zmianie.
     pod kursorem, a w odnośniku cały odnośnik. Brakujące `https://` i `mailto:` edytor dopisuje; przyjmuje tylko `http`,
     `https` i `mailto`, a przy innych podaje powód. Adres względny ze źródła zostaje, dopóki nikt go nie zmieni, a tytuł
     odnośnika zostaje zawsze. Odnośnik nie wychodzi poza jeden akapit.
+14. **[U] Bloki rozpoznaje algorytm ze specyfikacji CommonMark** (Michał, 2026-12-16), zamiast reguł zgadujących koniec
+    listy. [P] Dwa kroki: `blocks.go` czyta wiersz po wierszu z listą otwartych bloków i daje drzewo z zakresami wierszy,
+    a `parse.go` rozstrzyga, co z tego edytor umie zmieniać. Niezmieniane zostają też bloki, które da się przeczytać, ale
+    których sąsiedztwa nie dałoby się zapisać: lista przed wciętym blokiem, dwie listy rozdzielone tylko zmianą znaku,
+    akapit tuż nad tabelą. Definicji przypisu nie rozwijamy, bo nie każdy czytający ją zna. Dokument zagnieżdżony głębiej
+    niż 100 poziomów zostaje w całości nietknięty.
 
 ## Czego prototyp nie obejmuje
 

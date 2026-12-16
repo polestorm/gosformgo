@@ -394,7 +394,7 @@ func bare(s string) string { return markLetters.ReplaceAllString(s, "") }
 // bareOpen nie liczy też pustych wierszy na końcu kodu: niedomknięty blok w punkcie listy zabiera odstęp za sobą.
 func bareOpen(s string) string { return codeTail.ReplaceAllString(bare(s), "$1") }
 
-var codeTail = regexp.MustCompile(`(?:\n;)+(\n[a-z]+[0-9]*:|$)`)
+var codeTail = regexp.MustCompile(`(?:\n;)+(\n[a-z]+[0-9]*(?:true|false| [^\n]*)?:|$)`)
 
 // TestRandomDocuments: to, co ktoś zrobił w edytorze, po zapisie czyta się tak samo. Tekst musi zgadzać się zawsze;
 // wyróżnienie może przepaść w zbitkach, których markdown nie umie zapisać.
@@ -426,6 +426,43 @@ func TestRandomDocuments(t *testing.T) {
 	t.Logf("%d of %d documents lost a mark", lost, total)
 }
 
+// glued: gomdgo v0.1.1 gubi ostatnią komórkę wiersza tabeli zakończonego ukośnikiem, np. "a | b\\" nad "--- | ---".
+var glued = regexp.MustCompile(`(?m)\|.*\\[ \t]*$`)
+
+// TestRandomSources składa źródła z samych początków bloków i sprawdza je także wtedy, gdy zmienił się tylko jeden blok,
+// a jego sąsiedzi wracają co do znaku.
+// REQ: CTL-029
+func TestRandomSources(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 9))
+	pieces := []string{"a", "b", "- ", "* ", "1. ", "2) ", "10.  ", "0. ", "> ", "#", "# ", "```", "~~~", "---", "-", "===", "|", "| a |", "|---|", "-|-", ":-", "    ", "  ", " ", "   ", "\n", "\n", "\n", "\n\n",
+		"<b>", "<div>", "<!--", "-->", "<pre>", "</pre>", "[a]: b", "[^1]: ", "[^1]", "[ ] ", "[x]", "[a]", "\\", "*", "_", "\"t", "\"", "(", ")", "<?", "\t", "[a\nb]:", "\n- ", "\n  ", "\n    "}
+	for n, wrong := 0, 0; n < 100000 && wrong < 10; n++ {
+		var b strings.Builder
+		for range 1 + r.IntN(14) {
+			b.WriteString(pieces[r.IntN(len(pieces))])
+		}
+		src := b.String()
+		if glued.MatchString(src) {
+			continue
+		}
+		msg := checkRoundTrip(src, bareOpen)
+		doc := mdedit.Parse(src)
+		for i := 0; i < len(doc) && msg == ""; i++ {
+			if doc[i].Kind != mdedit.Raw {
+				one := slices.Clone(doc)
+				one[i].Src = ""
+				if got := mdedit.Markdown(one); bareOpen(meaning(got)) != bareOpen(meaning(src)) {
+					msg = fmt.Sprintf("block %d rewritten: %s\nwant %s\ngot  %s", i+1, got, meaning(src), meaning(got))
+				}
+			}
+		}
+		if msg != "" {
+			wrong++
+			t.Errorf("%q\n%s", src, msg)
+		}
+	}
+}
+
 func FuzzRoundTrip(f *testing.F) {
 	for _, s := range []string{"# A\n\ntekst *b* **c**\n\n- x\n  1. y\n", "a\n- b\n\n  c\n", "| a |\n|---|\n", "[x](y \"z\") `k`\\\nq", "a\n~~~go\n\tx\n\n  y\n~~~\n- b\n", "  ~~~\n  a\n b\n  ~~~~\nc"} {
 		f.Add(s)
@@ -436,6 +473,9 @@ func FuzzRoundTrip(f *testing.F) {
 		}
 		if strings.Contains(src, "``") {
 			t.Skip() // gomdgo v0.1.1 gubi kod po niesparowanej serii, np. "```a ``b`c`` `d`"
+		}
+		if glued.MatchString(src) {
+			t.Skip()
 		}
 		if msg := checkRoundTrip(src, bareOpen); msg != "" {
 			t.Errorf("%q\n%s", src, msg)

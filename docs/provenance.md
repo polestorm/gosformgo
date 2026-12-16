@@ -12,6 +12,11 @@
 - the public documentation of Delphi and Lazarus (VCL, LCL), as a model of how a form designer and its controls
   behave for the user. No source code of either is read or copied.
 
+The block parser of the rich-text editor (`internal/mdedit/blocks.go`) follows the parsing strategy in the appendix of the
+[CommonMark specification](https://spec.commonmark.org/0.31.2/) and the tables of the
+[GFM specification](https://github.github.com/gfm/). While writing it we also read the block parser of `gomdgo`, our own
+library of the go*go family; the tests compare the result with the output of `gomdgo`, so the two are not independent.
+
 ## Implementations we do not read
 
 The source code of form and user-interface libraries: Delphi VCL and FireMonkey, Lazarus LCL, Fyne, Gio, Wails,

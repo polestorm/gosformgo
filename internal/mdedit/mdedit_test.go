@@ -1,6 +1,7 @@
 package mdedit
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -74,6 +75,28 @@ func TestPastedTable(t *testing.T) {
 	}
 }
 
+// Cokolwiek przeczytamy, musi dać się odesłać: znaki sterujące w opisie kodu, stare końce wierszy, zagnieżdżenie bez
+// umiaru.
+// REQ: CTL-029
+func TestParsedIsDecodable(t *testing.T) {
+	deep := "a\n\n" + strings.Repeat("> ", 2*maxNest) + "b\n\nc"
+	for src, want := range map[string]string{"```go\tx\na\n```\n": "", "a\rb\r\rc\r\n": "a\nb\n\nc\n", "- [ ] \n": "", deep + "\n\n": "", "a\n \n": ""} {
+		if want == "" {
+			want = src
+		}
+		data, _ := json.Marshal(Parse(src))
+		doc, err := Decode(data)
+		if err != nil {
+			t.Errorf("%q: %v", src, err)
+		} else if got := Markdown(doc); got != want {
+			t.Errorf("%q: %q", src, got)
+		}
+	}
+	if doc := Parse(deep); len(doc) != 1 || doc[0].Kind != Raw {
+		t.Errorf("deep nesting: %d blocks", len(doc))
+	}
+}
+
 func TestDecodeRefuses(t *testing.T) {
 	for _, s := range []string{``, `{}`, `[{"k":"x"}]`, `[{"k":"h7"}]`, `[{"k":"raw"}]`, `[{"k":"ul","d":-1}]`, `[{"k":"p","g":"x"}]`, `[{"k":"ul","c":"x"}]`, `[{"k":"code","f":"a\nb"}]`, `[{"k":"p","t":[{"t":"a","a":"b)\nc"}]}]`} {
 		if _, err := Decode([]byte(s)); err == nil {
@@ -86,7 +109,7 @@ func TestDecodeRefuses(t *testing.T) {
 // REQ: CTL-029
 func TestLongInput(t *testing.T) {
 	start := time.Now()
-	for _, piece := range []string{"*a ", "a* ", "*a*b", "*a _b ~~c ", "[a", "[a](b)", "`a``", "**a", "> a\n", "- a\n", "  - a\n", "&amp;"} {
+	for _, piece := range []string{"*a ", "a* ", "*a*b", "*a _b ~~c ", "[a", "[a](b)", "`a``", "**a", "> a\n", "- a\n", "  - a\n", "&amp;", "> ", "- ", "\n", "<!-- ", "[a]: b\n", "a | b\n--|--\n"} {
 		for _, size := range []int{longText - 100, 200000} {
 			doc := Parse(strings.Repeat(piece, size/len(piece)))
 			for i := range doc {
