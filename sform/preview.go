@@ -73,6 +73,7 @@ func (p Preview) Run(form *Form) (*Runtime, error) {
 		return nil, err
 	}
 	pr.rt = rt
+	rt.close = func(result string) { pr.Called("result", result, -1) } // okna, które można by zamknąć, tu nie ma
 	rt.created()
 	return rt, nil
 }

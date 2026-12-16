@@ -11,6 +11,6 @@
   </table>
   <buttons>
     <button name="SendChecked" caption="Wyślij zaznaczone" icon="send" enabled="{HasChecked}" onclick="SendCheckedClick"/>
-    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" result="closed"/>
   </buttons>
 </form>

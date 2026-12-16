@@ -79,6 +79,8 @@ func (t *Table[R]) SetError(row int, column, message string) {
 // ClearErrors removes every cell error.
 func (t *Table[R]) ClearErrors() { t.errors = nil }
 
+func (t *Table[R]) hasErrors() bool { return len(t.errors) > 0 }
+
 func (t *Table[R]) rowsValue() reflect.Value { return reflect.ValueOf(&t.Rows).Elem() }
 func (t *Table[R]) selected() *int           { return &t.Selected }
 func (t *Table[R]) control() *Control        { return &t.Control }

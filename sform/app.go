@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -73,12 +74,12 @@ type Create struct {
 }
 
 type formClass struct {
-	name     string
-	form     *Form
-	create   func(*Create) (any, error)
-	single   bool     // jeden egzemplarz na właściciela
-	fixed    *Runtime // dodany przez Add: jeden na cały program
-	internal bool     // otwierany tylko z procedury (okno pytania)
+	name   string
+	form   *Form
+	create func(*Create) (any, error)
+	single bool     // jeden egzemplarz na właściciela
+	fixed  *Runtime // dodany przez Add: jeden na cały program
+	dialog bool     // strukturę daje wywołujący; otwierany tylko z procedury
 }
 
 type ownerInfo struct {
@@ -118,7 +119,7 @@ func (a *App) addClass(cl *formClass) error {
 		return &BindError{[]string{"the form " + cl.name + " has a text with format=\"markdown\": set App.Markdown before adding it"}}
 	}
 	a.classes[cl.name] = cl
-	if a.main == "" && cl.name != askFormName {
+	if a.main == "" && !cl.dialog {
 		a.main = cl.name
 	}
 	return nil
@@ -163,21 +164,48 @@ func (a *App) locale() locale { return locale{lang: a.Lang, dates: a.DateFormat}
 // instance of its own, with its own address. T is checked against the form at once, so a mismatch between
 // the program and the form is reported here and not when a user opens the form.
 func Register[T any](a *App, form *Form, create func(c *Create) (*T, error)) error {
-	return register2(a, form, create, false)
+	return register2(a, form, create, formClass{})
 }
 
 // RegisterSingle is Register for a form that an owner has only one of, like a main form or a settings
 // window: opening it again shows the instance that exists.
 func RegisterSingle[T any](a *App, form *Form, create func(c *Create) (*T, error)) error {
-	return register2(a, form, create, true)
+	return register2(a, form, create, formClass{single: true})
 }
 
-func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), single bool) error {
+// RegisterDialog makes form a window that a procedure fills in, shows and reads, like a dialog box in Delphi.
+// It has no constructor: the procedure passes its own *T to ShowModal and finds there what the user entered.
+//
+//	d := &ReasonForm{}
+//	d.Subject.Text = "Why?"
+//	if f.Window.ShowModal("ReasonForm", d) == "ok" {
+//		use(d.Reason.Value)
+//	}
+//
+// Values set before the call are shown to the user; a value left at zero starts as the form file says. The state
+// of controls (Visible, Enabled, ReadOnly) comes from the file. Pass a new *T every time. Such a window cannot
+// be opened by its address.
+func RegisterDialog[T any](a *App, form *Form) error {
+	name := form.Contract.FormName
+	if form.Root.attrs["startover"].Raw == "true" {
+		return &BindError{[]string{"the form " + name + " cannot start over: its values belong to the procedure that shows it"}}
+	}
+	return register2(a, form, func(c *Create) (*T, error) {
+		d, ok := c.Arg.(*T)
+		if !ok || d == nil {
+			return nil, fmt.Errorf("sform: show the form %s with ShowModal and a %T", name, d)
+		}
+		return d, nil
+	}, formClass{dialog: true})
+}
+
+func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), cl formClass) error {
 	if _, err := bind(form, new(T)); err != nil { // sam kształt; procedur programu tu nie wołamy
 		return err
 	}
-	return a.addClass(&formClass{name: form.Contract.FormName, form: form, single: single,
-		create: func(c *Create) (any, error) { return create(c) }})
+	cl.name, cl.form = form.Contract.FormName, form
+	cl.create = func(c *Create) (any, error) { return create(c) }
+	return a.addClass(&cl)
 }
 
 // instance zwraca egzemplarz klasy dla właściciela: istniejący (formularz dodany albo jednoegzemplarzowy)
@@ -224,10 +252,15 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	if err != nil {
 		return nil, userError(err.Error())
 	}
+	restore := func() {}
+	if cl.dialog {
+		restore = keepValues(target)
+	}
 	rt, err := bind(cl.form, target)
 	if err != nil {
 		return nil, err
 	}
+	restore()
 	a.adopt(rt, cl)
 	rt.id, rt.arg, rt.owner = id, arg, owner
 	rt.path, rt.base = cl.name+"/"+id+"/", "../../"
@@ -235,6 +268,36 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	rt.created()
 	rt.loadSettings()
 	return rt, nil
+}
+
+// keepValues zapamiętuje to, co program wpisał w kontrolki struktury, i oddaje funkcję, która po wczytaniu pliku
+// wpisuje to z powrotem. Dotyczy niezerowych pól publicznych (Value, Text, Rows…); Control nadaje plik.
+func keepValues(target any) (restore func()) {
+	var sets []func()
+	v := reflect.ValueOf(target).Elem()
+	for i := range v.NumField() {
+		field := v.Field(i)
+		if !v.Type().Field(i).IsExported() || field.Kind() != reflect.Struct {
+			continue
+		}
+		if _, ok := field.Type().FieldByName("Control"); !ok {
+			continue // to nie kontrolka, więc plik jej nie zmieni
+		}
+		for j := range field.NumField() {
+			part, def := field.Field(j), field.Type().Field(j)
+			if !def.IsExported() || def.Anonymous || part.IsZero() {
+				continue
+			}
+			was := reflect.New(part.Type()).Elem()
+			was.Set(part)
+			sets = append(sets, func() { part.Set(was) })
+		}
+	}
+	return func() {
+		for _, set := range sets {
+			set()
+		}
+	}
 }
 
 func newID() string {
@@ -341,7 +404,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 		http.StripPrefix("/"+name, cl.fixed.Handler()).ServeHTTP(w, r)
 	case rest == "":
 		// Adres klasy: jej egzemplarz dla tego właściciela, nowy albo (jednoegzemplarzowy) istniejący.
-		if cl.internal {
+		if cl.dialog {
 			relativeRedirect(w, "../")
 			return
 		}
@@ -514,7 +577,7 @@ func (w *Window) Open(form string, arg ...any) {
 }
 
 // ShowModal shows another form as a modal window and waits until that form closes; it returns the result the
-// form gave to CloseWith, or "" for Close. While the modal window is open this form cannot be used. Call it
+// form gave to CloseWith or the result of the button that closed it, or "" for Close. While the modal window is open this form cannot be used. Call it
 // only from an event procedure.
 func (w *Window) ShowModal(form string, arg ...any) string {
 	rt := w.app()
@@ -568,7 +631,12 @@ func (w *Window) CloseWith(result string) {
 		back.st.Lock()
 		back.waiting = nil
 		back.st.Unlock()
-		waiting <- result
+		// Czekająca procedura rusza dopiero po końcu zdarzenia, które zamyka okno: może czytać jego pola.
+		if rt.inEvent {
+			rt.deliver = func() { waiting <- result }
+		} else {
+			waiting <- result
+		}
 	}
 	rt.app.mu.Lock()
 	rt.app.drop(rt, to, true)

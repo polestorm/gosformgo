@@ -1,0 +1,34 @@
+# 0022 Okna dialogowe i wynik przycisku
+
+Status: kierunek przyjęty (Michał, 2026-12-16: „coś uniwersalnego, do użycia w wielu sytuacjach”), szczegóły [P]
+
+## Kontekst
+
+Karta niezgodności potrzebuje zatwierdzenia z powodem i hasłem. `Ask` zwraca tylko wybraną odpowiedź. Własny formularz
+modalny był możliwy, ale wymagał konstruktora, przekazania argumentu, procedury na każdy przycisk i drogi powrotnej
+dla wpisanych wartości.
+
+## Decyzja
+
+1. **[P] `result` na `<button>`**, odpowiednik `ModalResult`: po kliknięciu formularz zamyka się z tym wynikiem.
+   Wartość to tekst albo `{Nazwa}`. Działa w każdym formularzu, więc „Zamknij” nie potrzebuje procedury.
+2. **[P] Kolejność jak przy `onclick`**: przycisk domyślny najpierw sprawdza pola (ADR 0019), potem rusza `onclick`,
+   na końcu formularz się zamyka. Gdy program ustawił komunikat przy polu albo w komórce, formularz zostaje otwarty,
+   a kursor idzie do tego pola. Przycisk anulowania zamyka zawsze.
+3. **[P] `RegisterDialog[T]`**: formularz bez konstruktora. Procedura tworzy `*T`, wpisuje wartości początkowe, woła
+   `ShowModal(nazwa, d)` i czyta z `d` to, co wpisał użytkownik. Wartość zerowa zaczyna od tej z pliku. `Visible`,
+   `Enabled` i `ReadOnly` daje plik, więc o widoczności decyduje `{Nazwa}`.
+4. **[P] Czekająca procedura rusza po końcu zdarzenia, które zamknęło okno**, więc czyta gotowe wartości.
+5. **[P] `Ask` stoi na tych samych klockach** i nie ma własnych procedur.
+6. **[P] Biblioteka nie ma gotowego okna na hasło ani powód.** Treść, wymagane pola i sprawdzenie hasła należą do
+   programu. Wzór do skopiowania: `cmd/sformdemo/approval.*`, jedno okno dla wszystkich formularzy programu.
+
+## Odrzucone
+
+- Okno budowane w Go z listy pól (jak `InputQuery`): drugi, uboższy opis formularza obok pliku.
+- Okno jako element wewnątrz formularza: nie da się go użyć z kilku formularzy.
+
+## Czego to nie daje
+
+Podpisu elektronicznego w rozumieniu przepisów: okno zbiera powód i hasło, a tożsamość, limit prób i zapis śladu
+należą do programu.

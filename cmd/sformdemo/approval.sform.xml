@@ -1,0 +1,10 @@
+<!-- Zatwierdzenie kroku: wspólne okno dla wszystkich formularzy programu. Pyta o to, czego wymaga dany krok. -->
+<form name="ApprovalForm" caption="{Title}" oncreate="FormCreate">
+  <note name="Subject"/>
+  <edit name="Reason" label="Powód" lines="3" required="true" maxlength="500" visible="{AsksReason}"/>
+  <edit name="Password" label="Hasło" secret="true" required="true" visible="{AsksPassword}" hint="W tym przykładzie hasło to: demo"/>
+  <buttons>
+    <button name="Approve" caption="Zatwierdź" default="true" result="approved" onclick="ApproveClick"/>
+    <button name="Back" caption="Wróć" cancel="true" result="back"/>
+  </buttons>
+</form>

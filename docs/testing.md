@@ -255,3 +255,9 @@ po decyzji → zamknięta, z brakami na pierwszych dwóch etapach, za dużą ilo
 przed krokiem nieodwracalnym. Znalezione i poprawione: utracone kliknięcie po zniknięciu komunikatu, utracony kursor
 i `Window.Open` po `Ask`, zawieszenie przy trzecim `Ask` w procedurze, wartości zamiast etykiet w komórkach.
 Nie sprawdzono: Safari, Firefoksa, ekranu dotykowego, czytnika ekranu.
+
+## 2026-12-16: okna dialogowe
+
+Drzewo robocze na commicie 0a13583, 58 wymagań przyjętych. Chrome bez okna, prawdziwa mysz i klawisze: zatwierdzenie decyzji
+z pustymi polami, ze złym hasłem (Enter), powrót przez Esc, zatwierdzenie, potem zamknięcie karty samym hasłem; powód jest
+w historii karty. Kursor po powrocie stoi na przycisku, który otworzył okno.

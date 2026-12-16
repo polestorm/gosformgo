@@ -32,7 +32,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | K6 | brak: nie ma fuzzerów ani limitów wejścia |
 | K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
 | K8 | spełnione |
-| K9 | w części (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`; brakuje zatwierdzenia z hasłem albo powodem (`open-questions.md`) |
+| K9 | spełnione (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`, z zatwierdzeniem powodem i hasłem (ADR 0022) |
 | K10 | szkielet |
 
 ## Układ kodu (od 2026-12-15)

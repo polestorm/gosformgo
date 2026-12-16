@@ -76,13 +76,15 @@ type Runtime struct {
 
 	// Pola pod st zmienia także inny formularz.
 	st      sync.Mutex
-	nav     string      // dokąd strona ma przejść po tym zdarzeniu
-	opener  *Runtime    // egzemplarz, który otworzył ten
-	modal   bool        // otwarty modalnie
-	result  chan string // tu trafia wynik okna modalnego
-	waiting *Runtime    // okno modalne, na które czeka procedura tego formularza
-	modalCh chan string // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
-	asked   bool        // trwające zdarzenie otworzyło okno modalne, więc jego odpowiedź nie ma odbiorcy
+	nav     string              // dokąd strona ma przejść po tym zdarzeniu
+	opener  *Runtime            // egzemplarz, który otworzył ten
+	modal   bool                // otwarty modalnie
+	result  chan string         // tu trafia wynik okna modalnego
+	waiting *Runtime            // okno modalne, na które czeka procedura tego formularza
+	modalCh chan string         // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
+	deliver func()              // oddaje wynik okna procedurze, która na nie czeka
+	close   func(result string) // zastępuje zamknięcie okna w podglądzie
+	asked   bool                // trwające zdarzenie otworzyło okno modalne, więc jego odpowiedź nie ma odbiorcy
 
 	// Stan pokazywany w trakcie długiej procedury (postęp).
 	liveMu   sync.Mutex
@@ -481,7 +483,12 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 // run wykonuje zdarzenie pod blokadą formularza. Strona przysyła bieżące wartości wszystkich kontrolek,
 // więc procedura zawsze widzi to, co użytkownik ma na ekranie.
 func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
-	rt.inEvent, rt.asked = true, false
+	rt.inEvent, rt.asked, rt.deliver = true, false, nil
+	defer func() {
+		if rt.deliver != nil {
+			rt.deliver()
+		}
+	}()
 	rt.liveMu.Lock()
 	rt.live, rt.livePage = nil, nil
 	rt.liveMu.Unlock()
@@ -497,6 +504,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 		rt.inEvent = false
 		if rt.asked {
+			if b := rt.bound[req.Event.Name]; b != nil && !rt.focusAsked() {
+				b.ctl.SetFocus() // jak w Delphi: po oknie kursor wraca tam, skąd je otwarto
+			}
 			return // kursor i przejście czekają na stronę, która załaduje się po oknie modalnym
 		}
 		resp.Focus = rt.takeFocus()
@@ -570,6 +580,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}
+			if _, ok := n.attrs["result"]; ok {
+				rt.finish(n)
+			}
 		}
 	}
 
@@ -603,6 +616,47 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 	}
 	return resp
+}
+
+// finish zamyka formularz z wynikiem przycisku (jak ModalResult). Formularz zostaje otwarty, gdy któreś pole ma
+// komunikat programu, np. od procedury przycisku, a przy przycisku domyślnym także komunikat biblioteki; przycisk
+// anulowania na to nie patrzy. Gdy procedura sama zamknęła formularz albo otworzyła inny, nie ma czego kończyć.
+func (rt *Runtime) finish(button *Node) {
+	rt.st.Lock()
+	left := rt.nav != ""
+	rt.st.Unlock()
+	if left {
+		return
+	}
+	if !rt.leaving {
+		now, checks := rt.render(), button.attrs["default"].Raw == "true"
+		var first *Control
+		for _, n := range rt.form.order {
+			b := rt.bound[n.Key]
+			if b == nil {
+				continue
+			}
+			bad := b.ctl.Error != "" && now.editable[n.Key] && (checks || !b.ctl.owns())
+			if cells, ok := b.ext.(interface{ hasErrors() bool }); ok && now.clickable[n.Key] {
+				bad = bad || cells.hasErrors()
+			}
+			if first == nil && bad {
+				first = b.ctl
+			}
+		}
+		if first != nil {
+			if !rt.focusAsked() {
+				first.SetFocus()
+			}
+			return
+		}
+	}
+	result, _ := rt.textProp(button, "result")
+	if rt.close != nil {
+		rt.close(result)
+		return
+	}
+	(&Window{rt}).CloseWith(result)
 }
 
 // change to element, którego wartość zmienił użytkownik. row to numer wiersza albo -1; alive mówi, czy
@@ -667,6 +721,16 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 		}
 	}
 	return changes, touched
+}
+
+// focusAsked mówi, czy program przeniósł kursor i strona jeszcze o tym nie wie.
+func (rt *Runtime) focusAsked() bool {
+	for _, b := range rt.bound {
+		if b.ctl.focus != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // takeFocus zwraca kontrolkę, do której program ostatnio przeniósł kursor, i zapomina o prośbach.

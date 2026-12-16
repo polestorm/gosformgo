@@ -73,5 +73,3 @@ func (f *InvoicesForm) SendCheckedClick() {
 	}
 	f.Invoices.SetChecked()
 }
-
-func (f *InvoicesForm) CloseClick() { f.Window.Close() }

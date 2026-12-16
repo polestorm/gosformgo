@@ -20,7 +20,7 @@
   </panels>
   <note name="Status" visible="false"/>
   <buttons>
-    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" result="closed"/>
     <button name="Forget" caption="Zapomnij" icon="delete" enabled="{HasAnything}" onclick="ForgetClick"/>
     <button name="Check" caption="Sprawdź" icon="confirm" default="true" enabled="{HasBothFiles}" onclick="CheckClick"/>
   </buttons>

@@ -77,3 +77,9 @@
 - Fixed: a click was lost when leaving a field removed a message and moved the button from under the pointer.
 - Fixed: notes inside a form had no space above them.
 - `cmd/sformdemo`: a nonconformity card that goes through four stages.
+- `result` on `<button>`: the button closes its form with that result, like `ModalResult` in Delphi. A default button
+  checks the fields first, and a message set by the program keeps the form open.
+- `RegisterDialog`: a window that a procedure fills in, shows with `ShowModal` and reads. `Ask` is now built on it.
+- `ShowModal` returns after the event that closed the window has ended.
+- `cmd/sformdemo`: an approval window with a reason and a password, shared by the steps of the nonconformity card.
+- After a modal window the cursor returns to the button that opened it, unless the program moved it.

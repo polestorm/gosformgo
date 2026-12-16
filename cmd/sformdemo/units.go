@@ -71,7 +71,6 @@ func (f *UnitsForm) AddUnitClick() {
 
 func (f *UnitsForm) ExpandClick()   { f.Units.ExpandAll() }
 func (f *UnitsForm) CollapseClick() { f.Units.CollapseAll() }
-func (f *UnitsForm) CloseClick()    { f.Window.Close() }
 
 // showPath wypisuje drogę od góry organizacji do wskazanej jednostki.
 func (f *UnitsForm) showPath() {

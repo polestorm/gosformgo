@@ -51,6 +51,7 @@ func main() {
 	must(sform.Register(app, parse(unitsForm), func(*sform.Create) (*UnitsForm, error) { return &UnitsForm{}, nil }))
 	must(sform.Register(app, parse(planForm), func(*sform.Create) (*PlanForm, error) { return &PlanForm{}, nil }))
 	must(sform.Register(app, parse(nonconformityForm), func(*sform.Create) (*NonconformityForm, error) { return &NonconformityForm{}, nil }))
+	must(sform.RegisterDialog[ApprovalForm](app, parse(approvalForm)))
 	must(sform.Register(app, parse(certificateForm), func(*sform.Create) (*CertificateForm, error) { return &CertificateForm{}, nil }))
 
 	ln, err := net.Listen("tcp", *addr)

@@ -10,7 +10,7 @@ type Button struct {
 func init() {
 	register("button", &element{
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
-			"caption": required(textRef), "enabled": boolRef, "default": boolLit, "cancel": boolLit, "onclick": event,
+			"caption": required(textRef), "enabled": boolRef, "default": boolLit, "cancel": boolLit, "onclick": event, "result": textRef,
 		}),
 		flow: true, leaf: true, clickable: true,
 		check: func(p *parser, n *Node) {

@@ -61,6 +61,6 @@
   <buttons>
     <button name="Save" caption="Zapisz szkic" icon="save" visible="{IsOpen}" onclick="SaveClick"/>
     <button name="Next" caption="{NextStep}" default="true" visible="{IsOpen}" onclick="NextClick"/>
-    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" onclick="CloseClick"/>
+    <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" result="closed"/>
   </buttons>
 </form>

@@ -14,3 +14,4 @@ Z ADR 0011; przyjęte 2026-12-15 razem z wykonaniem.
 | APP-006 | Ten sam egzemplarz załadowany w drugim oknie: aktywny jest widok załadowany jako ostatni, zdarzenia wcześniejszego są odrzucane. |
 | APP-007 | `Ask` pokazuje pytanie w oknie modalnym i zwraca wybraną odpowiedź; okna pytania nie da się otworzyć z adresu. |
 | APP-008 | Formularz z `startover="true"` da się utworzyć od nowa pod tym samym adresem, tym samym konstruktorem i z tym samym argumentem; po zmianach wymaga to potwierdzenia. |
+| APP-009 | Okno dialogowe (ADR 0022): procedura podaje własną strukturę formularza z `RegisterDialog`, czeka na zamknięcie okna i czyta z niej wpisane wartości. Przycisk z `result` zamyka formularz z tym wynikiem; domyślny dopiero po sprawdzeniu pól, a komunikat ustawiony przez program zostawia okno otwarte. Anulowanie zamyka zawsze. Okna nie da się otworzyć z adresu. |

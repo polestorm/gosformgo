@@ -58,8 +58,8 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
 - **Data z godziną w kolumnie tabeli** (karta niezgodności, 2026-12-15). Edytor kolumny zna tylko dzień, bo `as`
   na kolumnie dopuszcza tylko `type="number"`. Kolumna bez `type` pokazuje godzinę, ale jej nie edytuje.
-- **Podpis i zatwierdzenie** (karta niezgodności, 2026-12-15). `Window.Ask` potwierdza krok, ale nie pyta o hasło ani
-  powód; dziś program musi mieć na to własny formularz modalny.
+- **Otwarta zakładka po oknie modalnym** (2026-12-16). Okno modalne to osobna strona (ADR 0010 pkt 4), więc po powrocie
+  formularz pokazuje pierwszą zakładkę, o ile kursor nie stoi w innej. Wybraną zakładkę musiałby pamiętać egzemplarz.
 - **Reguły między polami** (karta niezgodności, 2026-12-15). Komunikat o całej tabeli („dodaj co najmniej jedno
   działanie”) trafia do notatki nad przyciskami, bo tabela nie ma własnego miejsca na błąd.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,

@@ -74,8 +74,6 @@ func (f *PlanForm) RemoveClick() {
 	f.clear()
 }
 
-func (f *PlanForm) CloseClick() { f.Window.Close() }
-
 func (f *PlanForm) clear() {
 	f.Plan.Select(-1)
 	f.Unit.Value, f.From.Value, f.Until.Value = "", time.Time{}, time.Time{}

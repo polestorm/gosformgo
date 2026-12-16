@@ -24,8 +24,6 @@ type CertificateForm struct {
 	Window      sform.Window
 }
 
-func (f *CertificateForm) CloseClick() { f.Window.Close() }
-
 func (f *CertificateForm) FormShow() {}
 
 func (f *CertificateForm) HasBothFiles() bool { return !f.Certificate.Empty() && !f.Key.Empty() }

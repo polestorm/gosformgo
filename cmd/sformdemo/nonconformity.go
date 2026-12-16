@@ -218,13 +218,15 @@ func (f *NonconformityForm) NextClick() {
 		f.enter(ncHeld, "Wstrzymanie")
 		f.Place.SetFocus()
 	case ncHeld:
-		if f.Window.Ask("Zatwierdzić decyzję? Później nie można jej zmienić.", "Zatwierdź", "Wróć") != "Zatwierdź" {
+		sign := &ApprovalForm{title: "Zatwierdzenie decyzji", askReason: true, check: checkPassword}
+		if !approve(&f.Window, sign, "Decyzja: "+f.decisionName()+". Później nie można jej zmienić.") {
 			return
 		}
-		f.enter(ncDecided, "Decyzja: "+f.decisionName())
+		f.enter(ncDecided, "Decyzja: "+f.decisionName()+". Powód: "+sign.Reason.Value)
 		f.Actions.SetFocus()
 	case ncDecided:
-		if f.Window.Ask("Zamknąć kartę?", "Zamknij kartę", "Wróć") == "Zamknij kartę" {
+		sign := &ApprovalForm{title: "Zamknięcie karty", check: checkPassword}
+		if approve(&f.Window, sign, "Zamkniętej karty nie można już zmieniać.") {
 			f.enter(ncClosed, "Zamknięcie karty")
 		}
 	}
@@ -238,5 +240,3 @@ func (f *NonconformityForm) decisionName() string {
 	}
 	return f.Decision.Value
 }
-
-func (f *NonconformityForm) CloseClick() { f.Window.Close() }

@@ -3,6 +3,7 @@
   <buttons>
     <button name="Save" caption="Domyślny (Enter)" default="true" onclick="SaveClick"/>
     <button name="Cancel" caption="Anulowanie (Esc)" cancel="true" onclick="CancelClick"/>
+    <button name="Finish" caption="Zamyka okno z wynikiem" result="finished"/>
     <button name="Off" caption="Wyłączony" enabled="false"/>
   </buttons>
 </form>
