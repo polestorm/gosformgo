@@ -13,6 +13,9 @@ var (
 	fenceLine   = regexp.MustCompile("^ {0,3}(`{3,}[^`]*|~{3,}.*)$")
 	quoteLine   = regexp.MustCompile(`^ {0,3}>`)
 	htmlLine    = regexp.MustCompile(`^ {0,3}<(?:[a-zA-Z/?]|!(?:--|[a-zA-Z]|\[CDATA\[))`)
+	// Dwa początki bloku HTML ze specyfikacji CommonMark: znacznik z listy i dowolny cały znacznik sam w wierszu.
+	htmlBlock   = regexp.MustCompile(`(?i)^ {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|/?>|$)`)
+	htmlAlone   = regexp.MustCompile("^ {0,3}<(?:[a-zA-Z][a-zA-Z0-9-]*(?:[ \\t]+[a-zA-Z_:][a-zA-Z0-9_.:-]*(?:[ \\t]*=[ \\t]*(?:[^ \\t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*[ \\t]*/?|/[a-zA-Z][a-zA-Z0-9-]*[ \\t]*)>[ \\t]*$")
 	defLine     = regexp.MustCompile(`^ {0,3}\[[^\]]+\]:`)
 	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*\[(?:[^\]\\]|\\.)*\]:`)
 	setextLine  = regexp.MustCompile(`^ {0,3}(?:=+|-+)[ \t]*$`)
@@ -80,7 +83,8 @@ func gap(lines []string, end, next int) string {
 }
 
 // htmlEnd: koniec bloku HTML od wiersza i. Komentarz, deklaracja i kilka znaczników mogą mieć w środku puste wiersze.
-func htmlEnd(lines []string, i int) int {
+// first: nad wierszem nie ma tekstu, więc sam znacznik zaczyna tu blok.
+func htmlEnd(lines []string, i int, first bool) int {
 	t := strings.ToLower(strings.TrimLeft(lines[i], " "))
 	for _, pair := range [][2]string{{"<!--", "-->"}, {"<![cdata[", "]]>"}, {"<!", ">"}, {"<?", "?>"}, {"<pre", "</pre>"}, {"<script", "</script>"}, {"<style", "</style>"}, {"<textarea", "</textarea>"}} {
 		if strings.HasPrefix(t, pair[0]) {
@@ -92,11 +96,21 @@ func htmlEnd(lines []string, i int) int {
 			return len(lines)
 		}
 	}
-	// Niedomknięty znacznik jest zwykłym tekstem, a pod nim może zacząć się następny blok HTML.
+	// Niedomknięty znacznik jest zwykłym tekstem, a pod nim może zacząć się następny blok HTML albo blok kodu.
+	alone := htmlAlone.MatchString(lines[i])
+	html, item := htmlBlock.MatchString(lines[i]) || first && alone, false
 	for i++; i < len(lines) && !blank(lines[i]); i++ {
 		if htmlLine.MatchString(lines[i]) {
-			i = htmlEnd(lines, i) - 1
+			i = htmlEnd(lines, i, false) - 1
+			continue
 		}
+		if !html && fenceLine.MatchString(lines[i]) && (!item || lines[i][0] != ' ') {
+			if alone {
+				return len(lines) // zależy od tego, co jest wyżej: nie zgadujemy, reszta zostaje bez zmian
+			}
+			return i
+		}
+		item = item || itemLine.MatchString(lines[i])
 	}
 	return i
 }
@@ -119,7 +133,7 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		for ; end < len(lines) && !blank(lines[end]); end++ {
 			l := lines[end]
 			if htmlLine.MatchString(l) {
-				end = htmlEnd(lines, end)
+				end = htmlEnd(lines, end, end == i)
 				break
 			}
 			// Blok kodu zaczyna się zaraz pod cytatem i tabelą; wcięty pod punktem listy należy do punktu.
@@ -240,7 +254,7 @@ func listChunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 			continue
 		case itemLine.MatchString(lines[j]) && !ruleLine.MatchString(lines[j]), strings.HasPrefix(lines[j], "  "):
 		case !after && htmlLine.MatchString(lines[j]):
-			return htmlEnd(lines, j), nil
+			return htmlEnd(lines, j, false), nil
 		case after || special(lines[j]) || headingLine.MatchString(lines[j]):
 			goto found
 		}

@@ -21,7 +21,7 @@ import (
 // naprawdę (sform.Preview). Programu po drugiej stronie nie ma: dane są przykładowe, wartości w klamrach
 // ustawia się przełącznikami, a wywołania procedur trafiają do dziennika.
 
-//go:embed play/play.html play/play.js play/play.css
+//go:embed play/*.html play/*.js play/*.css
 var playFiles embed.FS
 
 //go:embed gallery/*.sform.xml
@@ -60,7 +60,7 @@ var demoSamples = []playSample{
 }
 
 // playThemes to motywy do wyboru; pierwszy idzie za ustawieniem systemu.
-var playThemes = [][2]string{{"", "Jak w systemie"}, {"light", "Jasny"}, {"dark", "Ciemny"}, {"coffee", "Kawowy"}, {"rainy-day", "Deszczowy"}}
+var playThemes = [][2]string{{"", "Jak w systemie"}, {"light", "Jasny"}, {"dark", "Ciemny"}, {"coffee", "Kawowy"}, {"rainy-day", "Deszczowy"}, {"storm", "Burza"}, {"graphite", "Grafit"}, {"laboratory", "Laboratorium"}}
 
 type playRequest struct {
 	XML   string            `json:"xml"`
@@ -236,8 +236,20 @@ func (s *playServer) get(id string) *playRun {
 	return s.runs[n]
 }
 
+func themeOptions(theme string) string {
+	var options strings.Builder
+	for _, t := range playThemes {
+		selected := ""
+		if t[0] == theme {
+			selected = " selected"
+		}
+		fmt.Fprintf(&options, "<option value=\"%s\"%s>%s</option>", t[0], selected, t[1])
+	}
+	return options.String()
+}
+
 func playPage(theme string) []byte {
-	var list, options strings.Builder
+	var list strings.Builder
 	group := func(title string, first int, samples []playSample) {
 		fmt.Fprintf(&list, "<h2>%s</h2>\n", title)
 		for i, s := range samples {
@@ -250,24 +262,17 @@ func playPage(theme string) []byte {
 	}
 	group("Kontrolki", 0, gallerySamples)
 	group("Formularze programu", len(gallerySamples), demoSamples)
-	for _, t := range playThemes {
-		selected := ""
-		if t[0] == theme {
-			selected = " selected"
-		}
-		fmt.Fprintf(&options, "<option value=\"%s\"%s>%s</option>", t[0], selected, t[1])
-	}
 	page, _ := playFiles.ReadFile("play/play.html")
-	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", options.String(), "{{theme}}", theme).Replace(string(page)))
+	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", themeOptions(theme), "{{fonts}}", fontOptions(), "{{theme}}", theme).Replace(string(page)))
 }
 
-// colorsCSS to kolory składni dla motywów strony: ciemny motyw ma ciemne, pozostałe jasne, a motyw domyślny
+// colorsCSS to kolory składni dla motywów strony: ciemne motywy mają ciemne, pozostałe jasne, a motyw domyślny
 // idzie za ustawieniem systemu.
 func colorsCSS() []byte {
 	css := func(name string) string { s, _ := highlight.ThemeCSS(name); return s }
 	return []byte(css("auto") +
 		"[data-sf-theme]:not([data-sf-theme=\"\"]) {\n" + css("light") + "}\n" +
-		"[data-sf-theme=\"dark\"]:not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
+		":is([data-sf-theme=\"dark\"], [data-sf-theme=\"graphite\"]):not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
 }
 
 // playHandler obsługuje adresy pod /play/.
@@ -283,10 +288,13 @@ func playHandler(theme string) http.Handler {
 		})
 	}
 	file := func(name string) []byte { data, _ := playFiles.ReadFile("play/" + name); return data }
-	css := []byte(sform.Stylesheet() + themes)
+	css := []byte(sform.Stylesheet() + themes + fontsCSS())
 	static("/play/{$}", "text/html; charset=utf-8", playPage(theme))
 	static("/play/play.js", "text/javascript; charset=utf-8", file("play.js"))
 	static("/play/play.css", "text/css; charset=utf-8", file("play.css"))
+	static("/play/fonts/{$}", "text/html; charset=utf-8", fontsPage(themeOptions(theme)))
+	static("/play/fonts.js", "text/javascript; charset=utf-8", file("fonts.js"))
+	mux.HandleFunc("GET /play/fonts/{file}", serveFont)
 	static("/play/colors.css", "text/css; charset=utf-8", colorsCSS())
 	static("/play/sform.css", "text/css; charset=utf-8", css)
 	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // arkusz podglądu razem z motywami

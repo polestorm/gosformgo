@@ -22,7 +22,7 @@ import (
 var tagPattern = regexp.MustCompile(`<(/?)([a-z0-9]+)([^>]*)>`)
 
 // edge to odstępy na końcu wiersza.
-var edge = regexp.MustCompile(`(?:\pZ;|\n)+$`)
+var edge = regexp.MustCompile(`(?:[\pZ\t];|\n)+$`)
 
 // look to wygląd dokumentu: blok po bloku, a w nim każdy znak z wyróżnieniami i adresem. Czyta HTML z gomdgo, więc nie
 // zależy od naszego rozumienia markdown.
@@ -35,7 +35,7 @@ func look(htmlText string) []string {
 	block := func(name string) { out = append(out, name+":") }
 	text := func(t string) {
 		for _, r := range html.UnescapeString(t) {
-			if r == '\n' && count["pre"] == 0 {
+			if (r == '\n' || r == '\t') && count["pre"] == 0 { // tabulator zapisany kodem staje się odstępem
 				r = ' '
 			}
 			if unicode.IsControl(r) && r != '\n' && r != '\t' {
@@ -380,6 +380,11 @@ var markLetters = regexp.MustCompile(`⟨[sedc]⟩`)
 // bare to sam tekst, bez wyróżnień.
 func bare(s string) string { return markLetters.ReplaceAllString(s, "") }
 
+// bareOpen nie liczy też pustych wierszy na końcu kodu: niedomknięty blok w punkcie listy zabiera odstęp za sobą.
+func bareOpen(s string) string { return codeTail.ReplaceAllString(bare(s), "$1") }
+
+var codeTail = regexp.MustCompile(`(?:\n;)+(\n[a-z]+[0-9]*:|$)`)
+
 // TestRandomDocuments: to, co ktoś zrobił w edytorze, po zapisie czyta się tak samo. Tekst musi zgadzać się zawsze;
 // wyróżnienie może przepaść w zbitkach, których markdown nie umie zapisać.
 // REQ: CTL-029
@@ -421,7 +426,7 @@ func FuzzRoundTrip(f *testing.F) {
 		if strings.Contains(src, "``") {
 			t.Skip() // gomdgo v0.1.1 gubi kod po niesparowanej serii, np. "```a ``b`c`` `d`"
 		}
-		if msg := checkRoundTrip(src, bare); msg != "" {
+		if msg := checkRoundTrip(src, bareOpen); msg != "" {
 			t.Errorf("%q\n%s", src, msg)
 		}
 	})

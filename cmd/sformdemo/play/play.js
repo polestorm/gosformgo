@@ -4,7 +4,7 @@
   "use strict";
   function byId(id) { return document.getElementById(id); }
   var source = byId("source"), preview = byId("preview"), problems = byId("problems"), values = byId("values");
-  var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme");
+  var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme"), font = byId("font");
   var bools = {}, texts = {}, timer = null, seq = 0, scroll = 0;
   var live = null; // adres działającego formularza programu, dopóki nikt nie zmienił źródła
 
@@ -88,8 +88,12 @@
 
   function paint() {
     document.documentElement.setAttribute("data-sf-theme", theme.value);
+    document.documentElement.setAttribute("data-demo-font", font.value);
     var doc = preview.contentDocument;
-    if (doc && doc.documentElement) doc.documentElement.setAttribute("data-sf-theme", theme.value);
+    if (doc && doc.documentElement) {
+      doc.documentElement.setAttribute("data-sf-theme", theme.value);
+      doc.documentElement.setAttribute("data-demo-font", font.value);
+    }
   }
 
   preview.addEventListener("load", function () {
@@ -195,6 +199,10 @@
   byId("restart").addEventListener("click", function () { render(false); });
   theme.addEventListener("change", function () { remember("sform-play-theme", theme.value); paint(); });
 
+  font.addEventListener("change", function () { remember("sform-play-font", font.value); paint(); });
+  var savedFont = recall("sform-play-font");
+  if (savedFont !== null) font.value = savedFont;
+  if (font.selectedIndex < 0) font.value = ""; // zapamiętana czcionka, której już nie ma
   var savedTheme = recall("sform-play-theme");
   if (savedTheme !== null) theme.value = savedTheme;
   paint();

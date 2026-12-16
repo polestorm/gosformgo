@@ -12,3 +12,19 @@ Material by other authors:
   derived from Feather, Copyright (c) 2013-present Cole Bemis, MIT License.
   Full texts: sform/assets/icons-LICENSE.txt. A program built with this library
   contains the drawings, so these notices apply to it as well.
+
+- cmd/sformdemo/fonts/ (the demonstration program only): fonts from Google Fonts,
+  SIL Open Font License 1.1. Full texts: cmd/sformdemo/fonts/OFL-*.txt.
+  atkinson-hyperlegible-next: Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+  encode-sans: Copyright 2020 The Encode Project Authors (https://github.com/thundernixon/Encode-Sans), with Reserved Font Name "Encode Sans”.
+  figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+  ibm-plex-sans: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+  inter: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+  lato: Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato"
+  literata: Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
+  noto-sans: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+  nunito-sans: Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
+  public-sans: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
+  rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+  source-sans-3: Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+  source-serif-4: Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)

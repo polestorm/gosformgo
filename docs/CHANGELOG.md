@@ -103,3 +103,8 @@
   Code blocks can be edited, and when a button cannot do its work, the editor says why.
   Pasting from Word, spreadsheets and web pages keeps headings, lists, marks, links and tables, and says what was left out.
   Links are added, changed and removed in a small panel (Ctrl+K), or by pasting an address over selected text.
+- Fixed: the hint text of an empty field follows the theme; on a dark background it was hard to read.
+- Fixed: in `App.RichText` a code block right under text with an unclosed tag (`<A`) was not recognised, and saving could
+  add a backslash to the code.
+- `cmd/sformdemo`: three more styles (storm, graphite, laboratory), 13 embedded fonts to choose from, and a page that
+  compares them (`/play/fonts/`).

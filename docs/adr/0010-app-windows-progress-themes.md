@@ -26,6 +26,10 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
    ma klasy z przedrostkiem `sf-` i bierze kolory, promienie, odstępy i krój ze zmiennych `--sf-*`.
    `App.Theme` staje się atrybutem `data-sf-theme` strony, a `App.CSS` dokleja arkusz programu, w którym motyw
    nadpisuje zmienne (`[data-sf-theme="coffee"] { --sf-accent: … }`). Plik formularza nadal nie zna wyglądu.
+8. **[U] Kroje pisma są wbudowane w program, nigdy pobierane z serwerów Google** (2026-12-16): strona nie dopuszcza
+   zasobów z zewnątrz, a program ma działać bez sieci. Biblioteka nie zawiera krojów; podaje je program przez `App.CSS`
+   i własny adres. Demonstracja ma 13 krojów do wyboru (`cmd/sformdemo/fonts.go`, `/play/fonts/`). [P] Styl domyślny
+   zostaje przy czcionce systemowej.
 
 ## Czego to nie obejmuje
 

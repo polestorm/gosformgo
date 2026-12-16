@@ -307,3 +307,16 @@ wzory zapisu Worda, Google Docs, stron i VS Code. Niesprawdzone: Word i Excel na
 Odnośniki w gotowym tekście (commit 18cad7b i zmiany robocze, 67 wymagań przyjętych): Chrome bez okna, macOS: założenie,
 zmiana, usunięcie i Cofnij, klawiatura i mysz, odmowa przy złym adresie, zachowany tytuł i adres względny, wklejenie adresu
 na zaznaczenie, zamknięcie kliknięciem obok. Niesprawdzone: Windows, Firefox, Safari, czytnik ekranu.
+
+## 2026-12-16: style, czcionki i pierwsze przebiegi na stacji
+
+Commit 568c372 i zmiany robocze. Kontrast policzony wzorem WCAG dla 12 par kolorów na styl: storm, graphite i laboratory
+mają co najmniej 4,5:1 dla tekstu i 3:1 dla ramek pól. Obecne style tych progów w całości nie mają: ramki pól 1,5–1,9:1
+(light, dark, coffee, rainy-day), „ok” i „warn” na tle strony 3,9–4,1:1 (coffee, rainy-day), tekst pomocniczy na tle strony
+4,3:1 (rainy-day). Chrome bez okna, macOS: 28 plików krojów wczytanych, wybór kroju i stylu przechodzi do ramki z formularzem.
+Niesprawdzone: wygląd krojów na Windows.
+
+`FuzzRoundTrip` na M6 (darwin/arm64, 6 procesów), próby po 20 min, każda do pierwszego znaleziska: 1,1 mln wykonań
+(tabulator zapisany kodem na końcu tekstu; poprawiony test), 15 tys. (to samo w środku tekstu; test), 7,7 mln (blok kodu pod
+niedomkniętym znacznikiem; **błąd czytania, poprawiony**), 6,8 mln (pusty wiersz na końcu niedomkniętego kodu w punkcie
+listy; test). Znaleziska są w `cmd/sformdemo/testdata/fuzz`.

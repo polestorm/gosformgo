@@ -31,12 +31,12 @@ func must(err error) {
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "address to listen on")
-	theme := flag.String("theme", "", "look of the program: coffee, rainy-day or empty for the default")
+	theme := flag.String("theme", "", "look of the program: light, dark, coffee, rainy-day, storm, graphite, laboratory or empty for the default")
 	settings := flag.String("settings", "", "directory for what users set up in forms; empty keeps nothing")
 	flag.Parse()
 
 	app := sform.NewApp("pl")
-	app.Theme, app.CSS = *theme, themes
+	app.Theme, app.CSS = *theme, themes+fontsCSS()
 	app.Markdown = markdown.Render
 	app.DatePicker = true  // własne okienko daty; bez tego okienko daje przeglądarka
 	app.MaxPerOwner = 1000 // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy
