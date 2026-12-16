@@ -440,8 +440,13 @@ func (p *parser) finish(root *Node) {
 	walk = func(n *Node) {
 		if refs := vocabulary[n.Kind].refs; refs != nil {
 			for _, name := range refs(n) {
-				if _, ok := element[name]; !ok && name != root.attrs["name"].Raw {
+				kind, ok := element[name]
+				allowed := vocabulary[n.Kind].refTo
+				switch {
+				case !ok && name != root.attrs["name"].Raw:
 					p.fail(n.Line, CodeBadReference, "<%s>: this form has no control or part named %q", n.Kind, name)
+				case len(allowed) > 0 && !slices.Contains(allowed, kind):
+					p.fail(n.Line, CodeBadReference, "<%s>: %q is not a <%s>", n.Kind, name, strings.Join(allowed, "> or a <"))
 				}
 			}
 		}

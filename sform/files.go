@@ -56,7 +56,7 @@ func init() {
 			return saidFiles(b.ext.(*Files).Items), true
 		},
 		preview: func(p *previewer, n *Node) any {
-			return &Files{Items: []Attachment{{Name: "sample.txt", Data: []byte("sform\n")}}}
+			return &Files{Items: sampleFiles()}
 		},
 		event:    filesEvent,
 		download: func(b *binding, i int) (Attachment, bool) { return b.ext.(*Files).at(i) },

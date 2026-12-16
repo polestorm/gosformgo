@@ -82,3 +82,5 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie
   sprawdzi; błędy są przypięte do numeru wiersza i giną przy usunięciu wiersza.
 - **Wartości z kropką** (`{Selected.Address}`) działają tylko w renderowaniu statycznym, nie w wiązaniu z programem.
+- **Własny podgląd PDF** (ADR 0032): jednolity wygląd w każdej przeglądarce, numer czytanej strony i notatki wymagałyby własnego
+  rysowania. Do rozważenia tylko jako osobny moduł: strona jako SVG albo obraz z niewidoczną warstwą tekstu do zaznaczania.

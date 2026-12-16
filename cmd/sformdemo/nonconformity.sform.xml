@@ -28,6 +28,7 @@
         <edit name="Description" label="Opis" lines="6" format="markdown" required="true" hint="Co stwierdzono, względem jakiego wymagania i jak to wykryto." readonly="{IsDecided}"/>
         <files name="Evidence" label="Dowody" accept="pdf,png,jpg" readonly="{IsDecided}"/>
       </fields>
+      <viewer name="EvidenceView" label="Podgląd dowodu" from="Evidence" visible="{HasEvidence}"/>
     </tab>
     <tab name="DecisionPart" caption="Ocena i decyzja" icon="confirm" visible="{IsHeld}">
       <fields>

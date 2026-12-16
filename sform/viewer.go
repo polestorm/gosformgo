@@ -1,0 +1,202 @@
+package sform
+
+import (
+	_ "embed"
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// Element <viewer>: pokazuje plik w formularzu (ADR 0032). PDF rysuje przeglądarka, obraz ta kontrolka.
+
+//go:embed assets/viewer.css
+var viewerCSS string
+
+//go:embed assets/viewer.js
+var viewerJS string
+
+//go:embed assets/sample.pdf
+var samplePDF []byte
+
+//go:embed assets/sample.png
+var samplePNG []byte
+
+func sampleFiles() []Attachment {
+	return []Attachment{{Name: "sample.pdf", Data: samplePDF}, {Name: "sample.png", Data: samplePNG}, {Name: "sample.txt", Data: []byte("sform\n")}}
+}
+
+// Viewer is the program side of <viewer>. File is the file on the page. With "from" in the form file the user
+// chooses it from that list, and it starts with the first one; without it the program sets File. The content
+// is read only when the browser asks for it.
+//
+// A file with Load is told apart from the previous one by its Name and Size.
+type Viewer struct {
+	File Attachment
+	Control
+
+	source  func() []Attachment // lista, z której wybiera użytkownik; nil, gdy plik podaje program
+	shown   Attachment
+	version int // numer w adresie pliku: zmienia się razem z plikiem, więc strona przeładowuje tylko inny plik
+}
+
+func sameFile(a, b Attachment) bool {
+	return a.Name == b.Name && a.size() == b.size() && (a.Data == nil) == (b.Data == nil) && (len(a.Data) == 0 || &a.Data[0] == &b.Data[0])
+}
+
+// current podaje plik do pokazania. Plik usunięty z listy znika też z podglądu.
+func (v *Viewer) current() Attachment {
+	if v.source != nil {
+		files := slices.DeleteFunc(v.source(), func(f Attachment) bool { return f.Name == "" })
+		if !slices.ContainsFunc(files, func(f Attachment) bool { return sameFile(f, v.File) }) {
+			v.File = Attachment{}
+			if len(files) > 0 {
+				v.File = files[0]
+			}
+		}
+	}
+	if !sameFile(v.File, v.shown) {
+		v.shown = v.File
+		v.version++
+	}
+	return v.File
+}
+
+func init() {
+	register("viewer", &element{
+		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef, "from": textLit}),
+		flow:  true, leaf: true,
+		refs: func(n *Node) []string {
+			if from, ok := n.attrs["from"]; ok {
+				return []string{from.Raw}
+			}
+			return nil
+		},
+		refTo:  []string{"files", "file"},
+		goType: reflect.TypeFor[Viewer](),
+		bind:   func(field any) *binding { p := field.(*Viewer); return &binding{ctl: &p.Control, ext: p} },
+		attach: func(rt *Runtime, n *Node, b *binding) {
+			from, ok := n.attrs["from"]
+			if !ok {
+				return
+			}
+			b.ext.(*Viewer).source = func() []Attachment {
+				switch p := rt.bound[from.Raw].ext.(type) {
+				case *Files:
+					return slices.Clone(p.Items)
+				case *File:
+					return []Attachment{{Name: p.Name, Data: p.Data}}
+				}
+				return nil
+			}
+		},
+		// show: numer i nazwa pliku z listy; nazwa chroni przed pokazaniem innego, gdy lista zdążyła się zmienić.
+		event: func(_ *Runtime, _ *Node, b *binding, arg string) {
+			p := b.ext.(*Viewer)
+			number, name, _ := strings.Cut(arg, ":")
+			if i, err := strconv.Atoi(number); err == nil && p.source != nil {
+				if files := p.source(); i >= 0 && i < len(files) && files[i].Name == name {
+					p.File = files[i]
+				}
+			}
+		},
+		download: func(b *binding, i int) (Attachment, bool) {
+			p := b.ext.(*Viewer)
+			f := p.current()
+			return f, f.Name != "" && i == p.version
+		},
+		preview: func(_ *previewer, n *Node) any {
+			v := &Viewer{}
+			if _, ok := n.attrs["from"]; !ok {
+				v.File = sampleFiles()[1]
+			}
+			return v
+		},
+		render: renderViewer,
+		css:    viewerCSS, js: viewerJS,
+	})
+}
+
+func renderViewer(r *renderer, n *Node, c ctx) {
+	visible := r.st.boolProp(n, "visible", true)
+	shown := c.shown && visible
+	r.snap.shown[n.Key], r.snap.clickable[n.Key] = shown, shown
+	var f Attachment
+	version := 0
+	if rt, ok := r.st.(*Runtime); ok {
+		p := rt.bound[n.Key].ext.(*Viewer)
+		f = p.current()
+		version = p.version
+	}
+	id := r.id(n)
+	label, hasLabel := r.st.textProp(n, "label")
+	from, _ := n.attrs["from"]
+	r.tag("div", a("class", "sf-viewer"), a("data-sf-node", n.Key), on("hidden", !visible), a("id", id), a("role", "group"),
+		opt("data-sf-viewer-from", from.Raw), a("data-sf-viewer", n.Key), when(hasLabel, a("aria-labelledby", id+"-label")), when(!hasLabel, opt("aria-label", f.Name)))
+	if hasLabel {
+		r.tag("div", a("class", "sf-part-label"), a("id", id+"-label"))
+		r.esc(label)
+		r.end("div")
+	}
+	if f.Name == "" {
+		r.tag("div", a("class", "sf-viewer-none"))
+		r.esc(r.message("no-files"))
+		r.end("div")
+		r.end("div")
+		return
+	}
+	url := fmt.Sprintf("file?name=%s&i=%d", n.Key, version)
+	typ := inlineType(f.Name)
+	image := strings.HasPrefix(typ, "image/")
+	r.tag("div", a("class", "sf-viewer-bar"))
+	r.tag("span", a("class", "sf-viewer-name"))
+	r.esc(f.Name)
+	r.end("span")
+	r.tag("span", a("class", "sf-file-name"))
+	r.esc(byteSize(int(f.size())))
+	r.end("span")
+	if image {
+		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-image", "full"), a("aria-pressed", "false"))
+		r.esc(r.message("full-size"))
+		r.end("button")
+		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-image", "turn"))
+		r.esc(r.message("turn"))
+		r.end("button")
+	}
+	if typ != "" {
+		r.tag("a", a("class", "sf-button"), a("href", url), a("target", "_blank"), a("rel", "noopener"))
+		r.esc(r.message("open-file"))
+		r.end("a")
+	}
+	r.tag("a", a("class", "sf-button"), a("href", url), a("download", f.Name))
+	r.esc(r.message("download"))
+	r.end("a")
+	r.end("div")
+	sorry := func() {
+		r.tag("div", a("class", "sf-viewer-none"))
+		r.esc(r.message("no-preview"))
+		r.end("div")
+	}
+	switch {
+	case image:
+		// Obraz można przewijać klawiaturą, więc pole dostaje kursor.
+		r.tag("div", a("class", "sf-viewer-image"), a("tabindex", "0"), a("role", "region"), a("aria-label", f.Name))
+		r.tag("div")
+		r.tag("img", a("src", url), a("alt", f.Name))
+		r.end("div")
+		r.end("div")
+	case strings.HasPrefix(typ, "text/"):
+		r.tag("iframe", a("class", "sf-viewer-page"), a("src", url), a("title", f.Name), a("sandbox", ""))
+		r.end("iframe")
+	case typ != "":
+		// Element object, a nie iframe: przeglądarka, która nie pokazuje PDF, daje treść zastępczą zamiast pobierać plik.
+		// navpanes=0: Chrome i Edge nie otwierają bocznego paska stron, który w formularzu zabiera pół miejsca.
+		r.tag("object", a("class", "sf-viewer-page"), a("data", url+"#navpanes=0"), a("type", typ), a("aria-label", f.Name))
+		sorry()
+		r.end("object")
+	default:
+		sorry()
+	}
+	r.end("div")
+}

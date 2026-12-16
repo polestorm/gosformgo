@@ -813,6 +813,11 @@ var inlineTypes = map[string]string{
 	"webp": "image/webp", "txt": "text/plain; charset=utf-8",
 }
 
+// inlineType: rodzaj pliku, który przeglądarka pokazuje sama; pusty, gdy trzeba go pobrać.
+func inlineType(name string) string {
+	return inlineTypes[strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")]
+}
+
 // serveFile oddaje plik, który formularz teraz pokazuje. Jak strona formularza, nie wymaga żetonu: niczego
 // nie zmienia, a cudza strona nie odczyta odpowiedzi.
 func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
@@ -841,9 +846,9 @@ func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	typ, inline := inlineTypes[strings.TrimPrefix(strings.ToLower(filepath.Ext(f.Name)), ".")]
+	typ := inlineType(f.Name)
 	disposition := "inline"
-	if !inline {
+	if typ == "" {
 		typ, disposition = "application/octet-stream", "attachment"
 	}
 	h := w.Header()

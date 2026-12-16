@@ -100,6 +100,7 @@ type element struct {
 	said func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool)
 	// refs to nazwy kontrolek i części formularza, do których element się odwołuje; muszą w nim być.
 	refs   func(n *Node) []string
+	refTo  []string // rodzaje elementów, na które wolno wskazać; puste: dowolny
 	accept func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	event  func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
 	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore

@@ -254,7 +254,7 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		return end, nil // etykieta definicji odnośnika może mieć kilka wierszy
 	}
 	spans, ok := readInline(joined, refs)
-	if !ok {
+	if !ok || !slices.ContainsFunc(spans, func(s Span) bool { return strings.TrimSpace(s.Text) != "" }) { // same odstępy zginęłyby przy zapisie
 		return end, nil
 	}
 	return end, []Block{{Kind: Para, Spans: spans, Src: strings.Join(lines[i:end], "\n")}}
@@ -284,6 +284,18 @@ func emptyItem(line string) bool {
 	return m != nil && m[4] == ""
 }
 
+// notText: wiersz, po odjęciu znaków punktu, zaczyna coś innego niż zwykły tekst.
+func notText(line string) bool {
+	t := strings.TrimLeft(line, " ")
+	for m := itemLine.FindStringSubmatch(t); m != nil && !ruleLine.MatchString(t); m = itemLine.FindStringSubmatch(t) {
+		if len(m[3]) > 4 {
+			return true
+		}
+		t = strings.TrimLeft(m[4], " ")
+	}
+	return t != "" && (special(t) || headingLine.MatchString(t) || setextLine.MatchString(t) || tableLine.MatchString(t))
+}
+
 // closed: wiersz zaczyna punkt, po którym niewcięty tekst nie może być dalszym ciągiem: pusty albo z samym nagłówkiem,
 // linią czy początkiem bloku kodu.
 func closed(line string) bool {
@@ -292,6 +304,9 @@ func closed(line string) bool {
 		return false
 	}
 	text := m[4]
+	if len(m[3]) > 4 {
+		return true // kod wcięty
+	}
 	return text == "" || ruleLine.MatchString(line) || ruleLine.MatchString(text) || headingLine.MatchString(text) || fenceLine.MatchString(text) || closed(text)
 }
 
@@ -301,10 +316,12 @@ func listChunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	// Koniec listy: wiersz po pustym, który nie jest wcięty ani nie jest punktem, albo początek innego bloku.
 	end = i + 1
 	content := itemContent(lines[i]) // od której kolumny wiersz należy do punktu zewnętrznej listy
-	outside := true
-	bare := emptyItem(lines[i]) // punkt jest pusty i jak dotąd nic pod nim nie stoi
+	outside, starts := true, true    // wiersz: obok zewnętrznego punktu; zaczyna następny taki punkt
+	stray := false                   // pod punktem stał niewcięty wiersz: dalszy ciąg tekstu albo już koniec listy
+	doubt := notText(lines[i])       // w punkcie jest coś więcej niż tekst, więc niewcięty wiersz mógł listę zakończyć
+	bare := emptyItem(lines[i])      // punkt jest pusty i jak dotąd nic pod nim nie stoi
 	for j := i + 1; j < len(lines); j++ {
-		after, above := blank(lines[j-1]), outside
+		after, above, started := blank(lines[j-1]), outside, starts
 		indent := len(lines[j]) - len(strings.TrimLeft(lines[j], " "))
 		if bare && after && !blank(lines[j]) {
 			if indent > 3 || !itemLine.MatchString(lines[j]) {
@@ -313,23 +330,34 @@ func listChunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 			content = indent + 1 // następny punkt tej samej listy, choć wcięty
 		}
 		outside = indent < content
+		starts = outside && indent < 4 && itemLine.MatchString(lines[j]) // głębiej wcięty jest dalszym ciągiem tekstu albo kodem
 		if !blank(lines[j]) {
-			bare = outside && emptyItem(lines[j])
+			bare = starts && emptyItem(lines[j])
 		}
-		if outside && itemLine.MatchString(lines[j]) {
-			content = itemContent(lines[j])
+		if starts {
+			if stray && doubt && !interrupts(itemLine.FindStringSubmatch(lines[j])) {
+				return len(lines), nil // taki punkt zaczyna się tylko w liście, a nie wiadomo, czy ona jeszcze trwa
+			}
+			content, stray, doubt = itemContent(lines[j]), false, notText(lines[j])
+		} else if outside && !blank(lines[j]) {
+			stray = true
+		} else if stray && (htmlLine.MatchString(lines[j]) || fenceLine.MatchString(lines[j])) {
+			return len(lines), nil // blok w liście kończy się inaczej niż obok niej, a tego tu nie wiadomo
+		}
+		if !outside && !blank(lines[j]) && (indent >= content+4 || notText(lines[j])) { // o cztery głębiej bywa kodem
+			doubt = true
 		}
 		switch {
 		case blank(lines[j]):
 			continue
-		case outside && !after && closed(lines[j-1]) && !itemLine.MatchString(lines[j]):
+		case outside && !after && !starts && (started || !above) && closed(lines[j-1]):
 			// Punkt nie ma otwartego akapitu, więc wiersz obok niego kończy listę. Wcięty pod tekstem może być tylko
 			// jego dalszym ciągiem; wtedy nie zgadujemy i reszta zostaje bez zmian.
 			if !above && !blank(lines[j-2]) && !interrupts(itemLine.FindStringSubmatch(lines[j-1])) {
 				return len(lines), nil
 			}
 			return end, nil
-		case outside && strings.HasPrefix(lines[j], "  ") && (htmlLine.MatchString(lines[j]) || fenceLine.MatchString(lines[j])):
+		case outside && strings.HasPrefix(lines[j], "  ") && !starts && (after || htmlLine.MatchString(lines[j]) || fenceLine.MatchString(lines[j])):
 			// Wcięty blok obok punktu, nie w nim. Listy nie ruszamy, bo zapisana z węższym odstępem wciągnęłaby go do punktu.
 			if !after && htmlLine.MatchString(lines[j]) {
 				return listRest(lines, htmlEnd(lines, j, false)), nil

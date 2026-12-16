@@ -43,6 +43,7 @@ Status: przyjęte
 | CTL-037 | Podpis `<signature>` (ADR 0030): przycisk działa dopiero przy komplecie pól, podpisuje program. Podpis obejmuje wskazane części formularza i przestaje być ważny, gdy ich treść się zmieni; strona mówi, co zmieniono. Nieważny podpis nie wystarcza tam, gdzie jest `required`. |
 | CTL-038 | Pole wyłączone i pole tylko do odczytu różnią się na stronie: wyłączone blednie razem z etykietą, a tylko do odczytu ma zwykły tekst, także pole zaznaczenia i lista, które przeglądarka umie tylko wyłączyć (ADR 0010). |
 | CTL-039 | Macierz `<matrix>` (ADR 0031): wybór pola siatki ustawia stopnie obu skal, a poziom wynika z pliku formularza. Pole spoza siatki i zmiana macierzy tylko do odczytu nie przechodzą, a plik z niepełną siatką poziomów jest błędny. |
+| CTL-040 | Podgląd pliku `<viewer>` (ADR 0032): pokazuje plik z listy załączników albo podany przez program. Zmiana innego pola go nie przeładowuje, plik usunięty z listy znika z podglądu, a stary adres nie oddaje innego pliku. Pliku, który mógłby zawierać skrypt, nie pokazuje. |
 
 Status: szkic
 

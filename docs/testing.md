@@ -385,3 +385,33 @@ Próba 23 na M6 i krótkie przebiegi lokalne po tej poprawce dały jeszcze trzy 
 (`* ` i `0`), pusty `0)` wcięty pod tekstem i blok po pustym wierszu pod pustym punktem. **Poprawione**: lista kończy się tam, gdzie
 punkt nie ma otwartego akapitu, a gdy nie da się tego rozstrzygnąć, reszta dokumentu zostaje nietknięta. Potem lokalnie 110 s,
 2,0 mln wykonań, bez znalezisk.
+
+Próba 24 na M6 (commit 4a6a9ca): 83 s, 3,3 mln wykonań do znaleziska: wiersz pod blokiem kodu w punkcie kończy listę, a edytor czytał ją
+dalej. **Poprawione regułą ogólną**: gdy pod listą stał niewcięty wiersz, a dalej zaczyna się wcięty blok kodu albo HTML, reszta
+dokumentu zostaje nietknięta. Potem lokalnie 110 s, 1,1 mln wykonań, bez znalezisk, ale z przestojami po kilkanaście sekund (na Macu
+działała kopia Time Machine). Najwolniejsze z 2477 wejść w korpusie roboczym zajmuje 4,4 ms.
+
+Próba 25 na M6: 119 s, 5,6 mln wykonań do znaleziska: kod wcięty w punkcie (`*     0`) też nie ma dalszego ciągu bez wcięcia. **Poprawione**,
+razem z pustym punktem po wierszu, o którym nie wiadomo, czy należy jeszcze do listy. Przestojów na M6 nie było, więc te z przebiegu
+lokalnego nie pochodzą od edytora. Potem lokalnie 110 s, 1,6 mln wykonań, bez znalezisk.
+
+Próba 26 na M6: 222 s, 10,9 mln wykonań do znaleziska: znak punktu wcięty o cztery odstępy obok punktu to dalszy ciąg tekstu, a nie nowy
+punkt. **Poprawione**. Potem lokalnie 110 s, 1,5 mln wykonań, bez znalezisk.
+
+Próba 27 na M6: 168 s, 7,4 mln wykonań do znaleziska: po pustym wierszu tekst wcięty za mało, by należeć do punktu, kończy listę.
+**Poprawione**.
+
+## 2026-12-16: podgląd pliku
+
+Commit 4a6a9ca i zmiany robocze. Chrome bez okna, macOS: PDF w elemencie `object` przy `default-src 'self'`, pisanie w innym polu nie
+przeładowuje dokumentu (ten sam element na stronie), wybór pliku z listy, obrót i pełny rozmiar obrazu, usunięcie pokazanego pliku.
+Niesprawdzone: Edge i Firefox na Windows, Safari, przeglądarka z wyłączonym podglądem PDF, zdjęcia z telefonu, dotyk.
+
+Próba 28 `FuzzRoundTrip` na M6: 491 s, 19,4 mln wykonań do znaleziska: kod wcięty w drugim wierszu pustego punktu też nie ma dalszego
+ciągu bez wcięcia. **Poprawione**.
+Lokalne przestoje fuzzera to uśpienie Maca z zamkniętą klapą (dziennik `pmset`), a nie wolne wejścia.
+
+Próba 29 na M6: 955 s, 57,1 mln wykonań do znaleziska: akapit z samego znaku U+2029 znikał przy zapisie i łączył dwie listy.
+**Poprawione**: taki akapit zostaje nietknięty.
+
+Próba 30 na M6: 2 s do znaleziska: `&nbsp0;` to zwykły tekst, a pakiet `html` czyta początek jako twardą spację. **Poprawione**.

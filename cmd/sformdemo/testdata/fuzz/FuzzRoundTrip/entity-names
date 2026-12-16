@@ -1,0 +1,2 @@
+go test fuzz v1
+string("&semi; &#59; &ampx; &notit; &copy;")

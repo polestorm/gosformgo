@@ -78,6 +78,7 @@ type NonconformityForm struct {
 	Severity     sform.Choice
 	Description  sform.Edit
 	Evidence     sform.Files
+	EvidenceView sform.Viewer
 	Place        sform.Edit
 	Team         sform.Transfer
 	Assessment   sform.Edit
@@ -128,6 +129,8 @@ func (f *NonconformityForm) enter(stage ncStage, what, note string) {
 	f.Stage.Value, f.Guide.Text = ncStages[stage].value, ncStages[stage].guide
 	f.record(what, note, ncStages[stage].tone)
 }
+
+func (f *NonconformityForm) HasEvidence() bool { return len(f.Evidence.Items) > 0 }
 
 func (f *NonconformityForm) Title() string {
 	return "Niezgodność NC-" + time.Now().Format("2006") + "-018"

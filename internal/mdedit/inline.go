@@ -124,7 +124,8 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 				if oldCode.MatchString(m) {
 					return nil, false
 				}
-				if u := html.UnescapeString(m); u != m {
+				// Dawne nazwy bez średnika („&nbsp0;”) pakiet html czyta po kawałku; w CommonMark to zwykły tekst.
+				if u := html.UnescapeString(m); u != m && (u == ";" || !strings.HasSuffix(u, ";")) {
 					text(strings.ReplaceAll(u, "\n", " "), 0)
 					i += len(m)
 					continue

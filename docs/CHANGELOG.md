@@ -131,3 +131,5 @@
 - `<matrix>`: one choice on two scales, such as risk from probability and severity; `sform.Matrix` with `Row`, `Column` and
   `Level()`. The form file names the levels and what they mean.
 - The chosen answer of a `<checklist>` with icons stays visible in the high contrast mode of Windows (not yet checked there).
+- `<viewer>`: shows a PDF, an image or a text next to the fields, from a list of attachments or given by the program; `sform.Viewer`.
+  The browser draws the PDF.
