@@ -30,3 +30,7 @@
 .sf-question:has(input[data-comment="required"]:checked) .sf-comment::after { content: "*"; position: absolute; top: 0.3rem; right: 0.6rem; color: var(--sf-err); }
 .sf-comment textarea { min-height: var(--sf-control); field-sizing: content; }
 .sf-checklist-count { padding: 0.4rem 0.6rem; color: var(--sf-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+/* Tryb wysokiego kontrastu Windows zdejmuje tła, a kółka przy ikonie nie ma. */
+@media (forced-colors: active) {
+  .sf-answers .sf-answer-icon:has(:checked) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; }
+}

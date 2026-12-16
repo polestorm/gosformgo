@@ -23,6 +23,8 @@ Audyt, odbiór dostawy, przegląd urządzenia i sprzątanie to lista pytań z ty
 7. **[U] Ikony przy odpowiedziach na życzenie (`icons="true"`), dobrane ze znaczenia** (`tone`), bez podawania nazwy ikony.
    [P] Ikona zastępuje kółko, a wybraną odpowiedź wypełnia kolor znaczenia. Odpowiedź bez `tone` zostaje przy kółku. Program
    może podmienić rysunek w `App.Icons`.
+8. **[U] Zapis jest płaski, a kolejność w pliku obowiązuje na stronie** (Michał, 2026-12-16): pytania w kolejności `<item>`,
+   odpowiedzi w kolejności `<answer>`. `<item>` i `<answer>` mogą stać przemieszane, bez węzłów grupujących.
 
 ## Czego to nie obejmuje
 

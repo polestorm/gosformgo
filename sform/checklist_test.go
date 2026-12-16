@@ -151,3 +151,25 @@ func TestDisabledAndReadOnlyDiffer(t *testing.T) {
 		}
 	}
 }
+
+// Pytania i odpowiedzi stoją na stronie w kolejności z pliku, także gdy są w nim przemieszane.
+// REQ: CTL-035
+func TestChecklistKeepsTheOrderOfTheFile(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" label="L">
+  <item value="2" label="Q2"/><answer value="b" label="AB"/><item value="1" label="Q1"/><answer value="a" label="AA"/></checklist></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := form.HTML(&out, nil); err != nil {
+		t.Fatal(err)
+	}
+	rest := out.String()
+	for _, want := range []string{">Q2<", "AB<", "AA<", ">Q1<", "AB<", "AA<"} {
+		i := strings.Index(rest, want)
+		if i < 0 {
+			t.Fatalf("%s is missing or out of order", want)
+		}
+		rest = rest[i+len(want):]
+	}
+}

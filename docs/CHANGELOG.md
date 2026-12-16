@@ -127,3 +127,6 @@
 - `icons="true"` on `<checklist>`: every answer shows the icon of its `tone`. New icon meaning `neutral`.
 - Disabled controls now fade together with their label in every theme, also a disabled default button, and read-only ones
   keep the normal text colour. Themes may set `--sf-off` and `--sf-off-line`.
+- `<matrix>`: one choice on two scales, such as risk from probability and severity; `sform.Matrix` with `Row`, `Column` and
+  `Level()`. The form file names the levels and what they mean.
+- The chosen answer of a `<checklist>` with icons stays visible in the high contrast mode of Windows (not yet checked there).

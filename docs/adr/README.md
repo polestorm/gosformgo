@@ -36,5 +36,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0028](0028-slider-and-stages.md) | suwak `as="slider"` i przebieg etapów `<stages>` | 8 |
 | [0029](0029-checklist.md) | lista kontrolna `<checklist>`: odpowiedzi i komentarze | 8 |
 | [0030](0030-history-and-signature.md) | historia zapisu, zmiany wartości (`Snapshot`, `Changes`) i podpis | 8 |
+| [0031](0031-matrix.md) | macierz `<matrix>`: ocena z dwóch skal, poziomy i ich znaczenie | 6 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

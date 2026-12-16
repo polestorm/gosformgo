@@ -370,3 +370,9 @@ Próba 21 na M6 (z poprawką kodów znaków): 12 min, 35,3 mln wykonań do znale
 wierszach czytana jako akapit; **błąd czytania, poprawiony** (zostaje nietknięta, także w punkcie listy), ziarno w korpusie.
 
 Próba 22 na M6 (wszystkie trzy poprawki): 20 min zegarowo, 6 procesów, 2 h rdzenia, 68,3 mln wykonań, bez znalezisk.
+
+## 2026-12-16: macierz
+
+Commit b8f4037 i zmiany robocze. Chrome bez okna, macOS: wybór myszą i strzałkami (także na brzegu siatki), cofnięcie klawiszem
+Delete, brak wyboru przy przycisku domyślnym, style light, dark, coffee, graphite, macierz wyłączona i okno szerokości 500 px (siatka się
+przewija). Niesprawdzone: Windows i jego tryb wysokiego kontrastu, czytnik ekranu, Firefox, Safari, dotyk.
