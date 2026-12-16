@@ -44,8 +44,8 @@ type Runtime struct {
 	DateFormat string
 	// Icons replaces drawings of icons; see App.Icons.
 	Icons map[string]string
-	// Markdown converts the text of <note format="markdown">; see App.Markdown. Without it the note shows the
-	// source as plain text.
+	// Markdown converts the text of notes and fields with format="markdown"; see App.Markdown. Without it they
+	// show the source as plain text.
 	Markdown func(src []byte) []byte
 
 	converted map[string][2]string // notatka → tekst i jego HTML

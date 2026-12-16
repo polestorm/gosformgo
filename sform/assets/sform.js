@@ -238,7 +238,7 @@
     }
     var usable = function (selector) {
       return Array.prototype.filter.call(node.querySelectorAll(selector), function (el) {
-        return !el.disabled && el.getClientRects().length > 0;
+        return !el.disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
       });
     };
     var all = usable("[aria-invalid=true]"); // najpierw pole do poprawy

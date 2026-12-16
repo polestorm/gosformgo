@@ -274,3 +274,7 @@ ma 77 px, a pole z `15 432 000,00` mieści całą kwotę. Tabela jest wtedy szer
 Schowane kolumny (commit 30d9714 i zmiany robocze, 61 wymagań przyjętych), Chrome bez okna, szerokości 1300, 660, 500 i 420 px:
 cień i strzałka na liście faktur i w planie miesiąca, brak obu w drzewie, które się mieści; przewinięcie strzałką (mysz i Enter),
 zachowane po sortowaniu i zmianie strony. Safari, Firefox i ekran dotykowy niesprawdzone.
+
+Pole z tekstem markdown (commit 0f86562 i zmiany robocze, 62 wymagania przyjęte), Chrome bez okna, karta niezgodności: 26 prób
+przycisków paska z różnym zaznaczeniem, Enter na liście, Cofnij, skrót ⌘B, podgląd włączony i wyłączony, odświeżenie strony.
+Wyszło, że podgląd nie przychodził w odpowiedzi; poprawione, z testem. Safari i Firefox niesprawdzone.

@@ -28,9 +28,9 @@ type App struct {
 	// Icons replaces drawings of icons: the key is a meaning from IconNames, the value the content of an <svg>
 	// with a 24 by 24 view box, drawn with lines. It goes to the page as it is.
 	Icons map[string]string
-	// Markdown turns the text of <note format="markdown"> into HTML. sform has no converter of its own; plug one
-	// in, for example markdown.Render of github.com/polestorm/gomdgo, before adding forms: a form that needs it
-	// is refused without it. The result goes to the page as it is, so the function must escape raw HTML and
+	// Markdown turns the text of <note format="markdown"> and <edit format="markdown"> into HTML. sform has no
+	// converter of its own; plug one in, for example markdown.Render of github.com/polestorm/gomdgo, before adding
+	// forms: a form that needs it is refused without it. The result goes to the page as it is, so the function must escape raw HTML and
 	// refuse links such as javascript:, as gomdgo does by default.
 	Markdown func(src []byte) []byte
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a

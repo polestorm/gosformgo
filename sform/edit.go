@@ -11,7 +11,7 @@ import (
 
 // Edit is the program side of <edit>. With a format, Value is the plain form of what the user typed, such as
 // 5260250274 for "526-025-02-74" and +48601234567 for "+48 601 234 567"; text that does not fit the format
-// stays as typed, with a message next to the field.
+// stays as typed, with a message next to the field. With format="markdown" Value is the Markdown source.
 type Edit struct {
 	Value string
 	Control
@@ -21,13 +21,20 @@ func init() {
 	register("edit", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": textRef, "placeholder": textRef, "maxlength": intLit, "lines": intLit,
-			"format": enum(slices.Sorted(maps.Keys(formats))...), "mask": textLit, "secret": boolLit,
+			"format": enum(append(slices.Sorted(maps.Keys(formats)), "markdown")...), "mask": textLit, "secret": boolLit,
 		}),
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
 			p.positive(n, "lines", 0)
 			p.positive(n, "maxlength", 0)
+			if isMarkdown(n) && (!manyLines(n) || n.attrs["secret"].Raw == "true") {
+				p.fail(n.Line, CodeConflict, `format="markdown" needs a field with "lines" greater than 1, and not a secret one`)
+			}
 		},
+		css: markdownCSS, js: markdownJS,
+		// Podgląd tekstu markdown włącza użytkownik; pamięta go egzemplarz, jak otwartą zakładkę.
+		opens:  func(n *Node, value string) bool { return isMarkdown(n) && (value == "preview" || value == "write") },
+		event:  func(rt *Runtime, n *Node, _ *binding, arg string) { rt.setOpened(n, arg) }, // podgląd rysuje program
 		goType: reflect.TypeFor[Edit](),
 		bind: func(field any) *binding {
 			p := field.(*Edit)
@@ -47,7 +54,12 @@ func init() {
 		pretty:  func(n *Node, value string) string { return showFormat(n.attrs["format"].Raw, value) },
 		init:    initText,
 		input:   inputEdit,
-		label:   func(r *renderer, n *Node) (labelMode, bool) { return labelFor, multiline(r, n) },
+		label: func(r *renderer, n *Node) (labelMode, bool) {
+			if readsMarkdown(r, n) {
+				return labelGroup, true
+			}
+			return labelFor, manyLines(n)
+		},
 	})
 }
 
@@ -63,8 +75,8 @@ func problemEdit(rt *Runtime, n *Node, value string) string {
 	return ""
 }
 
-func multiline(r *renderer, n *Node) bool {
-	lines := r.lit(n, "lines")
+func manyLines(n *Node) bool {
+	lines := n.attrs["lines"].Raw
 	return lines != "" && lines != "1"
 }
 
@@ -73,10 +85,17 @@ func inputEdit(r *renderer, ct control) {
 	at := with(r.common(ct), on("readonly", ct.readonly),
 		opt("maxlength", r.lit(n, "maxlength")), opt("data-format", r.lit(n, "format")),
 		opt("data-mask", r.lit(n, "mask")), opt("placeholder", r.text(n, "placeholder")))
-	if multiline(r, n) {
-		r.tag("textarea", with(at, a("class", "sf-input sf-text"), a("rows", r.lit(n, "lines")))...)
-		r.esc(ct.value)
-		r.end("textarea")
+	if manyLines(n) {
+		textarea := func(extra ...attr) {
+			r.tag("textarea", with(with(at, a("class", "sf-input sf-text"), a("rows", r.lit(n, "lines"))), extra...)...)
+			r.esc(ct.value)
+			r.end("textarea")
+		}
+		if isMarkdown(n) {
+			inputMarkdown(r, ct, textarea)
+			return
+		}
+		textarea()
 		return
 	}
 	f := formats[r.lit(n, "format")]

@@ -1,0 +1,6 @@
+<form name="MarkdownEditForm" caption="Edytor tekstu z formatowaniem">
+  <note format="markdown">Program dostaje zwykły tekst markdown. Oczko pokazuje podgląd; skróty: **Ctrl/⌘ B**, **I** i **K**.</note>
+  <edit name="Description" label="Opis" lines="10" format="markdown" placeholder="Zaznacz tekst i użyj paska" value="Wpisz coś &#10;&#10;- pierwszy punkt&#10;- drugi punkt"/>
+  <edit name="Accepted" label="Tylko do odczytu" lines="4" format="markdown" readonly="true" value="Pole, którego **nie można** zmienić, pokazuje gotowy tekst."/>
+  <edit name="Plain" label="Bez formatowania" lines="3"/>
+</form>

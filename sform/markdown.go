@@ -1,0 +1,87 @@
+package sform
+
+import _ "embed"
+
+// Pole z tekstem markdown (ADR 0025): <edit lines="8" format="markdown">. Pasek wstawia znaczniki w polu na stronie,
+// a program dostaje zwykły tekst. Podgląd i tekst tylko do odczytu rysuje konwerter podłączony przez program.
+
+//go:embed assets/markdown.css
+var markdownCSS string
+
+//go:embed assets/markdown.js
+var markdownJS string
+
+// markdownTools to przyciski paska: działanie, klawisz skrótu i rysunek. Rysunki są własne, poza tymi, które mają
+// już znaczenie na liście ikon.
+var markdownTools = []struct{ op, key, drawing string }{
+	{"heading", "", `<path d="M6 5v14M18 5v14M6 12h12"/>`},
+	{"bold", "B", `<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>`},
+	{"italic", "I", `<path d="M10 5h7M7 19h7M14 5l-4 14"/>`},
+	{"strike", "", `<path d="M4 12h16M16.5 8c-.4-1.8-2.1-3-4.5-3-2.6 0-4.5 1.2-4.5 3.3 0 1.3.8 2.4 2.3 3.7M7.5 16c.4 1.8 2.1 3 4.5 3 2.6 0 4.5-1.3 4.5-3.4 0-1.4-.7-2.6-1.7-3.6"/>`},
+	{"bullets", "", icons["list"]},
+	{"numbers", "", `<path d="M10 6h10M10 12h10M10 18h10M3.8 5l1.5-1v5M3.6 15.4a1.4 1.4 0 0 1 2.6.7c0 1-2.6 2.2-2.6 3.4h2.8"/>`},
+	{"tasks", "", icons["task"]},
+	{"quote", "", `<path d="M5 5v14M10 7h10M10 12h10M10 17h6"/>`},
+	{"code", "", `<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>`},
+	{"link", "K", icons["link"]},
+}
+
+const eyeDrawing = `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>`
+
+func isMarkdown(n *Node) bool { return n.attrs["format"].Raw == "markdown" }
+
+// readsMarkdown: pole, którego nie można zmienić, pokazuje gotowy tekst zamiast źródła.
+func readsMarkdown(r *renderer, n *Node) bool {
+	rt, ok := r.st.(*Runtime)
+	_, named := n.attrs["name"]
+	return ok && rt.Markdown != nil && isMarkdown(n) && (!named || rt.boolProp(n, "readonly", false))
+}
+
+func drawIcon(r *renderer, drawing string) {
+	r.b.WriteString(`<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">` + drawing + `</svg>`)
+}
+
+func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
+	n, loc := ct.n, r.st.loc()
+	converted, can := r.markdown(n, ct.value)
+	if readsMarkdown(r, n) {
+		r.tag("div", a("class", "sf-input sf-markdown sf-markdown-read"), a("id", ct.id), a("role", "group"), a("tabindex", "0"),
+			when(ct.aria == "", a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()))
+		r.b.WriteString(converted)
+		r.end("div")
+		return
+	}
+	preview := can && r.st.opened(n) == "preview"
+	r.tag("div", a("class", "sf-markdown-edit"), a("data-sf-markdown", ct.id))
+	r.tag("div", a("class", "sf-markdown-bar"), a("role", "toolbar"), a("aria-label", loc.msg("md-tools")), a("aria-controls", ct.id))
+	button := func(id, text string, at ...attr) {
+		r.tag("button", with([]attr{a("type", "button"), a("class", "sf-button sf-icon"), a("id", ct.id+"-"+id), a("title", text), a("aria-label", text)}, at...)...)
+	}
+	for i, tool := range markdownTools {
+		text, keys := loc.msg("md-"+tool.op), ""
+		if tool.key != "" {
+			text, keys = text+" (Ctrl/⌘ "+tool.key+")", "Control+"+tool.key+" Meta+"+tool.key
+		}
+		// Klawisz Tab zatrzymuje się na pasku raz; po przyciskach chodzą strzałki.
+		button(tool.op, text, a("data-sf-md", tool.op), opt("aria-keyshortcuts", keys), when(i > 0, a("tabindex", "-1")), on("disabled", !ct.enabled || preview))
+		drawIcon(r, tool.drawing)
+		r.b.WriteString("</button>")
+	}
+	if can {
+		r.snap.clickable[n.Key] = r.snap.shown[n.Key]
+		button("preview", loc.msg("md-preview"), a("data-sf-preview", ct.key), a("aria-pressed", map[bool]string{true: "true", false: "false"}[preview]))
+		drawIcon(r, eyeDrawing)
+		r.b.WriteString("</button>")
+	}
+	r.end("div")
+	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.
+	r.tag("div", a("class", "sf-markdown-body"), on("data-sf-previewed", preview))
+	textarea(on("inert", preview))
+	if preview {
+		r.tag("div", a("class", "sf-input sf-markdown sf-markdown-read"), a("role", "group"), a("tabindex", "0"), a("aria-label", loc.msg("md-preview")))
+		r.b.WriteString(converted)
+		r.end("div")
+	}
+	r.end("div")
+	r.end("div")
+}

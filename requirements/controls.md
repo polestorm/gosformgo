@@ -30,6 +30,7 @@ Status: przyjęte
 | CTL-024 | Widok użytkownika (ADR 0023): wybrana zakładka i rozwinięta grupa zostają po oknie modalnym i po odświeżeniu strony, a z pinezką także w następnym otwarciu formularza. Przełączenie nie jest zmianą danych i nie woła procedur. `SetFocus` otwiera to, w czym stoi kontrolka, a `focus` z pliku nie odciąga od zakładki, którą użytkownik wybrał. Gdy otwarta zakładka znika, otwiera się pierwsza widoczna. |
 | CTL-025 | Znaczenie liczby (ADR 0024): `format="money"` i `format="quantity"` na `<number>` i na kolumnie liczbowej; biblioteka dobiera miejsca po przecinku, separator tysięcy i znak dziesiętny według znaczenia i języka, tak samo w polu, komórce, podsumowaniu, filtrze i komunikacie. Program dostaje dokładną liczbę. Liczba wpisana z separatorem tysięcy języka okna jest czytana poprawnie, a liczba bez znaczenia separatora nie ma. |
 | CTL-026 | Schowane kolumny (ADR 0012 pkt 35): gdy tabela, drzewo albo plan miesiąca nie mieści się w formularzu, brzeg, za którym są dalsze kolumny, ma cień i strzałkę z nazwami tych kolumn; strzałka przewija. Przewinięcie zostaje po odpowiedzi programu. |
+| CTL-027 | Pole z tekstem markdown (ADR 0025): `<edit lines="8" format="markdown">` ma pasek formatowania i podgląd; program dostaje źródło markdown. Pole tylko do odczytu pokazuje gotowy tekst. Konwerter podłącza program (`App.Markdown`); pole jednowierszowe, tajne i komórka tabeli nie przyjmują tego formatu. |
 
 Status: szkic
 
