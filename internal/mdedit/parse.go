@@ -33,6 +33,12 @@ func special(line string) bool {
 // ruled: wiersz kresek pod nagłówkiem tabeli.
 func ruled(line string) bool { return tableLine.MatchString(line) && strings.ContainsAny(line, "|:") }
 
+// underlined: wiersz j podkreśla nagłówek zaczęty w wierszu i. Kreska pod tekstem z „|” może być też tabelą z jedną
+// kolumną, a tekst od „[” definicją odnośnika, pod którą nie ma czego podkreślać.
+func underlined(lines []string, i, j int) bool {
+	return setextLine.MatchString(lines[j]) && !strings.Contains(lines[j-1], "|") && strings.TrimLeft(lines[i], " ")[0] != '['
+}
+
 func blank(line string) bool { return strings.Trim(line, " \t") == "" }
 
 // hasRefs: w źródle może być definicja odnośnika albo przypisu, więc sam nawias kwadratowy może coś znaczyć.
@@ -115,6 +121,23 @@ func htmlEnd(lines []string, i int, first bool) int {
 	return i
 }
 
+// listRest: koniec listy, której nie czytamy, gdy wiersze przed end już do niej należą. Dochodzą dalsze wcięte akapity.
+func listRest(lines []string, end int) int {
+	for next := end; next < len(lines); next++ {
+		if blank(lines[next]) {
+			continue
+		}
+		if blank(lines[next-1]) && !strings.HasPrefix(lines[next], " ") && !strings.HasPrefix(lines[next], "\t") {
+			break
+		}
+		if fenceLine.MatchString(lines[next]) && lines[next][0] != ' ' {
+			break // niewcięty blok kodu nie należy już do punktu
+		}
+		end = next + 1
+	}
+	return end
+}
+
 // chunk czyta blok od wiersza i; nil zamiast bloków znaczy, że trzeba go zostawić w spokoju.
 func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	line := lines[i]
@@ -128,6 +151,7 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	}
 	// untouched: koniec fragmentu, którego nie czytamy. Gdy jest w nim punkt listy, należą do niego także dalsze wcięte
 	// akapity.
+	ruler := -1 // wiersz kresek pod nagłówkiem tabeli: „-” wygląda jak pusty punkt listy
 	untouched := func() int {
 		end, item := i, false
 		for ; end < len(lines) && !blank(lines[end]); end++ {
@@ -140,21 +164,12 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 			if end > i && fenceLine.MatchString(l) && (!item || l[0] != ' ') {
 				break
 			}
-			item = item || itemLine.MatchString(l)
+			item = item || end != ruler && itemLine.MatchString(l)
 		}
-		if !slices.ContainsFunc(lines[i:end], itemLine.MatchString) {
+		if !slices.ContainsFunc(lines[max(i, ruler+1):end], itemLine.MatchString) {
 			return end
 		}
-		for next := end; next < len(lines); next++ {
-			if blank(lines[next]) {
-				continue
-			}
-			if blank(lines[next-1]) && !strings.HasPrefix(lines[next], " ") && !strings.HasPrefix(lines[next], "\t") {
-				break
-			}
-			end = next + 1
-		}
-		return end
+		return listRest(lines, end)
 	}
 	switch {
 	case strings.HasPrefix(line, "    ") || strings.HasPrefix(strings.TrimLeft(line, " "), "\t"):
@@ -217,13 +232,21 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		if htmlLine.MatchString(lines[j]) {
 			return untouched(), nil
 		}
+		if j > i && underlined(lines, i, j) {
+			return j + 1, nil // nagłówek podkreślony kończy się na kreskach
+		}
 		if j > i && (setextLine.MatchString(lines[j]) || ruled(lines[j])) {
-			return untouched(), nil // nagłówek podkreślony, tabela albo HTML
+			ruler = j
+			return untouched(), nil // tabela
 		}
 		text = append(text, strings.TrimLeft(lines[j], " \t"))
 	}
 	// Nagłówek podkreślony kreskami wygląda jak linia pozioma, a wiersz „- |” tabeli jak punkt listy; oba kończą akapit wcześniej.
+	if end < len(lines) && underlined(lines, i, end) {
+		return end + 1, nil
+	}
 	if end < len(lines) && (setextLine.MatchString(lines[end]) || ruled(lines[end])) {
+		ruler = end
 		return untouched(), nil
 	}
 	spans, ok := readInline(strings.TrimRight(strings.Join(text, "\n"), " \t"), refs)
@@ -254,7 +277,7 @@ func listChunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 			continue
 		case itemLine.MatchString(lines[j]) && !ruleLine.MatchString(lines[j]), strings.HasPrefix(lines[j], "  "):
 		case !after && htmlLine.MatchString(lines[j]):
-			return htmlEnd(lines, j, false), nil
+			return listRest(lines, htmlEnd(lines, j, false)), nil
 		case after || special(lines[j]) || headingLine.MatchString(lines[j]):
 			goto found
 		}

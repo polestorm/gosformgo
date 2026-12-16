@@ -124,7 +124,7 @@ func flat(spans []Span) []Span {
 // gapBetween: sąsiedzi ze źródła zachowują swój odstęp, o ile bez pustego wiersza nadal byliby osobnymi blokami.
 func gapBetween(a, b Block, kept bool) string {
 	if a.Index > 0 && b.Index == a.Index+1 && a.Gap != "" {
-		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Fenced || a.Kind == Para && b.Kind == Fenced || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && b.Text() != "" {
+		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Fenced || a.Kind == Para && b.Kind == Fenced || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && strings.TrimSpace(b.Text()) != "" {
 			return a.Gap
 		}
 	}

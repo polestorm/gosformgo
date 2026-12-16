@@ -161,6 +161,7 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			shown := ""
 			for j := open + 1; j < len(ps); j++ {
 				ps[j].link = dest
+				ps[j].open, ps[j].close = false, false // co zostało bez pary, jest w odnośniku zwykłym tekstem
 				shown += ps[j].text
 			}
 			if strings.TrimSpace(shown) == "" {
@@ -233,7 +234,7 @@ func emphasis(ps []piece) {
 			found := false
 			for o := c - 1; o >= 0; o-- {
 				opener := &ps[o]
-				if opener.delim != closer.delim || !opener.open || opener.text == "" || opener.link != closer.link {
+				if opener.delim != closer.delim || !opener.open || opener.text == "" {
 					continue
 				}
 				if closer.delim == '~' {

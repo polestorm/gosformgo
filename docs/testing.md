@@ -324,3 +324,6 @@ listy; test). Znaleziska są w `cmd/sformdemo/testdata/fuzz`.
 Dalsze próby tego samego dnia (commit 277a7db i zmiany robocze), też do pierwszego znaleziska, od 1,2 do 22,7 mln wykonań:
 cztery błędy czytania, poprawione (punkt listy z samym `[x]`, wyróżnienie po U+FFFD, twarda spacja na końcu nagłówka, nazwa
 definicji odnośnika złamana na dwa wiersze), oraz cztery niedokładności testu przy adresach, które same stają się odnośnikami.
+
+Próby 12–17 (commit 60b27b4 i zmiany robocze), od 5,1 do 47,4 mln wykonań: cztery dalsze błędy czytania i zapisu, poprawione,
+i dwie usterki samych poprawek, złapane przed commitem.

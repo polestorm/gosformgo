@@ -108,5 +108,7 @@
   add a backslash to the code.
 - Fixed: in `App.RichText` saving could lose a list item that holds only `[x]`, a heading `#` followed by a no-break space,
   or emphasis after the character U+FFFD, and it could show a link definition whose name is broken over two lines.
+  The same for asterisks in two adjacent links, an invisible list item right under a paragraph, a code block right under
+  an underlined heading, and a nested item under a line with an unclosed tag.
 - `cmd/sformdemo`: three more styles (storm, graphite, laboratory), 13 embedded fonts to choose from, and a page that
   compares them (`/play/fonts/`).
