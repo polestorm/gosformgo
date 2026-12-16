@@ -26,7 +26,8 @@
   }
 
   function current(el) {
-    if (el.hasAttribute("data-sf-text")) return el.getAttribute("data-sf-text"); // kontrolka pokazuje co innego, niż znaczy
+    var holder = el.closest("[data-sf-text]"); // kontrolka pokazuje co innego, niż znaczy, albo składa wartość z kilku pól
+    if (holder) return holder.getAttribute("data-sf-text");
     if (el.hasAttribute("data-sf-multi")) return chosen(el.getAttribute("data-sf-value"));
     return el.type === "checkbox" ? el.checked : el.value;
   }
@@ -37,7 +38,7 @@
     var out = {};
     form.querySelectorAll("[data-sf-value]").forEach(function (el) {
       var key = el.getAttribute("data-sf-value");
-      if (el.type === "radio") {
+      if (el.type === "radio" && !el.closest("[data-sf-text]")) {
         if (el.checked) out[key] = el.value;
         else if (!(key in out)) out[key] = "";
       } else if (el.hasAttribute("data-sf-kept") && el.value === "") {

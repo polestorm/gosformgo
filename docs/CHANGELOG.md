@@ -115,3 +115,4 @@
 - `as="slider"` on `<number>` (with `ticks`) and on `<choice>` (named stops instead of numbers), lying or `vertical`. A slider
   nobody has moved has no value: the page says so, the program gets an empty field and `required` refuses it.
 - `<stages>`: where a record stands in its process, with done, current, coming and skipped stages; `sform.Stages`.
+- `<checklist>`: questions with one set of answers and a comment that some answers require; `sform.Checklist` and `Answer`.

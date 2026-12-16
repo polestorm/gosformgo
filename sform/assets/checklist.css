@@ -1,0 +1,24 @@
+/* Lista kontrolna: pytanie, obok odpowiedzi w równych kolumnach, a gdy brakuje miejsca, pod pytaniem; komentarz na końcu. */
+.sf-checklist { border-top: 1px solid var(--sf-line); }
+.sf-question { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--sf-line); border-left: 3px solid transparent; }
+.sf-question-text { flex: 1 1 18rem; min-width: 0; }
+.sf-question-text > span { display: block; }
+.sf-question-off .sf-question-text { color: var(--sf-muted); }
+.sf-question-open { border-left-color: var(--sf-err); }
+.sf-answers { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.sf-answers .sf-answer { --answer: var(--tone, var(--sf-accent)); display: inline-flex; gap: 0.4rem; align-items: center; min-height: 2.1rem; padding: 0 0.7rem; color: var(--sf-text); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); cursor: pointer; }
+.sf-answer input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--answer); }
+.sf-answers .sf-answer:has(:checked) { background: color-mix(in srgb, var(--answer) 14%, var(--sf-surface)); border-color: var(--answer); }
+.sf-answer:has(:focus-visible) { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+.sf-answer input:focus-visible { outline: none; }
+.sf-answers .sf-answer:has(:disabled) { cursor: default; }
+.sf-answers .sf-answer:has(:disabled:not(:checked)) { color: var(--sf-muted); }
+.sf-answer-clear { padding: 0 0.4rem; font: inherit; color: var(--sf-muted); background: none; border: 0; border-radius: var(--sf-radius); cursor: pointer; }
+.sf-answer-clear:hover { color: var(--sf-text); background: color-mix(in srgb, var(--sf-accent) 18%, transparent); }
+.sf-answers:not(:has(:checked)) .sf-answer-clear { visibility: hidden; }
+/* Komentarz: przy odpowiedzi, która go dopuszcza, i zawsze wtedy, gdy ktoś go już napisał. */
+.sf-comment { display: none; flex: 0 0 100%; position: relative; }
+.sf-question:has(input[data-comment]:checked) .sf-comment, .sf-comment:has(textarea:not(:placeholder-shown)), .sf-comment:focus-within { display: block; }
+.sf-question:has(input[data-comment="required"]:checked) .sf-comment::after { content: "*"; position: absolute; top: 0.3rem; right: 0.6rem; color: var(--sf-err); }
+.sf-comment textarea { min-height: var(--sf-control); field-sizing: content; }
+.sf-checklist-count { padding: 0.4rem 0.6rem; color: var(--sf-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }

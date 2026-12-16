@@ -60,6 +60,10 @@
 .sf-cell.sf-w-narrow { flex: 0 0 8rem; }
 .sf-control.sf-w-narrow, .sf-block.sf-w-narrow { max-width: 8rem; }
 
+/* Znaczenia (tone): element bierze z nich kolor jako --tone. */
+.sf-tone-neutral { --tone: var(--sf-muted); } .sf-tone-info { --tone: var(--sf-info); } .sf-tone-success { --tone: var(--sf-ok); }
+.sf-tone-warning { --tone: var(--sf-warn); } .sf-tone-danger { --tone: var(--sf-err); }
+
 /* Kontrolki. */
 .sf-input {
   width: 100%; min-height: var(--sf-control); padding: 0.3rem 0.6rem; font: inherit; color: inherit;

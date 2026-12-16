@@ -38,6 +38,7 @@ Status: przyjęte
 | CTL-032 | Odnośniki w gotowym tekście (ADR 0027): przycisk i Ctrl+K otwierają okienko z tekstem i adresem, także do zmiany i usunięcia odnośnika. Brakujące `https://` i `mailto:` edytor dopisuje, a przy adresie, którego nie przyjmuje, podaje powód. Adres wklejony na zaznaczony tekst robi z niego odnośnik. |
 | CTL-033 | Suwak (ADR 0028): `as="slider"` na `<number>` i `<choice>`, poziomy albo pionowy, z podziałką liczb albo z nazwami stanów. Dopóki nikt go nie ruszył, nie ma wartości: widać to na stronie, program dostaje puste pole, a `required` go nie przepuszcza. Wartość spoza skali i pozycja spoza listy nie przechodzą. |
 | CTL-034 | Przebieg etapów `<stages>` (ADR 0028): program podaje bieżący etap, a strona pokazuje zakończone, bieżący, dalsze i pominięte, także czytnikowi ekranu. Użytkownik etapu nie zmienia. |
+| CTL-035 | Lista kontrolna `<checklist>` (ADR 0029): każde pytanie ma jedną odpowiedź z zestawu i komentarz. Przycisk domyślny nie przepuszcza listy z `required` bez kompletu odpowiedzi ani odpowiedzi bez wymaganego komentarza, i zaznacza te miejsca. Pytanie spoza listy albo pominięte, odpowiedź spoza zestawu i zmiana listy tylko do odczytu nie przechodzą. |
 
 Status: szkic
 

@@ -334,3 +334,12 @@ Commit 60f4644 i zmiany robocze. `go test -race -count=1 ./...` przechodzi w obu
 klawisze i mysz: pierwsza strzałka i kliknięcie wybierają początek skali, End, Delete, ×, kliknięcie w nazwę stanu, suwak
 pionowy; układ w oknie 500 px. Linia suwaka ma co najmniej 4,3:1 do tła we wszystkich stylach (wzór WCAG; pierwsza wersja
 miała 2,3:1). Niesprawdzone: Windows i jego tryb wysokiego kontrastu, Firefox, Safari, ekran dotykowy, czytnik ekranu.
+
+## 2026-12-16: lista kontrolna i pierwsza czysta próba fuzzingu
+
+Lista kontrolna, commit 2ba207e i zmiany robocze: `go test -race -count=1 ./...` przechodzi w obu modułach. Chrome bez okna,
+macOS, prawdziwe klawisze i mysz: wybór, strzałki, Delete, braki po przycisku domyślnym, komentarz i od razu kliknięcie
+w następne pytanie, zmiana odpowiedzi z zachowanym komentarzem, okno 480 px. Niesprawdzone: Windows, Firefox, Safari, ekran
+dotykowy, czytnik ekranu.
+
+`FuzzRoundTrip`, próba 18 na M6 (kod jak w 60f4644): 20 min, 6 procesów, 63,8 mln wykonań, bez znaleziska.

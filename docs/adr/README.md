@@ -34,5 +34,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0026](0026-date-picker.md) | własne okienko daty i godziny, włączane przez program | 8 |
 | [0027](0027-rich-text.md) | pisanie w gotowym tekście, źródło na życzenie (prototyp) | 8 |
 | [0028](0028-slider-and-stages.md) | suwak `as="slider"` i przebieg etapów `<stages>` | 8 |
+| [0029](0029-checklist.md) | lista kontrolna `<checklist>`: odpowiedzi i komentarze | 8 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

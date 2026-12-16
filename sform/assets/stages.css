@@ -9,15 +9,10 @@
 .sf-stage-done { color: var(--sf-text); }
 .sf-stage-done::before { content: "✓"; color: var(--sf-accent-text); background: var(--sf-accent); border-color: var(--sf-accent); }
 .sf-stage-past + .sf-stage::after { background: var(--sf-accent); }
-.sf-stage-now { --stage: var(--sf-accent); color: var(--sf-text); }
+.sf-stage-now { --stage: var(--tone, var(--sf-accent)); color: var(--sf-text); }
 .sf-stage-now .sf-stage-name { font-weight: 600; }
 .sf-stage-now::before { color: var(--stage); border-color: var(--stage); box-shadow: 0 0 0 3px color-mix(in srgb, var(--stage) 25%, transparent); }
-.sf-stage-now.sf-tone-neutral { --stage: var(--sf-muted); }
-.sf-stage-now.sf-tone-info { --stage: var(--sf-info); }
-.sf-stage-now.sf-tone-success { --stage: var(--sf-ok); }
 .sf-stage-now.sf-tone-success::before { content: "✓"; }
-.sf-stage-now.sf-tone-warning { --stage: var(--sf-warn); }
-.sf-stage-now.sf-tone-danger { --stage: var(--sf-err); }
 .sf-stage-skipped::before { content: "–"; border-style: dashed; }
 .sf-stage-skipped .sf-stage-name { text-decoration: line-through; }
 
