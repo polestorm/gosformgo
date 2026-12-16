@@ -17,6 +17,7 @@
 
   function isList(b) { return b.k === "ul" || b.k === "ol" || b.k === "task"; }
   function isRaw(b) { return b.k === "raw"; }
+  function isCode(b) { return b.k === "code"; }
   function isHead(b) { return /^h[1-6]$/.test(b.k); }
   function changed(b, by) { return Object.assign({}, b, { s: "" }, by); }
   function fresh(k, t) { return { k: k || "p", d: 0, t: t || [] }; }
@@ -28,7 +29,7 @@
   function fromWire(b) {
     var t = [];
     (b.t || []).forEach(function (s) { t = t.concat(chars(s.t, s.m, s.a)); });
-    return { k: b.k, d: b.d || 0, x: b.x, n: b.n, l: b.l, c: b.c, i: b.i, s: b.s || "", g: b.g, e: b.e, t: t };
+    return { k: b.k, d: b.d || 0, x: b.x, n: b.n, l: b.l, c: b.c, f: b.f, i: b.i, s: b.s || "", g: b.g, e: b.e, t: t };
   }
   function runs(t) {
     var out = [];
@@ -40,12 +41,12 @@
     return out;
   }
   function toWire(b) {
-    return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t) };
+    return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", f: b.f || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t) };
   }
   // Treść bez pochodzenia: po niej poznajemy, że program odesłał to samo, co już widać.
   function content(blocks) {
     return JSON.stringify(blocks.filter(function (b) { return b.k !== "p" || textOf(b).trim(); }).map(function (b) {
-      return [b.k, b.d, !!b.x, isRaw(b) ? b.s : runs(b.t)];
+      return [b.k, b.d, !!b.x, b.f || "", isRaw(b) ? b.s : runs(b.t)];
     }));
   }
   function before(p, q) { return p.b < q.b || p.b === q.b && p.o <= q.o; }
@@ -70,7 +71,7 @@
   }
 
   function build(state, b) {
-    var el = document.createElement(isHead(b) ? b.k : "div");
+    var el = document.createElement(isHead(b) ? b.k : isCode(b) ? "pre" : "div");
     el._b = b;
     if (isRaw(b)) {
       el.className = "sf-rich-raw";
@@ -78,7 +79,8 @@
       el.innerHTML = state.raws[b.s] || "";
       return el;
     }
-    el.className = isList(b) ? "sf-rich-item" : isHead(b) ? "sf-rich-head" : "sf-rich-text";
+    el.className = isList(b) ? "sf-rich-item" : isHead(b) ? "sf-rich-head" : isCode(b) ? "sf-rich-code" : "sf-rich-text";
+    if (isCode(b)) { el.spellcheck = false; if (b.f) el.setAttribute("data-info", b.f); }
     if (isList(b)) el.style.marginLeft = b.d * 1.5 + "rem";
     if (b.k === "task") el.setAttribute("data-done", b.x ? "true" : "false");
     fill(el, b.t);
@@ -184,7 +186,7 @@
     var ends = ordered(state.sel), block = state.blocks[ends[0].b], m = focused ? marksHere(state) : 0;
     frame.querySelectorAll("[data-sf-md]").forEach(function (button) {
       var op = button.getAttribute("data-sf-md");
-      var set = focused && (bits[op] ? !!(m & bits[op]) : op === "heading" ? isHead(block) : block.k === listOf[op]);
+      var set = focused && ((bits[op] ? !!(m & bits[op]) : op === "heading" ? isHead(block) : block.k === listOf[op]) || op === "code" && isCode(block));
       button.setAttribute("aria-pressed", set ? "true" : "false");
     });
     Array.prototype.forEach.call(state.el.childNodes, function (el, i) {
@@ -195,16 +197,29 @@
 
   // --- zmiany ---
 
-  // Poziom listy nie może przeskoczyć o dwa; punkty, które były obok siebie, zostają obok siebie.
-  function level(blocks) {
+  // Porządek po każdej zmianie. Poziom listy nie może przeskoczyć o dwa, a punkty, które były obok siebie, zostają obok
+  // siebie; nagłówek ma jeden wiersz, kod nie ma wyróżnień, a pod ostatnią ramką i blokiem kodu zawsze da się pisać.
+  function tidy(blocks) {
     var open = []; // poziomy otwartych list przed poprawką
-    return blocks.map(function (b) {
+    var out = blocks.map(function (b) {
+      if (isHead(b) && b.t.some(function (c) { return c[0] === "\n"; })) return changed(b, { t: oneLine(b.t) });
+      if (isCode(b) && b.t.some(function (c) { return c[1] || c[2]; })) return changed(b, { t: chars(textOf(b)) });
       if (!isList(b)) { open = []; return b; }
       while (open.length && open[open.length - 1] >= b.d) open.pop();
       var d = open.length;
       open.push(b.d);
       return d === b.d ? b : changed(b, { d: d });
     });
+    var last = out[out.length - 1];
+    if (!last || isRaw(last) || isCode(last)) out.push(fresh());
+    return out;
+  }
+  function oneLine(t) { return t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; }); }
+
+  // Powód, dla którego nic się nie stało; znika przy następnym ruchu.
+  function say(state, why) {
+    var hint = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-hint");
+    if (hint) hint.textContent = why ? hint.getAttribute("data-" + why) : "";
   }
 
   function commit(state, blocks, sel, kind) {
@@ -216,10 +231,11 @@
     state.ahead = [];
     state.last = kind || "";
     state.time = now;
-    show(state, level(blocks.length ? blocks : [fresh()]), sel);
+    show(state, tidy(blocks), sel);
   }
 
   function show(state, blocks, sel) {
+    say(state);
     state.blocks = blocks;
     state.sel = sel;
     state.pending = null;
@@ -252,6 +268,7 @@
   function marksHere(state) {
     if (state.pending !== null) return state.pending;
     var ends = ordered(state.sel), t = state.blocks[ends[0].b].t, o = ends[0].o;
+    if (isCode(state.blocks[ends[0].b]) && ends[0].b === ends[1].b) return 0;
     if (!collapsed(state.sel)) {
       var all = -1;
       each(state, function (c) { if (/\S/.test(c[0])) all &= c[1]; });
@@ -264,7 +281,7 @@
   function each(state, fn) {
     var ends = ordered(state.sel);
     return state.blocks.map(function (b, i) {
-      if (i < ends[0].b || i > ends[1].b || isRaw(b)) return b;
+      if (i < ends[0].b || i > ends[1].b || isRaw(b) || isCode(b)) return b;
       var from = i === ends[0].b ? ends[0].o : 0, to = i === ends[1].b ? ends[1].o : b.t.length;
       var t = b.t.map(function (c, j) { return j >= from && j < to ? fn(c) || c : c; });
       return t.some(function (c, j) { return c !== b.t[j]; }) ? changed(b, { t: t }) : b;
@@ -314,6 +331,19 @@
       r.blocks.splice(r.b + 1, 0, fresh());
       return commit(state, r.blocks, at(r.b + 1, 0));
     }
+    if (isCode(b)) {
+      var text = textOf(b), from = text.lastIndexOf("\n", r.o - 1) + 1, line = text.slice(from, r.o);
+      if (from > 0 && r.o === text.length && !line.trim()) { // pusty ostatni wiersz: wyjście z bloku
+        r.blocks.splice(r.b, 1, changed(b, { t: b.t.slice(0, from - 1) }), fresh());
+        return commit(state, r.blocks, at(r.b + 1, 0));
+      }
+      return insert(state, "\n" + /^[ \t]*/.exec(line)[0]); // następny wiersz zaczyna się tym samym wcięciem
+    }
+    var fence = b.k === "p" && collapsed(state.sel) && r.o === b.t.length && /^```([^`\s]*)$/.exec(textOf(b));
+    if (fence) {
+      r.blocks[r.b] = Object.assign(fresh("code"), { f: fence[1] });
+      return commit(state, r.blocks, at(r.b, 0));
+    }
     if (isList(b) && !b.t.length) { // pusty punkt cofa się o poziom, a na pierwszym kończy listę
       r.blocks[r.b] = b.d ? changed(b, { d: b.d - 1 }) : fresh();
       return commit(state, r.blocks, at(r.b, 0));
@@ -354,6 +384,11 @@
       var c = cut(blocks, from, to);
       return commit(state, c.blocks, at(c.b, c.o), "erase");
     }
+    if (!forward && isCode(b)) {
+      var lines = linesOf(b);
+      blocks.splice.apply(blocks, [i, 1].concat(lines));
+      return commit(state, blocks, at(i, 0));
+    }
     if (!forward && (isList(b) || isHead(b))) {
       blocks[i] = isList(b) && b.d ? changed(b, { d: b.d - 1 }) : changed(b, { k: "p", d: 0, x: false });
       return commit(state, blocks, at(i, 0));
@@ -361,12 +396,47 @@
     var j = forward ? i + 1 : i - 1, other = blocks[j];
     if (!other) return;
     if (isRaw(other)) { // nietykalny fragment najpierw się zaznacza, usuwa go dopiero drugie naciśnięcie
-      state.sel = at(j, 0);
-      showSel(state);
+      pick(state, j);
       return;
     }
     var one = cut(blocks, { b: Math.min(i, j), o: size(blocks[Math.min(i, j)]) }, { b: Math.max(i, j), o: 0 });
     commit(state, one.blocks, at(one.b, one.o));
+  }
+
+  function pick(state, i) {
+    state.sel = at(i, 0);
+    showSel(state);
+    say(state, "framed");
+  }
+
+  // Wiersze bloku kodu jako akapity.
+  function linesOf(b) {
+    var out = textOf(b).split("\n").filter(function (line) { return line.trim(); }).map(function (line) { return fresh("p", chars(line.trim())); });
+    return out.length ? out : [fresh()];
+  }
+
+  // Bloki objęte zaznaczeniem; zaznaczenie do początku następnego bloku go nie obejmuje.
+  function span(state) {
+    var ends = ordered(state.sel), last = ends[1].b;
+    if (last > ends[0].b && ends[1].o === 0) last--;
+    return { from: ends[0].b, to: last, blocks: state.blocks.slice(ends[0].b, last + 1) };
+  }
+
+  // Przycisk „Kod”: w jednym wierszu wyróżnienie, w kilku jeden blok, a w bloku powrót do akapitów.
+  function code(state) {
+    var at_ = span(state), ends = ordered(state.sel), b = at_.blocks[0], more, blocks = copy(state.blocks);
+    if (at_.blocks.some(isRaw)) return say(state, "untouched");
+    if (at_.blocks.every(isCode)) {
+      more = Array.prototype.concat.apply([], at_.blocks.map(linesOf));
+    } else {
+      var one = at_.blocks.length === 1, empty = one && !b.t.length && !isList(b);
+      var part = one ? textOf(b).slice(ends[0].o, ends[1].b === ends[0].b ? ends[1].o : b.t.length) : "";
+      if (one && !empty && part.indexOf("\n") < 0) return mark(state, CODE);
+      more = [fresh("code", chars(at_.blocks.map(textOf).join("\n")))];
+    }
+    blocks.splice.apply(blocks, [at_.from, at_.blocks.length].concat(more));
+    var end = { b: at_.from + more.length - 1, o: more[more.length - 1].t.length };
+    commit(state, blocks, { a: { b: at_.from, o: 0 }, f: end });
   }
 
   function letter(c) { return !!c && /[\p{L}\p{N}_]/u.test(c[0]); }
@@ -374,7 +444,8 @@
   function mark(state, bit) {
     var sel = state.sel, b = state.blocks[sel.f.b], o = sel.f.o;
     if (collapsed(sel)) {
-      if (isRaw(b)) return;
+      if (isRaw(b)) return say(state, "framed");
+      if (isCode(b)) return say(state, "in-code");
       if (state.pending !== null || !letter(b.t[o - 1]) || !letter(b.t[o])) {
         state.pending = marksHere(state) ^ bit; // dotyczy tego, co zostanie wpisane
         return paint(state);
@@ -384,6 +455,9 @@
       while (letter(b.t[to])) to++;
       state.sel = { a: { b: sel.f.b, o: from }, f: { b: sel.f.b, o: to } };
     }
+    var plain = span(state).blocks;
+    if (plain.every(isRaw)) return say(state, "untouched");
+    if (plain.every(function (x) { return isRaw(x) || isCode(x); })) return say(state, "in-code");
     var has = !!(marksHere(state) & bit);
     var blocks = each(state, function (c) { return c[0] === "\n" ? c : [c[0], has ? c[1] & ~bit : c[1] | bit, c[2]]; });
     var done = state.sel;
@@ -392,23 +466,28 @@
   }
 
   function kindTo(state, op) {
-    var ends = ordered(state.sel), last = ends[1].b;
-    if (last > ends[0].b && ends[1].o === 0) last--; // zaznaczenie do początku następnego bloku
-    var mine = state.blocks.slice(ends[0].b, last + 1).filter(function (b) { return !isRaw(b); });
-    if (!mine.length) return;
-    var k = listOf[op], first = mine[0], above = state.blocks[ends[0].b - 1];
+    var part = span(state);
+    if (part.blocks.every(isRaw)) return say(state, part.blocks.length === 1 && collapsed(state.sel) ? "framed" : "untouched");
+    var all = copy(state.blocks), sel = state.sel, from = part.from, last = part.to;
+    if (part.blocks.some(isCode)) { // wiersze kodu stają się osobnymi akapitami, a te punktami
+      var more = Array.prototype.concat.apply([], part.blocks.map(function (b) { return isCode(b) ? linesOf(b) : [b]; }));
+      all.splice.apply(all, [from, part.blocks.length].concat(more));
+      last = from + more.length - 1;
+      sel = { a: { b: from, o: 0 }, f: { b: last, o: size(all[last]) } };
+    }
+    var mine = all.slice(from, last + 1).filter(function (b) { return !isRaw(b); });
+    var k = listOf[op], first = mine[0], above = all[from - 1];
     if (op === "heading") k = first.k === "h2" ? "h3" : isHead(first) ? "p" : "h2";
     else if (mine.every(function (b) { return b.k === k; })) k = "p";
-    var blocks = state.blocks.map(function (b, i) {
-      if (i < ends[0].b || i > last || isRaw(b)) return b;
+    var blocks = all.map(function (b, i) {
+      if (i < from || i > last || isRaw(b)) return b;
       var by = { k: k, x: false, d: listOf[op] && k !== "p" && isList(b) ? b.d : 0, n: 0, c: "" };
       if (listOf[op] && k !== "p") {
         if (above && isList(above) && (above.k === "ol") === (k === "ol")) { by.c = above.c; by.l = above.l; }
       } else by.l = false;
-      if (op === "heading" && k !== "p") by.t = b.t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; });
       return changed(b, by);
     });
-    commit(state, blocks, state.sel);
+    commit(state, blocks, sel);
   }
 
   // Wcięcie punktu razem z tym, co jest pod nim. Oddaje false, gdy nie ma czego zmienić.
@@ -424,10 +503,31 @@
     return true;
   }
 
+  // Tab w kodzie: wcięcie w miejscu kursora albo całych zaznaczonych wierszy, takie jak w reszcie bloku.
+  function indentCode(state, back) {
+    var ends = ordered(state.sel), i = ends[0].b, b = state.blocks[i], text = textOf(b), step = /^\t/m.test(text) ? "\t" : "  ";
+    if (!back && collapsed(state.sel)) return insert(state, step);
+    var from = text.lastIndexOf("\n", ends[0].o - 1) + 1, to = ends[1].o, first = 0, sum = 0;
+    var out = text.slice(from, to).split("\n").map(function (line, n) {
+      var gone = /^(?:\t| {1,2})/.exec(back && n === 0 ? text.slice(from) : line);
+      var by = back ? -(gone ? gone[0].length : 0) : step.length;
+      if (n === 0) first = by;
+      sum += by;
+      return back ? line.slice(-by) : step + line;
+    }).join("\n");
+    if (!sum) return;
+    if (back && to - from < -first) { out = ""; to = from - first; sum = 0; } // kursor stoi w samym wcięciu
+    var blocks = copy(state.blocks), end = sum ? to + sum : from;
+    blocks[i] = changed(b, { t: chars(text.slice(0, from) + out + text.slice(to)) });
+    commit(state, blocks, { a: { b: i, o: Math.max(from, ends[0].o + first) }, f: { b: i, o: Math.max(from, end) } });
+  }
+
   function act(state, op) {
     if (state.el.hasAttribute("disabled")) return;
     if (document.activeElement !== state.el) { state.el.focus(); showSel(state); }
-    if (bits[op]) mark(state, bits[op]);
+    say(state);
+    if (op === "code") code(state);
+    else if (bits[op]) mark(state, bits[op]);
     else if (op === "heading" || listOf[op]) kindTo(state, op);
   }
 
@@ -447,7 +547,7 @@
     if (collapsed(state.sel) && !raw) return false;
     var blocks = picked(state), box = document.createElement("div");
     blocks.forEach(function (b) {
-      var el = document.createElement(isHead(b) ? b.k : "p");
+      var el = document.createElement(isHead(b) ? b.k : isCode(b) ? "pre" : "p");
       if (isRaw(b)) el.textContent = b.s;
       else fill(el, b.t);
       box.appendChild(el);
@@ -464,7 +564,7 @@
       return JSON.parse(data.getData(CLIP)).map(function (w) {
         var b = fromWire(w);
         if (isRaw(b)) return state.raws[b.s] ? changed(b, { s: b.s, i: 0 }) : fresh("p", chars(b.s));
-        if (!/^(p|h[1-6]|ul|ol|task)$/.test(b.k)) b.k = "p";
+        if (!/^(p|h[1-6]|ul|ol|task|code)$/.test(b.k)) b.k = "p";
         b.i = 0; b.s = ""; b.g = ""; b.e = 0;
         return b;
       });
@@ -479,29 +579,35 @@
   }
 
   function paste(state, data) {
+    var ends = ordered(state.sel);
+    if (isCode(state.blocks[ends[0].b])) { // w kodzie zostają puste wiersze i wcięcia
+      var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "");
+      if (text) insert(state, text);
+      return;
+    }
     var more = pastedBlocks(state, data);
     if (!more.length) return;
-    var ends = ordered(state.sel), r = cut(state.blocks, ends[0], ends[1]), b = r.blocks[r.b];
+    var r = cut(state.blocks, ends[0], ends[1]), b = r.blocks[r.b];
     if (collapsed(state.sel) && isRaw(state.blocks[ends[0].b])) {
       r.blocks = copy(state.blocks);
       r.blocks.splice(++r.b, 0, b = fresh());
       r.o = 0;
     }
     var first = more[0], last = more[more.length - 1], head = b.t.slice(0, r.o), tail = b.t.slice(r.o);
-    var oneLine = function (x, t) { return isHead(x) ? t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; }) : t; };
     if (more.length === 1 && !isRaw(first)) {
-      r.blocks[r.b] = changed(b.t.length || b.k !== "p" ? b : first, { t: oneLine(b, head.concat(first.t, tail)) });
+      r.blocks[r.b] = changed(b.t.length || b.k !== "p" ? b : first, { t: head.concat(first.t, tail) });
       return commit(state, r.blocks, at(r.b, r.o + first.t.length));
     }
     var out = [];
-    if (head.length || isRaw(first)) {
-      if (head.length) out.push(changed(b, { t: isRaw(first) ? head : oneLine(b, head.concat(first.t)) }));
-      if (isRaw(first)) out.push(first);
-    } else out.push(changed(b.k === "p" ? first : b, { t: oneLine(b, first.t) }));
+    if (head.length || isRaw(first) || isCode(first)) {
+      var apart = isRaw(first) || isCode(first);
+      if (head.length) out.push(changed(b, { t: apart ? head : head.concat(first.t) }));
+      if (apart) out.push(first);
+    } else out.push(changed(b.k === "p" ? first : b, { t: first.t }));
     out = out.concat(more.slice(1, -1));
     if (more.length > 1) out.push(last);
     var end = out.length - 1, o = size(last);
-    if (isRaw(last)) { if (tail.length) out.push(fresh("p", tail)); } else out[end] = changed(last, { t: oneLine(last, last.t.concat(tail)) });
+    if (isRaw(last) || isCode(last)) { if (tail.length) out.push(fresh("p", tail)); } else out[end] = changed(last, { t: last.t.concat(tail) });
     r.blocks.splice.apply(r.blocks, [r.b, 1].concat(out));
     commit(state, r.blocks, at(r.b + end, o));
   }
@@ -512,9 +618,9 @@
   function reread(state) {
     var pos = getSelection(), sel = null, blocks = [], nodes = Array.prototype.slice.call(state.el.childNodes);
     function read(el) {
-      var t = [];
+      var t = [], lined = el._b && isCode(el._b);
       (function walk(x, m, a) {
-        if (x.nodeType === 3) { t = t.concat(chars(x.data.replace(/ /g, " ").replace(/\n/g, " "), m, a)); return; }
+        if (x.nodeType === 3) { t = t.concat(chars((lined ? x.data : x.data.replace(/ /g, " ").replace(/\n/g, " ")), m, a)); return; }
         if (x.nodeType !== 1) return;
         if (x.tagName === "BR") { if (!filler(x) && (x.nextSibling || x.parentNode !== el)) t.push(["\n", 0, ""]); return; }
         tags.forEach(function (p) { if (x.tagName === p[1].toUpperCase()) m |= p[0]; });
@@ -565,6 +671,7 @@
   function keyDown(state, e) {
     if (e.isComposing || e.defaultPrevented) return;
     readSel(state);
+    if (!/^(?:Shift|Control|Alt|Meta|AltGraph)$/.test(e.key)) say(state);
     var key = e.key.toLowerCase(), ctrl = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
     if (ctrl && !e.altKey) { // AltGr to Ctrl i Alt razem, więc polskich liter to nie dotyczy
       if (key === "z" || key === "y" && !mac) {
@@ -578,6 +685,7 @@
     }
     var p = state.sel.f, b = state.blocks[p.b];
     if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (isCode(b) && state.sel.a.b === p.b) { e.preventDefault(); return indentCode(state, e.shiftKey); }
       if (indent(state, e.shiftKey ? -1 : 1)) e.preventDefault(); // gdy nie ma czego wciąć, Tab idzie do następnego pola
     } else if (e.key === "ArrowRight" && !e.shiftKey && !e.altKey && !ctrl && collapsed(state.sel) && state.pending === null &&
         p.o > 0 && b.t[p.o - 1][1] & CODE && !(b.t[p.o] && b.t[p.o][1] & CODE)) {
@@ -591,6 +699,7 @@
         var j = p.b + (/Up|Left/.test(e.key) ? -1 : 1);
         e.preventDefault();
         if (!state.blocks[j]) return;
+        if (isRaw(state.blocks[j])) return pick(state, j);
         state.sel = at(j, /Up|Left/.test(e.key) ? size(state.blocks[j]) : 0);
         showSel(state);
       }
@@ -599,8 +708,7 @@
       var up = /Up|Left/.test(e.key), next = state.blocks[p.b + (up ? -1 : 1)];
       if (next && isRaw(next) && (up ? p.o === 0 : p.o === b.t.length)) {
         e.preventDefault();
-        state.sel = at(p.b + (up ? -1 : 1), 0);
-        showSel(state);
+        pick(state, p.b + (up ? -1 : 1));
       }
     }
   }
@@ -609,7 +717,7 @@
     var raws = {}, boxes = el.querySelectorAll(":scope > .sf-rich-raw"), n = 0;
     var blocks = JSON.parse(el.getAttribute("data-doc")).map(fromWire);
     blocks.forEach(function (b) { if (isRaw(b)) raws[b.s] = boxes[n++].innerHTML; });
-    if (!blocks.length || isRaw(blocks[blocks.length - 1])) blocks.push(fresh()); // pod ostatnim fragmentem da się pisać
+    blocks = tidy(blocks);
     var state = { el: el, blocks: blocks, raws: raws, sel: at(0, 0), back: [], ahead: [], pending: null, last: "", time: 0, unsent: false };
     var was = states[el.id];
     if (was && content(was.blocks) === content(blocks)) { // ten sam tekst narysowany od nowa: kursor i Cofnij zostają
@@ -643,14 +751,14 @@
     el.addEventListener("drop", function (e) { e.preventDefault(); });
     el.addEventListener("mousedown", function (e) {
       var block = e.target;
+      say(state);
       while (block.parentNode && block.parentNode !== el) block = block.parentNode;
       if (!block._b || e.button) return;
       var i = state.blocks.indexOf(block._b);
       if (isRaw(block._b)) {
         e.preventDefault();
         el.focus();
-        state.sel = at(i, 0);
-        showSel(state);
+        pick(state, i);
       } else if (block._b.k === "task" && e.target === block && e.clientX < block.getBoundingClientRect().left + parseFloat(getComputedStyle(block).paddingLeft) * 0.85) {
         e.preventDefault();
         var blocks = copy(state.blocks);

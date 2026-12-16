@@ -2,7 +2,7 @@
 // (ADR 0027). Nie zna sform: kandydat na osobną bibliotekę.
 //
 // Dokument to płaska lista bloków: akapity, nagłówki i punkty list z poziomem wcięcia. Czego edytor nie umie zmieniać
-// (tabela, cytat, blok kodu, HTML, przypis), wraca jako blok Raw z nietkniętym źródłem. Blok, którego nikt nie zmienił,
+// (tabela, cytat, blok kodu z samego wcięcia, HTML, przypis), wraca jako blok Raw z nietkniętym źródłem. Blok, którego nikt nie zmienił,
 // też niesie swoje źródło i trafia z powrotem co do znaku.
 package mdedit
 
@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -19,7 +20,8 @@ const (
 	Bullet  = "ul"
 	Ordered = "ol"
 	Task    = "task"
-	Raw     = "raw" // nagłówki to "h1" do "h6"
+	Fenced  = "code" // blok kodu między znakami ```; tekst bez wyróżnień
+	Raw     = "raw"  // nagłówki to "h1" do "h6"
 )
 
 // Wyróżnienia fragmentu tekstu; można je łączyć.
@@ -45,6 +47,7 @@ type Block struct {
 	Start  int    `json:"n,omitempty"` // pierwszy numer listy, gdy inny niż 1
 	Loose  bool   `json:"l,omitempty"` // lista z odstępami
 	Marker string `json:"c,omitempty"` // znak listy
+	Info   string `json:"f,omitempty"` // opis bloku kodu, zwykle język
 	Spans  []Span `json:"t,omitempty"`
 
 	// Pochodzenie: numer bloku w źródle (od 1; 0: nowy), jego zapis i odstęp po nim. Strona czyści Src, gdy blok zmieni.
@@ -82,11 +85,14 @@ func Decode(data []byte) ([]Block, error) {
 	}
 	for i := range doc {
 		b := &doc[i]
-		if !(b.Kind == Para || b.Kind == Raw || b.list() || b.heading() > 0) || b.Depth < 0 || b.Start < 0 || b.Start > 999999999 || (b.Kind == Raw && b.Src == "") {
+		if !(b.Kind == Para || b.Kind == Raw || b.Kind == Fenced || b.list() || b.heading() > 0) || b.Depth < 0 || b.Start < 0 || b.Start > 999999999 || (b.Kind == Raw && b.Src == "") {
 			return nil, errDocument
 		}
 		b.Depth = min(b.Depth, maxDepth)
 		if strings.Trim(b.Gap, " \t\n") != "" || len(b.Marker) > 1 || !strings.Contains("-*+.)", b.Marker) {
+			return nil, errDocument
+		}
+		if strings.ContainsFunc(b.Info, unicode.IsControl) {
 			return nil, errDocument
 		}
 		for j := range b.Spans {
@@ -95,7 +101,10 @@ func Decode(data []byte) ([]Block, error) {
 				return nil, errDocument
 			}
 			sp.Marks &= Bold | Italic | Strike | Code
-			sp.Text = clean(sp.Text)
+			if b.Kind == Fenced {
+				sp.Marks, sp.Link = 0, ""
+			}
+			sp.Text = clean(sp.Text, b.Kind == Fenced)
 		}
 	}
 	return doc, nil
@@ -104,12 +113,14 @@ func Decode(data []byte) ([]Block, error) {
 const maxDepth = 8
 
 // clean usuwa znaki sterujące, których markdown i tak nie przeniesie.
-func clean(s string) string {
+func clean(s string, tabs bool) string {
 	if !utf8.ValidString(s) {
 		s = strings.ToValidUTF8(s, "�")
 	}
 	return strings.Map(func(r rune) rune {
 		switch {
+		case r == '\t' && tabs:
+			return r
 		case r == '\t':
 			return ' '
 		case r < ' ' && r != '\n' || r == 0x7f:

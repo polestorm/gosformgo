@@ -293,3 +293,8 @@ stacjach jeszcze nie było. Wejścia z podwójnym odwrotnym apostrofem są pomij
 niesparowanej serii (`` ```a ``b`c`` `d` ``).
 Chrome bez okna, macOS: pisanie, listy, Tab, Cofnij, schowek wewnątrz edytora, składanie znaków, tabela, pola zadań, zapis
 bez utraty kursora. Windows, Firefox, Safari, ekran dotykowy i czytnik ekranu niesprawdzone.
+
+Blok kodu i powody odmowy w gotowym tekście (commit b3d1125 i zmiany robocze, 65 wymagań przyjętych): te same 1325
+przykładów bez różnic, z blokiem nietykalnym w 348 i 356; 20 000 losowych dokumentów, także z blokami kodu: tekst zgodny
+zawsze, w 20 przepadło wyróżnienie. Chrome bez okna, macOS: zamiana w obie strony, wcięcia, wyjście z bloku, wklejanie,
+kopiowanie, składanie znaków, trzy komunikaty.

@@ -31,8 +31,29 @@ func TestOnlyTheChangedBlockIsRewritten(t *testing.T) {
 	}
 }
 
+// Blok kodu da się zmieniać: wcięcia, puste wiersze i opis zostają, a płot rośnie, gdy sam jest w kodzie.
+// REQ: CTL-030
+func TestCodeBlock(t *testing.T) {
+	doc := Parse("a\n```go  x\n\tif a {\n\n  }\n```\nb\n")
+	if len(doc) != 3 || doc[1].Kind != Fenced || doc[1].Info != "go  x" || doc[1].Text() != "\tif a {\n\n  }" {
+		t.Fatalf("%+v", doc)
+	}
+	doc[1].Spans[0].Text, doc[1].Src = "\t```\n", ""
+	if got := Markdown(doc); got != "a\n````go  x\n\t```\n\n````\nb\n" {
+		t.Errorf("%q", got)
+	}
+	if doc := Parse("> cytat\n```\na\n\nb\n```\n"); len(doc) != 2 || doc[0].Kind != Raw || doc[1].Text() != "a\n\nb" {
+		t.Errorf("under a quote: %+v", doc)
+	}
+	for src, kind := range map[string]string{"```\nx": Raw, "```\n\n```": Raw, "    x": Raw, "```\n```": Fenced, "~~~ a`b\nx\n~~~": Fenced} {
+		if doc := Parse(src); len(doc) != 1 || doc[0].Kind != kind || Markdown(doc) != src {
+			t.Errorf("%q: %+v", src, doc)
+		}
+	}
+}
+
 func TestDecodeRefuses(t *testing.T) {
-	for _, s := range []string{``, `{}`, `[{"k":"x"}]`, `[{"k":"h7"}]`, `[{"k":"raw"}]`, `[{"k":"ul","d":-1}]`, `[{"k":"p","g":"x"}]`, `[{"k":"ul","c":"x"}]`, `[{"k":"p","t":[{"t":"a","a":"b)\nc"}]}]`} {
+	for _, s := range []string{``, `{}`, `[{"k":"x"}]`, `[{"k":"h7"}]`, `[{"k":"raw"}]`, `[{"k":"ul","d":-1}]`, `[{"k":"p","g":"x"}]`, `[{"k":"ul","c":"x"}]`, `[{"k":"code","f":"a\nb"}]`, `[{"k":"p","t":[{"t":"a","a":"b)\nc"}]}]`} {
 		if _, err := Decode([]byte(s)); err == nil {
 			t.Errorf("%s was accepted", s)
 		}

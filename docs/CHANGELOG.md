@@ -100,3 +100,4 @@
   program; off by default. `step` on `<date as="datetime">` and `as="time"` says how many minutes apart the choices are.
 - `App.RichText` (experimental): `<edit format="markdown">` lets the user write in the formatted text itself, with the source
   one button away. The program still gets Markdown, and blocks nobody changed come back byte for byte.
+  Code blocks can be edited, and when a button cannot do its work, the editor says why.

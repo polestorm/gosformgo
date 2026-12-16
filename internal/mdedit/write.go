@@ -34,6 +34,8 @@ func Markdown(doc []Block) string {
 			}
 		case doc[i].list():
 			writeList(&out, doc[i:end], refs)
+		case doc[i].Kind == Fenced:
+			out.WriteString(fenced(doc[i]))
 		case doc[i].heading() > 0:
 			text := inline(flat(doc[i].Spans), refs)
 			if strings.HasSuffix(text, "#") && !strings.HasSuffix(text, `\#`) {
@@ -54,6 +56,30 @@ func Markdown(doc []Block) string {
 	return out.String()
 }
 
+// fenced: płot jest dłuższy niż każda seria tego samego znaku w kodzie.
+func fenced(b Block) string {
+	text, sign, info := b.Text(), "`", strings.TrimSpace(b.Info)
+	if strings.Contains(info, "`") {
+		sign = "~"
+		if info[0] == '~' {
+			info = " " + info
+		}
+	}
+	size := 3
+	for i := 0; i < len(text); i++ {
+		if text[i] == sign[0] {
+			n := runLen(text, i)
+			size = max(size, n+1)
+			i += n - 1
+		}
+	}
+	if text != "" {
+		text += "\n"
+	}
+	fence := strings.Repeat(sign, size)
+	return fence + info + "\n" + text + fence
+}
+
 func flat(spans []Span) []Span {
 	out := slices.Clone(spans)
 	for i := range out {
@@ -65,7 +91,7 @@ func flat(spans []Span) []Span {
 // gapBetween: sąsiedzi ze źródła zachowują swój odstęp, o ile bez pustego wiersza nadal byliby osobnymi blokami.
 func gapBetween(a, b Block, kept bool) string {
 	if a.Index > 0 && b.Index == a.Index+1 && a.Gap != "" {
-		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && b.Text() != "" {
+		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Fenced || a.Kind == Para && b.Kind == Fenced || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && b.Text() != "" {
 			return a.Gap
 		}
 	}
@@ -233,6 +259,16 @@ func tidy(spans []Span) []cell {
 	}
 	for len(out) > 0 && plain(out[len(out)-1]) {
 		out = out[:len(out)-1]
+	}
+	for i := 0; i < len(out); { // odnośnik bez widocznego tekstu nie ma czego pokazać
+		j, shown := i, false
+		for ; j < len(out) && out[j].link == out[i].link; j++ {
+			shown = shown || !unicode.IsSpace(out[j].r)
+		}
+		for ; !shown && i < j; i++ {
+			out[i].link = ""
+		}
+		i = j
 	}
 	for _, mark := range []int{Bold, Italic, Strike} {
 		for i := range out {

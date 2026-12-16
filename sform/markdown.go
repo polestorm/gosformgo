@@ -88,6 +88,12 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 		r.b.WriteString("</button>")
 	}
 	r.end("div")
+	if rich {
+		// Powód, dla którego przycisk nic nie zrobił; teksty wstawia skrypt, czytnik ekranu je odczytuje.
+		r.tag("p", a("class", "sf-rich-hint"), a("role", "status"), a("data-untouched", loc.msg("md-untouched")),
+			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")))
+		r.end("p")
+	}
 	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.
 	r.tag("div", a("class", "sf-markdown-body"), on("data-sf-previewed", preview))
 	if rich {

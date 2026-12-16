@@ -12,7 +12,7 @@ var (
 	ruleLine    = regexp.MustCompile(`^ {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$`)
 	fenceLine   = regexp.MustCompile("^ {0,3}(`{3,}[^`]*|~{3,}.*)$")
 	quoteLine   = regexp.MustCompile(`^ {0,3}>`)
-	htmlLine    = regexp.MustCompile(`^ {0,3}<[a-zA-Z/!?]`)
+	htmlLine    = regexp.MustCompile(`^ {0,3}<(?:[a-zA-Z/?]|!(?:--|[a-zA-Z]|\[CDATA\[))`)
 	defLine     = regexp.MustCompile(`^ {0,3}\[[^\]]+\]:`)
 	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*\[(?:[^\]\\]|\\.)*\]:`)
 	setextLine  = regexp.MustCompile(`^ {0,3}(?:=+|-+)[ \t]*$`)
@@ -79,6 +79,28 @@ func gap(lines []string, end, next int) string {
 	return text
 }
 
+// htmlEnd: koniec bloku HTML od wiersza i. Komentarz, deklaracja i kilka znaczników mogą mieć w środku puste wiersze.
+func htmlEnd(lines []string, i int) int {
+	t := strings.ToLower(strings.TrimLeft(lines[i], " "))
+	for _, pair := range [][2]string{{"<!--", "-->"}, {"<![cdata[", "]]>"}, {"<!", ">"}, {"<?", "?>"}, {"<pre", "</pre>"}, {"<script", "</script>"}, {"<style", "</style>"}, {"<textarea", "</textarea>"}} {
+		if strings.HasPrefix(t, pair[0]) {
+			for j := i; j < len(lines); j++ {
+				if strings.Contains(strings.ToLower(lines[j]), pair[1]) {
+					return j + 1
+				}
+			}
+			return len(lines)
+		}
+	}
+	// Niedomknięty znacznik jest zwykłym tekstem, a pod nim może zacząć się następny blok HTML.
+	for i++; i < len(lines) && !blank(lines[i]); i++ {
+		if htmlLine.MatchString(lines[i]) {
+			i = htmlEnd(lines, i) - 1
+		}
+	}
+	return i
+}
+
 // chunk czyta blok od wiersza i; nil zamiast bloków znaczy, że trzeba go zostawić w spokoju.
 func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	line := lines[i]
@@ -93,7 +115,19 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	// untouched: koniec fragmentu, którego nie czytamy. Gdy jest w nim punkt listy, należą do niego także dalsze wcięte
 	// akapity.
 	untouched := func() int {
-		end := rest(blank)
+		end, item := i, false
+		for ; end < len(lines) && !blank(lines[end]); end++ {
+			l := lines[end]
+			if htmlLine.MatchString(l) {
+				end = htmlEnd(lines, end)
+				break
+			}
+			// Blok kodu zaczyna się zaraz pod cytatem i tabelą; wcięty pod punktem listy należy do punktu.
+			if end > i && fenceLine.MatchString(l) && (!item || l[0] != ' ') {
+				break
+			}
+			item = item || itemLine.MatchString(l)
+		}
 		if !slices.ContainsFunc(lines[i:end], itemLine.MatchString) {
 			return end
 		}
@@ -118,24 +152,25 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		size := runLen(mark, 0)
 		for j := i + 1; j < len(lines); j++ {
 			t := strings.TrimSpace(lines[j])
-			if len(t) >= size && strings.Trim(t, mark[:1]) == "" {
-				return j + 1, nil
+			if len(t) >= size && strings.Trim(t, mark[:1]) == "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 4 && lines[j][0] != '\t' {
+				// Wcięcie samego płotu nie należy do kodu.
+				indent, text := len(line)-len(mark), make([]string, 0, j-i)
+				for _, l := range lines[i+1 : j] {
+					cut := 0
+					for cut < indent && cut < len(l) && l[cut] == ' ' {
+						cut++
+					}
+					text = append(text, l[cut:])
+				}
+				code := strings.Join(text, "\n")
+				if code == "" && len(text) > 0 {
+					return j + 1, nil // jeden pusty wiersz: w edytorze nie różni się od pustego bloku
+				}
+				return j + 1, []Block{{Kind: Fenced, Info: strings.TrimSpace(mark[size:]), Spans: appendSpan(nil, Span{Text: code}), Src: strings.Join(lines[i:j+1], "\n")}}
 			}
 		}
 		return len(lines), nil
 	case htmlLine.MatchString(line):
-		// Komentarz i kilka znaczników mogą mieć w środku puste wiersze.
-		t := strings.ToLower(strings.TrimLeft(line, " "))
-		for _, pair := range [][2]string{{"<!--", "-->"}, {"<![cdata[", "]]>"}, {"<!", ">"}, {"<?", "?>"}, {"<pre", "</pre>"}, {"<script", "</script>"}, {"<style", "</style>"}, {"<textarea", "</textarea>"}} {
-			if start, stop := pair[0], pair[1]; strings.HasPrefix(t, start) {
-				for j := i; j < len(lines); j++ {
-					if strings.Contains(strings.ToLower(lines[j]), stop) {
-						return j + 1, nil
-					}
-				}
-				return len(lines), nil
-			}
-		}
 		return untouched(), nil
 	case quoteLine.MatchString(line) || defLine.MatchString(line):
 		return untouched(), nil
@@ -165,7 +200,10 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 	})
 	text := make([]string, 0, end-i)
 	for j := i; j < end; j++ {
-		if j > i && (setextLine.MatchString(lines[j]) || ruled(lines[j]) || htmlLine.MatchString(lines[j])) {
+		if htmlLine.MatchString(lines[j]) {
+			return untouched(), nil
+		}
+		if j > i && (setextLine.MatchString(lines[j]) || ruled(lines[j])) {
 			return untouched(), nil // nagłówek podkreślony, tabela albo HTML
 		}
 		text = append(text, strings.TrimLeft(lines[j], " \t"))
@@ -202,10 +240,7 @@ func listChunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 			continue
 		case itemLine.MatchString(lines[j]) && !ruleLine.MatchString(lines[j]), strings.HasPrefix(lines[j], "  "):
 		case !after && htmlLine.MatchString(lines[j]):
-			for j < len(lines) && !blank(lines[j]) {
-				j++
-			}
-			return j, nil
+			return htmlEnd(lines, j), nil
 		case after || special(lines[j]) || headingLine.MatchString(lines[j]):
 			goto found
 		}

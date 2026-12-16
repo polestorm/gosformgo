@@ -27,6 +27,10 @@ func TestRichText(t *testing.T) {
 	if strings.Contains(got, "<textarea") || strings.Contains(got, "data-sf-preview") || strings.Contains(got, `data-sf-md="quote"`) {
 		t.Errorf("too much:\n%s", got)
 	}
+	// Odmowa ma powód: teksty czekają na stronie, w miejscu, które odczyta czytnik ekranu. REQ: CTL-030
+	if !strings.Contains(got, `class="sf-rich-hint" role="status"`) || strings.Count(got, "can be changed only in the source") != 2 && strings.Count(got, "zmienić tylko w źródle") != 2 {
+		t.Errorf("no reasons:\n%s", got)
+	}
 	rt.openEvent("Text", "source")
 	if got = text(); !strings.Contains(got, "<textarea") || strings.Contains(got, "data-sf-rich") || !strings.Contains(got, `data-sf-md="quote"`) || strings.Contains(got, "data-sf-preview") {
 		t.Errorf("the source:\n%s", got)

@@ -21,6 +21,9 @@ type piece struct {
 
 var entity = regexp.MustCompile(`^&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});`)
 
+// mailLink: adres poczty w nawiasach ostrych nie musi zaczynać się literą.
+var mailLink = regexp.MustCompile("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@")
+
 func isPunct(r rune) bool { return r != utf8.RuneError && (unicode.IsPunct(r) || unicode.IsSymbol(r)) }
 func asciiPunct(c byte) bool {
 	return c > ' ' && c < 0x7f && !(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')
@@ -119,7 +122,7 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			text("&", 0)
 			i++
 		case '<':
-			if i+1 < len(s) && (s[i+1] == '/' || s[i+1] == '!' || s[i+1] == '?' || unicode.IsLetter(rune(s[i+1]))) {
+			if i+1 < len(s) && (s[i+1] == '/' || s[i+1] == '!' || s[i+1] == '?' || unicode.IsLetter(rune(s[i+1]))) || mailLink.MatchString(s[i:]) {
 				return nil, false // znacznik HTML albo adres w nawiasach ostrych
 			}
 			text("<", 0)
@@ -155,10 +158,12 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			}
 			emphasis(ps[open+1:])
 			ps[open].text, ps[open].bracket = "", false
+			shown := ""
 			for j := open + 1; j < len(ps); j++ {
 				ps[j].link = dest
+				shown += ps[j].text
 			}
-			if open+1 == len(ps) {
+			if strings.TrimSpace(shown) == "" {
 				return nil, false // odnośnik bez tekstu: edytor nie miałby czego pokazać
 			}
 			ps = append(ps, piece{marks: Code << 1}) // granica: tekst po odnośniku nie dokleja się do niego
@@ -262,7 +267,7 @@ func emphasis(ps []piece) {
 	}
 }
 
-var linkPattern = regexp.MustCompile(`^\([ \n]*((?:<[^<>\\\n]*>|[^\s()<>\\][^\s()\\]*(?:\([^\s()\\]*\)[^\s()\\]*)*)?(?:[ \n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'))?)[ \n]*\)`)
+var linkPattern = regexp.MustCompile(`^\([ \n]*((?:<[^<>\\\n]*>|[^\s()<>\\][^\s()\\]*(?:\([^\s()\\]*\)[^\s()\\]*)*)(?:[ \n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'))?)[ \n]*\)`)
 
 // linkTail czyta nawias z adresem po ]; oddaje jego treść bez zmian i długość całości.
 func linkTail(s string) (dest string, n int) {

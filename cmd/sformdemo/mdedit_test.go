@@ -22,7 +22,7 @@ import (
 var tagPattern = regexp.MustCompile(`<(/?)([a-z0-9]+)([^>]*)>`)
 
 // edge to odstępy na końcu wiersza.
-var edge = regexp.MustCompile(`(?:[ \x{a0}];|\n)+$`)
+var edge = regexp.MustCompile(`(?:\pZ;|\n)+$`)
 
 // look to wygląd dokumentu: blok po bloku, a w nim każdy znak z wyróżnieniami i adresem. Czyta HTML z gomdgo, więc nie
 // zależy od naszego rozumienia markdown.
@@ -244,6 +244,14 @@ func htmlOf(doc []mdedit.Block) string {
 				out.WriteString("</" + kinds[depth] + ">")
 			}
 			kinds = nil
+			if b.Kind == mdedit.Fenced {
+				text := b.Text()
+				if text != "" {
+					text += "\n"
+				}
+				out.WriteString("<pre><code>" + html.EscapeString(text) + "</code></pre>")
+				continue
+			}
 			out.WriteString("<" + b.Kind + ">")
 		} else {
 			kind := map[bool]string{true: "ol", false: "ul"}[b.Kind == mdedit.Ordered]
@@ -292,7 +300,7 @@ func htmlOf(doc []mdedit.Block) string {
 func randomDoc(r *rand.Rand) []mdedit.Block {
 	words := []string{"a", "słowo", "Ala ma", " ", "  ", "*", "**", "_", "__", "snake_case", "~", "~~", "`", "``", "[", "]", "](x)", "!", "<b>", "<", "&amp;", "&", "\\",
 		"#", "# x", "1.", "1. x", "2)", "-", "- x", "+", ">", "|", "---", "===", ":", "(", ")", ".", ",", "\n", "http://a.pl/x_y_z", "a@b.pl", "„", "”", "12 345,60", "[x] ", "$", "\"", "'", "żółć", "\u00a0"}
-	kinds := []string{"p", "p", "p", "h1", "h3", "ul", "ul", "ol", "task"}
+	kinds := []string{"p", "p", "p", "h1", "h3", "ul", "ul", "ol", "task", "code"}
 	var doc []mdedit.Block
 	for range 1 + r.IntN(4) {
 		b := mdedit.Block{Kind: kinds[r.IntN(len(kinds))], Done: r.IntN(2) == 0, Loose: r.IntN(5) == 0}
@@ -319,6 +327,14 @@ func randomDoc(r *rand.Rand) []mdedit.Block {
 				sp.Link = "http://b.pl/"
 			}
 			b.Spans = append(b.Spans, sp)
+		}
+		if b.Kind == mdedit.Fenced {
+			b.Info = []string{"", "go", "a`b", "~x", "ą \\"}[r.IntN(5)]
+			text := b.Text()
+			if strings.Trim(text, "\n") == "" {
+				text = "x"
+			}
+			b.Spans = []mdedit.Span{{Text: text + []string{"", "\n\tif x {", "\n```\n  y", "\n~~~"}[r.IntN(4)]}}
 		}
 		doc = append(doc, b)
 	}
@@ -361,7 +377,7 @@ func TestRandomDocuments(t *testing.T) {
 }
 
 func FuzzRoundTrip(f *testing.F) {
-	for _, s := range []string{"# A\n\ntekst *b* **c**\n\n- x\n  1. y\n", "a\n- b\n\n  c\n", "| a |\n|---|\n", "[x](y \"z\") `k`\\\nq"} {
+	for _, s := range []string{"# A\n\ntekst *b* **c**\n\n- x\n  1. y\n", "a\n- b\n\n  c\n", "| a |\n|---|\n", "[x](y \"z\") `k`\\\nq", "a\n~~~go\n\tx\n\n  y\n~~~\n- b\n", "  ~~~\n  a\n b\n  ~~~~\nc"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, src string) {

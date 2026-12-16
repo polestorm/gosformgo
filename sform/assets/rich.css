@@ -17,3 +17,9 @@
 .sf-rich[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--sf-muted); pointer-events: none; }
 .sf-rich code { padding: 0.1em 0.3em; background: var(--sf-bg); border-radius: 3px; }
 .sf-markdown-bar [data-sf-source] { margin-left: auto; }
+.sf-rich .sf-rich-code { white-space: pre; }
+.sf-rich .sf-rich-code[data-info]::after { content: attr(data-info); position: absolute; top: 0.2rem; right: 0.5rem; color: var(--sf-muted); font-size: 0.75rem; pointer-events: none; }
+/* Powód odmowy leży na dolnej krawędzi pola, żeby tekst nie skakał. */
+.sf-markdown-edit:has(> .sf-rich-hint) { position: relative; }
+.sf-rich-hint { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; margin: 0; padding: 0.4rem 0.75rem; color: var(--sf-text); background: color-mix(in srgb, var(--sf-warn) 18%, var(--sf-surface)); border-top: 1px solid var(--sf-line); border-radius: 0 0 var(--sf-radius) var(--sf-radius); font-size: 0.9rem; pointer-events: none; }
+.sf-rich-hint:empty { padding: 0; border: 0; }
