@@ -123,7 +123,8 @@
 - Fixed: in `App.RichText` an underscore after a rare separator character (U+2028, U+2029, U+0085) was read as emphasis. A horizontal line inside a
   list item (`* **` indented by four spaces) was read as a nested item.
   A paragraph with a character code from 128 to 159 (`&#150;`) is left as it is,
-  and so is a link definition whose label spans lines.
+  and so is a link definition whose label spans lines, and a list
+  followed by indented HTML or code that stands beside the item, not in it.
 - `icons="true"` on `<checklist>`: every answer shows the icon of its `tone`. New icon meaning `neutral`.
 - Disabled controls now fade together with their label in every theme, also a disabled default button, and read-only ones
   keep the normal text colour. Themes may set `--sf-off` and `--sf-off-line`.

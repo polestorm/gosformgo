@@ -376,3 +376,12 @@ Próba 22 na M6 (wszystkie trzy poprawki): 20 min zegarowo, 6 procesów, 2 h rdz
 Commit b8f4037 i zmiany robocze. Chrome bez okna, macOS: wybór myszą i strzałkami (także na brzegu siatki), cofnięcie klawiszem
 Delete, brak wyboru przy przycisku domyślnym, style light, dark, coffee, graphite, macierz wyłączona i okno szerokości 500 px (siatka się
 przewija). Niesprawdzone: Windows i jego tryb wysokiego kontrastu, czytnik ekranu, Firefox, Safari, dotyk.
+
+Kampania `FuzzRoundTrip` na M6 (commit b8f4037, zaplanowane 24 h rdzenia): przerwana znaleziskiem po 21 min zegarowo, 6 procesów,
+2,1 h rdzenia, 64,2 mln wykonań. Blok HTML wcięty za mało, by należeć do punktu `*  0`, czytany jako jego część; **błąd czytania,
+poprawiony**, razem z takim samym błędem przy bloku kodu. W korpusie ziarno z kampanii i cztery pokrewne przypadki.
+
+Próba 23 na M6 i krótkie przebiegi lokalne po tej poprawce dały jeszcze trzy układy z tej samej rodziny: tekst zaraz pod pustym punktem
+(`* ` i `0`), pusty `0)` wcięty pod tekstem i blok po pustym wierszu pod pustym punktem. **Poprawione**: lista kończy się tam, gdzie
+punkt nie ma otwartego akapitu, a gdy nie da się tego rozstrzygnąć, reszta dokumentu zostaje nietknięta. Potem lokalnie 110 s,
+2,0 mln wykonań, bez znalezisk.
