@@ -31,10 +31,20 @@ położeń kursora w źródle i w wyniku, uzgadnianej po każdej zmianie.
    znakach płotu (język) zostaje; zmienia się go w źródle. Blok zaczyna też ```` ```go ```` i Enter.
 10. **[U] Odmowa ma powód** (Michał, 2026-12-16): gdy przycisk nic nie może zrobić, edytor mówi dlaczego i podświetla ramkę,
     która przeszkadza. [P] Powód stoi na dolnej krawędzi pola, żeby tekst nie skakał, i znika przy następnym ruchu.
+11. **[U] Wklejanie z Worda, arkusza i stron zachowuje budowę** (Michał, 2026-12-16): nagłówki (głębsze niż 6 jako 6), listy
+    z poziomami, wyróżnienia, odnośniki `http`, `https` i `mailto`, tabele. Kolory, kroje i podkreślenia znikają bez
+    komunikatu, a o pominiętych obrazkach i komentarzach oraz zmienionej numeracji edytor mówi w miejscu z pkt 10. Reguły są te
+    same co w `godocxgo`, kod nie: schowek niesie HTML, a nie DOCX. Ctrl+Shift+V wkleja sam tekst.
+    [P] HTML czyta skrypt (`richpaste.js`) w dokumencie, który nie uruchamia skryptów; na stronę trafiają tylko bloki
+    edytora. Tabela to osobny rodzaj bloku (`table`), bo na markdown zamienia ją Go (pkt 4); po odczycie ze źródła jest
+    ramką jak każda inna. Tabela z jednym polem albo z tabelą w środku to układ strony i zostaje z niej treść. Tekst usunięty
+    w zmianach śledzonych Worda nie wchodzi.
+12. **[U] Biblioteka edytora, gdy powstanie, nazwie się `gomdeditgo`** (Michał, 2026-12-16).
 
 ## Czego prototyp nie obejmuje
 
-- Zakładania odnośników i cytatu, bloku kodu wewnątrz punktu listy oraz formatowania przy wklejaniu z Worda i stron (wchodzi sam tekst).
+- Zakładania odnośników i cytatu, bloku kodu wewnątrz punktu listy, wklejania obrazków i upuszczania plików DOCX.
+- Kolorowania bloków kodu (odłożone, rzadka potrzeba; kolory podłączałby program, jak konwerter).
 - Przeciągania tekstu myszą, przeniesienia kursora przy przejściu do źródła, klawiatur ekranowych (niesprawdzone).
 - Dwie listy tego samego rodzaju rozdzielone tylko pustym akapitem łączą się po zapisie w jedną, a pustego zadania
   markdown nie zna.

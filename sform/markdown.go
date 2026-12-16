@@ -91,7 +91,8 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	if rich {
 		// Powód, dla którego przycisk nic nie zrobił; teksty wstawia skrypt, czytnik ekranu je odczytuje.
 		r.tag("p", a("class", "sf-rich-hint"), a("role", "status"), a("data-untouched", loc.msg("md-untouched")),
-			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")))
+			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")),
+			a("data-dropped", loc.msg("md-dropped")), a("data-images", loc.msg("md-images")), a("data-comments", loc.msg("md-comments")), a("data-numbers", loc.msg("md-numbers-changed")))
 		r.end("p")
 	}
 	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.

@@ -52,6 +52,28 @@ func TestCodeBlock(t *testing.T) {
 	}
 }
 
+// Tabela wklejona z Worda albo arkusza zapisuje się jako tabela, także z kreską w komórce i krótszym wierszem.
+// REQ: CTL-031
+func TestPastedTable(t *testing.T) {
+	doc, err := Decode([]byte(`[{"k":"p","t":[{"t":"a"}]},{"k":"table","r":[[[{"t":"Poz."}],[{"t":"Kwota"}]],[[{"t":"a|b","m":1},{"t":"\n"},{"t":"x|y","m":8}]],[[],[{"t":"z","a":"http://a.pl/?x|y"}]]]},{"k":"p","t":[{"t":"b"}]}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "a\n\n| Poz. | Kwota |\n| --- | --- |\n| **a\\|b** `x\\|y` | |\n| | [z](http://a.pl/?x%7Cy) |\n\nb"
+	got := Markdown(doc)
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	if back := Parse(got); len(back) != 3 || back[1].Kind != Raw || Markdown(back) != want {
+		t.Errorf("%+v", back)
+	}
+	for _, bad := range []string{`[{"k":"table"}]`, `[{"k":"table","r":[[]]}]`, `[{"k":"p","r":[[[]]]}]`, `[{"k":"table","r":[[[{"t":"x","a":"a\nb"}]]]}]`} {
+		if _, err := Decode([]byte(bad)); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}
+
 func TestDecodeRefuses(t *testing.T) {
 	for _, s := range []string{``, `{}`, `[{"k":"x"}]`, `[{"k":"h7"}]`, `[{"k":"raw"}]`, `[{"k":"ul","d":-1}]`, `[{"k":"p","g":"x"}]`, `[{"k":"ul","c":"x"}]`, `[{"k":"code","f":"a\nb"}]`, `[{"k":"p","t":[{"t":"a","a":"b)\nc"}]}]`} {
 		if _, err := Decode([]byte(s)); err == nil {

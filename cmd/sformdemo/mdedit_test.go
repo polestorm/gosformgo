@@ -252,6 +252,24 @@ func htmlOf(doc []mdedit.Block) string {
 				out.WriteString("<pre><code>" + html.EscapeString(text) + "</code></pre>")
 				continue
 			}
+			if b.Kind == mdedit.Table {
+				out.WriteString("<table><thead>")
+				for i, row := range b.Rows {
+					cell := map[bool]string{true: "th", false: "td"}[i == 0]
+					if i == 1 {
+						out.WriteString("<tbody>")
+					}
+					out.WriteString("<tr>")
+					for j := range b.Rows[0] {
+						out.WriteString("<" + cell + ">")
+						if j < len(row) {
+							out.WriteString(strings.ReplaceAll(spansHTML(row[j]), "<br>", " "))
+						}
+						out.WriteString("</" + cell + ">")
+					}
+				}
+				continue
+			}
 			out.WriteString("<" + b.Kind + ">")
 		} else {
 			kind := map[bool]string{true: "ol", false: "ul"}[b.Kind == mdedit.Ordered]
@@ -277,30 +295,36 @@ func htmlOf(doc []mdedit.Block) string {
 				out.WriteString("<input" + map[bool]string{true: " checked"}[b.Done] + ">")
 			}
 		}
-		for _, sp := range b.Spans {
-			open, shut := "", ""
-			for k, tag := range []string{"strong", "em", "del", "code"} {
-				if sp.Marks&(1<<k) != 0 {
-					open, shut = open+"<"+tag+">", "</"+tag+">"+shut
-				}
-			}
-			if sp.Link != "" {
-				open, shut = open+"<a href=\""+sp.Link+"\">", "</a>"+shut
-			}
-			text := strings.ReplaceAll(html.EscapeString(sp.Text), "\n", "<br>")
-			if b.Kind[0] == 'h' {
-				text = strings.ReplaceAll(text, "<br>", " ")
-			}
-			out.WriteString(open + text + shut)
+		text := spansHTML(b.Spans)
+		if b.Kind[0] == 'h' {
+			text = strings.ReplaceAll(text, "<br>", " ")
 		}
+		out.WriteString(text)
+	}
+	return out.String()
+}
+
+func spansHTML(spans []mdedit.Span) string {
+	var out strings.Builder
+	for _, sp := range spans {
+		open, shut := "", ""
+		for k, tag := range []string{"strong", "em", "del", "code"} {
+			if sp.Marks&(1<<k) != 0 {
+				open, shut = open+"<"+tag+">", "</"+tag+">"+shut
+			}
+		}
+		if sp.Link != "" {
+			open, shut = open+"<a href=\""+sp.Link+"\">", "</a>"+shut
+		}
+		out.WriteString(open + strings.ReplaceAll(html.EscapeString(sp.Text), "\n", "<br>") + shut)
 	}
 	return out.String()
 }
 
 func randomDoc(r *rand.Rand) []mdedit.Block {
 	words := []string{"a", "słowo", "Ala ma", " ", "  ", "*", "**", "_", "__", "snake_case", "~", "~~", "`", "``", "[", "]", "](x)", "!", "<b>", "<", "&amp;", "&", "\\",
-		"#", "# x", "1.", "1. x", "2)", "-", "- x", "+", ">", "|", "---", "===", ":", "(", ")", ".", ",", "\n", "http://a.pl/x_y_z", "a@b.pl", "„", "”", "12 345,60", "[x] ", "$", "\"", "'", "żółć", "\u00a0"}
-	kinds := []string{"p", "p", "p", "h1", "h3", "ul", "ul", "ol", "task", "code"}
+		"#", "# x", "1.", "1. x", "2)", "-", "- x", "+", ">", "|", "\\|", "---", "===", ":", "(", ")", ".", ",", "\n", "http://a.pl/x_y_z", "a@b.pl", "„", "”", "12 345,60", "[x] ", "$", "\"", "'", "żółć", "\u00a0"}
+	kinds := []string{"p", "p", "p", "h1", "h3", "ul", "ul", "ol", "task", "code", "table"}
 	var doc []mdedit.Block
 	for range 1 + r.IntN(4) {
 		b := mdedit.Block{Kind: kinds[r.IntN(len(kinds))], Done: r.IntN(2) == 0, Loose: r.IntN(5) == 0}
@@ -335,6 +359,16 @@ func randomDoc(r *rand.Rand) []mdedit.Block {
 				text = "x"
 			}
 			b.Spans = []mdedit.Span{{Text: text + []string{"", "\n\tif x {", "\n```\n  y", "\n~~~"}[r.IntN(4)]}}
+		}
+		if b.Kind == mdedit.Table { // te same fragmenty w dwóch kolumnach, drugi wiersz krótszy
+			if strings.Contains(b.Text(), `\|`) { // w komórce tego kodem zapisać się nie da
+				for j := range b.Spans {
+					b.Spans[j].Marks &^= mdedit.Code
+				}
+			}
+			k := r.IntN(len(b.Spans) + 1)
+			b.Rows = [][][]mdedit.Span{{b.Spans[:k], b.Spans[k:]}, {b.Spans}, {nil, b.Spans[k:]}}
+			b.Spans = nil
 		}
 		doc = append(doc, b)
 	}

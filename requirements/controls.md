@@ -34,6 +34,7 @@ Status: przyjęte
 | CTL-028 | Własne okienko daty i godziny (ADR 0026): program może zastąpić okienko przeglądarki (`App.DatePicker`) w polu, komórce i filtrze; domyślnie zostaje okienko przeglądarki. `step` na `<date>` z godziną mówi, co ile minut podpowiadać; domyślnie co minutę, a wpisać można każdą. |
 | CTL-029 | Pisanie w gotowym tekście (ADR 0027): program może zamienić pole ze źródłem markdown na edytor sformatowanego tekstu (`App.RichText`), ze źródłem na życzenie; domyślnie zostaje pole ze źródłem. Program dostaje markdown. Blok, którego nikt nie zmienił, wraca co do znaku, także taki, którego edytor nie umie zmieniać; zapis zmienionego znaczy to samo, co było widać. |
 | CTL-030 | Blok kodu w gotowym tekście (ADR 0027): zaznaczenie kilku wierszy i „Kod” daje jeden blok, a wcięcia, puste wiersze i opis bloku zostają. Gdy przycisk nie może czegoś zrobić, bo w zaznaczeniu jest fragment nietykalny albo kod, edytor podaje powód. |
+| CTL-031 | Wklejanie z Worda, arkusza i stron w gotowym tekście (ADR 0027): zostają nagłówki, listy z poziomami, wyróżnienia, odnośniki i tabele, a HTML ze schowka nigdy nie trafia wprost na stronę. O pominiętych obrazkach i komentarzach oraz o zmienionej numeracji edytor mówi. |
 
 Status: szkic
 

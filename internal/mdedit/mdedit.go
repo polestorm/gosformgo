@@ -20,8 +20,9 @@ const (
 	Bullet  = "ul"
 	Ordered = "ol"
 	Task    = "task"
-	Fenced  = "code" // blok kodu między znakami ```; tekst bez wyróżnień
-	Raw     = "raw"  // nagłówki to "h1" do "h6"
+	Fenced  = "code"  // blok kodu między znakami ```; tekst bez wyróżnień
+	Table   = "table" // tabela wklejona na stronie; odczytana ze źródła jest już blokiem Raw
+	Raw     = "raw"   // nagłówki to "h1" do "h6"
 )
 
 // Wyróżnienia fragmentu tekstu; można je łączyć.
@@ -41,14 +42,15 @@ type Span struct {
 
 // Block to akapit, nagłówek, punkt listy albo nietykalny fragment. Znak \n w tekście to złamanie wiersza.
 type Block struct {
-	Kind   string `json:"k"`
-	Depth  int    `json:"d,omitempty"` // poziom listy, od 0
-	Done   bool   `json:"x,omitempty"` // odhaczone zadanie
-	Start  int    `json:"n,omitempty"` // pierwszy numer listy, gdy inny niż 1
-	Loose  bool   `json:"l,omitempty"` // lista z odstępami
-	Marker string `json:"c,omitempty"` // znak listy
-	Info   string `json:"f,omitempty"` // opis bloku kodu, zwykle język
-	Spans  []Span `json:"t,omitempty"`
+	Kind   string     `json:"k"`
+	Depth  int        `json:"d,omitempty"` // poziom listy, od 0
+	Done   bool       `json:"x,omitempty"` // odhaczone zadanie
+	Start  int        `json:"n,omitempty"` // pierwszy numer listy, gdy inny niż 1
+	Loose  bool       `json:"l,omitempty"` // lista z odstępami
+	Marker string     `json:"c,omitempty"` // znak listy
+	Info   string     `json:"f,omitempty"` // opis bloku kodu, zwykle język
+	Spans  []Span     `json:"t,omitempty"`
+	Rows   [][][]Span `json:"r,omitempty"` // tabela: wiersze, komórki, fragmenty tekstu; pierwszy wiersz to nagłówek
 
 	// Pochodzenie: numer bloku w źródle (od 1; 0: nowy), jego zapis i odstęp po nim. Strona czyści Src, gdy blok zmieni.
 	Index int    `json:"i,omitempty"`
@@ -85,7 +87,7 @@ func Decode(data []byte) ([]Block, error) {
 	}
 	for i := range doc {
 		b := &doc[i]
-		if !(b.Kind == Para || b.Kind == Raw || b.Kind == Fenced || b.list() || b.heading() > 0) || b.Depth < 0 || b.Start < 0 || b.Start > 999999999 || (b.Kind == Raw && b.Src == "") {
+		if !(b.Kind == Para || b.Kind == Raw || b.Kind == Fenced || b.Kind == Table || b.list() || b.heading() > 0) || b.Depth < 0 || b.Start < 0 || b.Start > 999999999 || (b.Kind == Raw && b.Src == "") {
 			return nil, errDocument
 		}
 		b.Depth = min(b.Depth, maxDepth)
@@ -95,19 +97,47 @@ func Decode(data []byte) ([]Block, error) {
 		if strings.ContainsFunc(b.Info, unicode.IsControl) {
 			return nil, errDocument
 		}
-		for j := range b.Spans {
-			sp := &b.Spans[j]
-			if strings.ContainsAny(sp.Link, "\r\n") {
-				return nil, errDocument
+		if (b.Kind == Table) != (b.columns() > 0) || b.columns()*len(b.Rows) > maxCells {
+			return nil, errDocument
+		}
+		if !b.checkSpans(b.Spans) {
+			return nil, errDocument
+		}
+		for _, row := range b.Rows {
+			for _, spans := range row {
+				if !b.checkSpans(spans) {
+					return nil, errDocument
+				}
 			}
-			sp.Marks &= Bold | Italic | Strike | Code
-			if b.Kind == Fenced {
-				sp.Marks, sp.Link = 0, ""
-			}
-			sp.Text = clean(sp.Text, b.Kind == Fenced)
 		}
 	}
 	return doc, nil
+}
+
+// maxCells ogranicza tabelę po wyrównaniu wierszy do najdłuższego; skrypt strony trzyma się mniejszej liczby.
+const maxCells = 100000
+
+func (b Block) columns() int {
+	n := 0
+	for _, row := range b.Rows {
+		n = max(n, len(row))
+	}
+	return n
+}
+
+func (b Block) checkSpans(spans []Span) bool {
+	for j := range spans {
+		sp := &spans[j]
+		if strings.ContainsAny(sp.Link, "\r\n") {
+			return false
+		}
+		sp.Marks &= Bold | Italic | Strike | Code
+		if b.Kind == Fenced {
+			sp.Marks, sp.Link = 0, ""
+		}
+		sp.Text = clean(sp.Text, b.Kind == Fenced)
+	}
+	return true
 }
 
 const maxDepth = 8

@@ -31,6 +31,12 @@ func TestRichText(t *testing.T) {
 	if !strings.Contains(got, `class="sf-rich-hint" role="status"`) || strings.Count(got, "can be changed only in the source") != 2 && strings.Count(got, "zmienić tylko w źródle") != 2 {
 		t.Errorf("no reasons:\n%s", got)
 	}
+	// To samo miejsce mówi, czego nie dało się wkleić. REQ: CTL-031
+	for _, name := range []string{"dropped", "images", "comments", "numbers"} {
+		if !strings.Contains(got, " data-"+name+"=\"") {
+			t.Errorf("no text for %s", name)
+		}
+	}
 	rt.openEvent("Text", "source")
 	if got = text(); !strings.Contains(got, "<textarea") || strings.Contains(got, "data-sf-rich") || !strings.Contains(got, `data-sf-md="quote"`) || strings.Contains(got, "data-sf-preview") {
 		t.Errorf("the source:\n%s", got)

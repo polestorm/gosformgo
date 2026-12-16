@@ -16,7 +16,7 @@
   // --- model ---
 
   function isList(b) { return b.k === "ul" || b.k === "ol" || b.k === "task"; }
-  function isRaw(b) { return b.k === "raw"; }
+  function isRaw(b) { return b.k === "raw" || b.k === "table"; } // ramka; tabelę wklejoną zapisze program
   function isCode(b) { return b.k === "code"; }
   function isHead(b) { return /^h[1-6]$/.test(b.k); }
   function changed(b, by) { return Object.assign({}, b, { s: "" }, by); }
@@ -29,7 +29,8 @@
   function fromWire(b) {
     var t = [];
     (b.t || []).forEach(function (s) { t = t.concat(chars(s.t, s.m, s.a)); });
-    return { k: b.k, d: b.d || 0, x: b.x, n: b.n, l: b.l, c: b.c, f: b.f, i: b.i, s: b.s || "", g: b.g, e: b.e, t: t };
+    var r = b.r && b.r.map(function (row) { return row.map(function (cell) { return fromWire({ t: cell }).t; }); });
+    return { k: b.k, d: b.d || 0, r: r, x: b.x, n: b.n, l: b.l, c: b.c, f: b.f, i: b.i, s: b.s || "", g: b.g, e: b.e, t: t };
   }
   function runs(t) {
     var out = [];
@@ -41,12 +42,12 @@
     return out;
   }
   function toWire(b) {
-    return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", f: b.f || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t) };
+    return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", f: b.f || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t), r: b.r && b.r.map(function (row) { return row.map(runs); }) };
   }
   // Treść bez pochodzenia: po niej poznajemy, że program odesłał to samo, co już widać.
   function content(blocks) {
     return JSON.stringify(blocks.filter(function (b) { return b.k !== "p" || textOf(b).trim(); }).map(function (b) {
-      return [b.k, b.d, !!b.x, b.f || "", isRaw(b) ? b.s : runs(b.t)];
+      return [b.k, b.d, !!b.x, b.f || "", isRaw(b) ? b.s || toWire(b).r : runs(b.t)];
     }));
   }
   function before(p, q) { return p.b < q.b || p.b === q.b && p.o <= q.o; }
@@ -70,13 +71,22 @@
     if (!t.length || t[t.length - 1][0] === "\n") el.appendChild(document.createElement("br")).setAttribute("data-fill", "");
   }
 
+  function tableOf(b) {
+    var table = document.createElement("table"), width = Math.max.apply(null, b.r.map(function (row) { return row.length; }));
+    b.r.forEach(function (row, i) {
+      var tr = table.appendChild(document.createElement(i ? "tbody" : "thead")).appendChild(document.createElement("tr"));
+      for (var j = 0; j < width; j++) fill(tr.appendChild(document.createElement(i ? "td" : "th")), row[j] || []);
+    });
+    return table;
+  }
+
   function build(state, b) {
     var el = document.createElement(isHead(b) ? b.k : isCode(b) ? "pre" : "div");
     el._b = b;
     if (isRaw(b)) {
       el.className = "sf-rich-raw";
       el.contentEditable = "false";
-      el.innerHTML = state.raws[b.s] || "";
+      if (b.r) el.appendChild(tableOf(b)); else el.innerHTML = state.raws[b.s] || "";
       return el;
     }
     el.className = isList(b) ? "sf-rich-item" : isHead(b) ? "sf-rich-head" : isCode(b) ? "sf-rich-code" : "sf-rich-text";
@@ -220,6 +230,14 @@
   function say(state, why) {
     var hint = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-hint");
     if (hint) hint.textContent = why ? hint.getAttribute("data-" + why) : "";
+  }
+
+  // Wklejanie mówi tylko o tym, że przepadła treść albo zmieniły się numery; zgubiony krój i kolor widać.
+  function sayLost(state, lost) {
+    var hint = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-hint");
+    function word(name) { return hint.getAttribute("data-" + name); }
+    var what = ["images", "comments"].filter(function (k) { return lost[k]; }).map(function (k) { return word(k) + " (" + lost[k] + ")"; });
+    if (hint) hint.textContent = [what.length ? word("dropped") + " " + what.join(", ") + "." : "", lost.numbers ? word("numbers") : ""].join(" ").trim();
   }
 
   function commit(state, blocks, sel, kind) {
@@ -548,44 +566,71 @@
     var blocks = picked(state), box = document.createElement("div");
     blocks.forEach(function (b) {
       var el = document.createElement(isHead(b) ? b.k : isCode(b) ? "pre" : "p");
-      if (isRaw(b)) el.textContent = b.s;
+      if (b.r) el = tableOf(b);
+      else if (isRaw(b)) el.textContent = b.s;
       else fill(el, b.t);
       box.appendChild(el);
     });
-    e.clipboardData.setData("text/plain", blocks.map(function (b) { return isRaw(b) ? b.s : textOf(b); }).join("\n"));
+    e.clipboardData.setData("text/plain", blocks.map(function (b) {
+      return b.r ? b.r.map(function (row) { return row.map(function (t) { return textOf({ t: t }); }).join("\t"); }).join("\n") : isRaw(b) ? b.s : textOf(b);
+    }).join("\n"));
     e.clipboardData.setData("text/html", box.innerHTML);
     e.clipboardData.setData(CLIP, JSON.stringify(blocks.map(toWire)));
     e.preventDefault();
     return true;
   }
 
-  function pastedBlocks(state, data) {
+  // Schowek własny, potem HTML z innego programu, na końcu sam tekst (tak wchodzi też Ctrl+Shift+V).
+  function pastedBlocks(state, data, lost) {
     try {
-      return JSON.parse(data.getData(CLIP)).map(function (w) {
+      return inPlace(state, JSON.parse(data.getData(CLIP)).map(function (w) {
         var b = fromWire(w);
-        if (isRaw(b)) return state.raws[b.s] ? changed(b, { s: b.s, i: 0 }) : fresh("p", chars(b.s));
+        if (isRaw(b)) return b.r || state.raws[b.s] ? changed(b, { s: b.s, i: 0 }) : fresh("p", chars(b.s));
         if (!/^(p|h[1-6]|ul|ol|task|code)$/.test(b.k)) b.k = "p";
         b.i = 0; b.s = ""; b.g = ""; b.e = 0;
         return b;
-      });
+      }));
     } catch (err) { /* schowek z innego programu */ }
+    var html = data.getData("text/html");
+    if (html) {
+      var got = sform.readClip(html);
+      Object.assign(lost, got.lost);
+      if (got.blocks.length || lost.images || lost.comments) return inPlace(state, got.blocks);
+    }
     var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "").replace(/\t/g, " ");
-    var here = state.blocks[ordered(state.sel)[0].b], m = isRaw(here) ? 0 : marksHere(state);
+    if (!text) lost.images = Array.prototype.filter.call(data.files || [], function (f) { return /^image\//.test(f.type); }).length;
     var lines = text.split("\n").filter(function (line) { return line.trim(); });
     if (!lines.length && text) lines = [" "];
-    return lines.map(function (line) {
-      return isList(here) ? { k: here.k, d: here.d, l: here.l, c: here.c, t: chars(line, m) } : fresh("p", chars(line, m));
+    return inPlace(state, lines.map(function (line) { return fresh("p", chars(line)); }));
+  }
+
+  // Goły tekst przejmuje wyróżnienie z miejsca kursora, akapity w liście stają się punktami, a wklejona lista jej podlistą.
+  function inPlace(state, blocks) {
+    var here = state.blocks[ordered(state.sel)[0].b], m = isRaw(here) ? 0 : marksHere(state);
+    var text = blocks.every(function (b) { return b.k === "p"; });
+    var bare = text && blocks.every(function (b) { return b.t.every(function (c) { return !c[1] && !c[2]; }); });
+    return blocks.map(function (b) {
+      if (bare && m) b = changed(b, { t: b.t.map(function (c) { return [c[0], m, ""]; }) });
+      if (!isList(here)) return b;
+      if (text) return { k: here.k, d: here.d, l: here.l, c: here.c, t: b.t };
+      return isList(b) ? changed(b, { d: Math.min(8, b.d + here.d), n: 0 }) : b;
     });
   }
 
   function paste(state, data) {
+    var lost = {};
+    pasteInto(state, data, lost);
+    if (lost.images || lost.comments || lost.numbers) sayLost(state, lost);
+  }
+
+  function pasteInto(state, data, lost) {
     var ends = ordered(state.sel);
     if (isCode(state.blocks[ends[0].b])) { // w kodzie zostają puste wiersze i wcięcia
       var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "");
       if (text) insert(state, text);
       return;
     }
-    var more = pastedBlocks(state, data);
+    var more = pastedBlocks(state, data, lost);
     if (!more.length) return;
     var r = cut(state.blocks, ends[0], ends[1]), b = r.blocks[r.b];
     if (collapsed(state.sel) && isRaw(state.blocks[ends[0].b])) {
@@ -594,19 +639,21 @@
       r.o = 0;
     }
     var first = more[0], last = more[more.length - 1], head = b.t.slice(0, r.o), tail = b.t.slice(r.o);
-    if (more.length === 1 && !isRaw(first)) {
-      r.blocks[r.b] = changed(b.t.length || b.k !== "p" ? b : first, { t: head.concat(first.t, tail) });
+    var empty = !b.t.length && !isList(b); // pusty akapit albo nagłówek ustępuje temu, co wklejone
+    if (more.length === 1 && !isRaw(first) && (empty || !isCode(first) || textOf(first).indexOf("\n") < 0)) {
+      r.blocks[r.b] = changed(empty ? first : b, { t: head.concat(first.t, tail) });
       return commit(state, r.blocks, at(r.b, r.o + first.t.length));
     }
     var out = [];
+    var apart = isRaw(first) || isCode(first) || isList(first) && !isList(b); // lista w środku akapitu zaczyna się pod nim
     if (head.length || isRaw(first) || isCode(first)) {
-      var apart = isRaw(first) || isCode(first);
       if (head.length) out.push(changed(b, { t: apart ? head : head.concat(first.t) }));
       if (apart) out.push(first);
-    } else out.push(changed(b.k === "p" ? first : b, { t: first.t }));
+    } else out.push(changed(empty || isList(b) && isList(first) ? first : b, { t: first.t }));
     out = out.concat(more.slice(1, -1));
     if (more.length > 1) out.push(last);
     var end = out.length - 1, o = size(last);
+    if (isRaw(last)) { end++; o = 0; } // kursor staje pod ramką
     if (isRaw(last) || isCode(last)) { if (tail.length) out.push(fresh("p", tail)); } else out[end] = changed(last, { t: last.t.concat(tail) });
     r.blocks.splice.apply(r.blocks, [r.b, 1].concat(out));
     commit(state, r.blocks, at(r.b + end, o));

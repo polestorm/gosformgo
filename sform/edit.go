@@ -31,7 +31,7 @@ func init() {
 				p.fail(n.Line, CodeConflict, `format="markdown" needs a field with "lines" greater than 1, and not a secret one`)
 			}
 		},
-		css: markdownCSS + richCSS, js: markdownJS + richJS,
+		css: markdownCSS + richCSS, js: markdownJS + richPasteJS + richJS,
 		// Podgląd tekstu markdown włącza użytkownik; pamięta go egzemplarz, jak otwartą zakładkę.
 		opens: func(n *Node, value string) bool {
 			return isMarkdown(n) && (value == "preview" || value == "source" || value == "write")

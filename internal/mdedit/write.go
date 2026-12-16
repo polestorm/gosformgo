@@ -36,6 +36,8 @@ func Markdown(doc []Block) string {
 			writeList(&out, doc[i:end], refs)
 		case doc[i].Kind == Fenced:
 			out.WriteString(fenced(doc[i]))
+		case doc[i].Kind == Table:
+			out.WriteString(table(doc[i], refs))
 		case doc[i].heading() > 0:
 			text := inline(flat(doc[i].Spans), refs)
 			if strings.HasSuffix(text, "#") && !strings.HasSuffix(text, `\#`) {
@@ -78,6 +80,37 @@ func fenced(b Block) string {
 	}
 	fence := strings.Repeat(sign, size)
 	return fence + info + "\n" + text + fence
+}
+
+// table: pierwszy wiersz jest nagłówkiem, bo składnia go wymaga, a krótsze wiersze dostają puste komórki.
+func table(b Block, refs bool) string {
+	var out strings.Builder
+	columns := b.columns()
+	for i, row := range b.Rows {
+		if i > 0 {
+			out.WriteString("\n")
+		}
+		for j := range columns {
+			text := ""
+			if j < len(row) {
+				spans := flat(row[j])
+				odd := strings.Contains(Block{Spans: spans}.Text(), `\|`)
+				for k := range spans {
+					spans[k].Link = strings.ReplaceAll(spans[k].Link, "|", "%7C")
+					if odd {
+						spans[k].Marks &^= Code // kreska po ukośniku w kodzie dzieliłaby komórkę
+					}
+				}
+				text = inlineIn(spans, refs, true)
+			}
+			out.WriteString(strings.TrimRight("| "+text, " ") + " ")
+		}
+		out.WriteString("|")
+		if i == 0 {
+			out.WriteString("\n" + strings.Repeat("| --- ", columns) + "|")
+		}
+	}
+	return out.String()
 }
 
 func flat(spans []Span) []Span {
@@ -198,7 +231,10 @@ type cell struct {
 // inline zapisuje tekst bloku. Reguły znaczników są zawiłe (gwiazdka w środku słowa, przed nawiasem, obok innej), więc
 // wynik czytamy z powrotem i gdy nie zgadza się z tym, co miał znaczyć, próbujemy ostrożniejszego zapisu. Gdy nie ma
 // żadnego, przepada wyróżnienie, nigdy tekst.
-func inline(spans []Span, refs bool) string {
+func inline(spans []Span, refs bool) string { return inlineIn(spans, refs, false) }
+
+// inlineIn: w komórce tabeli kreska ma ukośnik także w kodzie; zdejmuje go podział wiersza na komórki.
+func inlineIn(spans []Span, refs, table bool) string {
 	for _, marks := range []int{Bold | Italic | Strike | Code, Bold | Italic | Code, Bold | Code, Code, 0} {
 		plain := slices.Clone(spans)
 		for i := range plain {
@@ -211,14 +247,18 @@ func inline(spans []Span, refs bool) string {
 			attempts = 1
 		}
 		for attempt := range attempts {
-			w := writer{cells: cells, refs: refs, under: attempt&1 != 0, guard: attempt&2 != 0, inner: attempt&4 != 0, heavy: attempt&8 != 0}
+			w := writer{cells: cells, refs: refs, table: table, under: attempt&1 != 0, guard: attempt&2 != 0, inner: attempt&4 != 0, heavy: attempt&8 != 0}
 			text := w.write()
-			if got, ok := parseInline(text, false); ok && slices.Equal(got, want) {
+			read := text
+			if table {
+				read = strings.ReplaceAll(text, `\|`, "|")
+			}
+			if got, ok := parseInline(read, false); ok && slices.Equal(got, want) {
 				return text
 			}
 		}
 	}
-	w := writer{cells: tidy([]Span{{Text: Block{Spans: spans}.Text()}}), heavy: true}
+	w := writer{cells: tidy([]Span{{Text: Block{Spans: spans}.Text()}}), table: table, heavy: true}
 	return w.write()
 }
 
@@ -288,6 +328,7 @@ func tidy(spans []Span) []cell {
 type writer struct {
 	cells []cell
 	refs  bool
+	table bool // komórka tabeli
 	inner bool // pogrubienie w kursywie zamiast kursywy w pogrubieniu
 	under bool // kursywa podkreśleniami
 	guard bool // znak przy znaczniku zapisany liczbą, gdy inaczej znacznik by nie zadziałał
@@ -379,7 +420,11 @@ func (w *writer) write() string {
 				code.WriteRune(w.cells[j].r)
 				j++
 			}
-			w.out.WriteString(codeSpan(code.String()))
+			span := codeSpan(code.String())
+			if w.table {
+				span = strings.ReplaceAll(span, "|", `\|`)
+			}
+			w.out.WriteString(span)
 			i = j
 			continue
 		}
@@ -428,7 +473,7 @@ func (w *writer) escape(i int) string {
 	if r >= utf8.RuneSelf || !asciiPunct(byte(r)) {
 		return s
 	}
-	if w.heavy {
+	if w.heavy || w.table && r == '|' {
 		return `\` + s
 	}
 	start := i

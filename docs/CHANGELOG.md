@@ -101,3 +101,4 @@
 - `App.RichText` (experimental): `<edit format="markdown">` lets the user write in the formatted text itself, with the source
   one button away. The program still gets Markdown, and blocks nobody changed come back byte for byte.
   Code blocks can be edited, and when a button cannot do its work, the editor says why.
+  Pasting from Word, spreadsheets and web pages keeps headings, lists, marks, links and tables, and says what was left out.

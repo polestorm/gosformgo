@@ -17,6 +17,9 @@ var richCSS string
 //go:embed assets/rich.js
 var richJS string
 
+//go:embed assets/richpaste.js
+var richPasteJS string
+
 // richMark poprzedza dokument przysłany ze strony; w polu ze źródłem taki znak nie występuje.
 const richMark = "\x01"
 

@@ -298,3 +298,8 @@ Blok kodu i powody odmowy w gotowym tekście (commit b3d1125 i zmiany robocze, 6
 przykładów bez różnic, z blokiem nietykalnym w 348 i 356; 20 000 losowych dokumentów, także z blokami kodu: tekst zgodny
 zawsze, w 20 przepadło wyróżnienie. Chrome bez okna, macOS: zamiana w obie strony, wcięcia, wyjście z bloku, wklejanie,
 kopiowanie, składanie znaków, trzy komunikaty.
+
+Wklejanie w gotowym tekście (commit ebcd7a1 i zmiany robocze, 66 wymagań przyjętych): 20 000 losowych dokumentów, także
+z tabelami: tekst zgodny zawsze, w 29 przepadło wyróżnienie; trzy przebiegi `FuzzRoundTrip` po 58 s bez znaleziska. Chrome
+bez okna, macOS: schowek z Worda na Macu (dokument próbny z nagłówkiem, listami, odnośnikiem i tabelą) oraz napisane ręcznie
+wzory zapisu Worda, Google Docs, stron i VS Code. Niesprawdzone: Word i Excel na Windows, Firefox, Safari.
