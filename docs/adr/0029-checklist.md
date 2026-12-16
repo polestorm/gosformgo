@@ -20,6 +20,9 @@ Audyt, odbiór dostawy, przegląd urządzenia i sprzątanie to lista pytań z ty
    zawsze.
 5. **[P] Pytanie wyłączone jest pominięte**: widać je, ale nie liczy się i nie czeka na odpowiedź.
 6. **[P] Odpowiedź można cofnąć** przez × albo Delete, bo pomyłka o wiersz nie może zostawić odpowiedzi, której nikt nie dał.
+7. **[U] Ikony przy odpowiedziach na życzenie (`icons="true"`), dobrane ze znaczenia** (`tone`), bez podawania nazwy ikony.
+   [P] Ikona zastępuje kółko, a wybraną odpowiedź wypełnia kolor znaczenia. Odpowiedź bez `tone` zostaje przy kółku. Program
+   może podmienić rysunek w `App.Icons`.
 
 ## Czego to nie obejmuje
 

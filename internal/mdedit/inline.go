@@ -24,6 +24,10 @@ var entity = regexp.MustCompile(`^&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]
 // mailLink: adres poczty w nawiasach ostrych nie musi zaczynać się literą.
 var mailLink = regexp.MustCompile("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@")
 
+// oldCode: kody 128–159 pakiet html czyta jak przeglądarka, według strony kodowej Windows, a CommonMark jako znaki
+// sterujące. Takiego akapitu edytor nie rusza.
+var oldCode = regexp.MustCompile(`^&#(?:0*1(?:2[89]|[345][0-9])|[xX]0*[89][0-9a-fA-F]);`)
+
 // isSpace to odstęp w rozumieniu CommonMark. unicode.IsSpace liczy też U+2028, U+2029 i U+0085, przy których znak
 // wyróżnienia zachowuje się jak przy literze.
 func isSpace(r rune) bool { return unicode.Is(unicode.Zs, r) || strings.ContainsRune("\t\n\f\r", r) }
@@ -117,6 +121,9 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			i = end + n
 		case '&':
 			if m := entity.FindString(s[i:]); m != "" {
+				if oldCode.MatchString(m) {
+					return nil, false
+				}
 				if u := html.UnescapeString(m); u != m {
 					text(strings.ReplaceAll(u, "\n", " "), 0)
 					i += len(m)

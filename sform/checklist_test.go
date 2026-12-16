@@ -111,3 +111,43 @@ func TestChecklistInTheFile(t *testing.T) {
 		t.Error("a list without answers of its own should offer yes, no and not applicable")
 	}
 }
+
+// Ikonę dobiera znaczenie odpowiedzi; odpowiedź bez znaczenia zostaje przy kółku.
+// REQ: CTL-035
+func TestChecklistIcons(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" label="L" icons="true">
+  <answer value="a" tone="danger"/><answer value="b"/><item value="x"/></checklist></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := form.HTML(&out, nil); err != nil || strings.Count(out.String(), "sf-answer-icon") != 1 || !strings.Contains(out.String(), icons["error"]) {
+		t.Errorf("icons: %v\n%s", err, out.String())
+	}
+	for _, tone := range tones {
+		if icons[toneIcons[tone]] == "" {
+			t.Errorf("tone %s has no icon", tone)
+		}
+	}
+}
+
+// Wyłączone i „tylko do odczytu” to dwa stany całego pola, także tam, gdzie przeglądarka zna tylko wyłączenie.
+// REQ: CTL-038
+func TestDisabledAndReadOnlyDiffer(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><fields>
+  <check name="A" label="A" readonly="true"/><check name="B" label="B" enabled="false"/><check name="C" label="C" enabled="false" readonly="true"/><check name="D" label="D"/>
+</fields></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := form.HTML(&out, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-sf-node="A" class="sf-field sf-readonly"`, `data-sf-node="B" class="sf-field sf-disabled"`,
+		`data-sf-node="C" class="sf-field sf-disabled"`, `data-sf-node="D" class="sf-field"`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+}

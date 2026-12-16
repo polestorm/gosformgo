@@ -66,6 +66,7 @@
       <button name="Success" caption="success" icon="success"/>
       <button name="Warning" caption="warning" icon="warning"/>
       <button name="Error" caption="error" icon="error"/>
+      <button name="Neutral" caption="neutral" icon="neutral"/>
       <button name="Up" caption="up" icon="up"/>
       <button name="Down" caption="down" icon="down"/>
       <button name="Left" caption="left" icon="left"/>

@@ -1,0 +1,69 @@
+<form name="StatesForm" caption="Wyłączone i tylko do odczytu" width="wide">
+  <!-- Wyłączone (enabled) jest blade; tylko do odczytu (readonly) ma zwykły tekst, bo jest po to, żeby go czytać. -->
+  <panels>
+    <group caption="Zwykłe">
+      <fields>
+        <edit name="Name" label="Nazwa" value="Kaniula 18G"/>
+        <number name="Size" label="Ilość" value="120" unit="szt."/>
+        <choice name="Type" label="Rodzaj" value="a">
+          <item value="a" label="Wyrób"/>
+          <item value="b" label="Usługa"/>
+        </choice>
+        <choice name="Weight" label="Waga" as="radio" value="a">
+          <item value="a" label="Mała"/>
+          <item value="b" label="Duża"/>
+        </choice>
+        <check name="Urgent" label="Pilne" value="true"/>
+        <number name="Level" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
+        <checklist name="Audit" label="Kontrola">
+          <item value="q" label="Czysto?"/>
+        </checklist>
+      </fields>
+      <buttons>
+        <button name="Save" caption="Zapisz" default="true"/>
+        <button name="Close" caption="Zamknij"/>
+      </buttons>
+    </group>
+    <group caption="Tylko do odczytu">
+      <fields>
+        <edit name="NameRead" label="Nazwa" value="Kaniula 18G" readonly="true"/>
+        <number name="SizeRead" label="Ilość" value="120" unit="szt." readonly="true"/>
+        <choice name="TypeRead" label="Rodzaj" value="a" readonly="true">
+          <item value="a" label="Wyrób"/>
+          <item value="b" label="Usługa"/>
+        </choice>
+        <choice name="WeightRead" label="Waga" as="radio" value="a" readonly="true">
+          <item value="a" label="Mała"/>
+          <item value="b" label="Duża"/>
+        </choice>
+        <check name="UrgentRead" label="Pilne" value="true" readonly="true"/>
+        <number name="LevelRead" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4" readonly="true"/>
+        <checklist name="AuditRead" label="Kontrola" readonly="true">
+          <item value="q" label="Czysto?"/>
+        </checklist>
+      </fields>
+    </group>
+    <group caption="Wyłączone">
+      <fields>
+        <edit name="NameOff" label="Nazwa" value="Kaniula 18G" enabled="false"/>
+        <number name="SizeOff" label="Ilość" value="120" unit="szt." enabled="false"/>
+        <choice name="TypeOff" label="Rodzaj" value="a" enabled="false">
+          <item value="a" label="Wyrób"/>
+          <item value="b" label="Usługa"/>
+        </choice>
+        <choice name="WeightOff" label="Waga" as="radio" value="a" enabled="false">
+          <item value="a" label="Mała"/>
+          <item value="b" label="Duża"/>
+        </choice>
+        <check name="UrgentOff" label="Pilne" value="true" enabled="false"/>
+        <number name="LevelOff" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4" enabled="false"/>
+        <checklist name="AuditOff" label="Kontrola" enabled="false">
+          <item value="q" label="Czysto?"/>
+        </checklist>
+      </fields>
+      <buttons>
+        <button name="SaveOff" caption="Zapisz" enabled="false"/>
+      </buttons>
+    </group>
+  </panels>
+</form>

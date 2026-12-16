@@ -36,7 +36,7 @@ type Answer struct {
 
 func init() {
 	register("checklist", &element{
-		attrs:    attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}}),
+		attrs:    attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "icons": boolLit}),
 		children: []string{"answer", "item"},
 		flow:     true, control: true, leaf: true, noCell: true,
 		check:  checkChecklist,
@@ -89,6 +89,9 @@ func init() {
 
 // checkAnswer to jedna z odpowiedzi do wyboru.
 type checkAnswer struct{ value, label, tone, comment string }
+
+// toneIcons to ikony znaczeń: plik podaje tylko tone, a ikonę dobiera silnik (program może ją podmienić w App.Icons).
+var toneIcons = map[string]string{"neutral": "neutral", "info": "info", "success": "success", "warning": "warning", "danger": "error"}
 
 // questionNode zwraca element z samymi pytaniami, żeby służyły mu pomocnicy zwykłych pozycji.
 func questionNode(n *Node) *Node {
@@ -264,10 +267,18 @@ func inputChecklist(r *renderer, ct control) {
 			if comment == "none" {
 				comment = ""
 			}
+			icon := ""
+			if r.lit(n, "icons") == "true" {
+				icon = toneIcons[x.tone]
+			}
+			if icon != "" {
+				class += " sf-answer-icon"
+			}
 			r.tag("label", a("class", class))
 			r.tag("input", a("type", "radio"), a("id", id+"-"+strconv.Itoa(j)), a("name", ct.key+"-"+strconv.Itoa(i)), when(ct.named, a("data-sf-value", ct.key)),
 				a("value", x.value), opt("data-comment", comment), on("checked", x.value == g.Value), on("disabled", !usable || it.Disabled),
 				when(lack == "value", a("aria-invalid", "true")), opt("data-update", r.lit(n, "update")))
+			r.icon(icon)
 			r.esc(x.label)
 			r.end("label")
 		}

@@ -6,13 +6,13 @@
 }
 .sf-list:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
 .sf-list[aria-invalid="true"] { border-color: var(--sf-err); }
-.sf-list[aria-disabled="true"] { color: var(--sf-muted); background: var(--sf-bg); }
+.sf-list[aria-disabled="true"] { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); }
 .sf-list li {
   position: relative; display: flex; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--sf-radius);
   overflow-wrap: anywhere; user-select: none; -webkit-user-select: none;
 }
 .sf-list[data-sf-movable] li:not([aria-disabled]) { cursor: grab; }
-.sf-list li[aria-disabled] { color: var(--sf-muted); }
+.sf-list li[aria-disabled] { color: var(--sf-off); }
 .sf-list li[aria-selected="true"] { background: color-mix(in srgb, var(--sf-accent) 18%, var(--sf-surface)); }
 .sf-list:focus-visible li.sf-active { outline: 1px dotted var(--sf-accent); outline-offset: -1px; }
 /* Uchwyt: sześć kropek; na ekranie dotykowym tylko on zaczyna przeciąganie, reszta listy się przewija. */

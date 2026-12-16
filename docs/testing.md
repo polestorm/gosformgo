@@ -353,3 +353,20 @@ powrót do podpisanej treści, historia ze zmianami). Niesprawdzone: Windows, Fi
 `FuzzRoundTrip`, kampania na 24 h rdzenia na M6 (commit 2ba207e): przerwana po 108 s i 3,7 mln wykonań znaleziskiem, którego
 próba 18 nie trafiła (podkreślnik po U+2029 czytany jako wyróżnienie; **błąd czytania, poprawiony**, ziarno w korpusie).
 Po poprawce dwa krótkie przebiegi na M4 (60 i 75 s, 2 procesy, razem 1,5 mln wykonań) bez znaleziska.
+
+## 2026-12-16: wyłączone, tylko do odczytu i ikony odpowiedzi
+
+Commit c28b72d i zmiany robocze. Wzorzec faktury zmieniony: pola tylko do odczytu mają klasę `sf-readonly` (cztery wiersze).
+Chrome bez okna, macOS: przykład „Wyłączone i tylko do odczytu” w stylach light, coffee, graphite, laboratory, lista kontrolna
+z ikonami w light, dark, coffee, storm. Niesprawdzone: Windows i jego tryb wysokiego kontrastu, Firefox, Safari.
+
+`FuzzRoundTrip`, próba 19 na M6 (commit 2ba207e i poprawka U+2029): 13 min, 33,5 mln wykonań do znaleziska: linia pozioma
+wcięta pod punktem listy czytana jako punkt; **błąd czytania, poprawiony**, ziarno w korpusie.
+
+Próba 20 na M6 (z poprawką linii poziomej): 18 min, 60,7 mln wykonań do znaleziska: kod `&#150;` czytany według strony
+kodowej Windows zamiast jako znak sterujący; **błąd czytania, poprawiony** (akapit zostaje nietknięty), ziarno w korpusie.
+
+Próba 21 na M6 (z poprawką kodów znaków): 12 min, 35,3 mln wykonań do znaleziska: definicja odnośnika z etykietą w dwóch
+wierszach czytana jako akapit; **błąd czytania, poprawiony** (zostaje nietknięta, także w punkcie listy), ziarno w korpusie.
+
+Próba 22 na M6 (wszystkie trzy poprawki): 20 min zegarowo, 6 procesów, 2 h rdzenia, 68,3 mln wykonań, bez znalezisk.

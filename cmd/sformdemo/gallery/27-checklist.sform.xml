@@ -1,5 +1,5 @@
 <form name="ChecklistForm" caption="Lista kontrolna">
-  <checklist name="Audit" label="Audyt: nadzór nad wyrobem niezgodnym" required="true" hint="Przy niezgodności komentarz jest wymagany.">
+  <checklist name="Audit" label="Audyt: nadzór nad wyrobem niezgodnym" required="true" icons="true" hint="Przy niezgodności komentarz jest wymagany.">
     <answer value="ok" label="Zgodne" tone="success"/>
     <answer value="note" label="Spostrzeżenie" tone="warning" comment="optional"/>
     <answer value="nc" label="Niezgodne" tone="danger" comment="required"/>

@@ -362,10 +362,19 @@ func (r *renderer) field(n *Node, c ctx) {
 		}
 	}
 	wrapper := []attr{a("data-sf-node", n.Key), on("hidden", !visible)}
+	// Stan całego pola: etykieta blednie razem z kontrolką, a „tylko do odczytu” zostaje czytelne także tam, gdzie
+	// przeglądarka zna tylko wyłączenie.
+	state := ""
+	switch {
+	case !ct.enabled:
+		state = " sf-disabled"
+	case ct.readonly:
+		state = " sf-readonly"
+	}
 
 	switch {
 	case c.row:
-		r.tag("div", with(wrapper, a("class", "sf-cell"+r.sizing(n)))...)
+		r.tag("div", with(wrapper, a("class", "sf-cell"+r.sizing(n)+state))...)
 		writeLabel("sf-label")
 		spec.input(r, ct)
 		writeHint()
@@ -376,7 +385,7 @@ func (r *renderer) field(n *Node, c ctx) {
 		if top {
 			labelClass += " sf-label-top"
 		}
-		r.tag("div", with(wrapper, a("class", "sf-field"))...)
+		r.tag("div", with(wrapper, a("class", "sf-field"+state))...)
 		writeLabel(labelClass)
 		r.tag("div", a("class", "sf-control"+r.sizing(n)))
 		spec.input(r, ct)
@@ -385,7 +394,7 @@ func (r *renderer) field(n *Node, c ctx) {
 		r.end("div")
 		r.end("div")
 	default:
-		r.tag("div", with(wrapper, a("class", "sf-block"+r.sizing(n)))...)
+		r.tag("div", with(wrapper, a("class", "sf-block"+r.sizing(n)+state))...)
 		writeLabel("sf-label")
 		spec.input(r, ct)
 		writeHint()

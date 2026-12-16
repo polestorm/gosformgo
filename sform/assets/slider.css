@@ -35,6 +35,8 @@
 .sf-slider-stop { flex: 1 1 0; min-width: 0; padding: 0 0.2rem; text-align: center; color: var(--sf-muted); overflow-wrap: break-word; cursor: pointer; }
 .sf-slider-stop::before { content: ""; display: block; width: 1px; height: 0.35rem; margin: 0 auto 0.15rem; background: var(--sf-muted); }
 .sf-slider-on { color: var(--sf-text); font-weight: 600; }
+.sf-disabled .sf-slider { --sf-muted: var(--sf-off); color: var(--sf-off); }
+.sf-disabled .sf-slider-on { color: var(--sf-off); }
 .sf-range:disabled ~ .sf-slider-stops .sf-slider-stop { cursor: default; }
 .sf-slider-n2 { --n: 2; } .sf-slider-n3 { --n: 3; } .sf-slider-n4 { --n: 4; } .sf-slider-n5 { --n: 5; } .sf-slider-n6 { --n: 6; } .sf-slider-n7 { --n: 7; }
 .sf-slider-n8 { --n: 8; } .sf-slider-n9 { --n: 9; } .sf-slider-n10 { --n: 10; } .sf-slider-n11 { --n: 11; } .sf-slider-n12 { --n: 12; }

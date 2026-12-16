@@ -15,6 +15,9 @@
   --sf-radius: 0.375rem;
   --sf-control: 2.25rem;
   --sf-gap: 0.75rem;
+  /* Wyłączone: blade, ale jeszcze czytelne. Liczy się z kolorów motywu, więc motyw nie musi go podawać. */
+  --sf-off: color-mix(in srgb, var(--sf-muted) 50%, var(--sf-bg));
+  --sf-off-line: color-mix(in srgb, var(--sf-line) 55%, var(--sf-bg));
   --sf-font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -73,7 +76,11 @@
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
 .sf-input:focus-visible, .sf-button:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
-.sf-input:disabled, .sf-input[readonly] { color: var(--sf-muted); background: var(--sf-bg); }
+/* „Tylko do odczytu” ma zwykły tekst, bo jest po to, żeby go czytać; brakuje mu tylko tła pola. Wyłączone blednie razem
+   z etykietą, traci tło i ma inny wskaźnik myszy. */
+.sf-input[readonly], .sf-readonly .sf-input:disabled { color: var(--sf-text); background: var(--sf-bg); border-color: var(--sf-line); cursor: default; opacity: 1; }
+.sf-input:disabled { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); cursor: not-allowed; opacity: 1; }
+.sf-disabled :is(.sf-label, .sf-req, .sf-unit) { color: var(--sf-off); }
 .sf-text { display: block; resize: vertical; }
 .sf-date { width: auto; }
 .sf-number { width: 10rem; text-align: right; font-variant-numeric: tabular-nums; }
@@ -95,8 +102,9 @@
   min-height: var(--sf-control); padding: 0.3rem 1.1rem; font: inherit; color: var(--sf-text); cursor: pointer;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
-.sf-button:disabled { color: var(--sf-muted); cursor: default; }
 .sf-primary { color: var(--sf-accent-text); background: var(--sf-accent); border-color: var(--sf-accent); font-weight: 600; }
+/* Opóźnienie: naciśnięty przycisk jest wyłączony na czas odpowiedzi programu i nie ma przy tym migać. */
+.sf-button:disabled { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); cursor: not-allowed; transition: color 0s 0.25s, background 0s 0.25s, border-color 0s 0.25s; }
 
 /* Wąskie okno: etykieta nad kontrolką. */
 @media (max-width: 34rem) {
@@ -113,7 +121,8 @@
 .sf-hint { margin: 0.25rem 0 0; color: var(--sf-muted); font-size: 0.9rem; }
 .sf-cell > .sf-hint { flex: 0 0 100%; margin-top: 0; }
 .sf-item-hint { color: var(--sf-muted); font-size: 0.9rem; }
-.sf-check:has(input:disabled) { color: var(--sf-muted); }
+.sf-check:has(input:disabled) { color: var(--sf-off); }
+.sf-readonly .sf-check:has(input:disabled:is(:checked, [type="checkbox"])) { color: var(--sf-text); }
 .sf-error { margin-top: 0.25rem; color: var(--sf-err); font-size: 0.9rem; }
 .sf-input[aria-invalid="true"] { border-color: var(--sf-err); }
 .sf-cell { flex-wrap: wrap; }

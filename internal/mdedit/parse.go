@@ -249,7 +249,11 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		ruler = end
 		return untouched(), nil
 	}
-	spans, ok := readInline(strings.TrimRight(strings.Join(text, "\n"), " \t"), refs)
+	joined := strings.TrimRight(strings.Join(text, "\n"), " \t")
+	if defLine.MatchString(joined) {
+		return end, nil // etykieta definicji odnośnika może mieć kilka wierszy
+	}
+	spans, ok := readInline(joined, refs)
 	if !ok {
 		return end, nil
 	}
@@ -296,7 +300,7 @@ found:
 		}
 		m := itemLine.FindStringSubmatch(line)
 		indent := len(line) - len(strings.TrimLeft(line, " "))
-		if m != nil && len(levels) > 0 && indent >= levels[len(levels)-1].content+4 || strings.Contains(line, "\t") || ruleLine.MatchString(line) {
+		if m != nil && len(levels) > 0 && indent >= levels[len(levels)-1].content+4 || strings.Contains(line, "\t") || ruleLine.MatchString(strings.TrimLeft(line, " ")) {
 			bad = true
 			break
 		}
@@ -385,7 +389,7 @@ found:
 	}
 	for k := range blocks {
 		spans, ok := readInline(strings.TrimRight(texts[k], " "), refs)
-		if !ok {
+		if !ok || defLine.MatchString(texts[k]) {
 			return end, nil
 		}
 		blocks[k].Spans = spans

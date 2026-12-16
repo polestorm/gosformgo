@@ -30,6 +30,10 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
    zasobów z zewnątrz, a program ma działać bez sieci. Biblioteka nie zawiera krojów; podaje je program przez `App.CSS`
    i własny adres. Demonstracja ma 13 krojów do wyboru (`cmd/sformdemo/fonts.go`, `/play/fonts/`). [P] Styl domyślny
    zostaje przy czcionce systemowej.
+9. **[U] Wyłączone musi być widać w każdym motywie** (Michał, 2026-12-16). [P] Blednie całe pole razem z etykietą, a kontrolka
+    traci tło; kolor liczy się z motywu (`--sf-off`, `--sf-off-line`), więc motyw nie musi go podawać. „Tylko do odczytu” to inny
+    stan: tekst jest zwykły, bo po to jest pole, zmienia się tylko tło. Podpowiedź (`hint`) nie blednie, bo często mówi, dlaczego
+    pole jest wyłączone.
 
 ## Czego to nie obejmuje
 

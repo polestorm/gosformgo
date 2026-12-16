@@ -41,6 +41,7 @@ Status: przyjęte
 | CTL-035 | Lista kontrolna `<checklist>` (ADR 0029): każde pytanie ma jedną odpowiedź z zestawu i komentarz. Przycisk domyślny nie przepuszcza listy z `required` bez kompletu odpowiedzi ani odpowiedzi bez wymaganego komentarza, i zaznacza te miejsca. Pytanie spoza listy albo pominięte, odpowiedź spoza zestawu i zmiana listy tylko do odczytu nie przechodzą. |
 | CTL-036 | Historia `<history>` (ADR 0030): wpisy dzień po dniu, najnowsze na górze, każdy z osobą, opisem, powodem i listą zmian; starsze niż 20 ostatnich są zwinięte. |
 | CTL-037 | Podpis `<signature>` (ADR 0030): przycisk działa dopiero przy komplecie pól, podpisuje program. Podpis obejmuje wskazane części formularza i przestaje być ważny, gdy ich treść się zmieni; strona mówi, co zmieniono. Nieważny podpis nie wystarcza tam, gdzie jest `required`. |
+| CTL-038 | Pole wyłączone i pole tylko do odczytu różnią się na stronie: wyłączone blednie razem z etykietą, a tylko do odczytu ma zwykły tekst, także pole zaznaczenia i lista, które przeglądarka umie tylko wyłączyć (ADR 0010). |
 
 Status: szkic
 
