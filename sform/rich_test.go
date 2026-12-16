@@ -37,6 +37,12 @@ func TestRichText(t *testing.T) {
 			t.Errorf("no text for %s", name)
 		}
 	}
+	// Okienko odnośnika: pola bez data-sf-value, bo nie należą do formularza. REQ: CTL-032
+	_, panel, _ := strings.Cut(got, `class="sf-rich-link"`)
+	panel, _, _ = strings.Cut(panel, `class="sf-markdown-body"`)
+	if !strings.Contains(got, `data-sf-md="link"`) || strings.Count(panel, "<input") != 2 || strings.Count(panel, "<button") != 3 || strings.Contains(panel, "data-sf-value") || !strings.Contains(panel, "hidden") {
+		t.Errorf("the link panel:\n%s", panel)
+	}
 	rt.openEvent("Text", "source")
 	if got = text(); !strings.Contains(got, "<textarea") || strings.Contains(got, "data-sf-rich") || !strings.Contains(got, `data-sf-md="quote"`) || strings.Contains(got, "data-sf-preview") {
 		t.Errorf("the source:\n%s", got)

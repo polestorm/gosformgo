@@ -27,6 +27,18 @@
     return href.replace(/[\s()<>\\|]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }).replace(/&(?=#?\w+;)/g, "&amp;");
   }
 
+  // Adres wpisany ręcznie: brakujące https:// i mailto: dopisujemy, a czego nie rozumiemy, oddajemy jako pusty.
+  sform.linkAddress = function (typed) {
+    typed = typed.trim();
+    if (/^[^\s@\/:]+@[^\s@\/:]+\.[^\s@\/:]+$/.test(typed)) typed = "mailto:" + typed;
+    else {
+      var host = /^(?:(localhost|\d+(?:\.\d+){3})|(?:[\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]*)(?::\d+)?(?:[\/?#]|$)/u.exec(typed);
+      if (host) typed = (host[1] ? "http://" : "https://") + typed;
+    }
+    if (/^https?:(?!\/\/[^\s\/]+(?:[\/?#]|$))/i.test(typed) || /^mailto:$/i.test(typed)) return "";
+    return address(typed);
+  };
+
   // Odstępy jak w przeglądarce: kilka obok siebie to jeden. Twarda spacja między literami zostaje.
   function neat(t) {
     var out = [];

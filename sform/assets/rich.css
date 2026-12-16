@@ -23,3 +23,10 @@
 .sf-markdown-edit:has(> .sf-rich-hint) { position: relative; }
 .sf-rich-hint { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; margin: 0; padding: 0.4rem 0.75rem; color: var(--sf-text); background: color-mix(in srgb, var(--sf-warn) 18%, var(--sf-surface)); border-top: 1px solid var(--sf-line); border-radius: 0 0 var(--sf-radius) var(--sf-radius); font-size: 0.9rem; pointer-events: none; }
 .sf-rich-hint:empty { padding: 0; border: 0; }
+.sf-rich-link { position: absolute; z-index: 20; width: min(26rem, calc(100% - 0.75rem)); padding: 0.75rem; color: var(--sf-text); background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.sf-rich-link:not([hidden]) { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.6rem; align-items: center; }
+.sf-rich-link > :is(p, .sf-buttons) { grid-column: 1 / -1; }
+.sf-rich-link > p { margin: 0; color: var(--sf-err); font-size: 0.9rem; }
+.sf-rich-link > p:empty { display: none; }
+.sf-rich-link [data-sf-link="remove"] { margin-right: auto; }
+::highlight(sf-rich-link) { background-color: color-mix(in srgb, var(--sf-accent) 30%, transparent); }

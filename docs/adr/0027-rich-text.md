@@ -40,10 +40,15 @@ położeń kursora w źródle i w wyniku, uzgadnianej po każdej zmianie.
     ramką jak każda inna. Tabela z jednym polem albo z tabelą w środku to układ strony i zostaje z niej treść. Tekst usunięty
     w zmianach śledzonych Worda nie wchodzi.
 12. **[U] Biblioteka edytora, gdy powstanie, nazwie się `gomdeditgo`** (Michał, 2026-12-16).
+13. **[U] Odnośniki zakłada się w okienku** (Michał, 2026-12-16): przycisk albo Ctrl+K, pola „Tekst” i „Adres”, na istniejącym
+    odnośniku także „Usuń”. Adres wklejony na zaznaczony tekst robi z niego odnośnik. [P] Bez zaznaczenia bierze słowo
+    pod kursorem, a w odnośniku cały odnośnik. Brakujące `https://` i `mailto:` edytor dopisuje; przyjmuje tylko `http`,
+    `https` i `mailto`, a przy innych podaje powód. Adres względny ze źródła zostaje, dopóki nikt go nie zmieni, a tytuł
+    odnośnika zostaje zawsze. Odnośnik nie wychodzi poza jeden akapit.
 
 ## Czego prototyp nie obejmuje
 
-- Zakładania odnośników i cytatu, bloku kodu wewnątrz punktu listy, wklejania obrazków i upuszczania plików DOCX.
+- Zakładania cytatu, bloku kodu wewnątrz punktu listy, wklejania obrazków i upuszczania plików DOCX.
 - Kolorowania bloków kodu (odłożone, rzadka potrzeba; kolory podłączałby program, jak konwerter).
 - Przeciągania tekstu myszą, przeniesienia kursora przy przejściu do źródła, klawiatur ekranowych (niesprawdzone).
 - Dwie listy tego samego rodzaju rozdzielone tylko pustym akapitem łączą się po zapisie w jedną, a pustego zadania

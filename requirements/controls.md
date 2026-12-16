@@ -35,6 +35,7 @@ Status: przyjęte
 | CTL-029 | Pisanie w gotowym tekście (ADR 0027): program może zamienić pole ze źródłem markdown na edytor sformatowanego tekstu (`App.RichText`), ze źródłem na życzenie; domyślnie zostaje pole ze źródłem. Program dostaje markdown. Blok, którego nikt nie zmienił, wraca co do znaku, także taki, którego edytor nie umie zmieniać; zapis zmienionego znaczy to samo, co było widać. |
 | CTL-030 | Blok kodu w gotowym tekście (ADR 0027): zaznaczenie kilku wierszy i „Kod” daje jeden blok, a wcięcia, puste wiersze i opis bloku zostają. Gdy przycisk nie może czegoś zrobić, bo w zaznaczeniu jest fragment nietykalny albo kod, edytor podaje powód. |
 | CTL-031 | Wklejanie z Worda, arkusza i stron w gotowym tekście (ADR 0027): zostają nagłówki, listy z poziomami, wyróżnienia, odnośniki i tabele, a HTML ze schowka nigdy nie trafia wprost na stronę. O pominiętych obrazkach i komentarzach oraz o zmienionej numeracji edytor mówi. |
+| CTL-032 | Odnośniki w gotowym tekście (ADR 0027): przycisk i Ctrl+K otwierają okienko z tekstem i adresem, także do zmiany i usunięcia odnośnika. Brakujące `https://` i `mailto:` edytor dopisuje, a przy adresie, którego nie przyjmuje, podaje powód. Adres wklejony na zaznaczony tekst robi z niego odnośnik. |
 
 Status: szkic
 

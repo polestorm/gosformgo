@@ -196,7 +196,7 @@
     var ends = ordered(state.sel), block = state.blocks[ends[0].b], m = focused ? marksHere(state) : 0;
     frame.querySelectorAll("[data-sf-md]").forEach(function (button) {
       var op = button.getAttribute("data-sf-md");
-      var set = focused && ((bits[op] ? !!(m & bits[op]) : op === "heading" ? isHead(block) : block.k === listOf[op]) || op === "code" && isCode(block));
+      var set = focused && ((bits[op] ? !!(m & bits[op]) : op === "heading" ? isHead(block) : block.k === listOf[op]) || op === "code" && isCode(block) || op === "link" && !!linkAt(state));
       button.setAttribute("aria-pressed", set ? "true" : "false");
     });
     Array.prototype.forEach.call(state.el.childNodes, function (el, i) {
@@ -545,8 +545,120 @@
     if (document.activeElement !== state.el) { state.el.focus(); showSel(state); }
     say(state);
     if (op === "code") code(state);
+    else if (op === "link") openLink(state);
     else if (bits[op]) mark(state, bits[op]);
     else if (op === "heading" || listOf[op]) kindTo(state, op);
+  }
+
+  // --- odnośniki ---
+
+  // Odnośnik, w którym albo na brzegu którego stoi kursor, lub pierwszy w zaznaczeniu: jego granice i zapis.
+  function linkAt(state) {
+    var ends = ordered(state.sel), b = state.blocks[ends[0].b], o = ends[0].o, to = ends[1].b === ends[0].b ? ends[1].o : size(b), i;
+    if (isRaw(b) || isCode(b)) return null;
+    if (o === to) i = b.t[o] && b.t[o][2] ? o : o > 0 && b.t[o - 1][2] ? o - 1 : -1;
+    else for (i = o; i < to && !b.t[i][2]; i++);
+    if (i < 0 || o !== to && i === to) return null;
+    var a = b.t[i][2], from = i;
+    while (from > 0 && b.t[from - 1][2] === a) from--;
+    while (i < b.t.length && b.t[i][2] === a) i++;
+    return { from: from, to: i, a: a };
+  }
+
+  // Zamienia fragment bloku na odnośnik; pusty adres go zdejmuje. Wyróżnienia zostają, gdy tekst się nie zmienił.
+  function putLink(state, i, from, to, text, a) {
+    var b = state.blocks[i], part = b.t.slice(from, to), blocks = copy(state.blocks);
+    if (text === part.map(function (c) { return c[0]; }).join("").replace(/\n/g, " ")) part = part.map(function (c) { return [c[0], c[1], c[0] === "\n" ? "" : a]; });
+    else part = chars(text, part.length ? part[0][1] & ~CODE : from ? b.t[from - 1][1] & ~CODE : 0, a);
+    blocks[i] = changed(b, { t: b.t.slice(0, from).concat(part, b.t.slice(to)) });
+    commit(state, blocks, at(i, from + part.length));
+  }
+
+  function panelOf(state) {
+    var box = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-link");
+    function part(name) { return box.querySelector('[data-sf-link="' + name + '"]'); }
+    return { box: box, text: part("text"), address: part("address"), remove: part("remove"), save: part("save"), why: box.querySelector("[data-bad]") };
+  }
+
+  function openLink(state) {
+    var ends = ordered(state.sel), i = ends[0].b, b = state.blocks[i], from = ends[0].o, to = ends[1].o;
+    if (isRaw(b)) return say(state, collapsed(state.sel) ? "framed" : "untouched");
+    if (span(state).blocks.length > 1) return say(state, "one-block");
+    if (isCode(b)) return say(state, "in-code");
+    if (ends[1].b !== i) to = size(b);
+    var link = linkAt(state);
+    if (link) { from = Math.min(from, link.from); to = Math.max(to, link.to); }
+    else if (from === to && letter(b.t[from - 1]) && letter(b.t[from])) {
+      while (letter(b.t[from - 1])) from--;
+      while (letter(b.t[to])) to++;
+    }
+    var text = b.t.slice(from, to).map(function (c) { return c[0]; }).join("").replace(/\n/g, " ");
+    // Zapis odnośnika to adres i, po odstępie, tytuł; tytuł zostaje.
+    var parts = link ? /^(<[^>]*>|\S*)([^]*)$/.exec(link.a) : ["", "", ""], p = panelOf(state);
+    state.link = { b: b, from: from, to: to, a: link ? link.a : "", shown: parts[1].replace(/^<|>$/g, ""), title: parts[2] };
+    p.text.value = text;
+    p.address.value = state.link.shown;
+    p.remove.hidden = !link;
+    p.why.textContent = "";
+    p.address.removeAttribute("aria-invalid");
+    p.box.hidden = false;
+    place(state, p.box, i, from, to);
+    (text ? p.address : p.text).focus();
+    if (text) p.address.select();
+  }
+
+  // Okienko staje pod zaznaczeniem, a gdy brakuje miejsca w oknie, nad nim. Zaznaczenie widać dalej, choć kursor je opuścił.
+  function place(state, box, i, from, to) {
+    var a = toPage(state, { b: i, o: from }), f = toPage(state, { b: i, o: to }), range = document.createRange();
+    range.setStart(a[0], a[1]);
+    range.setEnd(f[0], f[1]);
+    var frame = box.parentNode.getBoundingClientRect(), r = range.getClientRects()[0] || state.el.childNodes[i].getBoundingClientRect();
+    var bottom = Math.max(r.bottom, range.getBoundingClientRect().bottom), h = box.offsetHeight;
+    var under = bottom + 6 + h <= window.innerHeight || r.top - 6 - h < 0;
+    box.style.top = (under ? bottom + 6 : r.top - 6 - h) - frame.top - 1 + "px";
+    box.style.left = Math.max(4, Math.min(r.left - frame.left, frame.width - box.offsetWidth - 6)) + "px";
+    if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("sf-rich-link", new Highlight(range));
+  }
+
+  function closeLink(state, back) {
+    var p = panelOf(state);
+    if (p.box.hidden) return;
+    state.link = null;
+    p.box.hidden = true;
+    if (window.CSS && CSS.highlights) CSS.highlights.delete("sf-rich-link");
+    if (back) { state.el.focus(); showSel(state); }
+  }
+
+  function saveLink(state, remove) {
+    var p = panelOf(state), l = state.link, i = l ? state.blocks.indexOf(l.b) : -1, typed = p.address.value.trim();
+    if (i < 0) return closeLink(state, true); // tekst zmienił się w międzyczasie
+    var a = remove ? "" : typed === l.shown ? l.a : sform.linkAddress(typed);
+    if (!remove && !a) {
+      p.why.textContent = p.why.getAttribute("data-bad");
+      p.address.setAttribute("aria-invalid", "true");
+      return p.address.focus();
+    }
+    if (a && a !== l.a) a += l.title;
+    closeLink(state, true);
+    putLink(state, i, l.from, l.to, p.text.value.trim() ? p.text.value : remove ? "" : typed, a);
+  }
+
+  function setUpLink(state) {
+    var p = panelOf(state), box = p.box;
+    if (box._set) return;
+    box._set = true;
+    // To nie są pola formularza, więc formularz ma o nich nie wiedzieć.
+    ["input", "change"].forEach(function (type) { box.addEventListener(type, function (e) { e.stopPropagation(); }); });
+    box.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLink(state, true); }
+      else if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.stopPropagation(); saveLink(state); }
+    });
+    box.addEventListener("click", function (e) {
+      var op = e.target.getAttribute("data-sf-link");
+      if (op === "cancel") closeLink(state, true);
+      else if (op === "save" || op === "remove") saveLink(state, op === "remove");
+    });
   }
 
   // --- schowek ---
@@ -629,6 +741,12 @@
       var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "");
       if (text) insert(state, text);
       return;
+    }
+    // Adres wklejony na zaznaczony tekst robi z niego odnośnik; na zaznaczony adres po prostu go zastępuje.
+    var url = data.getData("text/plain").trim(), one = state.blocks[ends[0].b];
+    if (!collapsed(state.sel) && ends[0].b === ends[1].b && !isRaw(one) && /^(?:https?:\/\/|mailto:)\S+$/i.test(url) && sform.linkAddress(url)) {
+      var over = textOf(one).slice(ends[0].o, ends[1].o);
+      if (over.trim() && !/^\s*(?:https?:\/\/|www\.|mailto:)\S*\s*$/i.test(over)) return putLink(state, ends[0].b, ends[0].o, ends[1].o, over.replace(/\n/g, " "), sform.linkAddress(url));
     }
     var more = pastedBlocks(state, data, lost);
     if (!more.length) return;
@@ -727,6 +845,9 @@
       } else if (!e.shiftKey && (key === "b" || key === "i")) {
         e.preventDefault();
         mark(state, key === "b" ? BOLD : ITALIC);
+      } else if (!e.shiftKey && key === "k") {
+        e.preventDefault();
+        openLink(state);
       } else if (key === "u") e.preventDefault(); // podkreślenia markdown nie zna
       return;
     }
@@ -784,6 +905,7 @@
     if (!el.hasAttribute("disabled")) el.contentEditable = "true";
     else el.setAttribute("aria-disabled", "true");
     render(state);
+    setUpLink(state);
 
     el.addEventListener("beforeinput", function (e) { beforeInput(state, e); });
     el.addEventListener("keydown", function (e) { keyDown(state, e); });
@@ -840,6 +962,15 @@
     if (!state) return;
     readSel(state);
     paint(state);
+  });
+  // Okienko odnośnika zamyka się, gdy ktoś kliknie albo przejdzie poza nie; przełączenie okna programu go nie zamyka.
+  ["mousedown", "focusin"].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      document.querySelectorAll(".sf-rich-link:not([hidden])").forEach(function (box) {
+        var state = stateOf(box);
+        if (state && e.target instanceof Node && !box.contains(e.target)) closeLink(state);
+      });
+    });
   });
   document.addEventListener("click", function (e) {
     var button = e.target.closest && e.target.closest("[data-sf-md],[data-sf-source]");

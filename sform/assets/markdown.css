@@ -1,6 +1,6 @@
 /* Pole z tekstem markdown: pasek nad polem, razem wyglądają jak jedna kontrolka. */
 .sf-markdown-edit { width: 100%; border: 1px solid var(--sf-line); border-radius: var(--sf-radius); background: var(--sf-surface); }
-.sf-markdown-edit:has([aria-invalid="true"]) { border-color: var(--sf-err); }
+.sf-markdown-edit:has(.sf-markdown-body [aria-invalid="true"]) { border-color: var(--sf-err); }
 .sf-markdown-bar { display: flex; flex-wrap: wrap; gap: 0.1rem; padding: 0.2rem; border-bottom: 1px solid var(--sf-line); }
 .sf-markdown-bar .sf-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; min-height: 1.9rem; padding: 0; background: none; border-color: transparent; }
 .sf-markdown-bar .sf-icon:hover:not(:disabled) { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); }

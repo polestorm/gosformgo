@@ -303,3 +303,7 @@ Wklejanie w gotowym tekście (commit ebcd7a1 i zmiany robocze, 66 wymagań przyj
 z tabelami: tekst zgodny zawsze, w 29 przepadło wyróżnienie; trzy przebiegi `FuzzRoundTrip` po 58 s bez znaleziska. Chrome
 bez okna, macOS: schowek z Worda na Macu (dokument próbny z nagłówkiem, listami, odnośnikiem i tabelą) oraz napisane ręcznie
 wzory zapisu Worda, Google Docs, stron i VS Code. Niesprawdzone: Word i Excel na Windows, Firefox, Safari.
+
+Odnośniki w gotowym tekście (commit 18cad7b i zmiany robocze, 67 wymagań przyjętych): Chrome bez okna, macOS: założenie,
+zmiana, usunięcie i Cofnij, klawiatura i mysz, odmowa przy złym adresie, zachowany tytuł i adres względny, wklejenie adresu
+na zaznaczenie, zamknięcie kliknięciem obok. Niesprawdzone: Windows, Firefox, Safari, czytnik ekranu.

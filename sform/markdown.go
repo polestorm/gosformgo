@@ -63,7 +63,7 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 		r.tag("button", with([]attr{a("type", "button"), a("class", "sf-button sf-icon"), a("id", ct.id+"-"+id), a("title", text), a("aria-label", text)}, at...)...)
 	}
 	for i, tool := range markdownTools {
-		if rich && (tool.op == "quote" || tool.op == "link") {
+		if rich && tool.op == "quote" {
 			continue // jeszcze nie w tym widoku; istniejące zostają, jak są
 		}
 		text, keys := loc.msg("md-"+tool.op), ""
@@ -91,9 +91,10 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	if rich {
 		// Powód, dla którego przycisk nic nie zrobił; teksty wstawia skrypt, czytnik ekranu je odczytuje.
 		r.tag("p", a("class", "sf-rich-hint"), a("role", "status"), a("data-untouched", loc.msg("md-untouched")),
-			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")),
+			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")), a("data-one-block", loc.msg("md-one-block")),
 			a("data-dropped", loc.msg("md-dropped")), a("data-images", loc.msg("md-images")), a("data-comments", loc.msg("md-comments")), a("data-numbers", loc.msg("md-numbers-changed")))
 		r.end("p")
+		drawLinkPanel(r, ct)
 	}
 	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.
 	r.tag("div", a("class", "sf-markdown-body"), on("data-sf-previewed", preview))
@@ -106,6 +107,30 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 		r.tag("div", a("class", "sf-input sf-markdown sf-markdown-read"), a("role", "group"), a("tabindex", "0"), a("aria-label", loc.msg("md-preview")))
 		r.b.WriteString(converted)
 		r.end("div")
+	}
+	r.end("div")
+	r.end("div")
+}
+
+// drawLinkPanel: tekst i adres odnośnika. Pola nie są kontrolkami formularza; czyta je tylko skrypt edytora.
+func drawLinkPanel(r *renderer, ct control) {
+	loc := r.st.loc()
+	r.tag("div", a("class", "sf-rich-link"), a("role", "dialog"), a("aria-label", loc.msg("md-link")), on("hidden", true))
+	field := func(id, text string, at ...attr) {
+		r.tag("label", a("for", ct.id+"-link-"+id))
+		r.esc(text)
+		r.end("label")
+		r.tag("input", with([]attr{a("type", "text"), a("class", "sf-input"), a("id", ct.id+"-link-"+id), a("data-sf-link", id), a("autocomplete", "off")}, at...)...)
+	}
+	field("text", loc.msg("md-link-text"))
+	field("address", loc.msg("md-link-address"), a("inputmode", "url"), a("spellcheck", "false"), a("autocapitalize", "off"), a("placeholder", "https://"), a("aria-describedby", ct.id+"-link-why"))
+	r.tag("p", a("id", ct.id+"-link-why"), a("role", "alert"), a("data-bad", loc.msg("md-link-bad")))
+	r.end("p")
+	r.tag("div", a("class", "sf-buttons"))
+	for _, b := range [][3]string{{"remove", "md-link-remove", ""}, {"cancel", "cancel-row", ""}, {"save", "save-row", " sf-primary"}} {
+		r.tag("button", a("type", "button"), a("class", "sf-button"+b[2]), a("data-sf-link", b[0]))
+		r.esc(loc.msg(b[1]))
+		r.end("button")
 	}
 	r.end("div")
 	r.end("div")
