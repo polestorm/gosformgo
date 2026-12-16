@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"math/rand/v2"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -105,7 +106,10 @@ func look(htmlText string) []string {
 				out[len(out)-1] = last + "\n"
 			}
 		case "a":
-			if href = attrs; strings.Contains(attrs, "mailto:") || strings.Contains(attrs, "http://a.pl") {
+			inner, _, _ := strings.Cut(htmlText, "</a>")
+			inner = html.UnescapeString(tagPattern.ReplaceAllString(inner, ""))
+			address, shown := unescaped(html.UnescapeString(attrs)), unescaped(inner)
+			if href = attrs; strings.Contains(attrs, "mailto:") || strings.HasPrefix(inner, "www.") && address == ` href="http://`+shown+`"` || strings.HasPrefix(inner, "http") && address == ` href="`+shown+`"` {
 				href = "" // adres wpisany w tekście sam staje się odnośnikiem
 			}
 		case "em", "strong", "del", "code", "pre":
@@ -128,6 +132,13 @@ func look(htmlText string) []string {
 	}
 	return out
 }
+
+// unescaped zamienia kody %XX na znaki, a samotny % zostawia.
+func unescaped(address string) string {
+	return percent.ReplaceAllStringFunc(address, func(code string) string { c, _ := url.PathUnescape(code); return c })
+}
+
+var percent = regexp.MustCompile(`%[0-9a-fA-F]{2}`)
 
 func meaning(src string) string {
 	blocks := look(string(markdown.Render([]byte(src))))

@@ -17,7 +17,7 @@ var (
 	htmlBlock   = regexp.MustCompile(`(?i)^ {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|/?>|$)`)
 	htmlAlone   = regexp.MustCompile("^ {0,3}<(?:[a-zA-Z][a-zA-Z0-9-]*(?:[ \\t]+[a-zA-Z_:][a-zA-Z0-9_.:-]*(?:[ \\t]*=[ \\t]*(?:[^ \\t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*[ \\t]*/?|/[a-zA-Z][a-zA-Z0-9-]*[ \\t]*)>[ \\t]*$")
 	defLine     = regexp.MustCompile(`^ {0,3}\[[^\]]+\]:`)
-	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*\[(?:[^\]\\]|\\.)*\]:`)
+	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*\[(?:[^\]\\]|\\(?s:.))*\]:`)
 	setextLine  = regexp.MustCompile(`^ {0,3}(?:=+|-+)[ \t]*$`)
 	tableLine   = regexp.MustCompile(`^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$`)
 	itemLine    = regexp.MustCompile(`^( *)([-*+]|[0-9]{1,9}[.)])(?:( +)(.*)|[ \t]*)$`)
@@ -165,7 +165,7 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		mark := strings.TrimLeft(line, " ")
 		size := runLen(mark, 0)
 		for j := i + 1; j < len(lines); j++ {
-			t := strings.TrimSpace(lines[j])
+			t := strings.Trim(lines[j], " \t")
 			if len(t) >= size && strings.Trim(t, mark[:1]) == "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 4 && lines[j][0] != '\t' {
 				// Wcięcie samego płotu nie należy do kodu.
 				indent, text := len(line)-len(mark), make([]string, 0, j-i)
@@ -180,7 +180,7 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 				if code == "" && len(text) > 0 {
 					return j + 1, nil // jeden pusty wiersz: w edytorze nie różni się od pustego bloku
 				}
-				return j + 1, []Block{{Kind: Fenced, Info: strings.TrimSpace(mark[size:]), Spans: appendSpan(nil, Span{Text: code}), Src: strings.Join(lines[i:j+1], "\n")}}
+				return j + 1, []Block{{Kind: Fenced, Info: strings.Trim(mark[size:], " \t"), Spans: appendSpan(nil, Span{Text: code}), Src: strings.Join(lines[i:j+1], "\n")}}
 			}
 		}
 		return len(lines), nil
@@ -190,10 +190,10 @@ func chunk(lines []string, i int, refs bool) (end int, blocks []Block) {
 		return untouched(), nil
 	}
 	if m := headingLine.FindStringSubmatch(line); m != nil {
-		if rest := strings.TrimLeft(line, " ")[len(m[1]):]; strings.Trim(strings.TrimSpace(rest), "#") == "" {
+		if rest := strings.TrimLeft(line, " ")[len(m[1]):]; strings.Trim(strings.Trim(rest, " \t"), "#") == "" {
 			m[2] = "" // „### ###” to pusty nagłówek
 		}
-		spans, ok := readInline(strings.TrimSpace(m[2]), refs)
+		spans, ok := readInline(strings.Trim(m[2], " \t"), refs)
 		if !ok {
 			return i + 1, nil
 		}
@@ -334,11 +334,14 @@ found:
 			}
 		}
 		if t := taskText.FindStringSubmatch(text); t != nil {
-			if b.Kind == Ordered {
-				bad = true
+			alone := text == t[0]
+			if b.Kind == Ordered || alone && (len(text) > 3 || j+1 < end && !blank(lines[j+1]) && !itemLine.MatchString(lines[j+1])) {
+				bad = true // także puste zadanie: po zmianie nie ma go jak zapisać
 				break
 			}
-			b.Kind, b.Done, text = Task, t[1] != " ", text[len(t[0]):]
+			if !alone { // samo „[x]” bez odstępu to zwykły tekst
+				b.Kind, b.Done, text = Task, t[1] != " ", text[len(t[0]):]
+			}
 		}
 		if k := sibling(blocks, b.Depth); k >= 0 && (blocks[k].Kind == Ordered) == (b.Kind == Ordered) && blocks[k].Marker != b.Marker {
 			bad = true // zmiana znaku zaczyna nową listę, czego na stronie nie widać

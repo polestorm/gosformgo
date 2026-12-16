@@ -26,7 +26,7 @@
 [data-sf-theme="laboratory"] {
   --sf-bg: #eaf1ef; --sf-surface: #ffffff; --sf-text: #16302c; --sf-muted: #4d635f; --sf-line: #7f948f;
   --sf-accent: #0b6b62; --sf-accent-text: #ffffff; --sf-err: #b01818; --sf-ok: #1b6b2f; --sf-warn: #97480a; --sf-info: #1c5f8a;
-  color-scheme: light; --sf-radius: 0.375rem; --sf-font: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light; --sf-radius: 0.375rem; --sf-font: "Source Serif 4", Georgia, serif;
 }
 /* Jasny i ciemny wprost, niezależnie od ustawienia systemu. */
 [data-sf-theme="light"] {

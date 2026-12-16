@@ -106,5 +106,7 @@
 - Fixed: the hint text of an empty field follows the theme; on a dark background it was hard to read.
 - Fixed: in `App.RichText` a code block right under text with an unclosed tag (`<A`) was not recognised, and saving could
   add a backslash to the code.
+- Fixed: in `App.RichText` saving could lose a list item that holds only `[x]`, a heading `#` followed by a no-break space,
+  or emphasis after the character U+FFFD, and it could show a link definition whose name is broken over two lines.
 - `cmd/sformdemo`: three more styles (storm, graphite, laboratory), 13 embedded fonts to choose from, and a page that
   compares them (`/play/fonts/`).

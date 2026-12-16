@@ -320,3 +320,7 @@ Niesprawdzone: wygląd krojów na Windows.
 (tabulator zapisany kodem na końcu tekstu; poprawiony test), 15 tys. (to samo w środku tekstu; test), 7,7 mln (blok kodu pod
 niedomkniętym znacznikiem; **błąd czytania, poprawiony**), 6,8 mln (pusty wiersz na końcu niedomkniętego kodu w punkcie
 listy; test). Znaleziska są w `cmd/sformdemo/testdata/fuzz`.
+
+Dalsze próby tego samego dnia (commit 277a7db i zmiany robocze), też do pierwszego znaleziska, od 1,2 do 22,7 mln wykonań:
+cztery błędy czytania, poprawione (punkt listy z samym `[x]`, wyróżnienie po U+FFFD, twarda spacja na końcu nagłówka, nazwa
+definicji odnośnika złamana na dwa wiersze), oraz cztery niedokładności testu przy adresach, które same stają się odnośnikami.
