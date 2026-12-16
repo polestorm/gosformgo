@@ -26,7 +26,8 @@ lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie do
 Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartością daje hak `problem` albo `empty`.
 `<sortlist>` i `<transfer>` (ADR 0020). `<note format="markdown">`: konwerter daje program (ADR 0021).
 Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi na nich.
-Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023). Zacznij od `docs/adr/README.md`,
+Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
+Liczby: `format="money|quantity"` nazywa znaczenie, zapis i czytanie według języka w `controls.go` (ADR 0024). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)

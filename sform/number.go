@@ -34,7 +34,8 @@ func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
-			"as": enum("field", "spinner"), "step": {kind: kindNumber}}),
+			"format": enum("money", "quantity"), // czym jest liczba; zapis wynika z tego i z języka
+			"as":     enum("field", "spinner"), "step": {kind: kindNumber}}),
 		flow: true, control: true, leaf: true,
 		css: numberCSS, js: numberJS,
 		check: func(p *parser, n *Node) {
@@ -55,7 +56,7 @@ func init() {
 			p := b.ext.(*Number)
 			p.Clear()
 			if raw, ok := s.textProp(n, "value"); ok {
-				if d, ok := readNumber(raw, n); ok {
+				if d, ok := readNumber(raw, n, locale{}); ok {
 					p.Value, p.Empty = d, false
 				}
 			}
@@ -65,38 +66,55 @@ func init() {
 		cell: &cellCodec{
 			typ: reflect.TypeFor[Decimal](), goName: "sform.Decimal", bad: "bad-number",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showNumber(v.Interface().(Decimal), n, loc) },
-			read: func(raw string, n *Node) (reflect.Value, bool) {
+			read: func(raw string, n *Node, loc locale) (reflect.Value, bool) {
 				if strings.TrimSpace(raw) == "" {
 					return reflect.ValueOf(Decimal{}), true
 				}
-				d, ok := readNumber(raw, n)
+				d, ok := readNumber(raw, n, loc)
 				return reflect.ValueOf(d), ok
 			},
 		},
 	})
 }
 
-// places zwraca liczbę miejsc po przecinku z atrybutu decimals.
+// places zwraca liczbę miejsc po przecinku: z atrybutu decimals, a bez niego dwa miejsca dla kwoty.
 func places(n *Node) (int, bool) {
 	v, ok := n.attrs["decimals"]
 	if !ok {
-		return 0, false
+		return 2, n.attrs["format"].Raw == "money"
 	}
 	p, _ := strconv.Atoi(v.Raw)
 	return min(p, maxScale), true
 }
 
-// showNumber zapisuje liczbę tak, jak widzi ją użytkownik: z liczbą miejsc z atrybutu decimals i ze znakiem
-// dziesiętnym języka okna.
+// showNumber zapisuje liczbę tak, jak widzi ją użytkownik: zaokrągloną według pliku i w zapisie, który wynika
+// z jej znaczenia.
 func showNumber(d Decimal, n *Node, loc locale) string {
 	if p, ok := places(n); ok {
 		d = d.Round(p)
 	}
-	return loc.number(d.String())
+	return writeNumber(d.String(), n, loc)
 }
 
-func readNumber(raw string, n *Node) (Decimal, bool) {
-	d, err := ParseDecimal(raw)
+// writeNumber zapisuje liczbę bez zaokrąglania (granica, warunek filtra). Kwota i ilość mają separator tysięcy,
+// a liczba bez znaczenia nie, bo może być rokiem albo numerem. Ilość nie ma zer na końcu: 12,000 kg wygląda jak
+// dwanaście tysięcy.
+func writeNumber(s string, n *Node, loc locale) string {
+	meaning := ""
+	if n != nil {
+		meaning = n.attrs["format"].Raw
+	}
+	if meaning == "" {
+		return loc.number(s)
+	}
+	if meaning == "quantity" && strings.Contains(s, ".") {
+		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	}
+	return loc.grouped(s)
+}
+
+func readNumber(raw string, n *Node, loc locale) (Decimal, bool) {
+	d, err := loc.decimal(raw)
 	if err != nil {
 		return Decimal{}, false
 	}
@@ -128,7 +146,7 @@ func bindNumber(field any) *binding {
 			p.Clear()
 			return changed, raw != ""
 		}
-		d, ok := readNumber(raw, n)
+		d, ok := readNumber(raw, n, loc)
 		if !ok {
 			p.raw, p.rawAt, p.invalid = raw, p.Value, true
 			return false, false
@@ -142,15 +160,23 @@ func bindNumber(field any) *binding {
 }
 
 func problemNumber(rt *Runtime, n *Node, value string) string {
-	if _, err := ParseDecimal(value); err != nil {
-		return rt.locale().msg("bad-number")
+	loc := rt.locale()
+	d, err := loc.decimal(value)
+	if err != nil {
+		return loc.msg("bad-number")
 	}
 	less := func(a, b string) bool {
 		x, errX := ParseDecimal(a)
 		y, errY := ParseDecimal(b)
 		return errX == nil && errY == nil && x.Cmp(y) < 0
 	}
-	return rt.limits(n, value, "min", "max", less, rt.locale().number)
+	show := func(limit string) string {
+		if d, err := ParseDecimal(limit); err == nil {
+			limit = d.String()
+		}
+		return writeNumber(limit, n, loc)
+	}
+	return rt.limits(n, d.String(), "min", "max", less, show)
 }
 
 func inputNumber(r *renderer, ct control) {
@@ -158,20 +184,21 @@ func inputNumber(r *renderer, ct control) {
 	unit := r.text(n, "unit")
 	ct.unit = unit != "" // czytnik ekranu czyta jednostkę razem z polem
 	spinner := r.lit(n, "as") == "spinner"
-	step, now := "", ""
+	step, now, point, group := "", "", "", ""
 	if spinner {
 		if step = r.lit(n, "step"); step == "" {
 			step = "1"
 		}
-		if d, err := ParseDecimal(ct.value); err == nil {
+		if d, err := r.st.loc().decimal(ct.value); err == nil {
 			now = d.String()
 		}
+		point, group = r.st.loc().signs()
 		r.tag("span", a("class", "sf-spin"))
 	}
 	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", "text"),
 		a("inputmode", "decimal"), a("class", "sf-input sf-number"), opt("value", ct.value),
 		opt("data-min", r.text(n, "min")), opt("data-max", r.text(n, "max")), opt("data-decimals", r.lit(n, "decimals")),
-		opt("data-sf-step", step), when(spinner, a("data-sf-point", r.st.loc().number("."))), when(spinner, a("role", "spinbutton")),
+		opt("data-sf-step", step), opt("data-sf-point", point), opt("data-sf-group", group), when(spinner, a("role", "spinbutton")),
 		opt("aria-valuenow", now), when(spinner, opt("aria-valuemin", r.text(n, "min"))), when(spinner, opt("aria-valuemax", r.text(n, "max"))))...)
 	if spinner {
 		// Strzałki są tylko dla myszy i palca; z klawiatury i czytnika ekranu działa samo pole.

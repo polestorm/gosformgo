@@ -165,9 +165,9 @@ func keepTable(rt *Runtime, n *Node, b *binding) (layout, view any) {
 		layout = lay
 	}
 	v := tableView{Sort: st.sort}
-	loc := rt.locale()
+	loc := locale{} // zapis nie zależy od języka, bo użytkownik może go zmienić
 	for _, f := range st.filters {
-		v.Filters = append(v.Filters, storedFilter{f.Field, string(f.Op), showFilterValue(f.Value, loc), showFilterValue(f.To, loc)})
+		v.Filters = append(v.Filters, storedFilter{f.Field, string(f.Op), showFilterValue(f.Value, nil, loc), showFilterValue(f.To, nil, loc)})
 	}
 	return layout, v
 }
@@ -208,7 +208,7 @@ func restoreTable(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage
 	st.filters = nil
 	for _, f := range v.Filters {
 		arg, _ := json.Marshal(f)
-		filterEvent(rt, n, tb, string(arg))
+		readFilter(rt, n, tb, string(arg), locale{})
 	}
 	st.page, st.loaded = 1, false
 }

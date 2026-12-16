@@ -4,7 +4,7 @@
     <group caption="Pola">
       <fields>
         <edit name="Title" label="Tytuł" required="true" placeholder="np. Audyt dostawcy"/>
-        <number name="Budget" label="Budżet" decimals="2" unit="zł" value="1250"/>
+        <number name="Budget" label="Budżet" format="money" unit="zł" value="1250"/>
         <date name="Due" label="Termin"/>
         <choice name="Kind" label="Rodzaj">
           <item value="audit" label="Audyt"/>

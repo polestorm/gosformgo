@@ -4,7 +4,7 @@
     <column field="Number" label="Numer" hideable="false"/>
     <column field="Issued" label="Data" sorted="desc"/>
     <column field="Buyer" label="Nabywca" grow="true" editable="true" type="edit" required="true" maxlength="60"/>
-    <column field="Gross" label="Brutto" summary="sum"/>
+    <column field="Gross" label="Brutto" type="number" format="money" summary="sum"/>
     <column field="Sent" label="Wysłana" sortable="false"/>
     <action name="Send" caption="Wyślij" icon="send" enabled="{CanSend}" onclick="SendClick"/>
     <action name="Remove" caption="Usuń" icon="delete" onclick="RemoveClick"/>

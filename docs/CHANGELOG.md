@@ -86,3 +86,8 @@
 - The open tab and collapsed groups stay as the user left them after a modal window and after a reload, and with the pin
   also when the form is opened again. `SetFocus` opens the tab of its control; when the open tab disappears, the first
   visible one opens.
+- `<number format="money">` and `format="quantity"`, also on a number column: the form says what the number is, and the
+  library chooses the decimals, the thousands separator and the decimal sign for the language of the window.
+- Fixed: in an English window `1,234.50` was refused and `1,234` was read as 1.234. The same holds for the dot in German,
+  Spanish and Italian.
+- Fixed: in a table with `editing="always"` a number column grows to fit the number, so a long amount is no longer cut.

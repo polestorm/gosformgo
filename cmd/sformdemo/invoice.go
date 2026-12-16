@@ -132,6 +132,8 @@ func (f *InvoiceForm) VatRates() []sform.Item {
 	return []sform.Item{{Value: "23", Label: "23%"}, {Value: "8", Label: "8%"}, {Value: "5", Label: "5%"}, {Value: "0", Label: "0%"}}
 }
 
+func (f *InvoiceForm) CurrencyCode() string { return f.Currency.Value }
+
 func (f *InvoiceForm) IsForeignCurrency() bool {
 	return f.Currency.Value != "" && f.Currency.Value != "PLN"
 }

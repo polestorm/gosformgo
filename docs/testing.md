@@ -265,3 +265,8 @@ w historii karty. Kursor po powrocie stoi na przycisku, który otworzył okno.
 Zakładki i zwijane grupy (commit 61e7a11 i zmiany robocze, 59 wymagań przyjętych), Chrome, mysz i klawisze, karta
 niezgodności: wybrana zakładka i zwinięta instrukcja zostają po oknie zatwierdzenia zamkniętym przez Esc i po odświeżeniu
 strony, także po zmianie zakładki strzałką.
+
+Kwoty i ilości (commit c98d441 i zmiany robocze, 60 wymagań przyjętych), Chrome: lista faktur z sumą i faktura, w której
+wpisanie `12345,6` i `1 250` daje `12 345,60`, `1 250` i przeliczone sumy z walutą. Zapis angielski i niemiecki sprawdzają testy.
+Pomiar w Chrome wykrył ucinanie kwoty `12 345,60` w tabeli `editing="always"` (pole 67 px, tekst 77 px); po poprawce pole
+ma 77 px, a pole z `15 432 000,00` mieści całą kwotę. Tabela jest wtedy szersza niż formularz (731 px na 702) i przewija się w bok.

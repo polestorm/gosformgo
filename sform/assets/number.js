@@ -19,9 +19,17 @@
     return p.minus ? -n : n;
   }
 
+  // Znak, który w języku okna dzieli tysiące, nie może zostać wzięty za dziesiętny (1,234 po angielsku).
+  function plain(input) {
+    var group = input.getAttribute("data-sf-group"), point = input.getAttribute("data-sf-point");
+    var text = input.value.trim(), whole = text.split(point)[0];
+    if (!/[.,]/.test(group) || !/^[-+]?\d{1,3}([.,]\d{3})+$/.test(whole)) return text;
+    return whole.split(group).join("") + text.slice(whole.length);
+  }
+
   // Zmienia pole o krok w granicach min i max. Tekstu, który nie jest liczbą, nie rusza.
   function step(input, way) {
-    var now = parts(input.value.trim() === "" ? "0" : input.value), by = parts(input.getAttribute("data-sf-step"));
+    var now = parts(plain(input) || "0"), by = parts(input.getAttribute("data-sf-step"));
     if (!now || !by) return false;
     var min = parts(input.getAttribute("data-min") || ""), max = parts(input.getAttribute("data-max") || "");
     var places = Math.max.apply(null, [now, by, min, max].map(function (p) { return p ? p.rest.length : 0; }));

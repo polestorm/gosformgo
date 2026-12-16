@@ -22,17 +22,17 @@
       <column field="Name" label="Nazwa"/>
       <column field="Price" label="Cena netto"/>
     </column>
-    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Quantity" label="Ilość" type="number" format="quantity" decimals="3" min="0"/>
     <column field="Unit" label="J.m." type="choice" source="Units"/>
-    <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
+    <column field="NetPrice" label="Cena netto" type="number" format="money"/>
     <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
-    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true" summary="sum"/>
+    <column field="NetValue" label="Wartość netto" type="number" format="money" readonly="true" summary="sum"/>
   </table>
   <group caption="Podsumowanie">
     <fields>
-      <number name="NetTotal" label="Netto" decimals="2" readonly="true"/>
-      <number name="VatTotal" label="VAT" decimals="2" readonly="true"/>
-      <number name="GrossTotal" label="Brutto" decimals="2" readonly="true"/>
+      <number name="NetTotal" label="Netto" format="money" unit="{CurrencyCode}" readonly="true"/>
+      <number name="VatTotal" label="VAT" format="money" unit="{CurrencyCode}" readonly="true"/>
+      <number name="GrossTotal" label="Brutto" format="money" unit="{CurrencyCode}" readonly="true"/>
     </fields>
   </group>
 

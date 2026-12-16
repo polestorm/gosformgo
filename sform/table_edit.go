@@ -540,7 +540,7 @@ func acceptCells(rt *Runtime, n *Node, tb tableBinding, values map[string]any, s
 					if was == val {
 						continue
 					}
-					v, ok := codec.read(val, cell)
+					v, ok := codec.read(val, cell, loc)
 					if !ok {
 						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
 						if codec.bad != "" {

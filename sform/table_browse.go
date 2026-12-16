@@ -296,7 +296,9 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
 	info.order, info.hidden, info.width = st.order, st.hidden, st.width
 	info.editors, info.editing, info.undo, info.checked = tableEditors(rt, table), st.editing, st.undoable, st.checked
-	info.filter = func(field string) filterCell { return filterCellOf(st, info.kind[field], field, rt.locale()) }
+	info.filter = func(field string) filterCell {
+		return filterCellOf(st, info.kind[field], field, columnOf(table, field), rt.locale())
+	}
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
 		f := rowType.Field(i)
@@ -404,8 +406,8 @@ func (rt *Runtime) browseCell(table *Node, row int, field string) string {
 func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 	if col != nil && len(col.Children) == 1 {
 		ed := col.Children[0]
-		if d, ok := v.Interface().(Decimal); ok && ed.attrs["decimals"].Raw != "" {
-			return showNumber(d, ed, rt.locale())
+		if codec := vocabulary[ed.Kind].cell; codec != nil && codec.typ == decimalType && fieldKind(v.Type()) == kindOfNumber {
+			return showNumber(asDecimal(v), ed, rt.locale())
 		}
 		if t, ok := v.Interface().(time.Time); ok && !t.IsZero() {
 			return rt.locale().date(dayOf(t)) // edytor daty w kolumnie zna tylko dzień
@@ -754,9 +756,14 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					err: st.cellError(n, i, co.editor), table: n, row: i,
 				}
 				r.tag("td", a("class", "sf-cell-edit"))
-				if !always && co.editor.Kind != "check" {
-					// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją.
-					r.tag("span", a("class", "sf-cell-size"), a("aria-hidden", "true"))
+				if (!always || co.num) && co.editor.Kind != "check" {
+					// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją. Gdy pola są widoczne
+					// stale, robi to tylko dla liczb: ucięta kwota wygląda jak inna kwota, a długi tekst rozpychałby tabelę.
+					size := "sf-cell-size"
+					if co.num {
+						size += " sf-num"
+					}
+					r.tag("span", a("class", size), a("aria-hidden", "true"))
 					r.esc(st.browseCell(n, i, co.field))
 					r.b.WriteString("</span>")
 				}

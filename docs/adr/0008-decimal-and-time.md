@@ -33,6 +33,5 @@ pozostałe to szczegóły wykonania zaproponowane przez Claude'a (**[P]**).
 ## Czego to nie obejmuje
 
 - `min` i `max` nadal nie są sprawdzane przez bibliotekę.
-- Język okna wybiera tylko znak dziesiętny; format daty i grupowanie tysięcy jako ustawienie programu
-  (ADR 0004 pkt 20) są jeszcze przed nami.
+- Język okna wybierał tylko znak dziesiętny; separator tysięcy doszedł w ADR 0024, zapis daty w `App.DateFormat`.
 - `Decimal` nie ma zapisu zależnego od języka dla własnych tekstów programu (`String` daje kropkę).

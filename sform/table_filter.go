@@ -227,11 +227,11 @@ func compares(f Filter, order func(limit any) (int, bool)) bool {
 }
 
 // parseFilterValue czyta tekst wpisany przez użytkownika według rodzaju pola; code to komunikat błędu.
-func parseFilterValue(kind, text string) (value any, code string) {
+func parseFilterValue(kind, text string, loc locale) (value any, code string) {
 	text = strings.TrimSpace(text)
 	switch kind {
 	case kindOfNumber:
-		d, err := ParseDecimal(strings.ReplaceAll(strings.ReplaceAll(text, " ", ""), ",", "."))
+		d, err := loc.decimal(text)
 		if err != nil {
 			return nil, "bad-number"
 		}
@@ -248,13 +248,13 @@ func parseFilterValue(kind, text string) (value any, code string) {
 	return text, ""
 }
 
-// showFilterValue to tekst, który trafia z powrotem do pola filtra.
-func showFilterValue(v any, loc locale) string {
+// showFilterValue to tekst, który trafia z powrotem do pola filtra, w zapisie kolumny (col może być nil).
+func showFilterValue(v any, col *Node, loc locale) string {
 	switch x := v.(type) {
 	case string:
 		return x
 	case Decimal:
-		return loc.number(x.String())
+		return writeNumber(x.String(), col, loc)
 	case time.Time:
 		return x.Format("2006-01-02")
 	case bool:
@@ -266,6 +266,11 @@ func showFilterValue(v any, loc locale) string {
 // filterEvent przyjmuje warunek ze strony: {"field","op","value","to"}. Kolumna musi być widoczna i mieć
 // filtr dozwolony przez formularz, a rodzaj warunku musi pasować do typu pola.
 func filterEvent(rt *Runtime, n *Node, tb tableBinding, arg string) {
+	readFilter(rt, n, tb, arg, rt.locale())
+}
+
+// readFilter czyta warunek, w którym liczby są zapisane według loc.
+func readFilter(rt *Runtime, n *Node, tb tableBinding, arg string, loc locale) {
 	var req struct{ Field, Op, Value, To string }
 	if json.Unmarshal([]byte(arg), &req) != nil {
 		return
@@ -300,7 +305,7 @@ func filterEvent(rt *Runtime, n *Node, tb tableBinding, arg string) {
 		st.filterText[req.Field] = [2]string{req.Value, req.To}
 	}
 	if strings.TrimSpace(req.Value) != "" {
-		v, code := parseFilterValue(kind, req.Value)
+		v, code := parseFilterValue(kind, req.Value, loc)
 		if code != "" {
 			bad(code)
 			return
@@ -308,7 +313,7 @@ func filterEvent(rt *Runtime, n *Node, tb tableBinding, arg string) {
 		filter.Value = v
 	}
 	if op == FilterBetween && strings.TrimSpace(req.To) != "" {
-		v, code := parseFilterValue(kind, req.To)
+		v, code := parseFilterValue(kind, req.To, loc)
 		if code != "" {
 			bad(code)
 			return
@@ -392,14 +397,14 @@ func renderFilter(r *renderer, n *Node, field, label string, fc filterCell, enab
 
 // filterCellOf składa stan filtra kolumny: warunek przyjęty przez program albo to, co użytkownik wpisał
 // i czego nie dało się odczytać.
-func filterCellOf(st *browseState, kind, field string, loc locale) filterCell {
+func filterCellOf(st *browseState, kind, field string, col *Node, loc locale) filterCell {
 	fc := filterCell{kind: kind, op: filterOps[kind][0]}
 	if op, ok := st.filterOp[field]; ok {
 		fc.op = op
 	}
 	if f, ok := st.filterOf(field); ok {
 		fc.op, fc.active = f.Op, true
-		fc.value, fc.to = showFilterValue(f.Value, loc), showFilterValue(f.To, loc)
+		fc.value, fc.to = showFilterValue(f.Value, col, loc), showFilterValue(f.To, col, loc)
 	}
 	if msg := st.filterErr[field]; msg != "" {
 		fc.err = msg

@@ -45,7 +45,7 @@ func init() {
 		cell: &cellCodec{
 			typ: reflect.TypeFor[time.Time](), goName: "time.Time",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showDate(v.Interface().(time.Time), n) },
-			read: func(raw string, n *Node) (reflect.Value, bool) {
+			read: func(raw string, n *Node, _ locale) (reflect.Value, bool) {
 				t, ok := readDate(raw, n)
 				return reflect.ValueOf(t), ok
 			},

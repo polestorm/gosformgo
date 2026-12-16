@@ -2,6 +2,7 @@ package sform
 
 import (
 	"reflect"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -75,14 +76,59 @@ func (l locale) date(t time.Time) string {
 	return t.Format(l.dateLayout() + " 15:04")
 }
 
-// Języki z przecinkiem dziesiętnym. Lista robocza; docelowo ustawienie programu (ADR 0004 pkt 20).
-var commaLangs = map[string]bool{"pl": true, "de": true, "fr": true, "es": true, "it": true, "cs": true, "sk": true}
+// numberSigns: znak dziesiętny i separator tysięcy języka. Lista robocza; docelowo ustawienie programu (ADR 0004
+// pkt 20). Spacja jest nierozdzielająca, żeby liczba nie łamała się na dwa wiersze.
+var numberSigns = map[string][2]string{
+	"en": {".", ","}, "pl": {",", "\u00a0"}, "de": {",", "."}, "fr": {",", "\u202f"}, "es": {",", "."}, "it": {",", "."},
+	"cs": {",", "\u00a0"}, "sk": {",", "\u00a0"},
+}
 
-func (l locale) number(s string) string {
-	if commaLangs[l.lang] {
-		return strings.Replace(s, ".", ",", 1)
+func (l locale) signs() (point, group string) {
+	if s, ok := numberSigns[l.lang]; ok {
+		return s[0], s[1]
 	}
-	return s
+	return ".", "\u00a0"
+}
+
+// number zamienia zapis z kropką na zapis w języku okna, bez separatora tysięcy.
+func (l locale) number(s string) string {
+	point, _ := l.signs()
+	return strings.Replace(s, ".", point, 1)
+}
+
+// grouped to number z separatorem tysięcy.
+func (l locale) grouped(s string) string {
+	point, group := l.signs()
+	whole, frac, has := strings.Cut(s, ".")
+	sign := ""
+	if strings.HasPrefix(whole, "-") {
+		sign, whole = "-", whole[1:]
+	}
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + group + whole[i:]
+	}
+	if has {
+		frac = point + frac
+	}
+	return sign + whole + frac
+}
+
+var thousands = regexp.MustCompile(`^[-+]?[0-9]{1,3}([.,][0-9]{3})+$`)
+
+// decimal czyta liczbę wpisaną przez użytkownika. Spacje, kropkę i przecinek przyjmuje w każdym języku, ale znak,
+// który w języku okna dzieli tysiące, stojący jak w zapisie tysięcy, jest separatorem: 1,234 to w oknie
+// angielskim 1234, a w polskim 1,234.
+func (l locale) decimal(text string) (Decimal, error) {
+	text = strings.TrimSpace(text)
+	point, group := l.signs()
+	whole, frac, has := strings.Cut(text, point)
+	if thousands.MatchString(whole) && strings.Trim(whole, "+-0123456789"+group) == "" {
+		text = strings.ReplaceAll(whole, group, "")
+		if has {
+			text += "." + frac
+		}
+	}
+	return ParseDecimal(text)
 }
 
 // Zalążek katalogu komunikatów biblioteki (ADR 0005 pkt 26).
@@ -148,7 +194,7 @@ type cellCodec struct {
 	typ    reflect.Type
 	goName string // nazwa typu w szkielecie
 	show   func(v reflect.Value, n *Node, loc locale) string
-	read   func(raw string, n *Node) (reflect.Value, bool)
+	read   func(raw string, n *Node, loc locale) (reflect.Value, bool)
 	bad    string // kod komunikatu dla tekstu, którego nie da się odczytać; pusty: zmiana jest pomijana
 }
 

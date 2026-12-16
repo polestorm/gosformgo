@@ -94,6 +94,9 @@
 .sf-row-edit td.sf-cell-edit .sf-lookup { padding: 0; }
 .sf-row-edit td.sf-cell-edit .sf-lookup .sf-input { min-width: 100%; margin: 0; padding-right: 1.6rem; }
 .sf-cell-size { display: block; height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
+/* Pola widoczne stale mają pełny margines wewnętrzny, a pole ze strzałkami jeszcze miejsce na nie. */
+.sf-browse:not(.sf-row-edit) .sf-cell-size { padding-inline: calc(0.6rem + 1px); }
+.sf-browse:not(.sf-row-edit) .sf-cell-size:has(+ .sf-spin) { padding-right: calc(1.9rem + 1px); }
 .sf-for-edit, .sf-for-choice { min-width: 7rem; }
 .sf-for-number { min-width: 6rem; }
 .sf-for-date { min-width: 9.5rem; }
