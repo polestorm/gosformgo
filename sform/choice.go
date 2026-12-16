@@ -37,6 +37,16 @@ func init() {
 		},
 		init:   initText,
 		accept: acceptChoice,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			p := b.ext.(*Choice)
+			if n.attrs["multiple"].Raw == "true" {
+				return saidLabels(p.Values, rt.items(n)), true
+			}
+			if p.Value == "" {
+				return SnapshotField{}, true
+			}
+			return saidLabels([]string{p.Value}, rt.items(n)), true
+		},
 		// Pozycję spoza listy odrzuca program; pusta wartość znaczy „nic nie wybrano”.
 		valid: func(rt *Runtime, n *Node, value string) bool { return value == "" || hasItem(rt.items(n), value) },
 		input: inputChoice,

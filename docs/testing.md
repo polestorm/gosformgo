@@ -343,3 +343,13 @@ w następne pytanie, zmiana odpowiedzi z zachowanym komentarzem, okno 480 px. Ni
 dotykowy, czytnik ekranu.
 
 `FuzzRoundTrip`, próba 18 na M6 (kod jak w 60f4644): 20 min, 6 procesów, 63,8 mln wykonań, bez znaleziska.
+
+## 2026-12-16: historia, zmiany wartości i podpis
+
+Commit 8fdf70a i zmiany robocze: `go test -race -count=1 ./...` przechodzi w obu modułach. Chrome bez okna, macOS: karta
+niezgodności od zgłoszenia do zatwierdzonej decyzji (podpis z hasłem, zmiana decyzji po podpisaniu, odmowa przejścia dalej,
+powrót do podpisanej treści, historia ze zmianami). Niesprawdzone: Windows, Firefox, Safari, ekran dotykowy, czytnik ekranu.
+
+`FuzzRoundTrip`, kampania na 24 h rdzenia na M6 (commit 2ba207e): przerwana po 108 s i 3,7 mln wykonań znaleziskiem, którego
+próba 18 nie trafiła (podkreślnik po U+2029 czytany jako wyróżnienie; **błąd czytania, poprawiony**, ziarno w korpusie).
+Po poprawce dwa krótkie przebiegi na M4 (60 i 75 s, 2 procesy, razem 1,5 mln wykonań) bez znaleziska.

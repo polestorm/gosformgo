@@ -1,0 +1,10 @@
+/* Podpis: puste miejsce ma ramkę kreskowaną, podpisane zieloną kreskę, nieważne czerwoną. */
+.sf-signature { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; padding: 0.6rem 0.8rem; border: 1px dashed var(--sf-muted); border-radius: var(--sf-radius); }
+.sf-signature:has(.sf-signature-by) { background: var(--sf-surface); border: 1px solid var(--sf-line); border-left: 3px solid var(--sf-ok); }
+.sf-signature-void:has(.sf-signature-by) { border-left-color: var(--sf-err); }
+.sf-signature-by { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; align-items: baseline; color: var(--sf-muted); font-variant-numeric: tabular-nums; }
+.sf-signature-name { font-size: 1.1rem; font-weight: 600; color: var(--sf-text); }
+.sf-signature-void .sf-signature-name { text-decoration: line-through; }
+.sf-signature-why { color: var(--sf-err); }
+.sf-signature-none { color: var(--sf-muted); }
+.sf-signature .sf-button[aria-invalid="true"] { border-color: var(--sf-err); }

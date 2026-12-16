@@ -57,6 +57,28 @@ func init() {
 			b.ctl.setOwn(msg)
 			return msg == ""
 		},
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			got, all := b.ext.(*Checklist).Answers, answers(n, rt.locale())
+			var values, texts []string
+			for _, it := range rt.items(questionNode(n)) {
+				g := got[it.Value]
+				if g == (Answer{}) {
+					continue
+				}
+				text := g.Value
+				for _, x := range all {
+					if x.value == g.Value {
+						text = x.label
+					}
+				}
+				if g.Comment != "" {
+					text += " (" + strings.Join(strings.Fields(g.Comment), " ") + ")"
+				}
+				values = append(values, fmt.Sprintf("%q", []string{it.Value, g.Value, g.Comment}))
+				texts = append(texts, it.Label+" "+text)
+			}
+			return SnapshotField{strings.Join(values, "\n"), strings.Join(texts, "\n")}, true
+		},
 		input: inputChecklist,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   checklistCSS, js: checklistJS,

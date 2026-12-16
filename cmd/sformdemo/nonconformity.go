@@ -64,44 +64,41 @@ type NCAction struct {
 	Done               bool
 }
 
-// NCEvent to wpis historii karty.
-type NCEvent struct {
-	At   time.Time
-	Who  string
-	What string
-}
-
 // NonconformityForm is a nonconformity card modelled on the records of a quality system: one record that goes
 // through four stages, each with its own required fields.
 type NonconformityForm struct {
-	Window      sform.Window
-	Stage       sform.Stages
-	Guide       sform.Note
-	Subject     sform.Edit
-	Source      sform.Choice
-	Batch       sform.Lookup[NCBatch]
-	Quantity    sform.Number
-	Detected    sform.Date
-	Severity    sform.Choice
-	Description sform.Edit
-	Evidence    sform.Files
-	Place       sform.Edit
-	Team        sform.Transfer
-	Assessment  sform.Edit
-	Decision    sform.Choice
-	Reason      sform.Edit
-	Approver    sform.Choice
-	Actions     sform.Table[NCAction]
-	NeedsCAPA   sform.Check
-	History     sform.Table[NCEvent]
-	Status      sform.Note
-	Save        sform.Button
-	Next        sform.Button
-	CloseForm   sform.Button
+	Window       sform.Window
+	Stage        sform.Stages
+	Guide        sform.Note
+	Subject      sform.Edit
+	Source       sform.Choice
+	Batch        sform.Lookup[NCBatch]
+	Quantity     sform.Number
+	Detected     sform.Date
+	Severity     sform.Choice
+	Description  sform.Edit
+	Evidence     sform.Files
+	Place        sform.Edit
+	Team         sform.Transfer
+	Assessment   sform.Edit
+	Decision     sform.Choice
+	Reason       sform.Edit
+	Approver     sform.Choice
+	Actions      sform.Table[NCAction]
+	NeedsCAPA    sform.Check
+	History      sform.History
+	Status       sform.Note
+	Save         sform.Button
+	Next         sform.Button
+	CloseForm    sform.Button
+	ReportPart   sform.Panel
+	DecisionPart sform.Panel
+	Approval     sform.Signature
 
 	stage      ncStage
 	entered    [len(ncStages)]time.Time // kiedy karta weszła na etap
 	statusTone string
+	saved      sform.Snapshot // wartości przy ostatnim wpisie historii
 }
 
 func (f *NonconformityForm) FormCreate() {
@@ -115,14 +112,21 @@ func (f *NonconformityForm) FormCreate() {
 		}
 		return out
 	}
-	f.enter(ncReported, "Założenie karty")
+	f.saved = f.Window.Snapshot()
+	f.enter(ncReported, "Założenie karty", "")
 }
 
-// enter przechodzi na etap i dopisuje wpis historii; ostatnie zdarzenie jest na górze.
-func (f *NonconformityForm) enter(stage ncStage, what string) {
+// record dopisuje wpis historii razem z tym, co zmieniło się od poprzedniego.
+func (f *NonconformityForm) record(what, note, tone string) {
+	f.History.Add(sform.Entry{Who: "Anna Wilk", What: what, Note: note, Tone: tone, Changes: f.Window.Changes(f.saved)})
+	f.saved = f.Window.Snapshot()
+}
+
+// enter przechodzi na etap i zapisuje to w historii.
+func (f *NonconformityForm) enter(stage ncStage, what, note string) {
 	f.stage, f.entered[stage] = stage, time.Now()
 	f.Stage.Value, f.Guide.Text = ncStages[stage].value, ncStages[stage].guide
-	f.History.Rows = append([]NCEvent{{time.Now(), "Anna Wilk", what}}, f.History.Rows...)
+	f.record(what, note, ncStages[stage].tone)
 }
 
 func (f *NonconformityForm) Title() string {
@@ -217,6 +221,7 @@ func (f *NonconformityForm) say(tone, text string) {
 
 // SaveClick zapisuje szkic: pola wymagane mogą być jeszcze puste.
 func (f *NonconformityForm) SaveClick() {
+	f.record("Zapis szkicu", "", "")
 	f.say("success", "Zapisano szkic ("+time.Now().Format("15:04:05")+").")
 }
 
@@ -230,20 +235,24 @@ func (f *NonconformityForm) NextClick() {
 	}
 	switch f.stage {
 	case ncReported:
-		f.enter(ncHeld, "Wstrzymanie")
+		f.enter(ncHeld, "Wstrzymanie", "")
 		f.Place.SetFocus()
 	case ncHeld:
-		sign := &ApprovalForm{title: "Zatwierdzenie decyzji", askReason: true, check: checkPassword}
-		if !approve(&f.Window, sign, "Decyzja: "+f.decisionName()+". Później nie można jej zmienić.") {
-			return
-		}
-		f.enter(ncDecided, "Decyzja: "+f.decisionName()+". Powód: "+sign.Reason.Value)
+		f.enter(ncDecided, "Decyzja: "+f.decisionName(), "")
 		f.Actions.SetFocus()
 	case ncDecided:
-		sign := &ApprovalForm{title: "Zamknięcie karty", check: checkPassword}
+		sign := &ApprovalForm{title: "Zamknięcie karty", askReason: true, check: checkPassword}
 		if approve(&f.Window, sign, "Zamkniętej karty nie można już zmieniać.") {
-			f.enter(ncClosed, "Zamknięcie karty")
+			f.enter(ncClosed, "Zamknięcie karty", sign.Reason.Value)
 		}
+	}
+}
+
+// ApprovalSign: podpisuje osoba, która poda hasło.
+func (f *NonconformityForm) ApprovalSign() {
+	sign := &ApprovalForm{title: "Zatwierdzenie decyzji", check: checkPassword}
+	if approve(&f.Window, sign, "Decyzja: "+f.decisionName()+".") {
+		f.Approval.Sign("Anna Wilk", "kierownik jakości")
 	}
 }
 

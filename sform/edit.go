@@ -56,10 +56,13 @@ func init() {
 			return &binding{ctl: &p.Control, text: &p.Value, get: get, set: set}
 		},
 		problem: problemEdit,
-		tidy:    func(n *Node, raw string) string { return tidyFormat(n.attrs["format"].Raw, raw) },
-		pretty:  func(n *Node, value string) string { return showFormat(n.attrs["format"].Raw, value) },
-		init:    initText,
-		input:   inputEdit,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			return SnapshotField{*b.text, b.get(n, rt.locale())}, n.attrs["secret"].Raw != "true"
+		},
+		tidy:   func(n *Node, raw string) string { return tidyFormat(n.attrs["format"].Raw, raw) },
+		pretty: func(n *Node, value string) string { return showFormat(n.attrs["format"].Raw, value) },
+		init:   initText,
+		input:  inputEdit,
 		label: func(r *renderer, n *Node) (labelMode, bool) {
 			if readsMarkdown(r, n) {
 				return labelGroup, true

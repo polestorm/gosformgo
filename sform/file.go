@@ -44,9 +44,13 @@ func init() {
 		goType: reflect.TypeFor[File](),
 		bind:   func(field any) *binding { p := field.(*File); return &binding{ctl: &p.Control, ext: p} },
 		upload: uploadFile,
-		empty:  func(b *binding) bool { return b.ext.(*File).Empty() },
-		input:  inputFile,
-		css:    fileCSS, js: fileJS,
+		said: func(_ *Runtime, _ *Node, b *binding) (SnapshotField, bool) {
+			f := b.ext.(*File)
+			return saidFiles([]Attachment{{Name: f.Name, Data: f.Data}}), true
+		},
+		empty: func(b *binding) bool { return b.ext.(*File).Empty() },
+		input: inputFile,
+		css:   fileCSS, js: fileJS,
 	})
 }
 

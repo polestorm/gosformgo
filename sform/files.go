@@ -52,6 +52,9 @@ func init() {
 		goType: reflect.TypeFor[Files](),
 		bind:   func(field any) *binding { p := field.(*Files); return &binding{ctl: &p.Control, ext: p} },
 		upload: uploadToFiles,
+		said: func(_ *Runtime, _ *Node, b *binding) (SnapshotField, bool) {
+			return saidFiles(b.ext.(*Files).Items), true
+		},
 		preview: func(p *previewer, n *Node) any {
 			return &Files{Items: []Attachment{{Name: "sample.txt", Data: []byte("sform\n")}}}
 		},
@@ -61,6 +64,18 @@ func init() {
 		label:    func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:      filesCSS, js: filesJS,
 	})
+}
+
+// saidFiles to nazwy i rozmiary plików. Treści nie porównujemy: program może ją trzymać gdzie indziej.
+func saidFiles(files []Attachment) SnapshotField {
+	var values, texts []string
+	for _, f := range files {
+		if f.Name != "" {
+			values = append(values, fmt.Sprintf("%q %d", f.Name, f.size()))
+			texts = append(texts, f.Name+" ("+byteSize(int(f.size()))+")")
+		}
+	}
+	return SnapshotField{strings.Join(values, "\n"), strings.Join(texts, "\n")}
 }
 
 func (f *Files) at(i int) (Attachment, bool) {

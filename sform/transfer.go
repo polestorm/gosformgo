@@ -34,10 +34,19 @@ func init() {
 		bind:   func(field any) *binding { p := field.(*Transfer); return &binding{ctl: &p.Control, ext: p} },
 		empty:  func(b *binding) bool { return len(b.ext.(*Transfer).Values) == 0 },
 		need:   "required-item",
-		event:  transferEvent,
-		input:  inputTransfer,
-		label:  func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
-		css:    transferCSS,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			items := rt.items(n)
+			chosen, _ := b.ext.(*Transfer).split(items, n.attrs["ordered"].Raw == "true")
+			var values []string
+			for _, it := range chosen {
+				values = append(values, it.Value)
+			}
+			return saidLabels(values, items), true
+		},
+		event: transferEvent,
+		input: inputTransfer,
+		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
+		css:   transferCSS,
 	})
 }
 

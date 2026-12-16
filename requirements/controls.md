@@ -39,6 +39,8 @@ Status: przyjęte
 | CTL-033 | Suwak (ADR 0028): `as="slider"` na `<number>` i `<choice>`, poziomy albo pionowy, z podziałką liczb albo z nazwami stanów. Dopóki nikt go nie ruszył, nie ma wartości: widać to na stronie, program dostaje puste pole, a `required` go nie przepuszcza. Wartość spoza skali i pozycja spoza listy nie przechodzą. |
 | CTL-034 | Przebieg etapów `<stages>` (ADR 0028): program podaje bieżący etap, a strona pokazuje zakończone, bieżący, dalsze i pominięte, także czytnikowi ekranu. Użytkownik etapu nie zmienia. |
 | CTL-035 | Lista kontrolna `<checklist>` (ADR 0029): każde pytanie ma jedną odpowiedź z zestawu i komentarz. Przycisk domyślny nie przepuszcza listy z `required` bez kompletu odpowiedzi ani odpowiedzi bez wymaganego komentarza, i zaznacza te miejsca. Pytanie spoza listy albo pominięte, odpowiedź spoza zestawu i zmiana listy tylko do odczytu nie przechodzą. |
+| CTL-036 | Historia `<history>` (ADR 0030): wpisy dzień po dniu, najnowsze na górze, każdy z osobą, opisem, powodem i listą zmian; starsze niż 20 ostatnich są zwinięte. |
+| CTL-037 | Podpis `<signature>` (ADR 0030): przycisk działa dopiero przy komplecie pól, podpisuje program. Podpis obejmuje wskazane części formularza i przestaje być ważny, gdy ich treść się zmieni; strona mówi, co zmieniono. Nieważny podpis nie wystarcza tam, gdzie jest `required`. |
 
 Status: szkic
 

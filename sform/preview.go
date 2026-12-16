@@ -97,7 +97,10 @@ func (p *previewer) procedures(target reflect.Value) {
 				p.deleted(h, row)
 			})
 		} else {
-			p.stubs[h.Name] = reflect.ValueOf(func() { p.Called(h.Event, h.Name, -1) })
+			p.stubs[h.Name] = reflect.ValueOf(func() {
+				p.Called(h.Event, h.Name, -1)
+				p.signed(h)
+			})
 		}
 	}
 	bools := p.Defaults(p.form)
@@ -131,6 +134,15 @@ func (p *previewer) procedures(target reflect.Value) {
 		all := p.records(rec, f.Columns, 30)
 		p.stubs[f.Name] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
 			func(in []reflect.Value) []reflect.Value { return []reflect.Value{previewFind(all, in[0].String())} })
+	}
+}
+
+// signed podpisuje przykładową osobą, bo w programie to procedura onsign o tym decyduje.
+func (p *previewer) signed(h Handler) {
+	for _, n := range p.form.order {
+		if h.Event == "onsign" && n.attrs[h.Event].Raw == h.Name {
+			p.rt.bound[n.Key].ext.(*Signature).Sign("Anna Wilk", "")
+		}
 	}
 }
 

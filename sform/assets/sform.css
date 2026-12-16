@@ -60,6 +60,9 @@
 .sf-cell.sf-w-narrow { flex: 0 0 8rem; }
 .sf-control.sf-w-narrow, .sf-block.sf-w-narrow { max-width: 8rem; }
 
+/* Podpis nad częścią, która tylko pokazuje (etapy, historia). */
+.sf-part-label { margin-bottom: 0.4rem; font-weight: 600; }
+
 /* Znaczenia (tone): element bierze z nich kolor jako --tone. */
 .sf-tone-neutral { --tone: var(--sf-muted); } .sf-tone-info { --tone: var(--sf-info); } .sf-tone-success { --tone: var(--sf-ok); }
 .sf-tone-warning { --tone: var(--sf-warn); } .sf-tone-danger { --tone: var(--sf-err); }

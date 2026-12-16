@@ -95,7 +95,11 @@ type element struct {
 	tidy   func(n *Node, raw string) string
 	pretty func(n *Node, value string) string
 	// title podaje nazwę, pod którą użytkownik zna wartość (etykieta pozycji); pokazuje ją komórka poza edycją.
-	title  func(rt *Runtime, n *Node, value string) string
+	title func(rt *Runtime, n *Node, value string) string
+	// said podaje wartość do migawki (snapshot.go), gdy nie jest zwykłym tekstem; false: nie porównuje się jej.
+	said func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool)
+	// refs to nazwy kontrolek i części formularza, do których element się odwołuje; muszą w nim być.
+	refs   func(n *Node) []string
 	accept func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
 	event  func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
 	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore

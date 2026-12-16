@@ -50,6 +50,14 @@ func init() {
 				}
 			}
 		},
+		said: func(_ *Runtime, _ *Node, b *binding) (SnapshotField, bool) {
+			items := b.ext.(*SortList).Items
+			var values []string
+			for _, it := range items {
+				values = append(values, it.Value)
+			}
+			return saidLabels(values, items), true
+		},
 		input: inputSortList,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   sortlistCSS, js: sortlistJS,

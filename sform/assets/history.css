@@ -1,0 +1,17 @@
+/* Historia zapisu: dni, a w nich wpisy z godziną; najnowsze na górze. */
+.sf-history-day { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--sf-muted); }
+.sf-history ol, .sf-changes { margin: 0; padding: 0; list-style: none; }
+.sf-moment { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 1.6rem; position: relative; padding-bottom: 0.7rem; }
+.sf-moment > time { color: var(--sf-muted); font-variant-numeric: tabular-nums; }
+.sf-moment::before { content: ""; position: absolute; top: 0.4rem; left: 3.5rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tone, var(--sf-muted)); }
+.sf-moment:not(:last-child)::after { content: ""; position: absolute; top: 1.2rem; bottom: -0.2rem; left: calc(3.8rem - 1px); width: 2px; background: var(--sf-line); }
+.sf-moment-what { margin-right: 0.8rem; font-weight: 600; }
+.sf-moment-who, .sf-history-none { color: var(--sf-muted); }
+.sf-moment-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sf-changes > li { display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
+.sf-change-field { color: var(--sf-muted); }
+.sf-changes :is(del, ins) { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.sf-changes del { color: var(--sf-muted); }
+.sf-changes ins { text-decoration: none; font-weight: 500; }
+.sf-change-none { color: var(--sf-muted); }
+.sf-history summary { width: fit-content; color: var(--sf-accent); cursor: pointer; }

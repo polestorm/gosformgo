@@ -1,0 +1,17 @@
+<form name="SignatureForm" caption="Podpis">
+  <fields name="Content">
+    <edit name="Subject" label="Dokument" required="true" value="Instrukcja mycia linii 2"/>
+    <choice name="Decision" label="Decyzja" required="true">
+      <item value="approve" label="Zatwierdzić"/>
+      <item value="reject" label="Odrzucić"/>
+    </choice>
+  </fields>
+  <fields>
+    <signature name="Approval" label="Zatwierdzenie" meaning="Zatwierdzam dokument do stosowania." covers="Content" onsign="ApprovalSign" required="true"
+               hint="Po podpisaniu zmień decyzję: podpis straci ważność."/>
+    <signature name="Receipt" label="Zapoznanie" meaning="Dokument jest mi znany." onsign="ReceiptSign" enabled="{MayConfirm}"/>
+  </fields>
+  <buttons>
+    <button name="Publish" caption="Wydaj" default="true" onclick="PublishClick"/>
+  </buttons>
+</form>

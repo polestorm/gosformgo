@@ -24,6 +24,10 @@ var entity = regexp.MustCompile(`^&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]
 // mailLink: adres poczty w nawiasach ostrych nie musi zaczynać się literą.
 var mailLink = regexp.MustCompile("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@")
 
+// isSpace to odstęp w rozumieniu CommonMark. unicode.IsSpace liczy też U+2028, U+2029 i U+0085, przy których znak
+// wyróżnienia zachowuje się jak przy literze.
+func isSpace(r rune) bool { return unicode.Is(unicode.Zs, r) || strings.ContainsRune("\t\n\f\r", r) }
+
 func isPunct(r rune) bool { return unicode.IsPunct(r) || unicode.IsSymbol(r) }
 func asciiPunct(c byte) bool {
 	return c > ' ' && c < 0x7f && !(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')
@@ -180,8 +184,8 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			if i+n == len(s) {
 				after = ' '
 			}
-			left := !unicode.IsSpace(after) && (!isPunct(after) || unicode.IsSpace(before) || isPunct(before))
-			right := !unicode.IsSpace(before) && (!isPunct(before) || unicode.IsSpace(after) || isPunct(after))
+			left := !isSpace(after) && (!isPunct(after) || isSpace(before) || isPunct(before))
+			right := !isSpace(before) && (!isPunct(before) || isSpace(after) || isPunct(after))
 			p := piece{text: s[i : i+n], delim: c, size: n, open: left, close: right}
 			if c == '_' {
 				p.open, p.close = left && (!right || isPunct(before)), right && (!left || isPunct(after))

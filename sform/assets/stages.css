@@ -1,5 +1,4 @@
 /* Przebieg etapów: zrobione z ptaszkiem, bieżący wyróżniony, dalsze puste. */
-.sf-stages-label { margin-bottom: 0.4rem; font-weight: 600; }
 .sf-stages ol { display: flex; margin: 0; padding: 0; list-style: none; counter-reset: stage; }
 .sf-stage { --mark: 1.75rem; position: relative; flex: 1 1 0; min-width: 0; padding: 0 0.35rem; text-align: center; color: var(--sf-muted); counter-increment: stage; overflow-wrap: break-word; }
 .sf-stage::before { content: counter(stage); position: relative; z-index: 1; display: grid; place-items: center; width: var(--mark); height: var(--mark); margin: 0 auto 0.3rem; font-size: 0.85rem; font-weight: 600; line-height: 1; color: var(--sf-muted); background: var(--sf-surface); border: 2px solid var(--sf-muted); border-radius: 50%; }

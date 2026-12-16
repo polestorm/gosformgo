@@ -143,6 +143,7 @@ func init() {
 		},
 		bindField: bindTable,
 		complete:  completeTable,
+		said:      saidTable,
 		preview:   previewTableField,
 		fieldType: func(form, name string) string { return "sform.Table[" + form + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {

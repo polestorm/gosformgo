@@ -65,6 +65,16 @@ func init() {
 		input:   inputNumber,
 		label:   func(r *renderer, n *Node) (labelMode, bool) { return labelFor, r.lit(n, "vertical") == "true" },
 		problem: problemNumber,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			p, text := b.ext.(*Number), b.get(n, rt.locale())
+			if unit, _ := rt.textProp(n, "unit"); text != "" && unit != "" {
+				text += " " + unit
+			}
+			if p.Empty && p.Value.IsZero() {
+				return SnapshotField{"", text}, true
+			}
+			return SnapshotField{p.Value.String(), text}, true
+		},
 		cell: &cellCodec{
 			typ: reflect.TypeFor[Decimal](), goName: "sform.Decimal", bad: "bad-number",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showNumber(v.Interface().(Decimal), n, loc) },

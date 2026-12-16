@@ -66,13 +66,13 @@ func (c *Control) owns() bool { return c.own != "" && c.Error == c.own }
 
 func ownError(_ *Node, c *Control) bool { return c.owns() }
 
-// complete sprawdza cały formularz przed przyciskiem domyślnym. Gdy czegoś brakuje, kursor idzie do pierwszego
+// complete sprawdza formularz (kontrolki, które wskaże which) przed przyciskiem domyślnym albo podpisem. Gdy czegoś brakuje, kursor idzie do pierwszego
 // takiego miejsca w kolejności pliku.
-func (rt *Runtime) complete(snap *snapshot) bool {
+func (rt *Runtime) complete(snap *snapshot, which func(n *Node) bool) bool {
 	var first *Control
 	for _, n := range rt.form.order {
 		b := rt.bound[n.Key]
-		if b == nil {
+		if b == nil || !which(n) {
 			continue
 		}
 		bad := rt.validate(snap, "", func(m *Node, _ *Control) bool { return m == n })

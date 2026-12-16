@@ -436,6 +436,20 @@ func (p *parser) finish(root *Node) {
 			p.fail(root.Line, CodeBadReference, "focus=%q: expected the name of a control of this form that can have the cursor", v.Raw)
 		}
 	}
+	var walk func(n *Node)
+	walk = func(n *Node) {
+		if refs := vocabulary[n.Kind].refs; refs != nil {
+			for _, name := range refs(n) {
+				if _, ok := element[name]; !ok && name != root.attrs["name"].Raw {
+					p.fail(n.Line, CodeBadReference, "<%s>: this form has no control or part named %q", n.Kind, name)
+				}
+			}
+		}
+		for _, ch := range n.Children {
+			walk(ch)
+		}
+	}
+	walk(root)
 	withRow := map[string]bool{}
 	for _, d := range p.handlers {
 		if claim(d, "event procedure") {

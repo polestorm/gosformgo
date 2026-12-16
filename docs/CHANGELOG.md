@@ -116,3 +116,8 @@
   nobody has moved has no value: the page says so, the program gets an empty field and `required` refuses it.
 - `<stages>`: where a record stands in its process, with done, current, coming and skipped stages; `sform.Stages`.
 - `<checklist>`: questions with one set of answers and a comment that some answers require; `sform.Checklist` and `Answer`.
+- `Window.Snapshot` and `Window.Changes`: what has changed in a form, in the words the user knows.
+- `<history>`: the life of a record with the changes of every step; `sform.History`, `Entry` and `Change`.
+- `<signature>`: a place for a signature that stops being valid when the content it `covers` changes; `sform.Signature`. The
+  program checks the person in `onsign`. On its own this is not an electronic signature in the sense of the law.
+- Fixed: in `App.RichText` an underscore after a rare separator character (U+2028, U+2029, U+0085) was read as emphasis.

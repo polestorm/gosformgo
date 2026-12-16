@@ -429,7 +429,7 @@ func (w *writer) write() string {
 			continue
 		}
 		next := i+1 < len(w.cells) && (w.cells[i+1].marks != c.marks || w.cells[i+1].link != c.link)
-		if w.guard && (next && unicode.IsSpace(c.r) && c.r != '\n' || (next && w.opensAt(i+1) || closed || len(open) == 0 && next) && !unicode.IsSpace(c.r) && !isPunct(c.r)) {
+		if w.guard && (next && isSpace(c.r) && c.r != '\n' || (next && w.opensAt(i+1) || closed || len(open) == 0 && next) && !isSpace(c.r) && !isPunct(c.r)) {
 			fmt.Fprintf(&w.out, "&#%d;", c.r)
 		} else {
 			w.out.WriteString(w.escape(i))
@@ -495,7 +495,7 @@ func (w *writer) escape(i int) string {
 			return `\` + s
 		}
 	}
-	space := func(j int) bool { return j < 0 || j >= len(w.cells) || unicode.IsSpace(w.cells[j].r) }
+	space := func(j int) bool { return j < 0 || j >= len(w.cells) || isSpace(w.cells[j].r) }
 	word := func(j int) bool {
 		return j >= 0 && j < len(w.cells) && (unicode.IsLetter(w.cells[j].r) || unicode.IsDigit(w.cells[j].r)) && w.cells[j].marks == w.cells[i].marks
 	}

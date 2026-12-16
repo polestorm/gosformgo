@@ -53,6 +53,13 @@ func init() {
 		},
 		input:   inputDate,
 		problem: problemDate,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			value := b.get(n, rt.locale())
+			if t := b.ext.(*Date).Value; n.attrs["as"].Raw != "time" && n.attrs["precision"].Raw == "" && !t.IsZero() {
+				return SnapshotField{value, rt.locale().date(t)}, true
+			}
+			return SnapshotField{value, value}, true
+		},
 		cell: &cellCodec{
 			typ: reflect.TypeFor[time.Time](), goName: "time.Time",
 			show: func(v reflect.Value, n *Node, loc locale) string { return showDate(v.Interface().(time.Time), n) },

@@ -60,7 +60,7 @@ func renderStages(r *renderer, n *Node, c ctx) {
 	label, hasLabel := r.st.textProp(n, "label")
 	r.tag("div", a("class", "sf-stages"), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)))
 	if hasLabel {
-		r.tag("div", a("class", "sf-stages-label"), a("id", r.id(n)+"-label"))
+		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
 		r.esc(label)
 		r.end("div")
 	}

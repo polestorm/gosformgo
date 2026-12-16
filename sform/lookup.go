@@ -118,10 +118,28 @@ func init() {
 		preview:   previewLookupField,
 		fieldType: func(form, name string) string { return "sform.Lookup[" + form + name + "Row]" },
 		event:     lookupEvent,
-		empty:     func(b *binding) bool { _, ok := b.ext.(lookupBinding).chosen(); return !ok },
-		input:     inputLookup,
-		css:       lookupCSS,
-		js:        lookupJS,
+		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+			row, ok := b.ext.(lookupBinding).chosen()
+			if !ok {
+				return SnapshotField{}, true
+			}
+			// Zapis rozpoznajemy po wszystkich polach, które widział użytkownik, a nie po samej nazwie.
+			fields := []string{lookupDisplay(n)}
+			for _, col := range n.Children {
+				fields = append(fields, col.attrs["field"].Raw)
+			}
+			var values []string
+			for _, f := range fields {
+				if v := row.FieldByName(f); v.IsValid() && v.CanInterface() {
+					values = append(values, plainField(v))
+				}
+			}
+			return SnapshotField{strings.Join(values, "\n"), lookupField(row, fields[0], rt.locale())}, true
+		},
+		empty: func(b *binding) bool { _, ok := b.ext.(lookupBinding).chosen(); return !ok },
+		input: inputLookup,
+		css:   lookupCSS,
+		js:    lookupJS,
 	})
 }
 
