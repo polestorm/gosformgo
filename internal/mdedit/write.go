@@ -1,0 +1,459 @@
+package mdedit
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// Markdown składa źródło. Bloki ze swoim Src wracają bez zmian, a zmienione zapisują się jednolicie.
+func Markdown(doc []Block) string {
+	doc = slices.DeleteFunc(slices.Clone(doc), func(b Block) bool { return b.Kind == Para && b.Src == "" && len(tidy(b.Spans)) == 0 })
+	refs := slices.ContainsFunc(doc, func(b Block) bool { return b.Kind == Raw && hasRefs(b.Src) })
+	var out strings.Builder
+	for i := 0; i < len(doc); {
+		end := i + 1
+		kept := doc[i].Src != ""
+		if doc[i].list() {
+			for end < len(doc) && doc[end].list() {
+				end++
+			}
+			kept = keptList(doc[i:end])
+		}
+		switch {
+		case kept:
+			for k := i; k < end; k++ {
+				out.WriteString(doc[k].Src)
+				if k+1 < end {
+					out.WriteString(doc[k].Gap)
+				}
+			}
+		case doc[i].list():
+			writeList(&out, doc[i:end], refs)
+		case doc[i].heading() > 0:
+			text := inline(flat(doc[i].Spans), refs)
+			if strings.HasSuffix(text, "#") && !strings.HasSuffix(text, `\#`) {
+				text = text[:len(text)-1] + `\#`
+			}
+			out.WriteString(strings.TrimRight(strings.Repeat("#", doc[i].heading())+" "+text, " "))
+		default:
+			out.WriteString(inline(doc[i].Spans, refs))
+		}
+		last := doc[end-1]
+		if end < len(doc) {
+			out.WriteString(gapBetween(last, doc[end], kept))
+		} else if last.Index > 0 {
+			out.WriteString(last.Gap)
+		}
+		i = end
+	}
+	return out.String()
+}
+
+func flat(spans []Span) []Span {
+	out := slices.Clone(spans)
+	for i := range out {
+		out[i].Text = strings.ReplaceAll(out[i].Text, "\n", " ")
+	}
+	return out
+}
+
+// gapBetween: sąsiedzi ze źródła zachowują swój odstęp, o ile bez pustego wiersza nadal byliby osobnymi blokami.
+func gapBetween(a, b Block, kept bool) string {
+	if a.Index > 0 && b.Index == a.Index+1 && a.Gap != "" {
+		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && b.Text() != "" {
+			return a.Gap
+		}
+	}
+	return "\n\n"
+}
+
+// keptList: nikt nie ruszył żadnego punktu i żadnego nie brakuje.
+func keptList(items []Block) bool {
+	for i, b := range items {
+		if b.Src == "" || i > 0 && b.Index != items[i-1].Index+1 {
+			return false
+		}
+		if starts := b.Edge&1 != 0; i == 0 && !starts {
+			return false
+		}
+		// Dwie listy ze źródła mogą stać obok siebie; każda musi być cała.
+		if i+1 < len(items) && (b.Edge&2 != 0) != (items[i+1].Edge&1 != 0) {
+			return false
+		}
+	}
+	return items[len(items)-1].Edge&2 != 0
+}
+
+func writeList(out *strings.Builder, items []Block, refs bool) {
+	type level struct {
+		kind, marker string
+		number       int
+		content      int // kolumna, od której zaczyna się treść punktu
+	}
+	var levels []level
+	items = slices.Clone(items)
+	for i := range items { // poziom nie może przeskoczyć o dwa, a pusty punkt nie może mieć podlisty
+		deepest := 0
+		if i > 0 {
+			deepest = items[i-1].Depth
+			if len(tidy(items[i-1].Spans)) > 0 {
+				deepest++
+			}
+		}
+		items[i].Depth = min(items[i].Depth, deepest)
+	}
+	spread(items)
+	for i, b := range items {
+		depth := b.Depth
+		kind := b.Kind
+		if kind == Task {
+			kind = Bullet // zadania i punkty mogą stać na jednej liście
+		}
+		if depth < len(levels) {
+			levels = levels[:depth+1]
+		}
+		if depth == len(levels) || levels[depth].kind != kind {
+			marker := b.Marker
+			if kind == Ordered && marker != ")" {
+				marker = "."
+			} else if kind == Bullet && (marker == "" || !strings.Contains("-*+", marker)) {
+				marker = "-"
+			}
+			lv := level{kind: kind, marker: marker, number: max(b.Start, 1)}
+			if depth == len(levels) {
+				levels = append(levels, lv)
+			} else {
+				levels[depth] = lv
+			}
+		} else {
+			levels[depth].number++
+		}
+		lv := &levels[depth]
+		indent := 0
+		if depth > 0 {
+			indent = levels[depth-1].content
+		}
+		sign := lv.marker
+		if kind == Ordered {
+			sign = strconv.Itoa(lv.number) + sign
+		}
+		lv.content = indent + len(sign) + 1
+		text := inline(b.Spans, refs)
+		if i > 0 {
+			out.WriteString("\n")
+			prev := items[i-1]
+			nested := prev.Depth < b.Depth
+			// Pusty punkt i lista od innego numeru niż 1 nie zaczną się zaraz pod tekstem punktu wyżej.
+			if nested && (prev.Loose || text == "" || kind == Ordered && lv.number != 1) || !nested && b.Loose {
+				out.WriteString("\n")
+			}
+		}
+		pad := strings.Repeat(" ", indent)
+		box := ""
+		if b.Kind == Task && text != "" { // pustego zadania markdown nie zna
+			box = map[bool]string{false: "[ ] ", true: "[x] "}[b.Done]
+		}
+		text = strings.ReplaceAll(text, "\n", "\n"+strings.Repeat(" ", lv.content))
+		out.WriteString(strings.TrimRight(pad+sign+" "+box+text, " "))
+	}
+}
+
+type cell struct {
+	r     rune
+	marks int
+	link  string
+}
+
+// inline zapisuje tekst bloku. Reguły znaczników są zawiłe (gwiazdka w środku słowa, przed nawiasem, obok innej), więc
+// wynik czytamy z powrotem i gdy nie zgadza się z tym, co miał znaczyć, próbujemy ostrożniejszego zapisu. Gdy nie ma
+// żadnego, przepada wyróżnienie, nigdy tekst.
+func inline(spans []Span, refs bool) string {
+	for _, marks := range []int{Bold | Italic | Strike | Code, Bold | Italic | Code, Bold | Code, Code, 0} {
+		plain := slices.Clone(spans)
+		for i := range plain {
+			plain[i].Marks &= marks
+		}
+		cells := tidy(plain)
+		want := render(cells)
+		attempts := 16
+		if len(cells) > longText {
+			attempts = 1
+		}
+		for attempt := range attempts {
+			w := writer{cells: cells, refs: refs, under: attempt&1 != 0, guard: attempt&2 != 0, inner: attempt&4 != 0, heavy: attempt&8 != 0}
+			text := w.write()
+			if got, ok := parseInline(text, false); ok && slices.Equal(got, want) {
+				return text
+			}
+		}
+	}
+	w := writer{cells: tidy([]Span{{Text: Block{Spans: spans}.Text()}}), heavy: true}
+	return w.write()
+}
+
+func render(cells []cell) (spans []Span) {
+	for _, c := range cells {
+		spans = appendSpan(spans, Span{string(c.r), c.marks, c.link})
+	}
+	return spans
+}
+
+// tidy usuwa to, czego markdown nie przeniesie: wyróżnienie samych odstępów na brzegu i odstępy na końcach wierszy.
+func tidy(spans []Span) []cell {
+	var cells []cell
+	for _, sp := range spans {
+		for _, r := range sp.Text {
+			c := cell{r, sp.Marks, sp.Link}
+			if r == '\n' {
+				c.marks, c.link = c.marks&^Code, ""
+			}
+			cells = append(cells, c)
+		}
+	}
+	plain := func(c cell) bool { return unicode.IsSpace(c.r) && c.marks&Code == 0 }
+	var out []cell
+	for _, c := range cells {
+		if c.r == '\n' {
+			for len(out) > 0 && plain(out[len(out)-1]) && out[len(out)-1].r != '\n' {
+				out = out[:len(out)-1]
+			}
+		}
+		if c.r != '\n' && plain(c) && (len(out) == 0 || out[len(out)-1].r == '\n') {
+			continue
+		}
+		if c.r == '\n' && len(out) == 0 {
+			continue
+		}
+		out = append(out, c)
+	}
+	for len(out) > 0 && plain(out[len(out)-1]) {
+		out = out[:len(out)-1]
+	}
+	for _, mark := range []int{Bold, Italic, Strike} {
+		for i := range out {
+			if plain(out[i]) && out[i].marks&mark != 0 && (i == 0 || out[i-1].marks&mark == 0) {
+				out[i].marks &^= mark
+			}
+		}
+		for i := len(out) - 1; i >= 0; i-- {
+			if plain(out[i]) && out[i].marks&mark != 0 && (i+1 == len(out) || out[i+1].marks&mark == 0) {
+				out[i].marks &^= mark
+			}
+		}
+	}
+	return out
+}
+
+type writer struct {
+	cells []cell
+	refs  bool
+	inner bool // pogrubienie w kursywie zamiast kursywy w pogrubieniu
+	under bool // kursywa podkreśleniami
+	guard bool // znak przy znaczniku zapisany liczbą, gdy inaczej znacznik by nie zadziałał
+	heavy bool // każdy znak przestankowy z ukośnikiem
+	out   strings.Builder
+}
+
+func (w *writer) sign(mark int) string {
+	switch mark {
+	case Bold:
+		return "**"
+	case Strike:
+		return "~~"
+	}
+	if w.under {
+		return "_"
+	}
+	return "*"
+}
+
+func (w *writer) write() string {
+	var open []int
+	link, outside := "", 0           // outside: ile otwartych wyróżnień stoi przed nawiasem odnośnika
+	until := func(i, mark int) int { // dokąd sięga wyróżnienie
+		j := i
+		for j < len(w.cells) && w.cells[j].marks&mark != 0 {
+			j++
+		}
+		return j
+	}
+	closeTo := func(n int) {
+		for len(open) > n {
+			w.out.WriteString(w.sign(open[len(open)-1]))
+			open = open[:len(open)-1]
+		}
+	}
+	for i := 0; i <= len(w.cells); {
+		var c cell
+		if i < len(w.cells) {
+			c = w.cells[i]
+		}
+		keep := 0
+		for keep < len(open) && c.marks&open[keep] != 0 {
+			keep++
+		}
+		if link != "" && (c.link != link || keep < outside) {
+			closeTo(outside)
+			w.out.WriteString("](" + link + ")")
+			link = ""
+			keep = min(keep, outside)
+		}
+		closed := keep < len(open)
+		closeTo(keep)
+		if i == len(w.cells) {
+			break
+		}
+		linkEnd := i
+		for c.link != "" && linkEnd < len(w.cells) && w.cells[linkEnd].link == c.link {
+			linkEnd++
+		}
+		bracket := func() {
+			w.out.WriteString("[")
+			link, outside = c.link, len(open)
+		}
+		var fresh []int
+		for _, mark := range []int{Bold, Italic, Strike} {
+			if c.marks&mark != 0 && !slices.Contains(open, mark) {
+				fresh = append(fresh, mark)
+			}
+		}
+		if w.inner {
+			slices.Reverse(fresh)
+		}
+		slices.SortStableFunc(fresh, func(a, b int) int { return until(i, b) - until(i, a) })
+		for _, mark := range fresh {
+			if c.link != link && until(i, mark) < linkEnd {
+				bracket() // wyróżnienie kończy się w środku odnośnika, więc musi się w nim zacząć
+			}
+			w.out.WriteString(w.sign(mark))
+			open = append(open, mark)
+		}
+		if c.link != link {
+			bracket()
+		}
+		if c.marks&Code != 0 {
+			j := i
+			var code strings.Builder
+			for j < len(w.cells) && w.cells[j].marks == c.marks && w.cells[j].link == c.link {
+				code.WriteRune(w.cells[j].r)
+				j++
+			}
+			w.out.WriteString(codeSpan(code.String()))
+			i = j
+			continue
+		}
+		next := i+1 < len(w.cells) && (w.cells[i+1].marks != c.marks || w.cells[i+1].link != c.link)
+		if w.guard && (next && unicode.IsSpace(c.r) && c.r != '\n' || (next && w.opensAt(i+1) || closed || len(open) == 0 && next) && !unicode.IsSpace(c.r) && !isPunct(c.r)) {
+			fmt.Fprintf(&w.out, "&#%d;", c.r)
+		} else {
+			w.out.WriteString(w.escape(i))
+		}
+		i++
+	}
+	return w.out.String()
+}
+
+func (w *writer) opensAt(i int) bool { return w.cells[i].marks&^w.cells[i-1].marks != 0 }
+
+func codeSpan(s string) string {
+	longest := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == '`' {
+			n := runLen(s, i)
+			longest = max(longest, n)
+			i += n - 1
+		}
+	}
+	fence := strings.Repeat("`", longest+1)
+	if longest > 0 && (s[0] == '`' || s[len(s)-1] == '`') || len(s) > 2 && s[0] == ' ' && s[len(s)-1] == ' ' && strings.Trim(s, " ") != "" {
+		s = " " + s + " "
+	}
+	return fence + s + fence
+}
+
+var (
+	lineStart = regexp.MustCompile(`^(?:#{1,6}(?:[ \n]|$)|[-+*](?:[ \n]|$)|>|[-=:|]|\+|_(?: *_){2}|~{3})`)
+	numbered  = regexp.MustCompile(`^[0-9]{1,9}[.)](?:[ \n]|$)`)
+	web       = regexp.MustCompile(`(?:https?://|www\.)\S*$`)
+)
+
+// escape zapisuje znak i, z ukośnikiem tylko tam, gdzie bez niego miałby znaczenie.
+func (w *writer) escape(i int) string {
+	r := w.cells[i].r
+	if r == '\n' {
+		return "\\\n"
+	}
+	s := string(r)
+	if r >= utf8.RuneSelf || !asciiPunct(byte(r)) {
+		return s
+	}
+	if w.heavy {
+		return `\` + s
+	}
+	start := i
+	for start > 0 && w.cells[start-1].r != '\n' {
+		start--
+	}
+	ahead := func(from int) string {
+		var b strings.Builder
+		for j := from; j < len(w.cells) && j < from+40 && w.cells[j].marks&Code == 0; j++ {
+			b.WriteRune(w.cells[j].r)
+		}
+		return b.String()
+	}
+	if i == start && lineStart.MatchString(ahead(i)) {
+		return `\` + s
+	}
+	if (r == '.' || r == ')') && i-start <= 9 {
+		if line := ahead(start); numbered.MatchString(line) && strings.IndexAny(line, ".)") == i-start {
+			return `\` + s
+		}
+	}
+	space := func(j int) bool { return j < 0 || j >= len(w.cells) || unicode.IsSpace(w.cells[j].r) }
+	word := func(j int) bool {
+		return j >= 0 && j < len(w.cells) && (unicode.IsLetter(w.cells[j].r) || unicode.IsDigit(w.cells[j].r)) && w.cells[j].marks == w.cells[i].marks
+	}
+	switch r {
+	case '\\':
+		if i+1 == len(w.cells) || w.cells[i+1] != (cell{w.cells[i+1].r, w.cells[i].marks, w.cells[i].link}) || w.cells[i+1].r == '\n' || w.cells[i+1].r < utf8.RuneSelf && asciiPunct(byte(w.cells[i+1].r)) {
+			return `\\`
+		}
+	case '`', '[', ']':
+		if r == '`' || w.refs || w.cells[i].link != "" {
+			return `\` + s
+		}
+		if text := ahead(i); r == '[' && (i == start || strings.Contains(text, "](") || strings.HasPrefix(text, "[^") || strings.HasPrefix(text, "[[")) || r == ']' && strings.HasPrefix(text, "](") {
+			return `\` + s
+		}
+	case '*':
+		if !(space(i-1) && space(i+1)) {
+			return `\*`
+		}
+	case '_':
+		if !(space(i-1) && space(i+1)) && !(word(i-1) && word(i+1)) {
+			return `\_`
+		}
+	case '~':
+		if !(space(i-1) && space(i+1)) && !web.MatchString(ahead(start)[:min(len(ahead(start)), i-start)]) {
+			return `\~`
+		}
+	case '<':
+		if t := ahead(i + 1); t != "" && (strings.ContainsRune("/!?", rune(t[0])) || unicode.IsLetter(rune(t[0]))) || t == "" && i+1 < len(w.cells) {
+			return `\<`
+		}
+	case '!':
+		if i+1 < len(w.cells) && (w.cells[i+1].r == '[' || w.cells[i+1].link != w.cells[i].link) {
+			return `\!`
+		}
+	case '&':
+		if entity.MatchString(ahead(i)) {
+			return `\&`
+		}
+	}
+	return s
+}

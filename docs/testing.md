@@ -283,3 +283,13 @@ Okienko daty i godziny (commit 6a1652b i zmiany robocze, 63 wymagania przyjęte)
 strzałka, kółko, klawiatura, Esc, kliknięcie obok (program dostaje jedną zmianę), filtr listy faktur, komórka tabeli, miesiąc,
 sama godzina, krok 15 minut. Kolumny zegara i siatka dni mają tę samą górę i dół (280 i 504 px). Safari, Firefox i ekran
 dotykowy niesprawdzone.
+
+Pisanie w gotowym tekście (commit ec9b511 i zmiany robocze, 64 wymagania przyjęte). Zamiana w obie strony, sprawdzona
+przez `gomdgo` v0.1.1: 652 przykłady CommonMark 0.31.2 i 673 GFM 0.29 wracają co do znaku, a zapisane od nowa znaczą to
+samo (pominięte 2 z tabulatorem na początku); w 370 i 378 z nich jest blok, którego edytor nie zmienia. 20 000 losowych
+dokumentów: tekst zgodny zawsze, w 14 przepadło wyróżnienie. Krótki fuzzing lokalny (`FuzzRoundTrip`,
+2 procesy): 13 znalezisk (w konwerterze albo w samym teście) zapisanych jako ziarna, dwa ostatnie przebiegi po 85 s czyste; kampanii na
+stacjach jeszcze nie było. Wejścia z podwójnym odwrotnym apostrofem są pomijane, bo `gomdgo` v0.1.1 gubi kod po
+niesparowanej serii (`` ```a ``b`c`` `d` ``).
+Chrome bez okna, macOS: pisanie, listy, Tab, Cofnij, schowek wewnątrz edytora, składanie znaków, tabela, pola zadań, zapis
+bez utraty kursora. Windows, Firefox, Safari, ekran dotykowy i czytnik ekranu niesprawdzone.

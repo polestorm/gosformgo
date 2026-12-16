@@ -49,6 +49,8 @@ type Runtime struct {
 	// Markdown converts the text of notes and fields with format="markdown"; see App.Markdown. Without it they
 	// show the source as plain text.
 	Markdown func(src []byte) []byte
+	// RichText lets the user write in the formatted text itself; see App.RichText.
+	RichText bool
 
 	converted map[string][2]string // notatka → tekst i jego HTML
 

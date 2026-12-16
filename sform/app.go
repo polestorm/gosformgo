@@ -37,6 +37,10 @@ type App struct {
 	// forms: a form that needs it is refused without it. The result goes to the page as it is, so the function must
 	// escape raw HTML and refuse links such as javascript:, as gomdgo does by default.
 	Markdown func(src []byte) []byte
+	// RichText lets the user write in the formatted text itself in <edit format="markdown">, with the source one
+	// button away, instead of writing the source with a preview. The program gets Markdown either way. What the
+	// editor cannot change, such as a table, stays in the text untouched. Experimental.
+	RichText bool
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -155,6 +159,7 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 		rt.DateFormat = a.DateFormat
 	}
 	rt.DatePicker = rt.DatePicker || a.DatePicker
+	rt.RichText = rt.RichText || a.RichText
 	if a.Icons != nil {
 		rt.Icons = a.Icons
 	}

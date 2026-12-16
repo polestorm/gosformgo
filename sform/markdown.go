@@ -28,6 +28,8 @@ var markdownTools = []struct{ op, key, drawing string }{
 
 const eyeDrawing = `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>`
 
+const sourceDrawing = `<path d="M3 6h18v12H3zM6.5 14.5v-5l2.5 3 2.5-3v5M16 9.5v5M14 12.7l2 2 2-2"/>`
+
 func isMarkdown(n *Node) bool { return n.attrs["format"].Raw == "markdown" }
 
 // readsMarkdown: pole, którego nie można zmienić, pokazuje gotowy tekst zamiast źródła.
@@ -51,13 +53,19 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 		r.end("div")
 		return
 	}
-	preview := can && r.st.opened(n) == "preview"
+	rt, _ := r.st.(*Runtime)
+	both := can && rt.RichText // dwa widoki: gotowy tekst i źródło
+	rich := both && writesRich(r, n)
+	preview := can && !both && r.st.opened(n) == "preview"
 	r.tag("div", a("class", "sf-markdown-edit"), a("data-sf-markdown", ct.id))
 	r.tag("div", a("class", "sf-markdown-bar"), a("role", "toolbar"), a("aria-label", loc.msg("md-tools")), a("aria-controls", ct.id))
 	button := func(id, text string, at ...attr) {
 		r.tag("button", with([]attr{a("type", "button"), a("class", "sf-button sf-icon"), a("id", ct.id+"-"+id), a("title", text), a("aria-label", text)}, at...)...)
 	}
 	for i, tool := range markdownTools {
+		if rich && (tool.op == "quote" || tool.op == "link") {
+			continue // jeszcze nie w tym widoku; istniejące zostają, jak są
+		}
 		text, keys := loc.msg("md-"+tool.op), ""
 		if tool.key != "" {
 			text, keys = text+" (Ctrl/⌘ "+tool.key+")", "Control+"+tool.key+" Meta+"+tool.key
@@ -69,6 +77,12 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	}
 	if can {
 		r.snap.clickable[n.Key] = r.snap.shown[n.Key]
+	}
+	if both {
+		button("source", loc.msg("md-source"), a("data-sf-source", ct.key), a("aria-pressed", map[bool]string{true: "false", false: "true"}[rich]))
+		drawIcon(r, sourceDrawing)
+		r.b.WriteString("</button>")
+	} else if can {
 		button("preview", loc.msg("md-preview"), a("data-sf-preview", ct.key), a("aria-pressed", map[bool]string{true: "true", false: "false"}[preview]))
 		drawIcon(r, eyeDrawing)
 		r.b.WriteString("</button>")
@@ -76,7 +90,11 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	r.end("div")
 	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.
 	r.tag("div", a("class", "sf-markdown-body"), on("data-sf-previewed", preview))
-	textarea(on("inert", preview))
+	if rich {
+		inputRich(r, ct)
+	} else {
+		textarea(on("inert", preview))
+	}
 	if preview {
 		r.tag("div", a("class", "sf-input sf-markdown sf-markdown-read"), a("role", "group"), a("tabindex", "0"), a("aria-label", loc.msg("md-preview")))
 		r.b.WriteString(converted)

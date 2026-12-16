@@ -32,6 +32,7 @@ Status: przyjęte
 | CTL-026 | Schowane kolumny (ADR 0012 pkt 35): gdy tabela, drzewo albo plan miesiąca nie mieści się w formularzu, brzeg, za którym są dalsze kolumny, ma cień i strzałkę z nazwami tych kolumn; strzałka przewija. Przewinięcie zostaje po odpowiedzi programu. |
 | CTL-027 | Pole z tekstem markdown (ADR 0025): `<edit lines="8" format="markdown">` ma pasek formatowania i podgląd; program dostaje źródło markdown. Pole tylko do odczytu pokazuje gotowy tekst. Konwerter podłącza program (`App.Markdown`); pole jednowierszowe, tajne i komórka tabeli nie przyjmują tego formatu. |
 | CTL-028 | Własne okienko daty i godziny (ADR 0026): program może zastąpić okienko przeglądarki (`App.DatePicker`) w polu, komórce i filtrze; domyślnie zostaje okienko przeglądarki. `step` na `<date>` z godziną mówi, co ile minut podpowiadać; domyślnie co minutę, a wpisać można każdą. |
+| CTL-029 | Pisanie w gotowym tekście (ADR 0027): program może zamienić pole ze źródłem markdown na edytor sformatowanego tekstu (`App.RichText`), ze źródłem na życzenie; domyślnie zostaje pole ze źródłem. Program dostaje markdown. Blok, którego nikt nie zmienił, wraca co do znaku, także taki, którego edytor nie umie zmieniać; zapis zmienionego znaczy to samo, co było widać. |
 
 Status: szkic
 

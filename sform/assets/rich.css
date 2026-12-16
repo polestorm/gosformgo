@@ -1,0 +1,19 @@
+/* Pisanie w gotowym tekście. Bloki leżą płasko, jeden pod drugim; znak listy i wcięcie to wygląd bloku. */
+.sf-rich { min-height: var(--sf-rich-height, 8rem); padding: 0.5rem 0.75rem; overflow: auto; resize: vertical; white-space: pre-wrap; cursor: text; }
+.sf-rich:focus-visible { outline-offset: -2px; }
+.sf-rich[disabled] { cursor: default; opacity: 0.6; }
+.sf-rich > * { position: relative; }
+.sf-rich .sf-rich-text { margin: 0 0 0.5rem; }
+.sf-rich > .sf-rich-text:last-child { margin-bottom: 0; }
+.sf-rich .sf-rich-item { margin: 0 0 0.15rem; padding-left: 1.6rem; }
+.sf-rich .sf-rich-item::before { content: attr(data-marker); position: absolute; left: 0; width: 1.25rem; text-align: right; color: var(--sf-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sf-rich .sf-rich-item[data-done]::before { content: ""; top: 0.2em; left: 0.15rem; box-sizing: border-box; width: 1em; height: 1em; border: 1.5px solid var(--sf-muted); border-radius: 3px; cursor: pointer; }
+.sf-rich .sf-rich-item[data-done="true"]::before { content: "✓"; border-color: var(--sf-accent); background: var(--sf-accent); color: var(--sf-accent-text); font-size: 1em; font-weight: 700; line-height: 0.85; text-align: center; }
+.sf-rich .sf-rich-item:has(+ :not(.sf-rich-item)) { margin-bottom: 0.5rem; }
+.sf-rich .sf-rich-raw { margin: 0 0 0.5rem; padding: 0.35rem 0.5rem; border: 1px dashed var(--sf-line); border-radius: var(--sf-radius); white-space: normal; cursor: default; user-select: none; }
+.sf-rich .sf-rich-raw > :last-child { margin-bottom: 0; }
+.sf-rich .sf-rich-raw.sf-rich-picked { border: 1px solid var(--sf-accent); box-shadow: 0 0 0 1px var(--sf-accent); }
+.sf-rich a { text-decoration: underline; }
+.sf-rich[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--sf-muted); pointer-events: none; }
+.sf-rich code { padding: 0.1em 0.3em; background: var(--sf-bg); border-radius: 3px; }
+.sf-markdown-bar [data-sf-source] { margin-left: auto; }

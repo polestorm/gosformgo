@@ -1,0 +1,702 @@
+// Pisanie w gotowym tekście (ADR 0027). Prawdą jest model: lista bloków, a w bloku znaki z wyróżnieniami. Klawisze
+// zmieniają model, a strona jest z niego rysowana, więc każda przeglądarka zachowuje się tak samo. Bloki są niezmienne:
+// zmiana tworzy nowy, dzięki czemu Cofnij to po prostu poprzednia lista. Zamianą na markdown zajmuje się program.
+(function () {
+  "use strict";
+  var sform = window.sform;
+  if (!sform) return;
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  var BOLD = 1, ITALIC = 2, STRIKE = 4, CODE = 8;
+  var bits = { bold: BOLD, italic: ITALIC, strike: STRIKE, code: CODE };
+  var tags = [[BOLD, "strong"], [ITALIC, "em"], [STRIKE, "del"], [CODE, "code"]];
+  var listOf = { bullets: "ul", numbers: "ol", tasks: "task" };
+  var CLIP = "application/x-sform-text";
+  var states = {}; // identyfikator pola → stan
+
+  // --- model ---
+
+  function isList(b) { return b.k === "ul" || b.k === "ol" || b.k === "task"; }
+  function isRaw(b) { return b.k === "raw"; }
+  function isHead(b) { return /^h[1-6]$/.test(b.k); }
+  function changed(b, by) { return Object.assign({}, b, { s: "" }, by); }
+  function fresh(k, t) { return { k: k || "p", d: 0, t: t || [] }; }
+  function size(b) { return isRaw(b) ? 0 : b.t.length; }
+  function textOf(b) { return b.t.map(function (c) { return c[0]; }).join(""); }
+  function chars(text, m, a) { return text.split("").map(function (c) { return [c, m || 0, a || ""]; }); }
+  function copy(list) { return list.slice(); }
+
+  function fromWire(b) {
+    var t = [];
+    (b.t || []).forEach(function (s) { t = t.concat(chars(s.t, s.m, s.a)); });
+    return { k: b.k, d: b.d || 0, x: b.x, n: b.n, l: b.l, c: b.c, i: b.i, s: b.s || "", g: b.g, e: b.e, t: t };
+  }
+  function runs(t) {
+    var out = [];
+    t.forEach(function (c) {
+      var last = out[out.length - 1];
+      if (last && last.m === c[1] && last.a === c[2]) last.t += c[0];
+      else out.push({ t: c[0], m: c[1], a: c[2] });
+    });
+    return out;
+  }
+  function toWire(b) {
+    return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t) };
+  }
+  // Treść bez pochodzenia: po niej poznajemy, że program odesłał to samo, co już widać.
+  function content(blocks) {
+    return JSON.stringify(blocks.filter(function (b) { return b.k !== "p" || textOf(b).trim(); }).map(function (b) {
+      return [b.k, b.d, !!b.x, isRaw(b) ? b.s : runs(b.t)];
+    }));
+  }
+  function before(p, q) { return p.b < q.b || p.b === q.b && p.o <= q.o; }
+  function ordered(sel) { return before(sel.a, sel.f) ? [sel.a, sel.f] : [sel.f, sel.a]; }
+  function collapsed(sel) { return sel.a.b === sel.f.b && sel.a.o === sel.f.o; }
+  function at(b, o) { return { a: { b: b, o: o }, f: { b: b, o: o } }; }
+
+  // --- rysowanie ---
+
+  function fill(el, t) {
+    runs(t).forEach(function (run) {
+      var into = el;
+      function nest(tag) { into = into.appendChild(document.createElement(tag)); }
+      if (run.a) { nest("a"); into.title = run.a.replace(/^<|>$/g, ""); into.setAttribute("data-a", run.a); }
+      tags.forEach(function (p) { if (run.m & p[0]) nest(p[1]); });
+      run.t.split("\n").forEach(function (part, i) {
+        if (i) into.appendChild(document.createElement("br"));
+        if (part) into.appendChild(document.createTextNode(part));
+      });
+    });
+    if (!t.length || t[t.length - 1][0] === "\n") el.appendChild(document.createElement("br")).setAttribute("data-fill", "");
+  }
+
+  function build(state, b) {
+    var el = document.createElement(isHead(b) ? b.k : "div");
+    el._b = b;
+    if (isRaw(b)) {
+      el.className = "sf-rich-raw";
+      el.contentEditable = "false";
+      el.innerHTML = state.raws[b.s] || "";
+      return el;
+    }
+    el.className = isList(b) ? "sf-rich-item" : isHead(b) ? "sf-rich-head" : "sf-rich-text";
+    if (isList(b)) el.style.marginLeft = b.d * 1.5 + "rem";
+    if (b.k === "task") el.setAttribute("data-done", b.x ? "true" : "false");
+    fill(el, b.t);
+    return el;
+  }
+
+  function render(state) {
+    var root = state.el, old = new Map();
+    Array.prototype.forEach.call(root.childNodes, function (el) { if (el._b) old.set(el._b, el); });
+    var counts = [], kinds = [], place = root.firstChild;
+    state.blocks.forEach(function (b) {
+      var el = old.get(b);
+      if (!el) el = build(state, b);
+      old.delete(b);
+      if (el === place) place = place.nextSibling;
+      else root.insertBefore(el, place);
+      if (!isList(b)) { counts = []; kinds = []; return; }
+      var kind = b.k === "ol" ? "ol" : "ul";
+      counts.length = kinds.length = Math.min(counts.length, b.d + 1);
+      counts[b.d] = kinds[b.d] === kind ? counts[b.d] + 1 : b.n || 1;
+      kinds[b.d] = kind;
+      var marker = b.k === "task" ? "" : kind === "ol" ? counts[b.d] + (b.c === ")" ? ")" : ".") : "•◦▪"[b.d % 3];
+      if (el.getAttribute("data-marker") !== marker) el.setAttribute("data-marker", marker);
+    });
+    while (place) { var next = place.nextSibling; root.removeChild(place); place = next; }
+    var only = state.blocks.length === 1 && state.blocks[0];
+    root.toggleAttribute("data-empty", !!only && only.k === "p" && !only.t.length);
+  }
+
+  // --- zaznaczenie: położenie w modelu to blok i liczba znaków przed kursorem ---
+
+  function filler(node) { return node.nodeType === 1 && node.hasAttribute("data-fill"); }
+
+  function toModel(state, node, off) {
+    var root = state.el, last = state.blocks.length - 1;
+    if (node === root) return off > last ? { b: last, o: size(state.blocks[last]) } : { b: off, o: 0 };
+    var el = node;
+    while (el && el.parentNode !== root) el = el.parentNode;
+    if (!el) return null;
+    var b = Array.prototype.indexOf.call(root.childNodes, el);
+    if (b < 0 || b > last || isRaw(state.blocks[b])) return { b: Math.max(0, Math.min(b, last)), o: 0 };
+    var n = 0, done = false;
+    (function walk(x) {
+      if (done) return;
+      if (x === node) {
+        if (x.nodeType === 3) n += off;
+        else for (var i = 0; i < off && i < x.childNodes.length; i++) walk(x.childNodes[i]);
+        done = true;
+      } else if (x.nodeType === 3) n += x.data.length;
+      else if (x.tagName === "BR") n += filler(x) ? 0 : 1;
+      else Array.prototype.forEach.call(x.childNodes, walk);
+    })(el);
+    return { b: b, o: Math.min(n, size(state.blocks[b])) };
+  }
+
+  function toPage(state, p) {
+    var el = state.el.childNodes[p.b];
+    if (isRaw(state.blocks[p.b])) return [state.el, p.b];
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n = 0, x;
+    while ((x = walker.nextNode())) {
+      if (x.nodeType === 3) {
+        if (p.o <= n + x.data.length) return [x, p.o - n];
+        n += x.data.length;
+      } else if (x.tagName === "BR") {
+        if (p.o === n) return [x.parentNode, Array.prototype.indexOf.call(x.parentNode.childNodes, x)];
+        if (!filler(x)) n++;
+      }
+    }
+    return [el, el.childNodes.length];
+  }
+
+  function showSel(state) {
+    if (document.activeElement !== state.el) return;
+    var a = toPage(state, state.sel.a), f = toPage(state, state.sel.f);
+    getSelection().setBaseAndExtent(a[0], a[1], f[0], f[1]);
+    var caret = state.el.childNodes[state.sel.f.b]; // kursor zostaje w widocznej części
+    if (caret) {
+      var box = state.el.getBoundingClientRect(), range = document.createRange();
+      range.setStart(f[0], f[1]);
+      var r = range.getClientRects()[0] || caret.getBoundingClientRect();
+      if (r.bottom > box.bottom - 6) state.el.scrollTop += r.bottom - box.bottom + 10;
+      else if (r.top < box.top + 6) state.el.scrollTop -= box.top - r.top + 10;
+    }
+    paint(state);
+  }
+
+  function readSel(state) {
+    var s = getSelection();
+    if (!s.anchorNode || !state.el.contains(s.anchorNode) || !state.el.contains(s.focusNode)) return;
+    var a = toModel(state, s.anchorNode, s.anchorOffset), f = toModel(state, s.focusNode, s.focusOffset);
+    if (!a || !f) return;
+    var was = state.sel;
+    if (was.a.b !== a.b || was.a.o !== a.o || was.f.b !== f.b || was.f.o !== f.o) {
+      state.pending = null;
+      state.last = "";
+    }
+    state.sel = { a: a, f: f };
+  }
+
+  // Wciśnięte przyciski pokazują, co obowiązuje w miejscu kursora.
+  function paint(state) {
+    var frame = state.el.closest("[data-sf-markdown]"), focused = document.activeElement === state.el;
+    var ends = ordered(state.sel), block = state.blocks[ends[0].b], m = focused ? marksHere(state) : 0;
+    frame.querySelectorAll("[data-sf-md]").forEach(function (button) {
+      var op = button.getAttribute("data-sf-md");
+      var set = focused && (bits[op] ? !!(m & bits[op]) : op === "heading" ? isHead(block) : block.k === listOf[op]);
+      button.setAttribute("aria-pressed", set ? "true" : "false");
+    });
+    Array.prototype.forEach.call(state.el.childNodes, function (el, i) {
+      if (!el._b || !isRaw(el._b)) return;
+      el.classList.toggle("sf-rich-picked", focused && ends[0].b <= i && i <= ends[1].b);
+    });
+  }
+
+  // --- zmiany ---
+
+  // Poziom listy nie może przeskoczyć o dwa; punkty, które były obok siebie, zostają obok siebie.
+  function level(blocks) {
+    var open = []; // poziomy otwartych list przed poprawką
+    return blocks.map(function (b) {
+      if (!isList(b)) { open = []; return b; }
+      while (open.length && open[open.length - 1] >= b.d) open.pop();
+      var d = open.length;
+      open.push(b.d);
+      return d === b.d ? b : changed(b, { d: d });
+    });
+  }
+
+  function commit(state, blocks, sel, kind) {
+    var now = Date.now();
+    if (!(kind && kind === state.last && now - state.time < 1000)) {
+      state.back.push({ blocks: state.blocks, sel: state.sel });
+      if (state.back.length > 300) state.back.shift();
+    }
+    state.ahead = [];
+    state.last = kind || "";
+    state.time = now;
+    show(state, level(blocks.length ? blocks : [fresh()]), sel);
+  }
+
+  function show(state, blocks, sel) {
+    state.blocks = blocks;
+    state.sel = sel;
+    state.pending = null;
+    state.unsent = true;
+    render(state);
+    showSel(state);
+    state.el.removeAttribute("data-sf-kept");
+    state.el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function undo(state, from, to) {
+    var step = from.pop();
+    if (!step) return;
+    to.push({ blocks: state.blocks, sel: state.sel });
+    state.last = "";
+    show(state, step.blocks, step.sel);
+  }
+
+  // Wycina fragment; blok na początku zostaje i przejmuje resztę ostatniego.
+  function cut(blocks, from, to) {
+    var first = blocks[from.b], last = blocks[to.b], out = copy(blocks), left;
+    var tail = isRaw(last) ? [] : last.t.slice(to.o);
+    if (isRaw(first)) left = isRaw(last) ? fresh() : changed(last, { t: tail });
+    else left = changed(first, { t: first.t.slice(0, from.o).concat(tail) });
+    out.splice(from.b, to.b - from.b + 1, left);
+    return { blocks: out, b: from.b, o: isRaw(first) ? 0 : from.o };
+  }
+
+  // Wyróżnienia, które dostanie następny wpisany znak.
+  function marksHere(state) {
+    if (state.pending !== null) return state.pending;
+    var ends = ordered(state.sel), t = state.blocks[ends[0].b].t, o = ends[0].o;
+    if (!collapsed(state.sel)) {
+      var all = -1;
+      each(state, function (c) { if (/\S/.test(c[0])) all &= c[1]; });
+      return all === -1 ? 0 : all;
+    }
+    return o > 0 ? t[o - 1][1] : t.length ? t[0][1] & ~CODE : 0;
+  }
+
+  // Każdy znak zaznaczenia; funkcja może oddać nowy.
+  function each(state, fn) {
+    var ends = ordered(state.sel);
+    return state.blocks.map(function (b, i) {
+      if (i < ends[0].b || i > ends[1].b || isRaw(b)) return b;
+      var from = i === ends[0].b ? ends[0].o : 0, to = i === ends[1].b ? ends[1].o : b.t.length;
+      var t = b.t.map(function (c, j) { return j >= from && j < to ? fn(c) || c : c; });
+      return t.some(function (c, j) { return c !== b.t[j]; }) ? changed(b, { t: t }) : b;
+    });
+  }
+
+  function insert(state, text, kind) {
+    var ends = ordered(state.sel), b = state.blocks[ends[0].b], o = ends[0].o, m, a = "";
+    if (collapsed(state.sel) && isRaw(b)) { // pisanie na wybranym fragmencie zaczyna akapit pod nim
+      var more = copy(state.blocks);
+      more.splice(ends[0].b + 1, 0, fresh("p", chars(text)));
+      return commit(state, more, at(ends[0].b + 1, text.length));
+    }
+    if (collapsed(state.sel) || isRaw(b)) {
+      m = marksHere(state);
+      if (o > 0 && b.t[o] && b.t[o - 1][2] === b.t[o][2]) a = b.t[o][2]; // w środku odnośnika
+    } else {
+      m = state.pending !== null ? state.pending : b.t[o] ? b.t[o][1] : 0;
+      a = b.t[o] ? b.t[o][2] : "";
+    }
+    var r = cut(state.blocks, ends[0], ends[1]), into = r.blocks[r.b], t = copy(into.t);
+    t.splice.apply(t, [r.o, 0].concat(chars(text, m, a)));
+    r.blocks[r.b] = changed(into, { t: t });
+    var pending = state.pending;
+    commit(state, r.blocks, at(r.b, r.o + text.length), kind);
+    if (pending !== null) state.last = "";
+    if (text === " ") shorthand(state);
+  }
+
+  // „- ”, „1. ”, „[] ” i „# ” na początku akapitu działają jak przycisk; Cofnij przywraca to, co wpisano.
+  function shorthand(state) {
+    var p = state.sel.f, b = state.blocks[p.b];
+    if (b.k !== "p") return;
+    var m = /^(?:([-*])|(1)([.)])|(\[ ?\])|(#{1,3})) $/.exec(textOf(b).slice(0, p.o));
+    if (!m) return;
+    var blocks = copy(state.blocks), by = { t: b.t.slice(p.o) };
+    by.k = m[1] ? "ul" : m[2] ? "ol" : m[4] ? "task" : "h" + m[5].length;
+    if (m[3]) by.c = m[3];
+    blocks[p.b] = changed(b, by);
+    commit(state, blocks, at(p.b, 0));
+  }
+
+  function enter(state) {
+    var ends = ordered(state.sel), r = cut(state.blocks, ends[0], ends[1]), b = r.blocks[r.b];
+    if (collapsed(state.sel) && isRaw(state.blocks[ends[0].b])) {
+      r.blocks = copy(state.blocks);
+      r.blocks.splice(r.b + 1, 0, fresh());
+      return commit(state, r.blocks, at(r.b + 1, 0));
+    }
+    if (isList(b) && !b.t.length) { // pusty punkt cofa się o poziom, a na pierwszym kończy listę
+      r.blocks[r.b] = b.d ? changed(b, { d: b.d - 1 }) : fresh();
+      return commit(state, r.blocks, at(r.b, 0));
+    }
+    var head = b.t.slice(0, r.o), tail = b.t.slice(r.o), next;
+    if (isList(b)) next = { k: b.k, d: b.d, l: b.l, c: b.c, t: tail };
+    else next = fresh(isHead(b) && tail.length ? b.k : "p", tail);
+    if (isHead(b) && !head.length && tail.length) { // przed nagłówkiem powstaje zwykły akapit
+      r.blocks.splice(r.b, 0, fresh());
+      return commit(state, r.blocks, at(r.b + 1, 0));
+    }
+    r.blocks.splice(r.b, 1, changed(b, { t: head }), next);
+    commit(state, r.blocks, at(r.b + 1, 0));
+  }
+
+  function erase(state, forward, e) {
+    var sel = state.sel, ends = ordered(sel), blocks = copy(state.blocks), i = ends[0].b, b = blocks[i];
+    if (!collapsed(sel)) {
+      var r = cut(blocks, ends[0], ends[1]);
+      return commit(state, r.blocks, at(r.b, r.o));
+    }
+    if (isRaw(b)) {
+      blocks.splice(i, 1);
+      if (!blocks.length) blocks.push(fresh());
+      i = Math.min(i, blocks.length - 1);
+      return commit(state, blocks, at(i, 0));
+    }
+    var edge = forward ? ends[0].o === b.t.length : ends[0].o === 0;
+    if (!edge) {
+      var from = ends[0], to = ends[0], range = e && e.getTargetRanges && e.getTargetRanges()[0];
+      if (range) {
+        from = toModel(state, range.startContainer, range.startOffset) || from;
+        to = toModel(state, range.endContainer, range.endOffset) || to;
+      }
+      if (from.b !== i) from = { b: i, o: 0 }; // słowo i wiersz kończą się na brzegu bloku
+      if (to.b !== i) to = { b: i, o: b.t.length };
+      if (from.o === to.o) { if (forward) to = { b: i, o: to.o + 1 }; else from = { b: i, o: from.o - 1 }; }
+      var c = cut(blocks, from, to);
+      return commit(state, c.blocks, at(c.b, c.o), "erase");
+    }
+    if (!forward && (isList(b) || isHead(b))) {
+      blocks[i] = isList(b) && b.d ? changed(b, { d: b.d - 1 }) : changed(b, { k: "p", d: 0, x: false });
+      return commit(state, blocks, at(i, 0));
+    }
+    var j = forward ? i + 1 : i - 1, other = blocks[j];
+    if (!other) return;
+    if (isRaw(other)) { // nietykalny fragment najpierw się zaznacza, usuwa go dopiero drugie naciśnięcie
+      state.sel = at(j, 0);
+      showSel(state);
+      return;
+    }
+    var one = cut(blocks, { b: Math.min(i, j), o: size(blocks[Math.min(i, j)]) }, { b: Math.max(i, j), o: 0 });
+    commit(state, one.blocks, at(one.b, one.o));
+  }
+
+  function letter(c) { return !!c && /[\p{L}\p{N}_]/u.test(c[0]); }
+
+  function mark(state, bit) {
+    var sel = state.sel, b = state.blocks[sel.f.b], o = sel.f.o;
+    if (collapsed(sel)) {
+      if (isRaw(b)) return;
+      if (state.pending !== null || !letter(b.t[o - 1]) || !letter(b.t[o])) {
+        state.pending = marksHere(state) ^ bit; // dotyczy tego, co zostanie wpisane
+        return paint(state);
+      }
+      var from = o, to = o;
+      while (letter(b.t[from - 1])) from--;
+      while (letter(b.t[to])) to++;
+      state.sel = { a: { b: sel.f.b, o: from }, f: { b: sel.f.b, o: to } };
+    }
+    var has = !!(marksHere(state) & bit);
+    var blocks = each(state, function (c) { return c[0] === "\n" ? c : [c[0], has ? c[1] & ~bit : c[1] | bit, c[2]]; });
+    var done = state.sel;
+    state.sel = sel;
+    commit(state, blocks, collapsed(sel) ? sel : done);
+  }
+
+  function kindTo(state, op) {
+    var ends = ordered(state.sel), last = ends[1].b;
+    if (last > ends[0].b && ends[1].o === 0) last--; // zaznaczenie do początku następnego bloku
+    var mine = state.blocks.slice(ends[0].b, last + 1).filter(function (b) { return !isRaw(b); });
+    if (!mine.length) return;
+    var k = listOf[op], first = mine[0], above = state.blocks[ends[0].b - 1];
+    if (op === "heading") k = first.k === "h2" ? "h3" : isHead(first) ? "p" : "h2";
+    else if (mine.every(function (b) { return b.k === k; })) k = "p";
+    var blocks = state.blocks.map(function (b, i) {
+      if (i < ends[0].b || i > last || isRaw(b)) return b;
+      var by = { k: k, x: false, d: listOf[op] && k !== "p" && isList(b) ? b.d : 0, n: 0, c: "" };
+      if (listOf[op] && k !== "p") {
+        if (above && isList(above) && (above.k === "ol") === (k === "ol")) { by.c = above.c; by.l = above.l; }
+      } else by.l = false;
+      if (op === "heading" && k !== "p") by.t = b.t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; });
+      return changed(b, by);
+    });
+    commit(state, blocks, state.sel);
+  }
+
+  // Wcięcie punktu razem z tym, co jest pod nim. Oddaje false, gdy nie ma czego zmienić.
+  function indent(state, step) {
+    var ends = ordered(state.sel), i = ends[0].b, last = ends[1].b, b = state.blocks[i];
+    if (!isList(b)) return false;
+    var above = state.blocks[i - 1];
+    if (step < 0 ? b.d === 0 : !above || !isList(above) || above.d < b.d || b.d >= 8) return false;
+    while (state.blocks[last + 1] && isList(state.blocks[last + 1]) && state.blocks[last + 1].d > state.blocks[ends[1].b].d) last++;
+    commit(state, state.blocks.map(function (x, j) {
+      return j < i || j > last || !isList(x) ? x : changed(x, { d: Math.max(0, Math.min(8, x.d + step)), n: 0 });
+    }), state.sel);
+    return true;
+  }
+
+  function act(state, op) {
+    if (state.el.hasAttribute("disabled")) return;
+    if (document.activeElement !== state.el) { state.el.focus(); showSel(state); }
+    if (bits[op]) mark(state, bits[op]);
+    else if (op === "heading" || listOf[op]) kindTo(state, op);
+  }
+
+  // --- schowek ---
+
+  function picked(state) {
+    var ends = ordered(state.sel);
+    return state.blocks.slice(ends[0].b, ends[1].b + 1).map(function (b, i, all) {
+      if (isRaw(b)) return b;
+      var from = i === 0 ? ends[0].o : 0, to = i === all.length - 1 ? ends[1].o : b.t.length;
+      return from === 0 && to === b.t.length && all.length > 1 ? b : changed(b, { t: b.t.slice(from, to) });
+    });
+  }
+
+  function toClipboard(state, e) {
+    var raw = isRaw(state.blocks[state.sel.f.b]);
+    if (collapsed(state.sel) && !raw) return false;
+    var blocks = picked(state), box = document.createElement("div");
+    blocks.forEach(function (b) {
+      var el = document.createElement(isHead(b) ? b.k : "p");
+      if (isRaw(b)) el.textContent = b.s;
+      else fill(el, b.t);
+      box.appendChild(el);
+    });
+    e.clipboardData.setData("text/plain", blocks.map(function (b) { return isRaw(b) ? b.s : textOf(b); }).join("\n"));
+    e.clipboardData.setData("text/html", box.innerHTML);
+    e.clipboardData.setData(CLIP, JSON.stringify(blocks.map(toWire)));
+    e.preventDefault();
+    return true;
+  }
+
+  function pastedBlocks(state, data) {
+    try {
+      return JSON.parse(data.getData(CLIP)).map(function (w) {
+        var b = fromWire(w);
+        if (isRaw(b)) return state.raws[b.s] ? changed(b, { s: b.s, i: 0 }) : fresh("p", chars(b.s));
+        if (!/^(p|h[1-6]|ul|ol|task)$/.test(b.k)) b.k = "p";
+        b.i = 0; b.s = ""; b.g = ""; b.e = 0;
+        return b;
+      });
+    } catch (err) { /* schowek z innego programu */ }
+    var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "").replace(/\t/g, " ");
+    var here = state.blocks[ordered(state.sel)[0].b], m = isRaw(here) ? 0 : marksHere(state);
+    var lines = text.split("\n").filter(function (line) { return line.trim(); });
+    if (!lines.length && text) lines = [" "];
+    return lines.map(function (line) {
+      return isList(here) ? { k: here.k, d: here.d, l: here.l, c: here.c, t: chars(line, m) } : fresh("p", chars(line, m));
+    });
+  }
+
+  function paste(state, data) {
+    var more = pastedBlocks(state, data);
+    if (!more.length) return;
+    var ends = ordered(state.sel), r = cut(state.blocks, ends[0], ends[1]), b = r.blocks[r.b];
+    if (collapsed(state.sel) && isRaw(state.blocks[ends[0].b])) {
+      r.blocks = copy(state.blocks);
+      r.blocks.splice(++r.b, 0, b = fresh());
+      r.o = 0;
+    }
+    var first = more[0], last = more[more.length - 1], head = b.t.slice(0, r.o), tail = b.t.slice(r.o);
+    var oneLine = function (x, t) { return isHead(x) ? t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; }) : t; };
+    if (more.length === 1 && !isRaw(first)) {
+      r.blocks[r.b] = changed(b.t.length || b.k !== "p" ? b : first, { t: oneLine(b, head.concat(first.t, tail)) });
+      return commit(state, r.blocks, at(r.b, r.o + first.t.length));
+    }
+    var out = [];
+    if (head.length || isRaw(first)) {
+      if (head.length) out.push(changed(b, { t: isRaw(first) ? head : oneLine(b, head.concat(first.t)) }));
+      if (isRaw(first)) out.push(first);
+    } else out.push(changed(b.k === "p" ? first : b, { t: oneLine(b, first.t) }));
+    out = out.concat(more.slice(1, -1));
+    if (more.length > 1) out.push(last);
+    var end = out.length - 1, o = size(last);
+    if (isRaw(last)) { if (tail.length) out.push(fresh("p", tail)); } else out[end] = changed(last, { t: oneLine(last, last.t.concat(tail)) });
+    r.blocks.splice.apply(r.blocks, [r.b, 1].concat(out));
+    commit(state, r.blocks, at(r.b + end, o));
+  }
+
+  // --- zdarzenia strony ---
+
+  // Pisownia z klawiszem martwym, klawiatury ekranowe i edytory wejścia zmieniają stronę same; po nich model czyta stronę.
+  function reread(state) {
+    var pos = getSelection(), sel = null, blocks = [], nodes = Array.prototype.slice.call(state.el.childNodes);
+    function read(el) {
+      var t = [];
+      (function walk(x, m, a) {
+        if (x.nodeType === 3) { t = t.concat(chars(x.data.replace(/ /g, " ").replace(/\n/g, " "), m, a)); return; }
+        if (x.nodeType !== 1) return;
+        if (x.tagName === "BR") { if (!filler(x) && (x.nextSibling || x.parentNode !== el)) t.push(["\n", 0, ""]); return; }
+        tags.forEach(function (p) { if (x.tagName === p[1].toUpperCase()) m |= p[0]; });
+        if (x.tagName === "A") a = x.getAttribute("data-a") || "";
+        Array.prototype.forEach.call(x.childNodes, function (y) { walk(y, m, a); });
+      })(el, 0, "");
+      return t;
+    }
+    var same = nodes.length === state.blocks.length;
+    nodes.forEach(function (el) {
+      var b = el._b;
+      if (b && isRaw(b)) return blocks.push(b);
+      var t = read(el);
+      blocks.push(b && JSON.stringify(t) === JSON.stringify(b.t) ? b : b ? changed(b, { t: t }) : fresh("p", t));
+    });
+    if (same && blocks.every(function (b, i) { return b === state.blocks[i]; })) return;
+    if (pos.anchorNode && state.el.contains(pos.anchorNode)) {
+      var was = state.blocks;
+      state.blocks = blocks; // położenie liczymy na stronie takiej, jaka jest teraz
+      sel = { a: toModel(state, pos.anchorNode, pos.anchorOffset), f: toModel(state, pos.focusNode, pos.focusOffset) };
+      state.blocks = was;
+    }
+    commit(state, blocks, sel && sel.a && sel.f ? sel : at(0, 0));
+  }
+
+  function beforeInput(state, e) {
+    if (e.isComposing || /Composition/.test(e.inputType)) return;
+    readSel(state);
+    e.preventDefault();
+    var type = e.inputType;
+    if (type === "insertText" || type === "insertReplacementText") {
+      var text = e.data !== null && e.data !== undefined ? e.data : e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+      var range = type === "insertReplacementText" && e.getTargetRanges && e.getTargetRanges()[0]; // poprawka pisowni
+      if (range) state.sel = { a: toModel(state, range.startContainer, range.startOffset), f: toModel(state, range.endContainer, range.endOffset) };
+      if (text) insert(state, text, "type");
+    } else if (type === "insertParagraph") enter(state);
+    else if (type === "insertLineBreak") {
+      if (isHead(state.blocks[ordered(state.sel)[0].b])) enter(state); else insert(state, "\n");
+    } else if (type === "deleteByDrag") return;
+    else if (/^delete/.test(type)) erase(state, /Forward$/.test(type), e);
+    else if (type === "historyUndo") undo(state, state.back, state.ahead);
+    else if (type === "historyRedo") undo(state, state.ahead, state.back);
+    else if (type === "formatBold") mark(state, BOLD);
+    else if (type === "formatItalic") mark(state, ITALIC);
+    else if (type === "formatStrikeThrough") mark(state, STRIKE);
+  }
+
+  function keyDown(state, e) {
+    if (e.isComposing || e.defaultPrevented) return;
+    readSel(state);
+    var key = e.key.toLowerCase(), ctrl = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (ctrl && !e.altKey) { // AltGr to Ctrl i Alt razem, więc polskich liter to nie dotyczy
+      if (key === "z" || key === "y" && !mac) {
+        e.preventDefault();
+        if (key === "y" || e.shiftKey) undo(state, state.ahead, state.back); else undo(state, state.back, state.ahead);
+      } else if (!e.shiftKey && (key === "b" || key === "i")) {
+        e.preventDefault();
+        mark(state, key === "b" ? BOLD : ITALIC);
+      } else if (key === "u") e.preventDefault(); // podkreślenia markdown nie zna
+      return;
+    }
+    var p = state.sel.f, b = state.blocks[p.b];
+    if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (indent(state, e.shiftKey ? -1 : 1)) e.preventDefault(); // gdy nie ma czego wciąć, Tab idzie do następnego pola
+    } else if (e.key === "ArrowRight" && !e.shiftKey && !e.altKey && !ctrl && collapsed(state.sel) && state.pending === null &&
+        p.o > 0 && b.t[p.o - 1][1] & CODE && !(b.t[p.o] && b.t[p.o][1] & CODE)) {
+      state.pending = 0; // strzałka wychodzi z kodu
+      paint(state);
+      e.preventDefault();
+    } else if (isRaw(b) && collapsed(state.sel)) {
+      if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); erase(state, true); }
+      else if (e.key === "Enter") { e.preventDefault(); enter(state); }
+      else if (/^Arrow/.test(e.key) && !e.shiftKey) {
+        var j = p.b + (/Up|Left/.test(e.key) ? -1 : 1);
+        e.preventDefault();
+        if (!state.blocks[j]) return;
+        state.sel = at(j, /Up|Left/.test(e.key) ? size(state.blocks[j]) : 0);
+        showSel(state);
+      }
+    } else if (/^Arrow/.test(e.key) && !e.shiftKey && !e.altKey && !ctrl && collapsed(state.sel)) {
+      // Strzałka na brzegu bloku wybiera sąsiedni nietykalny fragment, zamiast go przeskoczyć.
+      var up = /Up|Left/.test(e.key), next = state.blocks[p.b + (up ? -1 : 1)];
+      if (next && isRaw(next) && (up ? p.o === 0 : p.o === b.t.length)) {
+        e.preventDefault();
+        state.sel = at(p.b + (up ? -1 : 1), 0);
+        showSel(state);
+      }
+    }
+  }
+
+  function setUp(el) {
+    var raws = {}, boxes = el.querySelectorAll(":scope > .sf-rich-raw"), n = 0;
+    var blocks = JSON.parse(el.getAttribute("data-doc")).map(fromWire);
+    blocks.forEach(function (b) { if (isRaw(b)) raws[b.s] = boxes[n++].innerHTML; });
+    if (!blocks.length || isRaw(blocks[blocks.length - 1])) blocks.push(fresh()); // pod ostatnim fragmentem da się pisać
+    var state = { el: el, blocks: blocks, raws: raws, sel: at(0, 0), back: [], ahead: [], pending: null, last: "", time: 0, unsent: false };
+    var was = states[el.id];
+    if (was && content(was.blocks) === content(blocks)) { // ten sam tekst narysowany od nowa: kursor i Cofnij zostają
+      ["blocks", "sel", "back", "ahead"].forEach(function (k) { state[k] = was[k]; });
+      Object.assign(state.raws, was.raws);
+      state.back_to = true;
+    }
+    states[el.id] = state;
+    el._rich = state;
+    el.textContent = "";
+    el.style.setProperty("--sf-rich-height", Number(el.getAttribute("data-sf-rich")) * 1.5 + 1 + "em");
+    el.style.height = "var(--sf-rich-height)";
+    // Dopóki nikt nic nie zmienił, strona nie odsyła tekstu (data-sf-kept).
+    Object.defineProperty(el, "value", { configurable: true, get: function () {
+      return el.hasAttribute("data-sf-kept") ? "" : "\u0001" + JSON.stringify(state.blocks.map(toWire));
+    } });
+    if (!el.hasAttribute("disabled")) el.contentEditable = "true";
+    else el.setAttribute("aria-disabled", "true");
+    render(state);
+
+    el.addEventListener("beforeinput", function (e) { beforeInput(state, e); });
+    el.addEventListener("keydown", function (e) { keyDown(state, e); });
+    el.addEventListener("compositionend", function () { reread(state); });
+    el.addEventListener("copy", function (e) { readSel(state); toClipboard(state, e); });
+    el.addEventListener("cut", function (e) {
+      readSel(state);
+      if (toClipboard(state, e)) erase(state, true);
+    });
+    el.addEventListener("paste", function (e) { e.preventDefault(); readSel(state); paste(state, e.clipboardData); });
+    el.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    el.addEventListener("drop", function (e) { e.preventDefault(); });
+    el.addEventListener("mousedown", function (e) {
+      var block = e.target;
+      while (block.parentNode && block.parentNode !== el) block = block.parentNode;
+      if (!block._b || e.button) return;
+      var i = state.blocks.indexOf(block._b);
+      if (isRaw(block._b)) {
+        e.preventDefault();
+        el.focus();
+        state.sel = at(i, 0);
+        showSel(state);
+      } else if (block._b.k === "task" && e.target === block && e.clientX < block.getBoundingClientRect().left + parseFloat(getComputedStyle(block).paddingLeft) * 0.85) {
+        e.preventDefault();
+        var blocks = copy(state.blocks);
+        blocks[i] = changed(block._b, { x: !block._b.x });
+        commit(state, blocks, state.sel);
+      }
+    });
+    el.addEventListener("focus", function () {
+      if (state.back_to) { state.back_to = false; showSel(state); }
+      paint(state);
+    });
+    el.addEventListener("blur", function () {
+      paint(state);
+      if (!state.unsent) return;
+      state.unsent = false;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  function scan() {
+    document.querySelectorAll("[data-sf-rich]").forEach(function (el) { if (!el._rich) setUp(el); });
+    return null;
+  }
+
+  function stateOf(el) {
+    var frame = el.closest && el.closest("[data-sf-markdown]"), area = frame && frame.querySelector("[data-sf-rich]");
+    return area && area._rich;
+  }
+
+  document.addEventListener("selectionchange", function () {
+    var el = document.activeElement, state = el && el._rich;
+    if (!state) return;
+    readSel(state);
+    paint(state);
+  });
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("[data-sf-md],[data-sf-source]");
+    if (!button || !sform.form().contains(button)) return;
+    if (button.hasAttribute("data-sf-source")) {
+      sform.send({ kind: "element", name: button.getAttribute("data-sf-source"), arg: button.getAttribute("aria-pressed") === "true" ? "write" : "source" });
+      return;
+    }
+    var state = stateOf(button);
+    if (state) act(state, button.getAttribute("data-sf-md"));
+  });
+
+  sform.hooks.applied.push(scan);
+  scan();
+})();

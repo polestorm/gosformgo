@@ -98,3 +98,5 @@
   `App.Markdown`. The program gets the Markdown source; a read-only field shows the finished text.
 - `App.DatePicker`: the library's own window for dates, times and months, the same in every browser and in the look of the
   program; off by default. `step` on `<date as="datetime">` and `as="time"` says how many minutes apart the choices are.
+- `App.RichText` (experimental): `<edit format="markdown">` lets the user write in the formatted text itself, with the source
+  one button away. The program still gets Markdown, and blocks nobody changed come back byte for byte.

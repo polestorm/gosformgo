@@ -143,6 +143,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 		return resp, nil
 	}
 	rt.Lang, rt.Markdown, rt.DatePicker = "pl", markdown.Render, true
+	rt.RichText = form.Contract.FormName == "RichTextForm" // edytor wybiera program, a nie plik formularza
 	run.handler = rt.Handler()
 
 	c, defaults := form.Contract, preview.Defaults(form)

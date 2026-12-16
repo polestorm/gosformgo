@@ -29,7 +29,8 @@ Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi 
 Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
 Liczby: `format="money|quantity"` nazywa znaczenie, zapis i czytanie według języka w `controls.go` (ADR 0024).
 Pole z formatowaniem: `<edit lines format="markdown">`, `markdown.go` (ADR 0025).
-Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (ADR 0026). Zacznij od `docs/adr/README.md`,
+Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (ADR 0026).
+Pisanie w gotowym tekście (prototyp): `rich.go`, `internal/mdedit`, włącza program przez `App.RichText` (ADR 0027). Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
 ## Kryteria gotowości MVP (skrót ADR 0001)
