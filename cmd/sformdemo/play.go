@@ -142,7 +142,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 		resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
 		return resp, nil
 	}
-	rt.Lang, rt.Markdown = "pl", markdown.Render
+	rt.Lang, rt.Markdown, rt.DatePicker = "pl", markdown.Render, true
 	run.handler = rt.Handler()
 
 	c, defaults := form.Contract, preview.Defaults(form)

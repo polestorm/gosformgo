@@ -42,6 +42,8 @@ type Runtime struct {
 	Lang string
 	// DateFormat is how dates are written in tables and lists; see App.DateFormat.
 	DateFormat string
+	// DatePicker turns on the library's own window for dates and times; see App.DatePicker.
+	DatePicker bool
 	// Icons replaces drawings of icons; see App.Icons.
 	Icons map[string]string
 	// Markdown converts the text of notes and fields with format="markdown"; see App.Markdown. Without it they

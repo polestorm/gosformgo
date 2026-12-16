@@ -31,5 +31,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0023](0023-opened-parts.md) | otwarta zakładka i zwinięta grupa: pamięć egzemplarza i pinezka | 6 |
 | [0024](0024-number-meaning.md) | znaczenie liczby: `format="money"` i `format="quantity"` | 6 |
 | [0025](0025-markdown-field.md) | pole tekstowe z formatowaniem: pasek i podgląd markdown | 8 |
+| [0026](0026-date-picker.md) | własne okienko daty i godziny, włączane przez program | 8 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

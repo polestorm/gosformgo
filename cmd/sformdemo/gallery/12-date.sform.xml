@@ -4,6 +4,7 @@
     <date name="Month" label="Miesiąc" precision="month"/>
     <date name="Moment" label="Data z godziną" as="datetime"/>
     <date name="Hour" label="Sama godzina" as="time"/>
+    <date name="Visit" label="Co kwadrans" as="datetime" step="15" hint="Okienko podpowiada co 15 minut, wpisać można każdą."/>
     <date name="Range" label="W granicach" min="2026-01-01" max="2026-12-31"/>
   </fields>
 </form>

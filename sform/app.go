@@ -25,13 +25,17 @@ type App struct {
 	// "02.01.2006". When empty, the language decides. A date field being edited is drawn by the browser,
 	// which follows the user's own settings.
 	DateFormat string
+	// DatePicker replaces the browser's own window for choosing a date or a time, which looks different in every
+	// browser, with one drawn by the library in the look of the program. Typing in the field stays as it is, and
+	// on a touch screen the window of the system stays too.
+	DatePicker bool
 	// Icons replaces drawings of icons: the key is a meaning from IconNames, the value the content of an <svg>
 	// with a 24 by 24 view box, drawn with lines. It goes to the page as it is.
 	Icons map[string]string
 	// Markdown turns the text of <note format="markdown"> and <edit format="markdown"> into HTML. sform has no
 	// converter of its own; plug one in, for example markdown.Render of github.com/polestorm/gomdgo, before adding
-	// forms: a form that needs it is refused without it. The result goes to the page as it is, so the function must escape raw HTML and
-	// refuse links such as javascript:, as gomdgo does by default.
+	// forms: a form that needs it is refused without it. The result goes to the page as it is, so the function must
+	// escape raw HTML and refuse links such as javascript:, as gomdgo does by default.
 	Markdown func(src []byte) []byte
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
@@ -150,6 +154,7 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 	if a.DateFormat != "" {
 		rt.DateFormat = a.DateFormat
 	}
+	rt.DatePicker = rt.DatePicker || a.DatePicker
 	if a.Icons != nil {
 		rt.Icons = a.Icons
 	}

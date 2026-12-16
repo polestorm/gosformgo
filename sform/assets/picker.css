@@ -1,0 +1,50 @@
+/* Własne okienko daty i godziny. Na ekranie dotykowym zostaje okienko systemu, bo jest wygodniejsze pod palcem. */
+.sf-picker-box { position: relative; display: inline-block; max-width: 100%; }
+.sf-cell-edit .sf-picker-box, .sf-filter .sf-picker-box { display: block; }
+.sf-picker-open { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 2rem; padding: 0; color: inherit; background: none; border: 0; border-radius: var(--sf-radius); cursor: pointer; }
+.sf-picker-open .sf-svg { margin: 0; }
+.sf-picker-open:hover:not(:disabled) { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); }
+.sf-picker-open:disabled { opacity: 0.4; cursor: default; }
+.sf-filter .sf-picker-open { width: 1.4rem; font-size: 0.8rem; }
+@media not (pointer: coarse) {
+  .sf-picker-box > input.sf-input::-webkit-calendar-picker-indicator { display: none; }
+  .sf-picker-box > input.sf-input, .sf-row-edit td.sf-cell-edit .sf-picker-box > input.sf-input { padding-right: 2.1rem; }
+  .sf-filter .sf-picker-box > input[type="date"].sf-input { padding-right: 1.5rem; min-width: max(100%, 7.6rem); }
+}
+@media (pointer: coarse) { .sf-picker-open { display: none; } }
+
+.sf-picker { --row: 2rem; --edge: 2.6rem; position: fixed; z-index: 30; display: flex; gap: 0.75rem; padding: 0.4rem 0.6rem; color: var(--sf-text); background: var(--sf-surface); font: 1rem/1.5 var(--sf-font); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); user-select: none; -webkit-user-select: none; }
+.sf-picker, .sf-picker * { box-sizing: border-box; }
+.sf-picker button { margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; border-radius: var(--sf-radius); cursor: pointer; }
+.sf-picker button:hover:not(:disabled, [aria-selected="true"]) { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); }
+.sf-picker :is(button, [tabindex]):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+.sf-picker button:disabled { opacity: 0.35; cursor: default; }
+.sf-picker-head, .sf-picker-foot { display: flex; align-items: center; height: var(--edge); }
+.sf-picker-head strong { flex: 1; text-align: center; }
+.sf-picker-head button { width: 1.9rem; height: 1.9rem; font-size: 1.15rem; line-height: 1; }
+.sf-picker-foot { justify-content: space-between; }
+.sf-picker .sf-picker-foot button { padding: 0.15rem 0.6rem; color: var(--sf-accent); }
+/* Dni tygodnia i sześć tygodni to siedem równych wierszy, tyle samo co widocznych godzin i minut obok. */
+.sf-picker-grid { display: grid; grid-template-columns: repeat(7, 2.2rem); grid-auto-rows: var(--row); align-items: center; text-align: center; }
+.sf-picker-grid > button { height: calc(var(--row) - 2px); }
+.sf-picker-grid > span { font-size: 0.75rem; color: var(--sf-muted); }
+.sf-picker-grid.sf-picker-months { grid-template-columns: repeat(3, 5.2rem); grid-auto-rows: 2.6rem; }
+.sf-picker .sf-picker-out { color: var(--sf-muted); opacity: 0.7; }
+.sf-picker [aria-current="date"] { box-shadow: inset 0 0 0 1px var(--sf-accent); }
+.sf-picker [aria-selected="true"], .sf-picker-now { font-weight: 600; color: var(--sf-accent-text); background: var(--sf-accent); }
+.sf-picker-clock { display: flex; gap: 0.9rem; }
+.sf-picker-days + .sf-picker-clock { padding-left: 0.75rem; border-left: 1px solid var(--sf-line); }
+.sf-picker-wheel { position: relative; width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; border-radius: var(--sf-radius); touch-action: none; }
+.sf-picker-wheel > div { display: flex; align-items: center; justify-content: center; height: var(--row); border-radius: var(--sf-radius); cursor: pointer; }
+.sf-picker-wheel > div:not(.sf-picker-now):hover { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); opacity: 1; }
+.sf-picker-wheel > [data-off="1"] { opacity: 0.85; }
+.sf-picker-wheel > [data-off="2"] { opacity: 0.6; }
+.sf-picker-wheel > [data-off="3"] { opacity: 0.4; }
+.sf-picker-wheel + .sf-picker-wheel::before { content: ":"; position: absolute; left: -0.6rem; top: calc(var(--edge) + 3 * var(--row)); line-height: var(--row); font-weight: 600; }
+/* Szerokie, płaskie trójkąty nad i pod kolumną: widać, że wartości się przewijają. */
+.sf-picker .sf-picker-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; width: 100%; height: var(--edge); font-size: 0.75rem; line-height: 1; color: var(--sf-muted); touch-action: none; }
+.sf-picker-arrow::after { content: ""; width: 2.1rem; height: 0.5rem; background: var(--sf-text); opacity: 0.65; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sf-picker-arrow[data-turn$=":1"]::after { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sf-picker-arrow:hover::after { background: var(--sf-accent); opacity: 1; }
+.sf-picker.sf-picker-time { flex-direction: column; gap: 0; align-items: center; }
+.sf-picker-time .sf-picker-foot { width: 100%; }

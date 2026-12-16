@@ -376,10 +376,17 @@ func renderFilter(r *renderer, n *Node, field, label string, fc filterCell, enab
 	case kindOfNumber:
 		typ, mode = "text", "decimal"
 	}
-	input := func(suffix, attr, value, name string) {
+	draw := func(suffix, attr, value, name string) {
 		r.tag("input", a("type", typ), opt("inputmode", mode), a("class", "sf-input"), a("id", id+suffix), a(attr, field),
 			a("value", value), a("aria-label", name+": "+label), on("disabled", !enabled),
 			when(fc.err != "", a("aria-invalid", "true")), a("autocomplete", "off"))
+	}
+	input := func(suffix, attr, value, name string) {
+		if fc.kind != kindOfDate {
+			draw(suffix, attr, value, name)
+			return
+		}
+		r.pickerBox(id+suffix, "date", enabled, func() { draw(suffix, attr, value, name) })
 	}
 	if needsValue(fc.op) {
 		input("", "data-sf-filter", fc.value, loc.msg("filter"))

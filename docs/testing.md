@@ -278,3 +278,8 @@ zachowane po sortowaniu i zmianie strony. Safari, Firefox i ekran dotykowy niesp
 Pole z tekstem markdown (commit 0f86562 i zmiany robocze, 62 wymagania przyjęte), Chrome bez okna, karta niezgodności: 26 prób
 przycisków paska z różnym zaznaczeniem, Enter na liście, Cofnij, skrót ⌘B, podgląd włączony i wyłączony, odświeżenie strony.
 Wyszło, że podgląd nie przychodził w odpowiedzi; poprawione, z testem. Safari i Firefox niesprawdzone.
+
+Okienko daty i godziny (commit 6a1652b i zmiany robocze, 63 wymagania przyjęte), Chrome bez okna: mysz, przytrzymana
+strzałka, kółko, klawiatura, Esc, kliknięcie obok (program dostaje jedną zmianę), filtr listy faktur, komórka tabeli, miesiąc,
+sama godzina, krok 15 minut. Kolumny zegara i siatka dni mają tę samą górę i dół (280 i 504 px). Safari, Firefox i ekran
+dotykowy niesprawdzone.

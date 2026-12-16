@@ -31,6 +31,7 @@ Status: przyjęte
 | CTL-025 | Znaczenie liczby (ADR 0024): `format="money"` i `format="quantity"` na `<number>` i na kolumnie liczbowej; biblioteka dobiera miejsca po przecinku, separator tysięcy i znak dziesiętny według znaczenia i języka, tak samo w polu, komórce, podsumowaniu, filtrze i komunikacie. Program dostaje dokładną liczbę. Liczba wpisana z separatorem tysięcy języka okna jest czytana poprawnie, a liczba bez znaczenia separatora nie ma. |
 | CTL-026 | Schowane kolumny (ADR 0012 pkt 35): gdy tabela, drzewo albo plan miesiąca nie mieści się w formularzu, brzeg, za którym są dalsze kolumny, ma cień i strzałkę z nazwami tych kolumn; strzałka przewija. Przewinięcie zostaje po odpowiedzi programu. |
 | CTL-027 | Pole z tekstem markdown (ADR 0025): `<edit lines="8" format="markdown">` ma pasek formatowania i podgląd; program dostaje źródło markdown. Pole tylko do odczytu pokazuje gotowy tekst. Konwerter podłącza program (`App.Markdown`); pole jednowierszowe, tajne i komórka tabeli nie przyjmują tego formatu. |
+| CTL-028 | Własne okienko daty i godziny (ADR 0026): program może zastąpić okienko przeglądarki (`App.DatePicker`) w polu, komórce i filtrze; domyślnie zostaje okienko przeglądarki. `step` na `<date>` z godziną mówi, co ile minut podpowiadać; domyślnie co minutę, a wpisać można każdą. |
 
 Status: szkic
 

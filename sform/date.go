@@ -2,6 +2,7 @@ package sform
 
 import (
 	"reflect"
+	"strconv"
 	"time"
 )
 
@@ -18,12 +19,22 @@ func init() {
 	register("date", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
-			"as": enum("date", "datetime", "time"),
+			"as": enum("date", "datetime", "time"), "step": intLit, // step: co ile minut podpowiadać
 		}),
+		css: pickerCSS, js: pickerJS,
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
 			// Granice są dniami, więc data z godziną je ma, a sama godzina nie. Precyzji miesiąca nie ma żadna z nich.
-			if as := n.attrs["as"].Raw; as == "datetime" || as == "time" {
+			as := n.attrs["as"].Raw
+			timed := as == "datetime" || as == "time"
+			if raw, ok := n.attrs["step"]; ok {
+				if step, err := strconv.Atoi(raw.Raw); !timed {
+					p.fail(n.Line, CodeConflict, `step needs as="datetime" or as="time"`)
+				} else if err != nil || step < 1 || step > 30 || 60%step != 0 {
+					p.fail(n.Line, CodeBadValue, "step=%q: expected a number of minutes that divides an hour, from 1 to 30", raw.Raw)
+				}
+			}
+			if timed {
 				for _, key := range []string{"precision", "min", "max"} {
 					if _, ok := n.attrs[key]; ok && (as == "time" || key == "precision") {
 						p.fail(n.Line, CodeConflict, "<date as=%q> cannot have %q", as, key)
@@ -136,7 +147,17 @@ func inputDate(r *renderer, ct control) {
 	case r.lit(n, "precision") == "month":
 		typ = "month"
 	}
-	r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", typ),
-		a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", low), opt("max", high))...)
+	step := ""
+	if minutes, _ := strconv.Atoi(r.lit(n, "step")); minutes > 0 {
+		step = strconv.Itoa(minutes * 60) // przeglądarka liczy w sekundach
+	}
+	icon := "date"
+	if typ == "time" {
+		icon = "time"
+	}
+	r.pickerBox(ct.id, icon, ct.enabled && !ct.readonly, func() {
+		r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", typ),
+			a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", low), opt("max", high), opt("step", step))...)
+	})
 	r.b.WriteString("\n")
 }
