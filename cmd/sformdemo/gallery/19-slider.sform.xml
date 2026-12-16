@@ -1,0 +1,19 @@
+<form name="SliderForm" caption="Suwak">
+  <fields>
+    <number name="Humidity" label="Wilgotność" as="slider" min="0" max="100" step="5" unit="%" ticks="25" value="45"/>
+    <number name="Dose" label="Bez podziałki" as="slider" min="0" max="2" step="0.1" unit="mg" onchange="DoseChange"/>
+    <choice name="Risk" label="Ryzyko" as="slider" required="true" hint="Nazwy stanów zamiast liczb; można w nie kliknąć.">
+      <item value="low" label="Małe"/>
+      <item value="medium" label="Średnie"/>
+      <item value="high" label="Duże"/>
+    </choice>
+    <number name="Level" label="Pionowo" as="slider" vertical="true" min="-20" max="40" ticks="20" unit="°C" value="4"/>
+    <choice name="Rating" label="Ocena" as="slider" vertical="true" value="good">
+      <item value="bad" label="Niewystarczająca"/>
+      <item value="fair" label="Wymaga poprawy"/>
+      <item value="good" label="Dobra"/>
+      <item value="best" label="Wzorowa"/>
+    </choice>
+    <number name="Fixed" label="Tylko do odczytu" as="slider" readonly="true" min="0" max="10" value="7"/>
+  </fields>
+</form>

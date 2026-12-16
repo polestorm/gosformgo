@@ -112,3 +112,6 @@
   an underlined heading, and a nested item under a line with an unclosed tag.
 - `cmd/sformdemo`: three more styles (storm, graphite, laboratory), 13 embedded fonts to choose from, and a page that
   compares them (`/play/fonts/`).
+- `as="slider"` on `<number>` (with `ticks`) and on `<choice>` (named stops instead of numbers), lying or `vertical`. A slider
+  nobody has moved has no value: the page says so, the program gets an empty field and `required` refuses it.
+- `<stages>`: where a record stands in its process, with done, current, coming and skipped stages; `sform.Stages`.

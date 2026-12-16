@@ -33,18 +33,19 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
+		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
 			"format": enum("money", "quantity"), // czym jest liczba; zapis wynika z tego i z języka
-			"as":     enum("field", "spinner"), "step": {kind: kindNumber}}),
+			"as":     enum("field", "spinner", "slider"), "step": {kind: kindNumber}, "ticks": {kind: kindNumber}}),
 		flow: true, control: true, leaf: true,
 		css: numberCSS, js: numberJS,
 		check: func(p *parser, n *Node) {
+			checkNumberSlider(p, n)
 			raw, ok := n.attrs["step"]
 			if !ok {
 				return
 			}
-			if n.attrs["as"].Raw != "spinner" {
-				p.fail(n.Line, CodeConflict, `step needs as="spinner"`)
+			if n.attrs["as"].Raw != "spinner" && !isSlider(n) {
+				p.fail(n.Line, CodeConflict, `step needs as="spinner" or as="slider"`)
 			}
 			if d, err := ParseDecimal(raw.Raw); err == nil && d.Cmp(Decimal{}) <= 0 {
 				p.fail(n.Line, CodeBadValue, "step must be greater than zero")
@@ -62,6 +63,7 @@ func init() {
 			}
 		},
 		input:   inputNumber,
+		label:   func(r *renderer, n *Node) (labelMode, bool) { return labelFor, r.lit(n, "vertical") == "true" },
 		problem: problemNumber,
 		cell: &cellCodec{
 			typ: reflect.TypeFor[Decimal](), goName: "sform.Decimal", bad: "bad-number",
@@ -181,6 +183,10 @@ func problemNumber(rt *Runtime, n *Node, value string) string {
 
 func inputNumber(r *renderer, ct control) {
 	n := ct.n
+	if isSlider(n) {
+		r.numberSlider(ct)
+		return
+	}
 	unit := r.text(n, "unit")
 	ct.unit = unit != "" // czytnik ekranu czyta jednostkę razem z polem
 	spinner := r.lit(n, "as") == "spinner"

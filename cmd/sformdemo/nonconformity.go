@@ -21,14 +21,14 @@ const (
 	ncClosed
 )
 
-// ncStages opisuje etap: znaczek, jego znaczenie, przycisk następnego kroku i instrukcję.
-var ncStages = [...]struct{ name, tone, next, guide string }{
-	ncReported: {"zgłoszona", "warning", "Wstrzymaj", `Opisz **fakty**, bez szukania winnych i przyczyny.
+// ncStages opisuje etap: nazwę, jej znaczenie, przycisk następnego kroku i instrukcję.
+var ncStages = [...]struct{ value, name, tone, next, guide string }{
+	ncReported: {"reported", "Zgłoszona", "warning", "Wstrzymaj", `Opisz **fakty**, bez szukania winnych i przyczyny.
 
 1. Podaj, czego dotyczy niezgodność i gdzie ją wykryto.
 2. Dołącz dowody: zdjęcie, protokół pomiaru.
 3. Naciśnij _Wstrzymaj_. Od tej chwili partii **nie wolno użyć** do czasu decyzji.`},
-	ncHeld: {"wstrzymana", "danger", "Zatwierdź decyzję", `Wyrób jest wstrzymany. Oceń go i zdecyduj, co dalej:
+	ncHeld: {"held", "Wstrzymana", "danger", "Zatwierdź decyzję", `Wyrób jest wstrzymany. Oceń go i zdecyduj, co dalej:
 
 | Decyzja | Kiedy |
 |---|---|
@@ -38,8 +38,8 @@ var ncStages = [...]struct{ name, tone, next, guide string }{
 | złomowanie | w pozostałych przypadkach |
 
 Przy wadze **dużej** potrzebne jest co najmniej jedno działanie korygujące.`},
-	ncDecided: {"po decyzji", "info", "Zamknij kartę", `Decyzja jest zatwierdzona i nie można jej zmienić. Wykonaj działania i zaznacz je jako _wykonane_; potem zamknij kartę.`},
-	ncClosed:  {"zamknięta", "success", "", `Karta jest zamknięta. Można ją tylko przeglądać.`},
+	ncDecided: {"decided", "Po decyzji", "info", "Zamknij kartę", `Decyzja jest zatwierdzona i nie można jej zmienić. Wykonaj działania i zaznacz je jako _wykonane_; potem zamknij kartę.`},
+	ncClosed:  {"closed", "Zamknięta", "success", "", `Karta jest zamknięta. Można ją tylko przeglądać.`},
 }
 
 // NCBatch to partia wyrobu wskazywana w zgłoszeniu.
@@ -75,7 +75,7 @@ type NCEvent struct {
 // through four stages, each with its own required fields.
 type NonconformityForm struct {
 	Window      sform.Window
-	Stage       sform.Note
+	Stage       sform.Stages
 	Guide       sform.Note
 	Subject     sform.Edit
 	Source      sform.Choice
@@ -100,6 +100,7 @@ type NonconformityForm struct {
 	CloseForm   sform.Button
 
 	stage      ncStage
+	entered    [len(ncStages)]time.Time // kiedy karta weszła na etap
 	statusTone string
 }
 
@@ -119,14 +120,28 @@ func (f *NonconformityForm) FormCreate() {
 
 // enter przechodzi na etap i dopisuje wpis historii; ostatnie zdarzenie jest na górze.
 func (f *NonconformityForm) enter(stage ncStage, what string) {
-	f.stage = stage
-	f.Stage.Text, f.Guide.Text = ncStages[stage].name, ncStages[stage].guide
+	f.stage, f.entered[stage] = stage, time.Now()
+	f.Stage.Value, f.Guide.Text = ncStages[stage].value, ncStages[stage].guide
 	f.History.Rows = append([]NCEvent{{time.Now(), "Anna Wilk", what}}, f.History.Rows...)
 }
 
 func (f *NonconformityForm) Title() string {
 	return "Niezgodność NC-" + time.Now().Format("2006") + "-018"
 }
+
+// Stages to przebieg karty; pod etapem, który już był, stoi data wejścia.
+func (f *NonconformityForm) Stages() []sform.Item {
+	var out []sform.Item
+	for i, s := range ncStages {
+		it := sform.Item{Value: s.value, Label: s.name}
+		if at := f.entered[i]; !at.IsZero() {
+			it.Hint = at.Format("02.01, 15:04")
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
 func (f *NonconformityForm) StageTone() string  { return ncStages[f.stage].tone }
 func (f *NonconformityForm) StatusTone() string { return f.statusTone }
 func (f *NonconformityForm) NextStep() string   { return ncStages[f.stage].next }

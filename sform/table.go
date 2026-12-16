@@ -255,11 +255,11 @@ func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
 	for key, as := range vocabulary[kind].attrs {
 		if key == "as" && kind == "number" { // strzałki mieszczą się w komórce, inne postacie kontrolek nie
-			out[key] = as
+			out[key] = enum("field", "spinner")
 			continue
 		}
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit", "display":
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit", "display", "vertical", "ticks":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {

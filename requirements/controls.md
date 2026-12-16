@@ -36,6 +36,8 @@ Status: przyjęte
 | CTL-030 | Blok kodu w gotowym tekście (ADR 0027): zaznaczenie kilku wierszy i „Kod” daje jeden blok, a wcięcia, puste wiersze i opis bloku zostają. Gdy przycisk nie może czegoś zrobić, bo w zaznaczeniu jest fragment nietykalny albo kod, edytor podaje powód. |
 | CTL-031 | Wklejanie z Worda, arkusza i stron w gotowym tekście (ADR 0027): zostają nagłówki, listy z poziomami, wyróżnienia, odnośniki i tabele, a HTML ze schowka nigdy nie trafia wprost na stronę. O pominiętych obrazkach i komentarzach oraz o zmienionej numeracji edytor mówi. |
 | CTL-032 | Odnośniki w gotowym tekście (ADR 0027): przycisk i Ctrl+K otwierają okienko z tekstem i adresem, także do zmiany i usunięcia odnośnika. Brakujące `https://` i `mailto:` edytor dopisuje, a przy adresie, którego nie przyjmuje, podaje powód. Adres wklejony na zaznaczony tekst robi z niego odnośnik. |
+| CTL-033 | Suwak (ADR 0028): `as="slider"` na `<number>` i `<choice>`, poziomy albo pionowy, z podziałką liczb albo z nazwami stanów. Dopóki nikt go nie ruszył, nie ma wartości: widać to na stronie, program dostaje puste pole, a `required` go nie przepuszcza. Wartość spoza skali i pozycja spoza listy nie przechodzą. |
+| CTL-034 | Przebieg etapów `<stages>` (ADR 0028): program podaje bieżący etap, a strona pokazuje zakończone, bieżący, dalsze i pominięte, także czytnikowi ekranu. Użytkownik etapu nie zmienia. |
 
 Status: szkic
 

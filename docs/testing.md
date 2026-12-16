@@ -327,3 +327,10 @@ definicji odnośnika złamana na dwa wiersze), oraz cztery niedokładności test
 
 Próby 12–17 (commit 60b27b4 i zmiany robocze), od 5,1 do 47,4 mln wykonań: cztery dalsze błędy czytania i zapisu, poprawione,
 i dwie usterki samych poprawek, złapane przed commitem.
+
+## 2026-12-16: suwak i przebieg etapów
+
+Commit 60f4644 i zmiany robocze. `go test -race -count=1 ./...` przechodzi w obu modułach. Chrome bez okna, macOS, prawdziwe
+klawisze i mysz: pierwsza strzałka i kliknięcie wybierają początek skali, End, Delete, ×, kliknięcie w nazwę stanu, suwak
+pionowy; układ w oknie 500 px. Linia suwaka ma co najmniej 4,3:1 do tła we wszystkich stylach (wzór WCAG; pierwsza wersja
+miała 2,3:1). Niesprawdzone: Windows i jego tryb wysokiego kontrastu, Firefox, Safari, ekran dotykowy, czytnik ekranu.

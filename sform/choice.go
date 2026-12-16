@@ -17,11 +17,12 @@ type Choice struct {
 
 func init() {
 	register("choice", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{
-			"value": textRef, "as": enum("dropdown", "radio", "list"), "source": {kind: kindSource}, "multiple": boolLit,
+		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{
+			"value": textRef, "as": enum("dropdown", "radio", "list", "slider"), "source": {kind: kindSource}, "multiple": boolLit,
 		}),
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true,
+		css: sliderCSS, js: sliderJS, // suwak jest wspólny z <number>
 		check:  checkChoice,
 		goType: reflect.TypeFor[Choice](),
 		bind: func(field any) *binding {
@@ -51,7 +52,7 @@ func init() {
 			if r.lit(n, "as") == "radio" || r.lit(n, "multiple") == "true" {
 				return labelGroup, false
 			}
-			return labelFor, false
+			return labelFor, r.lit(n, "vertical") == "true"
 		},
 	})
 	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "enabled": boolLit, "hint": textLit}})
@@ -70,6 +71,7 @@ func checkItems(p *parser, n *Node) {
 
 func checkChoice(p *parser, n *Node) {
 	checkItems(p, n)
+	checkChoiceSlider(p, n)
 	if n.attrs["multiple"].Raw == "true" {
 		// Lista z polami wyboru ma jeden wygląd, a jej wartość (lista) przychodzi od programu.
 		for _, key := range []string{"as", "value", "required"} {
@@ -183,6 +185,9 @@ func inputChoice(r *renderer, ct control) {
 			r.end("label")
 		}
 		r.end("div")
+		return
+	}
+	if as == "slider" && r.choiceSlider(ct, items) {
 		return
 	}
 	// Lista nie zna „tylko do odczytu”, więc taki stan oddaje wyłączenie.

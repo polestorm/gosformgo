@@ -1,0 +1,15 @@
+<form name="StagesForm" caption="Przebieg etapów">
+  <stages name="Card" label="Karta niezgodności" value="held" tone="danger">
+    <item value="reported" label="Zgłoszona" hint="12.12, Anna Wilk"/>
+    <item value="held" label="Wstrzymana" hint="od 13.12"/>
+    <item value="decided" label="Po decyzji"/>
+    <item value="closed" label="Zamknięta"/>
+  </stages>
+  <stages name="Document" label="Dokument, z pominiętym etapem" value="approved" tone="success">
+    <item value="draft" label="Projekt"/>
+    <item value="review" label="Sprawdzenie"/>
+    <item value="translation" label="Tłumaczenie" enabled="false" hint="nie dotyczy"/>
+    <item value="approved" label="Zatwierdzony"/>
+  </stages>
+  <stages name="Order" label="Etapy od programu" source="OrderStages"/>
+</form>

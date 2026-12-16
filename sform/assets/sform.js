@@ -26,6 +26,7 @@
   }
 
   function current(el) {
+    if (el.hasAttribute("data-sf-text")) return el.getAttribute("data-sf-text"); // kontrolka pokazuje co innego, niż znaczy
     if (el.hasAttribute("data-sf-multi")) return chosen(el.getAttribute("data-sf-value"));
     return el.type === "checkbox" ? el.checked : el.value;
   }

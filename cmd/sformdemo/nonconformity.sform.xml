@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="NonconformityForm" caption="{Title}" oncreate="FormCreate" focus="Subject" width="wide">
-  <note name="Stage" as="badge" tone="{StageTone}"/>
+  <stages name="Stage" source="Stages" tone="{StageTone}"/>
   <group caption="Co zrobić na tym etapie" icon="help" collapsible="true">
     <note name="Guide" format="markdown"/>
   </group>
