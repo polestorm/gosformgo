@@ -20,3 +20,10 @@ Zwinięte na start
 │ ▸ Nazwa 1 │
 │ ▸ Nazwa 7 │
 └───────────┘
+
+Węzły w pliku
+┌────────┐
+│ Ogólne │
+│ ▸ Dane │
+│ Wydruk │
+└────────┘

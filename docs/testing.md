@@ -516,3 +516,14 @@ przekracza 120 znaków; lokalnie 90 s, `-parallel 2`, 27 tys. wykonań, bez znal
 z `off`; w tekście `Kontakt [off]` w pasku. Chrome (port 8766, `31-tabs` z wyłączoną zakładką i `copyable` na formularzu):
 nazwa „Kontakt” przygaszona, ikony kopiowania przy tytule i na ramce zakładki; kliknięcie dało komunikat „Skopiowano”, a schowek
 macOS (`pbpaste`) miał pasek `⟦ Dane ⟧  Kontakt [off]` i obie zakładki w ramkach (szerokość 120).
+
+## 2026-12-17: ruch w drzewie i drzewo stałe (ADR 0015 pkt 8–9)
+
+Ruch: Chrome (port 8766, `42-tree`), wysokość treści wiersza co kilkadziesiąt ms: zwijanie 22 → 15 → 4 → 0 px, rozwijanie
+7 → 18 → 23 px, dwa razy myszą i raz klawiaturą; po ruchu na stronie nie zostaje żadna klasa animacji.
+Drzewo stałe: `TestTreeNodesFromFile` (węzły w kolejności pliku, `collapsed` przy węźle, procedura z numerem zapisu, ten sam
+obraz w `Form.HTML` i `Form.Text`, szkielet z `sform.Tree[sform.TreeNode]` bez struktury wiersza), `TestTreeNodesChecked`
+(kolumny i węzły naraz, powtórzona wartość, brak `value`, kolumna w węźle, węzeł poza drzewem, inny typ pola). Przykład
+„Węzły w pliku” w `42-tree`; wzorce tekstu odświeżone. `go test ./...` w obu modułach przechodzi; `FuzzForm` 60 s lokalnie
+(`-parallel 2`) bez znalezisk. `TestProcedureContinuesAfterQuestions` padł raz w pełnym przebiegu (znana niestabilność,
+wpis wyżej) i przeszedł w następnym.

@@ -163,3 +163,101 @@ func TestTreeContract(t *testing.T) {
 		t.Errorf("skeleton: %v\n%s", err, skeleton)
 	}
 }
+
+// fileTreeTarget: drzewo, którego węzły wymienia plik; program ma tylko pole i procedurę.
+type fileTreeTarget struct {
+	Sections Tree[TreeNode]
+	chosen   []string
+}
+
+func (f *fileTreeTarget) SectionSelect(row int) {
+	f.chosen = append(f.chosen, f.Sections.Rows[row].Value)
+}
+
+const fileTreeForm = `<form name="SettingsForm">
+  <tree name="Sections" caption="Ustawienia" onselect="SectionSelect">
+    <node value="General" label="Ogólne"/>
+    <node value="Data" label="Dane" collapsed="true">
+      <node value="Import"/>
+      <node value="Export" label="Eksport">
+        <node value="Csv" label="CSV"/>
+      </node>
+    </node>
+    <node value="Print" label="Wydruk"/>
+  </tree></form>`
+
+// Węzły z pliku: kolejność pliku, zwinięcie przy węźle, procedura z numerem zapisu, a bez programu ten sam obraz.
+// REQ: CTL-043
+func TestTreeNodesFromFile(t *testing.T) {
+	form, err := Parse(strings.NewReader(fileTreeForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &fileTreeTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := target.Sections.Rows; len(got) != 6 || got[2] != (TreeNode{"Import", "Data", "Import"}) || got[4] != (TreeNode{"Csv", "Export", "CSV"}) {
+		t.Errorf("rows from the file: %v", got)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	if got := shownTree(c.get("/"), "Sections"); got != "1Ogólne 1Dane 1Wydruk" {
+		t.Errorf("a node with collapsed=\"true\" starts folded: %s", got)
+	}
+	c.tell("Sections", "toggle:1")
+	if got := shownTree(c.get("/"), "Sections"); got != "1Ogólne 1Dane 2Import 2Eksport 3CSV 1Wydruk" {
+		t.Errorf("after unfolding: %s", got)
+	}
+	c.tell("Sections", "select:4")
+	if !slices.Equal(target.chosen, []string{"Csv"}) || target.Sections.Current().Value != "Csv" {
+		t.Errorf("chosen %v", target.chosen)
+	}
+	// Plik bez programu i odbiorca tekstowy pokazują te same węzły.
+	var page strings.Builder
+	if err := form.HTML(&page, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := shownTree(page.String(), "Sections"); got != "1Ogólne 1Dane 1Wydruk" {
+		t.Errorf("without a program: %s", got)
+	}
+	var text strings.Builder
+	if err := form.Text(&text, nil, TextOptions{Width: 40}); err != nil || !strings.Contains(text.String(), "Wydruk") || strings.Contains(text.String(), "Import") {
+		t.Errorf("text: %v\n%s", err, text.String())
+	}
+	// Szkielet: pole Tree[TreeNode] i żadnej struktury wiersza.
+	skeleton, err := form.Contract.Skeleton("x")
+	if err != nil || !strings.Contains(skeleton, "Sections sform.Tree[sform.TreeNode]") || strings.Contains(skeleton, "Row struct") {
+		t.Errorf("skeleton: %v\n%s", err, skeleton)
+	}
+}
+
+// REQ: CTL-043
+func TestTreeNodesChecked(t *testing.T) {
+	for source, code := range map[string]string{
+		`<column field="Name"/><node value="a"/>`:    CodeConflict,
+		`<node value="a"><node value="a"/></node>`:   CodeConflict,
+		`<node label="a"/>`:                          CodeMissingAttribute,
+		`<node value="a"><column field="x"/></node>`: CodeMisplacedElement,
+		`<node value="a" hint="x"/>`:                 CodeUnknownAttribute,
+	} {
+		_, err := Parse(strings.NewReader(`<form name="F"><tree name="T">` + source + `</tree></form>`))
+		if err == nil || !strings.Contains(err.Error(), code) {
+			t.Errorf("%s: %v, want %s", source, err, code)
+		}
+	}
+	if _, err := Parse(strings.NewReader(`<form name="F"><choice name="C"><node value="a"/></choice></form>`)); err == nil || !strings.Contains(err.Error(), CodeMisplacedElement) {
+		t.Errorf("a node outside a tree: %v", err)
+	}
+	form, err := Parse(strings.NewReader(fileTreeForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wrong struct{ Sections Tree[unitRow] }
+	if _, err := Bind(form, &wrong); err == nil || !strings.Contains(err.Error(), "sform.Tree[sform.TreeNode]") {
+		t.Errorf("a tree of file nodes bound to another record: %v", err)
+	}
+}

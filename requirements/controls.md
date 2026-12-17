@@ -46,6 +46,7 @@ Status: przyjęte
 | CTL-040 | Podgląd pliku `<viewer>` (ADR 0032): pokazuje plik z listy załączników albo podany przez program. Zmiana innego pola go nie przeładowuje, plik usunięty z listy znika z podglądu, a stary adres nie oddaje innego pliku. Pliku, który mógłby zawierać skrypt, nie pokazuje. |
 | CTL-041 | Sprawdzanie pisowni (ADR 0033) robi przeglądarka i jest wyłączone, dopóki formularz go nie włączy. Formularz może dać użytkownikowi przełącznik; wtedy pole z formatowaniem ma też własny. Wybór pamięta egzemplarz i magazyn ustawień. Pole z formatem, hasło i wyszukiwanie nie są sprawdzane nigdy. |
 | CTL-042 | Kontener przekazuje w dół atrybuty, które słownik oznaczył jako dziedziczone. Opcja (`update`): obowiązuje najbliższa zadeklarowana wartość, własna kontrolki pierwsza. Stan (`enabled`, `readonly`): wyłączony albo tylko do odczytu kontener zamyka wszystko w środku, także gdy zmieni go program, a serwer nie przyjmuje zmian zamkniętych pól. Wyłączony kontener ma przygaszony podpis (podpis grupy, nazwę zakładki; zakładkę dalej da się otworzyć), także po zmianie stanu w trakcie pracy okna. |
+| CTL-043 | Drzewo stałe: `<tree>` może wymienić węzły w pliku elementami `<node>` (`value`, `label`, `collapsed`), zagnieżdżonymi jak drzewo; program ma wtedy pole `sform.Tree[sform.TreeNode]`, które biblioteka wypełnia w kolejności pliku. Węzeł z `collapsed="true"` zaczyna zwinięty. Kolumny i węzły naraz, powtórzona wartość węzła albo inny typ pola są błędem. Bez programu plik pokazuje te same węzły. |
 
 Status: szkic
 

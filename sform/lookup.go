@@ -116,7 +116,7 @@ func init() {
 		},
 		bindField: bindLookup,
 		preview:   previewLookupField,
-		fieldType: func(form, name string) string { return "sform.Lookup[" + form + name + "Row]" },
+		fieldType: func(c Contract, name string) string { return "sform.Lookup[" + c.FormName + name + "Row]" },
 		event:     lookupEvent,
 		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
 			row, ok := b.ext.(lookupBinding).chosen()

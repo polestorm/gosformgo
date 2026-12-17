@@ -4,12 +4,15 @@ import (
 	_ "embed"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 // Element <tree>: zapisy ułożone w drzewo. Program daje płaską listę, w której każdy zapis ma swój klucz
-// i klucz rodzica (jak KeyField i ParentField w drzewach Delphi), a kolumny opisuje plik.
+// i klucz rodzica (jak KeyField i ParentField w drzewach Delphi), a kolumny opisuje plik. Drzewo stałe
+// (jak TTreeView wypełniony w projektancie) wymienia węzły w pliku elementami <node>; wtedy zapisem jest
+// TreeNode, a listę układa biblioteka z pliku.
 
 //go:embed assets/tree.css
 var treeCSS string
@@ -27,6 +30,16 @@ type Tree[R any] struct {
 	Control
 
 	st treeState
+}
+
+// TreeNode is the record of a tree whose nodes the form file lists as <node> elements: such a tree is a field
+// of type sform.Tree[sform.TreeNode], and its Rows come from the file, in the file's order. Value is the
+// node's value attribute, Parent the value of the node it stands in (empty for a root) and Label the text the
+// tree shows. The program can read the chosen node with Current, and replace Rows like in any tree.
+type TreeNode struct {
+	Value  string `sform:"key"`
+	Parent string `sform:"parent"`
+	Label  string
 }
 
 // treeState to stan widoku: co jest zwinięte. Klucze, nie numery, więc przetrwa podmianę Rows.
@@ -165,17 +178,25 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "collapsed": boolLit, "onselect": event, "onopen": event,
 		}),
-		children: []string{"column"},
+		children: []string{"column", "node"},
 		flow:     true, leaf: true, rowScope: true,
-		check:     func(p *parser, n *Node) { listColumns(p, n) },
+		check:     checkTree,
 		rowFields: "Key string `sform:\"key\"`\n\tParent string `sform:\"parent\"`\n",
 		bindField: bindTree,
 		preview:   previewTreeField,
-		fieldType: func(form, name string) string { return "sform.Tree[" + form + name + "Row]" },
+		fieldType: func(c Contract, name string) string {
+			if !hasTable(c, name) {
+				return "sform.Tree[sform.TreeNode]"
+			}
+			return "sform.Tree[" + c.FormName + name + "Row]"
+		},
 		init: func(b *binding, n *Node, s staticState) {
 			t := b.ext.(treeBinding)
 			*t.selected() = -1
 			t.state().collapsed = n.attrs["collapsed"].Raw == "true"
+			if nodes := treeNodes(n); len(nodes) > 0 {
+				fillTree(t, nodes)
+			}
 		},
 		event:  treeEvent,
 		render: renderTree, drawText: textTree,
@@ -183,7 +204,82 @@ func init() {
 	})
 }
 
+// node: węzeł drzewa stałego. Węzły zagnieżdżają się w sobie; value jest kluczem, label tekstem.
+func init() {
+	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "collapsed": boolLit}, children: []string{"node"}})
+}
+
+// checkTree: kolumny opisują zapisy programu, węzły są zapisami z pliku; jedno albo drugie. Wartości węzłów
+// są kluczami, więc nie mogą się powtarzać w całym drzewie. Drzewo z węzłami nie ma struktury wiersza.
+func checkTree(p *parser, n *Node) {
+	cols, nodes := treeColumns(n), treeNodes(n)
+	if len(cols) > 0 && len(nodes) > 0 {
+		p.fail(nodes[0].Line, CodeConflict, "<tree> lists either <column> elements (records from the program) or <node> elements (nodes from the file), not both")
+	}
+	listColumns(p, &Node{Kind: n.Kind, Children: cols})
+	if len(nodes) == 0 {
+		return
+	}
+	seen := map[string]bool{}
+	var walk func(list []*Node)
+	walk = func(list []*Node) {
+		for _, nd := range list {
+			if v := nd.attrs["value"].Raw; seen[v] {
+				p.fail(nd.Line, CodeConflict, "<node> value %q is repeated in the tree", v)
+			} else {
+				seen[v] = true
+			}
+			walk(nd.Children)
+		}
+	}
+	walk(nodes)
+	name := n.attrs["name"].Raw
+	p.contract.Tables = slices.DeleteFunc(p.contract.Tables, func(t TableContract) bool { return t.Name == name })
+}
+
+func treeColumns(n *Node) []*Node { return childrenOf(n, "column") }
+func treeNodes(n *Node) []*Node   { return childrenOf(n, "node") }
+
+// hasTable mówi, czy kontrakt ma strukturę wiersza elementu; drzewo z węzłami w pliku jej nie ma.
+func hasTable(c Contract, name string) bool {
+	return slices.ContainsFunc(c.Tables, func(t TableContract) bool { return t.Name == name })
+}
+
+// fillTree wpisuje węzły z pliku jako zapisy, w kolejności pliku, i zwija albo rozwija te, które to mówią.
+func fillTree(t treeBinding, nodes []*Node) {
+	rows, st := t.rowsValue(), t.state()
+	var walk func(list []*Node, parent string)
+	walk = func(list []*Node, parent string) {
+		for _, nd := range list {
+			v := nd.attrs["value"].Raw
+			label := v
+			if l, ok := nd.attrs["label"]; ok {
+				label = l.Raw
+			}
+			rows.Set(reflect.Append(rows, reflect.ValueOf(TreeNode{Value: v, Parent: parent, Label: label})))
+			if c, ok := nd.attrs["collapsed"]; ok {
+				st.setOpen(v, c.Raw != "true")
+			}
+			walk(nd.Children, v)
+		}
+	}
+	rows.Set(rows.Slice(0, 0))
+	walk(nodes, "")
+}
+
 func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
+	if !hasTable(c, name) { // węzły w pliku: zapisem jest TreeNode
+		missing := "missing field: " + name + " sform.Tree[sform.TreeNode], for the nodes the form file lists"
+		if !field.IsValid() || !field.CanAddr() {
+			return nil, missing
+		}
+		t, ok := field.Addr().Interface().(*Tree[TreeNode])
+		if !ok {
+			return nil, missing
+		}
+		t.st.key, t.st.parent = 0, 1
+		return &binding{ctl: &t.Control, ext: t}, ""
+	}
 	want := columnNames(c, name)
 	missing := fmt.Sprintf("missing field: %s sform.Tree[R], where the record struct R has a field tagged `sform:\"key\"`, a field of the same type tagged `sform:\"parent\"` and the fields: %s",
 		name, strings.Join(want, ", "))
@@ -266,10 +362,7 @@ func renderTree(r *renderer, n *Node, c ctx) {
 			r.esc(caption)
 			r.end("caption")
 		}
-		var t treeBinding
-		if rt, ok := r.st.(*Runtime); ok {
-			t = rt.bound[n.Key].ext.(treeBinding)
-		}
+		t := boundTree(r.st, n)
 		fields := treeFields(n, t)
 		var num map[string]bool
 		if t != nil {
@@ -279,9 +372,9 @@ func renderTree(r *renderer, n *Node, c ctx) {
 				_, num[f] = showable(sf.Type)
 			}
 		}
-		if len(n.Children) > 1 {
+		if cols := treeColumns(n); len(cols) > 1 {
 			r.b.WriteString("<thead><tr>")
-			for _, col := range n.Children {
+			for _, col := range cols {
 				r.tag("th", a("scope", "col"), when(num[col.attrs["field"].Raw], a("class", "sf-num")))
 				r.esc(r.text(col, "label"))
 				r.b.WriteString("</th>")
@@ -359,22 +452,35 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 
 // treeFields to pola kolumn; bez kolumn w pliku pierwsze pole zapisu, które nie jest kluczem ani rodzicem.
 func treeFields(n *Node, t treeBinding) []string {
+	cols := &Node{Kind: n.Kind, Children: treeColumns(n)}
 	if t == nil {
-		return recordFields(n, nil)
+		return recordFields(cols, nil)
 	}
-	return recordFields(n, t.rowsValue().Type().Elem(), t.state().key, t.state().parent)
+	return recordFields(cols, t.rowsValue().Type().Elem(), t.state().key, t.state().parent)
+}
+
+// boundTree to drzewo programu; bez programu (plik z wartościami) drzewo z węzłami w pliku i tak je pokazuje.
+func boundTree(st state, n *Node) treeBinding {
+	if rt, ok := st.(*Runtime); ok {
+		return rt.bound[n.Key].ext.(treeBinding)
+	}
+	if nodes := treeNodes(n); len(nodes) > 0 {
+		t := &Tree[TreeNode]{}
+		t.st.key, t.st.parent = 0, 1
+		t.st.collapsed = n.attrs["collapsed"].Raw == "true"
+		fillTree(t, nodes)
+		return t
+	}
+	return nil
 }
 
 // textTree: tabela, której pierwsza kolumna ma gałęzie drzewa; zwinięty węzeł ma znacznik i nie pokazuje dzieci.
 func textTree(t *texter, n *Node, w int, c textCtx) block {
-	var tb treeBinding
-	if rt, ok := t.st.(*Runtime); ok {
-		tb = rt.bound[n.Key].ext.(treeBinding)
-	}
+	tb := boundTree(t.st, n)
 	fields := treeFields(n, tb)
 	var head []string
-	if len(n.Children) > 1 {
-		for _, col := range n.Children {
+	if cols := treeColumns(n); len(cols) > 1 {
+		for _, col := range cols {
 			head = append(head, t.text(col, "label"))
 		}
 	}

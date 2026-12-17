@@ -350,6 +350,9 @@ type previewTree struct {
 func (t *previewTree) rowsValue() reflect.Value { return t.all }
 
 func previewTreeField(p *previewer, n *Node) any {
+	if len(treeNodes(n)) > 0 {
+		return &Tree[TreeNode]{} // węzły wpisuje init, jak w programie
+	}
 	parents := []int{0, 1, 2, 2, 1, 5, 0, 7}
 	number := reflect.TypeFor[int]()
 	rows := p.rows(p.rowColumns(n), len(parents),

@@ -4,4 +4,13 @@
     <column field="Head" label="Kierownik"/>
   </tree>
   <tree name="Folders" caption="Zwinięte na start" collapsed="true"/>
+  <!-- Węzły wpisane w plik, jak w TTreeView wypełnionym w projektancie; program ma pole Tree[TreeNode]. -->
+  <tree name="Sections" caption="Węzły w pliku">
+    <node value="General" label="Ogólne"/>
+    <node value="Data" label="Dane" collapsed="true">
+      <node value="Import"/>
+      <node value="Export" label="Eksport"/>
+    </node>
+    <node value="Print" label="Wydruk"/>
+  </tree>
 </form>

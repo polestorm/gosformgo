@@ -27,7 +27,7 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		spec := vocabulary[f.Element]
 		var typ string
 		if spec.fieldType != nil {
-			typ = spec.fieldType(c.FormName, f.Name)
+			typ = spec.fieldType(c, f.Name)
 		} else {
 			typ = "sform." + spec.goType.Name()
 		}

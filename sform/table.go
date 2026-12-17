@@ -145,7 +145,7 @@ func init() {
 		complete:  completeTable,
 		said:      saidTable,
 		preview:   previewTableField,
-		fieldType: func(form, name string) string { return "sform.Table[" + form + name + "Row]" },
+		fieldType: func(c Contract, name string) string { return "sform.Table[" + c.FormName + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {
 			tb := b.ext.(tableBinding)
 			*tb.selected() = -1

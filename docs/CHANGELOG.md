@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed trees: `<tree>` can list its nodes in the form file as nested `<node value label collapsed>` elements; the
+  program declares `sform.Tree[sform.TreeNode]` and gets them as rows, in the file's order. A node can start
+  folded. A file without a program shows the same nodes.
 - Trees fold and unfold with motion: a folding branch shrinks before it goes, an unfolding one grows, and the mark
   turns. No motion when the system asks for reduced motion.
 - Text renderer (ADR 0035, stage 1): `Form.Text` draws a form as plain text with ASCII or Unicode frames and marks,

@@ -99,7 +99,7 @@ func init() {
 		rowFields: "Date time.Time `sform:\"date\"`\n",
 		bindField: bindCalendar,
 		preview:   previewCalendarField,
-		fieldType: func(form, name string) string { return "sform.Calendar[" + form + name + "Row]" },
+		fieldType: func(c Contract, name string) string { return "sform.Calendar[" + c.FormName + name + "Row]" },
 		init:      func(b *binding, n *Node, s staticState) { *b.ext.(calendarBinding).selected() = -1 },
 		event:     calendarEvent,
 		render:    renderCalendar, drawText: textCalendar,
