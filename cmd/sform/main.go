@@ -1,4 +1,5 @@
-// Command sform checks StormForm files, lists what they require from the program and renders them to HTML.
+// Command sform checks StormForm files, lists what they require from the program and renders them to HTML or
+// to plain text.
 package main
 
 import (
@@ -17,6 +18,9 @@ const usage = `usage:
   sform contract FILE.sform.xml                       list the names the program has to provide
   sform skeleton [-package main] FILE.sform.xml       print Go source for the program side of the form
   sform render   [-data VALUES.json] [-lang pl] [-o OUT.html] FILE.sform.xml
+  sform text     [-data VALUES.json] [-lang pl] [-width N] [-unicode] [-color] [-o OUT.txt] FILE.sform.xml
+                                                      draw the form with characters; -width defaults to
+                                                      $COLUMNS, else 80; -color is for a terminal only
 `
 
 func main() {
@@ -36,6 +40,9 @@ func run(cmd string, args []string, out io.Writer) error {
 	lang := fs.String("lang", "pl", "language of the form's texts")
 	output := fs.String("o", "", "output file (default: standard output)")
 	pkg := fs.String("package", "main", "package name of the generated Go source")
+	width := fs.Int("width", columns(), "width of the text in characters")
+	unicode := fs.Bool("unicode", false, "draw frames and marks with Unicode characters")
+	color := fs.Bool("color", false, "add ANSI colours (for a terminal)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -58,7 +65,7 @@ func run(cmd string, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprint(out, src)
-	case "render":
+	case "render", "text":
 		var vals *sform.Values
 		if *data != "" {
 			if vals, err = loadValues(*data); err != nil {
@@ -72,6 +79,9 @@ func run(cmd string, args []string, out io.Writer) error {
 			}
 			defer f.Close()
 			out = f
+		}
+		if cmd == "text" {
+			return form.Text(out, vals, sform.TextOptions{Width: *width, Unicode: *unicode, Lang: *lang, Color: *color})
 		}
 		return form.Page(out, vals, *lang)
 	default:
@@ -166,4 +176,12 @@ func loadValues(path string) (*sform.Values, error) {
 		}
 	}
 	return v, nil
+}
+
+// columns to szerokość terminala, którą podaje powłoka w $COLUMNS; bez niej 80.
+func columns() int {
+	if n, err := strconv.Atoi(os.Getenv("COLUMNS")); err == nil && n > 0 {
+		return n
+	}
+	return 80
 }

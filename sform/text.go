@@ -23,11 +23,15 @@ type TextOptions struct {
 	// Lang is the language of the library's own words in the picture ("No files", "Not signed"), for
 	// example "pl"; empty means English. A window uses its own language.
 	Lang string
+	// Color adds ANSI colour codes: titles and captions in bold, errors in red, disabled controls dimmed.
+	// For a terminal only; never for the clipboard or a file, where the codes are noise.
+	Color bool
 }
 
 const (
 	defaultTextWidth = 80
 	minTextWidth     = 20
+	maxTextWidth     = 400 // szerokość z adresu strony: dalej to już nie podgląd, tylko praca dla serwera
 )
 
 // Text writes the form as plain text: a picture of the form with the values from v, without behaviour.
@@ -53,13 +57,66 @@ func (f *Form) text(st state, o TextOptions) string {
 	if o.Unicode {
 		g = &unicodeGlyphs
 	}
-	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[string]int{}}
+	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[string]int{}, color: o.Color}
 	var out strings.Builder
 	for _, line := range stack(t.form(f.Root, width), t.footnotes(width)) {
-		out.WriteString(strings.TrimRight(line, " "))
+		out.WriteString(ansi(strings.TrimRight(line, " "), o.Color))
 		out.WriteByte('\n')
 	}
 	return out.String()
+}
+
+// Znaczniki wyróżnień: znaki „nie-znaki” Unicode (zarezerwowane do użytku wewnętrznego), o zerowej szerokości,
+// więc nie zmieniają układu. Na końcu stają się kodami ANSI albo znikają.
+const (
+	styleStrong = '\uFDD0'
+	styleDanger = '\uFDD1'
+	styleMuted  = '\uFDD2'
+	styleEnd    = '\uFDD3'
+)
+
+var ansiCodes = map[rune]string{styleStrong: "\x1b[1m", styleDanger: "\x1b[31m", styleMuted: "\x1b[2m", styleEnd: "\x1b[0m"}
+
+// ansi zamienia znaczniki wyróżnień w wierszu na kody ANSI albo je usuwa. Ucięty napis mógł zgubić znacznik
+// końca, więc wiersz z otwartym wyróżnieniem kończy się zawsze powrotem do zwykłego pisma.
+func ansi(line string, color bool) string {
+	if !strings.ContainsFunc(line, isStyle) {
+		return line
+	}
+	var b strings.Builder
+	open := false
+	for _, r := range line {
+		if !isStyle(r) {
+			b.WriteRune(r)
+			continue
+		}
+		if color {
+			b.WriteString(ansiCodes[r])
+			open = r != styleEnd
+		}
+	}
+	if open {
+		b.WriteString(ansiCodes[styleEnd])
+	}
+	return strings.TrimRight(b.String(), " ")
+}
+
+func isStyle(r rune) bool { return r >= styleStrong && r <= styleEnd }
+
+// paint wyróżnia napis, gdy wynik ma kolory; ucinać trzeba przed, nie po.
+func (t *texter) paint(style rune, s string) string {
+	if !t.color || s == "" {
+		return s
+	}
+	return string(style) + s + string(styleEnd)
+}
+
+// paintAll wyróżnia każdy wiersz bloku.
+func (t *texter) paintAll(style rune, b block) block {
+	for i := range b {
+		b[i] = t.paint(style, b[i])
+	}
+	return b
 }
 
 // langState to stan pliku z językiem napisów biblioteki (TextOptions.Lang).
@@ -91,6 +148,7 @@ type texter struct {
 	// a pełny tekst stoi pod formularzem. noted pamięta numer elementu, gdy rysuje się go drugi raz.
 	notes []footnote
 	noted map[string]int
+	color bool // wyróżnienia ANSI (TextOptions.Color)
 }
 
 type footnote struct{ path, text string }
@@ -170,7 +228,7 @@ func cells(s string) int {
 
 func runeCells(r rune) int {
 	switch {
-	case r == 0x200B || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf):
+	case r == 0x200B || isStyle(r) || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf):
 		return 0
 	case r >= 0x1100 && r <= 0x115F, r >= 0x2E80 && r <= 0xA4CF && r != 0x303F, r >= 0xAC00 && r <= 0xD7A3,
 		r >= 0xF900 && r <= 0xFAFF, r >= 0xFE30 && r <= 0xFE4F, r >= 0xFF00 && r <= 0xFF60, r >= 0xFFE0 && r <= 0xFFE6,
@@ -362,7 +420,14 @@ func (t *texter) framed(lines block, w int, caption, tag string, dashed bool) bl
 	}
 	middle := part(caption)
 	rest := w - 4 - cells(middle) - cells(part(tag))
-	top := t.g.tl + run(1) + middle + run(rest) + part(tag) + run(1) + t.g.tr
+	mark := ""
+	if tag != "" {
+		mark = " " + t.paint(styleMuted, tag) + " "
+	}
+	if caption != "" {
+		middle = " " + t.paint(styleStrong, caption) + " "
+	}
+	top := t.g.tl + run(1) + middle + run(rest) + mark + run(1) + t.g.tr
 	out := block{top}
 	for _, l := range lines {
 		out = append(out, v+" "+t.pad(l, w-4)+" "+v)
@@ -376,7 +441,7 @@ func (t *texter) form(n *Node, w int) block {
 	var head block
 	if title, _ := t.st.textProp(n, "caption"); title != "" {
 		head = wrap(title, w)
-		head = append(head, strings.Repeat(t.g.title, width(head)))
+		head = t.paintAll(styleStrong, append(head, strings.Repeat(t.g.title, width(head))))
 	}
 	return stack(head, t.flow(n.Children, w))
 }
@@ -450,7 +515,7 @@ func (t *texter) body(n *Node, w int, c textCtx) block {
 		b = append(b, wrap(hint, w)...)
 	}
 	if ct.err != "" {
-		b = append(b, wrap(t.g.err+" "+ct.err, w)...)
+		b = append(b, t.paintAll(styleDanger, wrap(t.g.err+" "+ct.err, w))...)
 	}
 	return b
 }
@@ -497,10 +562,14 @@ func (t *texter) box(ct control, text string, w int, right bool, mark string) st
 	inner := max(w-cells(open)-cells(shut)-cells(mark), 1)
 	text = t.fit(ct.n, text, inner)
 	rest := strings.Repeat(fill, inner-cells(text))
-	if right {
-		return open + rest + text + mark + shut
+	style := styleEnd // bez wyróżnienia
+	if !ct.enabled {
+		style = styleMuted
 	}
-	return open + text + rest + mark + shut
+	if right {
+		return t.paintIf(style, open+rest+text+mark+shut)
+	}
+	return t.paintIf(style, open+text+rest+mark+shut)
 }
 
 // area rysuje pole na kilka wierszy: ramka, a w niej tekst zawinięty do lines wierszy.
@@ -606,7 +675,7 @@ func (t *texter) footnotes(w int) block {
 	var out block
 	for i, fn := range t.notes {
 		head := "[" + strconv.Itoa(i+1) + "] "
-		out = append(out, wrap(head+fn.path+":", w)...)
+		out = append(out, t.paintAll(styleStrong, wrap(head+fn.path+":", w))...)
 		for _, l := range wrap("\""+fn.text+"\"", w-len(head)) {
 			out = append(out, spaces(len(head))+l)
 		}
@@ -721,4 +790,12 @@ func (t *texter) partLabel(n *Node, key string, w int, b block) block {
 		return append(block(wrap(label, w)), b...)
 	}
 	return b
+}
+
+// paintIf to paint, w którym styleEnd znaczy „bez wyróżnienia”.
+func (t *texter) paintIf(style rune, s string) string {
+	if style == styleEnd {
+		return s
+	}
+	return t.paint(style, s)
 }

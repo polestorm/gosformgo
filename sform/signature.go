@@ -218,7 +218,7 @@ func textSignature(t *texter, ct control, w int, c textCtx) block {
 				names = append(names, ch.Field)
 			}
 		}
-		out = append(out, wrap(t.g.err+" "+t.msg("signature-void")+": "+strings.Join(names, ", "), w)...)
+		out = append(out, t.paintAll(styleDanger, wrap(t.g.err+" "+t.msg("signature-void")+": "+strings.Join(names, ", "), w))...)
 	}
 	switch {
 	case ct.enabled && !ct.readonly && !valid && signed:

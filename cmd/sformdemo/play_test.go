@@ -74,6 +74,12 @@ func TestPlayServer(t *testing.T) {
 	if code, page := do("GET", "/play/run/1/", ""); code != 200 || !strings.Contains(page, `data-sf-node="A"`) {
 		t.Errorf("the running form: %d", code)
 	}
+	if code, text := do("GET", "/play/run/1/text?width=30&unicode=1", ""); code != 200 || !strings.Contains(text, "a\n▕") {
+		t.Errorf("the running form as text: %d\n%s", code, text)
+	}
+	if _, page := do("GET", "/play/", ""); !strings.Contains(page, `<option value="unicode">`) {
+		t.Error("the page has no text view")
+	}
 	if _, css := do("GET", "/play/run/1/sform.css", ""); !strings.Contains(css, "rainy-day") {
 		t.Error("the running form has no themes")
 	}

@@ -67,8 +67,9 @@ Polish (tax, personal and company numbers, post codes); there has been no fuzzin
 
 ## Contents
 
-- `sform/`: the library: parser and contract, HTML renderer, binding and the event server;
-- `cmd/sform`: `check`, `contract`, `skeleton` and `render` for a form file;
+- `sform/`: the library: parser and contract, HTML and plain-text renderers, binding and the event server;
+- `cmd/sform`: `check`, `contract`, `skeleton`, `render` (HTML) and `text` (ASCII or Unicode, optionally with
+  terminal colours) for a form file;
 - `cmd/sformdemo`: example forms with their procedures and a page showing every control next to its source; a
   separate module, because it uses `gohighlightgo` for colours, while the library has no dependencies.
 
@@ -78,6 +79,7 @@ Polish (tax, personal and company numbers, post codes); there has been no fuzzin
 go run ./cmd/sform check    sform/testdata/customer.sform.xml
 go run ./cmd/sform contract sform/testdata/invoice.sform.xml
 go run ./cmd/sform skeleton sform/testdata/invoice.sform.xml
+go run ./cmd/sform text -unicode -color cmd/sformdemo/gallery/00-overview.sform.xml
 go run -C cmd/sformdemo .   # then open http://127.0.0.1:8765/ or http://127.0.0.1:8765/play/
 ```
 

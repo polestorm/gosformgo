@@ -46,7 +46,7 @@ func textGroup(t *texter, n *Node, w int, c textCtx) block {
 			if tag, _ := groupState(t, n); tag != "" {
 				caption += " " + tag
 			}
-			return block{t.cut(t.g.collapsed+" "+caption, w)}
+			return block{t.paint(styleStrong, t.cut(t.g.collapsed+" "+caption, w))}
 		}
 		caption = t.g.expanded + " " + caption
 	}

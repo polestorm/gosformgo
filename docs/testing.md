@@ -485,3 +485,15 @@ zaczep tekstowy. Wzorce: cała galeria (31 przykładów) z danymi podglądu i st
 podglądu (w szerokościach nieparzystych). Mac właściciela: 20 tys. losowych formularzy bez znalezisk (5 s); `FuzzForm` 120 s,
 `-parallel 2`, 0,9 mln wykonań, bez znalezisk. Przebieg wykazał kwadratowe zwężanie kolumn siatki przy bardzo długiej wartości
 (poprawione: szerokość kolumny od razu ograniczona do miejsca) i półpauzę w zakresie stron w wyniku ASCII (poprawione).
+
+## 2026-12-17: odbiorca tekstowy, etap 3 (ADR 0035 pkt 12)
+
+Commit bazowy `d91eef7` plus zmiany etapu 3. `TestTextColor` (TXT-008): tekst z kolorami po usunięciu kodów ANSI jest
+identyczny z tekstem bez kolorów, każdy wiersz z kodem kończy się powrotem do zwykłego pisma; to samo porównanie robi `checkText`
+(szerokość 61), więc obejmuje je `FuzzForm` i losowe formularze. `TestRuntimeServesText` i `TestTextCommand` (TXT-009): adres `text`
+okna (szerokość ograniczona, bez kolorów, 403 dla innej maszyny), `Runtime.Text` i polecenie `sform text`. `/play/`: test strony
+i adresu tekstu podglądu; ręcznie (curl, port 8766) tekst żywego okna programu `InvoicesForm` z danymi i po polsku. Widoku
+w przeglądarce nie sprawdzono (rozszerzenie Chrome niepodłączone); składnię `play.js` sprawdził silnik JavaScript systemu.
+Przy okazji: `TestProcedureContinuesAfterQuestions` (okna modalne, `instances_test.go`) bywa niestabilny i zależy od czasu:
+300 powtórzeń dało 5 porażek na commicie `d91eef7` bez zmian i 8 ze zmianami etapu 3 (strona dostaje pusty adres zamiast HubForm
+po ostatniej odpowiedzi). Zmiany etapu 3 nie dotykają okien modalnych; do wyjaśnienia osobno.

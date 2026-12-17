@@ -800,6 +800,7 @@ func (rt *Runtime) newHandler() http.Handler {
 	})
 	mux.HandleFunc("GET /live", rt.serveLive)
 	mux.HandleFunc("GET /file", rt.serveFile)
+	mux.HandleFunc("GET /text", rt.serveText)
 	mux.HandleFunc("POST /cancel", rt.serveCancel)
 	mux.HandleFunc("GET /sform.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -1105,3 +1106,28 @@ var clock = time.Now
 
 // text rysuje okno tekstem z jego bieżącym stanem, jak Form.Text plik z wartościami.
 func (rt *Runtime) text(o TextOptions) string { return rt.form.text(rt, o) }
+
+// Text writes the window as plain text with its current state: what the program set and what the page has
+// sent with its last event. The language is the window's own (o.Lang is not used). Call it from a procedure
+// of this form or when no procedure runs; the page asks for the same text at "text" (see Handler).
+func (rt *Runtime) Text(w io.Writer, o TextOptions) error {
+	_, err := io.WriteString(w, rt.text(o))
+	return err
+}
+
+// serveText oddaje okno jako tekst: text?width=80&unicode=1. Jak strona formularza, nie wymaga żetonu,
+// bo niczego nie zmienia, a cudza strona nie odczyta odpowiedzi. Kolorów ANSI tu nie ma (ADR 0035 pkt 7).
+func (rt *Runtime) serveText(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	width, _ := strconv.Atoi(q.Get("width"))
+	o := TextOptions{Width: min(width, maxTextWidth), Unicode: q.Get("unicode") == "1"}
+	if _, ok := rt.enter(r.Context()); !ok {
+		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		return
+	}
+	text := rt.text(o)
+	rt.mu.Unlock()
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	io.WriteString(w, text)
+}

@@ -74,7 +74,7 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 |---|---|
 | 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
 | 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu; **wykonany 2026-12-17** (pkt 11) |
-| 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu |
+| 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu; **wykonany 2026-12-17** (pkt 12) |
 | 4 | żywe okno i jego część, `copyable`, schowek |
 
 ## Konsekwencje
@@ -113,3 +113,18 @@ stan co strona; gdzie oba odbiorcy potrzebowali tego samego wyliczenia, jest ono
 Napisy biblioteki („Brak plików”, „Podpisz”) są w języku okna; `TextOptions.Lang` daje go obrazowi z pliku. Zegar biblioteki
 (`clock`) jest jeden dla podglądu, kalendarza, historii i podpisu, żeby wzorce tekstowe mogły użyć stałej chwili. Wzorce
 obejmują całą galerię z danymi podglądu (`/play/`): 31 przykładów × 80 i 48 znaków × ASCII i Unicode.
+
+## 12. Etap 3: podgląd, polecenie i kolory [P] (2026-12-17)
+
+- **Okno jako tekst**: `Runtime.Text` (z procedury albo poza zdarzeniem) i adres `text?width=N&unicode=1` w obsłudze okna.
+  Adres działa jak strona formularza: tylko dla tej maszyny, bez żetonu (niczego nie zmienia, a cudza strona nie odczyta
+  odpowiedzi), w kolejce zdarzeń okna; szerokość z adresu najwyżej 400 znaków. Kolorów tu nie ma.
+- **`/play/`**: wybór „Widok”: HTML, Tekst ASCII, Tekst Unicode. Widok tekstowy pokazuje ten sam działający formularz (z galerii
+  albo z programu) w ramce w tle, więc to, co wpisano w HTML, widać po przełączeniu. Szerokość domyślnie idzie za szerokością
+  podglądu (zmierzona szerokość znaku pisma o stałej szerokości), także przy przeciąganiu rozdzielacza; pole „Znaków” ją ustala.
+- **`sform text`** rysuje plik z wartościami z JSON (jak `render`): `-width` (domyślnie `$COLUMNS`, inaczej 80), `-unicode`,
+  `-lang`, `-color`.
+- **Kolory ANSI** (`TextOptions.Color`): tytuł formularza, podpisy kontenerów, nagłówki przypisów i przycisk domyślny pogrubione;
+  błędy czerwone; wyłączone pola, przyciski i znaczniki `[off]`/`[RO]` przygaszone. Wyróżnienie to niewidoczny znacznik
+  (znaki U+FDD0–FDD3, zarezerwowane przez Unicode do użytku wewnętrznego) o zerowej szerokości, więc nie zmienia układu; na
+  końcu staje się kodem ANSI albo znika. Wiersz z otwartym wyróżnieniem (ucięty napis) kończy się powrotem do zwykłego pisma.

@@ -10,6 +10,9 @@
   tabs show their strip with the open tab's content; checklists, stages, files, viewers, signatures, history,
   progress, dates and lookups have their own pictures. A window draws its current state the same way as a file with
   values. `TextOptions.Lang` sets the language of the library's own words.
+- Text renderer, stage 3: `Runtime.Text` and the window's `text` address give a window as text; `sform text` draws a
+  form file in a terminal (`-width`, `-unicode`, `-color`); `TextOptions.Color` adds ANSI colours without changing the
+  layout. The demo's `/play/` page can show the running form as ASCII or Unicode text in the width of the preview.
 - Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
   number, and its whole text stands in a note under the form, with a path of the captions the user sees
   (`[1] Order > Extra > Notes:`).

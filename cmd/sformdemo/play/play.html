@@ -15,6 +15,9 @@
   <span id="state" role="status"></span>
   <label>Styl <select id="theme">{{themes}}</select></label>
   <label>Czcionka <select id="font">{{fonts}}</select></label>
+  <label>Widok <select id="view"><option value="">HTML</option><option value="ascii">Tekst ASCII</option><option value="unicode">Tekst Unicode</option></select></label>
+  <label id="text-width-label" hidden>Znaków <input type="number" id="text-width" min="20" max="200" placeholder="auto"
+    title="Szerokość tekstu w znakach; puste pole: tyle, ile mieści podgląd"></label>
   <a href="fonts/">Porównaj czcionki</a>
   <button type="button" id="restart" title="Dane przykładowe i kursor wracają na początek">Uruchom od nowa</button>
 </header>
@@ -35,6 +38,7 @@
     <p id="live" class="play-live" hidden>Działający formularz programu. Po zmianie w źródle zobaczysz podgląd samego pliku, bez programu. <a id="live-link" target="_blank">Otwórz w osobnej karcie</a></p>
     <p id="edited" class="play-live" hidden>Podgląd zmienionego pliku: dane są przykładowe, a procedury trafiają do dziennika. <button type="button" id="back">Wróć do działającego formularza</button></p>
     <iframe id="preview" title="Podgląd formularza"></iframe>
+    <pre id="text-view" class="play-text" hidden aria-label="Formularz jako tekst"></pre>
     <div class="play-panels">
       <details class="play-panel" id="log-panel" open><summary>Dziennik wywołań</summary><ol id="log" class="play-log"></ol></details>
       <details class="play-panel" id="values-panel"><summary>Wartości od programu</summary><div id="values" class="play-values"></div></details>

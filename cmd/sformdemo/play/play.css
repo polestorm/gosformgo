@@ -37,7 +37,12 @@ body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; fon
 .play-live a, .play-live button { color: var(--sf-accent); }
 .play-live button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
 .play-view iframe { flex: 1; min-height: 12rem; width: 100%; border: 0; background: var(--sf-bg); }
-.play-view iframe.play-stale { opacity: 0.45; }
+.play-view iframe.play-stale, .play-text.play-stale { opacity: 0.45; }
+/* Widok tekstowy: ten sam formularz narysowany znakami; wysokość wiersza 1.2, żeby linie ramek się stykały. */
+.play-view iframe[hidden], .play-text[hidden] { display: none; }
+.play-text { flex: 1; min-height: 12rem; margin: 0; padding: 0.75rem; overflow: auto; font: 0.85rem/1.2 ui-monospace, Menlo, Consolas, monospace; white-space: pre; color: var(--sf-text); background: var(--sf-bg); }
+.play-bar input[type="number"] { width: 5rem; font: inherit; color: inherit; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); padding: 0.2rem 0.4rem; }
+.play-bar label[hidden] { display: none; }
 .play-panels { max-height: 40%; overflow: auto; border-top: 1px solid var(--sf-line); background: var(--sf-surface); }
 .play-panel + .play-panel { border-top: 1px solid var(--sf-line); }
 .play-panel > summary { padding: 0.35rem 0.75rem; cursor: pointer; font-weight: 600; }

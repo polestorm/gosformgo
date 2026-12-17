@@ -124,6 +124,7 @@
       return li;
     }));
     preview.classList.toggle("play-stale", !resp.run);
+    textView.classList.toggle("play-stale", !resp.run);
     if (!resp.run) {
       // Formularz z błędem nie rusza: zostaje ostatni poprawny, przygaszony.
       state.textContent = "Błędów: " + (resp.problems || []).length;
@@ -159,8 +160,55 @@
     }
   }
 
+  // Widok tekstowy: ten sam działający formularz (także ten z programu), narysowany znakami przez serwer.
+  // Ramka zostaje w tle, więc wartości wpisane w HTML widać po przełączeniu na tekst.
+  var view = byId("view"), textView = byId("text-view"), textWidth = byId("text-width"), textSeq = 0;
+  function charWidth() {
+    var probe = el("span", "0000000000");
+    probe.style.visibility = "hidden";
+    probe.style.position = "absolute";
+    textView.appendChild(probe);
+    var w = probe.getBoundingClientRect().width / 10;
+    probe.remove();
+    return w || 8;
+  }
+  function columns() {
+    var typed = parseInt(textWidth.value, 10);
+    if (typed > 0) return Math.max(20, Math.min(typed, 200));
+    var style = getComputedStyle(textView);
+    var room = textView.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return Math.max(20, Math.floor(room / charWidth()));
+  }
+  function showText() {
+    var mode = view.value;
+    preview.hidden = !!mode;
+    textView.hidden = !mode;
+    byId("text-width-label").hidden = !mode;
+    if (!mode) return;
+    var path;
+    try { path = preview.contentWindow.location.pathname; } catch (e) { path = null; }
+    if (!path || path === "blank") return;
+    var mine = ++textSeq, width = columns();
+    textWidth.placeholder = "auto: " + width;
+    fetch(path + "text?width=" + width + (mode === "unicode" ? "&unicode=1" : ""))
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (text) { if (text !== null && mine === textSeq) textView.textContent = text; })
+      .catch(function () { /* tekst pojawi się przy następnym odświeżeniu */ });
+  }
+  view.addEventListener("change", function () { remember("sform-play-view", view.value); showText(); });
+  textWidth.addEventListener("input", showText);
+  var resized = null;
+  new ResizeObserver(function () {
+    clearTimeout(resized);
+    resized = setTimeout(function () { if (view.value && !textWidth.value) showText(); }, 120);
+  }).observe(preview.parentNode);
+  var savedView = recall("sform-play-view");
+  if (savedView !== null) view.value = savedView;
+  if (view.selectedIndex < 0) view.value = "";
+
   preview.addEventListener("load", function () {
     paint();
+    showText();
     preview.inert = false;
     preview.contentWindow.scrollTo(0, scroll);
     var sform = preview.contentWindow.sform;

@@ -49,5 +49,12 @@ func textButton(t *texter, n *Node, w int, c textCtx) block {
 	case n.attrs["default"].Raw == "true":
 		open, shut = t.g.primary, t.g.primaryEnd
 	}
-	return block{t.cut(open+t.text(n, "caption")+shut, w)}
+	text := t.cut(open+t.text(n, "caption")+shut, w)
+	switch {
+	case !t.st.boolProp(n, "enabled", true):
+		text = t.paint(styleMuted, text)
+	case n.attrs["default"].Raw == "true":
+		text = t.paint(styleStrong, text)
+	}
+	return block{text}
 }

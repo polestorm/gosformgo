@@ -2,8 +2,10 @@ package sform
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -111,6 +113,12 @@ func checkText(form *Form, xml string) string {
 			out := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
 			if rt != nil && w%2 == 1 { // okno z danymi podglądu, w części szerokości
 				out = rt.text(TextOptions{Width: w, Unicode: uni})
+			}
+			if w == 61 && !uni {
+				colored := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Color: true})
+				if sgr.ReplaceAllString(colored, "") != form.text(staticState{&Values{}, form}, TextOptions{Width: w}) {
+					return "colours change the text:\n" + colored
+				}
 			}
 			if !utf8.ValidString(out) {
 				return "the text is not valid UTF-8"
@@ -349,5 +357,88 @@ func TestTextGroupState(t *testing.T) {
 		if strings.Count(out, "[off]") != 2 || strings.Count(out, "[RO]") != 1 {
 			t.Errorf("unicode=%v: wrong state tags:\n%s", uni, out)
 		}
+	}
+}
+
+// REQ: TXT-008
+// TestTextColor: kolory ANSI wyróżniają tytuł, podpisy, błędy i wyłączone kontrolki, ale nie zmieniają układu:
+// tekst bez kodów jest taki sam jak bez kolorów, a każdy wiersz z kodem wraca na końcu do zwykłego pisma.
+func TestTextColor(t *testing.T) {
+	type colorForm struct {
+		Name Edit
+		Off  Edit
+		Save Button
+	}
+	form, err := Parse(strings.NewReader(`<form name="Colors" caption="Zamówienie">
+  <group caption="Dane" enabled="false"><edit name="Off" label="Wyłączone"/></group>
+  <edit name="Name" label="Nazwa"/>
+  <buttons><button name="Save" caption="Zapisz" default="true"/></buttons>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &colorForm{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target.Name.Error = "Wpisz nazwę"
+	for _, uni := range []bool{false, true} {
+		plain := rt.text(TextOptions{Width: 60, Unicode: uni})
+		colored := rt.text(TextOptions{Width: 60, Unicode: uni, Color: true})
+		if got := sgr.ReplaceAllString(colored, ""); got != plain {
+			t.Errorf("unicode=%v: colours change the text:\n%s\nwant\n%s", uni, got, plain)
+		}
+		for _, want := range []string{"\x1b[1mZamówienie\x1b[0m", "\x1b[1mDane\x1b[0m", "\x1b[2m[off]\x1b[0m", "\x1b[31m", "\x1b[1m" + map[bool]string{false: "[[ Zapisz ]]", true: "⟪ Zapisz ⟫"}[uni]} {
+			if !strings.Contains(colored, want) {
+				t.Errorf("unicode=%v: no %q in\n%s", uni, want, colored)
+			}
+		}
+		for i, line := range strings.Split(colored, "\n") {
+			if codes := sgr.FindAllString(line, -1); len(codes) > 0 && codes[len(codes)-1] != "\x1b[0m" {
+				t.Errorf("unicode=%v: line %d leaves a colour on: %q", uni, i+1, line)
+			}
+		}
+		if strings.ContainsFunc(plain, isStyle) || strings.Contains(plain, "\x1b") {
+			t.Errorf("unicode=%v: the text without colours has style marks", uni)
+		}
+	}
+}
+
+var sgr = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// REQ: TXT-009
+// TestRuntimeServesText: okno oddaje swój obraz tekstowy pod adresem text, w szerokości i zestawie znaków
+// z adresu, bez kolorów; tylko dla tej maszyny, jak strona.
+func TestRuntimeServesText(t *testing.T) {
+	type textForm struct{ Name Edit }
+	form, err := Parse(strings.NewReader(`<form name="Served" caption="Okno"><edit name="Name" label="Nazwa"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &textForm{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target.Name.Value = "Kowalski"
+	get := func(url string) (int, string) {
+		rec := httptest.NewRecorder()
+		rt.Handler().ServeHTTP(rec, httptest.NewRequest("GET", url, nil))
+		return rec.Code, rec.Body.String()
+	}
+	code, body := get("http://127.0.0.1/text?width=40&unicode=1")
+	if want := rt.text(TextOptions{Width: 40, Unicode: true}); code != 200 || body != want || !strings.Contains(body, "Kowalski") {
+		t.Errorf("text: %d\n%s\nwant\n%s", code, body, want)
+	}
+	if _, body := get("http://127.0.0.1/text?width=99999"); strings.Contains(body, "\x1b") || len(strings.SplitN(body, "\n", 2)[0]) > maxTextWidth {
+		t.Errorf("a width from the address is not capped, or the text has colours:\n%.200s", body)
+	}
+	if code, _ := get("http://example.com/text"); code != 403 {
+		t.Errorf("text served to another machine: %d", code)
+	}
+	var b strings.Builder
+	if err := rt.Text(&b, TextOptions{Width: 40, Unicode: true}); err != nil || b.String() != body {
+		t.Errorf("Runtime.Text differs from the served text")
 	}
 }
