@@ -45,13 +45,16 @@
     if (!(e.target.closest && e.target.closest(".sf-menu-list"))) closeAll();
     else if (e.target.closest(".sf-menu-item")) closeAll(); // polecenie idzie dalej jako click przycisku
   }, true);
-  // Przy otwartym menu najechanie na inną głowę paska przełącza listę, jak w oknach systemu.
+  // Przy otwartym menu najechanie przełącza listy, jak w oknach systemu: na pozycję z podmenu otwiera jej listę,
+  // na zwykłą pozycję zamyka listy otwarte obok niej (na pasku: wszystkie).
   document.addEventListener("mouseover", function (e) {
-    var head = e.target.closest && e.target.closest(".sf-menu-head");
-    if (!head || !usable(head) || head.getAttribute("aria-expanded") === "true") return;
-    var menu = head.closest(".sf-menu");
-    var nested = !head.parentNode.parentNode.classList.contains("sf-menu-bar");
-    if (nested || isOpen(menu)) open(head, false);
+    var entry = e.target.closest && e.target.closest(".sf-menu-head, .sf-menu-item");
+    if (!entry || entry.getAttribute("aria-expanded") === "true") return;
+    var menu = entry.closest(".sf-menu");
+    var level = entry.closest(".sf-menu-bar, .sf-menu-list");
+    if (level.classList.contains("sf-menu-bar") && !isOpen(menu)) return;
+    level.querySelectorAll(":scope > .sf-menu-group").forEach(function (g) { if (g !== entry.parentNode) close(g); });
+    if (entry.classList.contains("sf-menu-head") && usable(entry)) open(entry, false);
   });
 
   function combo(e) {

@@ -546,3 +546,6 @@ wzorce tekstu dopisane. Chrome na Macu (8766): `/play/keys` z polem w fokusie: `
 podmenu „Eksport” i wykonują „Do CSV”. Błąd znaleziony w Chrome: pozycja w zamkniętej liście była uznana za niedostępną
 i skrót nie działał; poprawione w `menu.js`. Skrótów zabieranych przez przeglądarkę narzędzie nie sprawdzi (naciśnięcia
 omijają przeglądarkę); próba należy do Michała.
+Poprawka po uwadze Michała (2026-12-17): przy otwartej „Edycji” najechanie na „Pomoc” (pozycja bez podmenu na pasku) nie
+zamykało listy. Teraz najechanie na zwykłą pozycję zamyka listy otwarte obok niej. Chrome (8766): Edycja → Pomoc zamyka
+listę i gasi podświetlenie; w „Plik” Eksport → Drukuj zamyka podmenu.
