@@ -23,9 +23,11 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
    w klamrach jest dla kontrolki bez nazwy, która tylko pokazuje. Wcześniej taki plik przechodził sprawdzenie,
    a strona wywracała się przy otwarciu (znalazł to test losowych formularzy).
 9. **[U] Bez warstwy tłumaczącej nazwy.** `{MaxDate}` w formularzu to metoda `MaxDate` w Go, pisana raz.
-10. **[P] Generator** tworzy z sform plik generowany w całości (struktura formularza z polami oraz interfejs
-    wymaganych metod: zdarzenia, wartości w klamrach, źródła list) i dopisuje puste szkice w pliku
-    użytkownika, niczego w nim nie usuwając. Brak metody albo literówka to błąd kompilacji, bez refleksji.
+10. **[U] Wiązanie przez refleksję przy starcie, bez generatora** (decyzja Michała z 2026-12-17, wariant 1 z trzech:
+    refleksja / generator obok niej / sam generator). `Bind` porównuje strukturę programu z plikiem i przy starcie
+    podaje wszystkie braki; `sform skeleton` drukuje szkielet do skopiowania. Pierwotna propozycja (plik
+    generowany w całości, interfejs metod, literówka jako błąd kompilacji) zostaje możliwa później jako dodatek
+    obok refleksji, bez łamania zgodności; na v0.1.0 jej nie robimy.
 11. **[U] Kopiowanie wartości tylko wtedy, gdy istnieje osobny model danych.** Gdy modelu nie ma, struktura
     formularza jest danymi programu. Gdy model ma te same nazwy, **[P]** generator daje funkcje kopiujące
     (jedno wywołanie przy otwarciu, jedno przy zapisie). sform nie sięga wprost do pól modelu dziedzinowego.

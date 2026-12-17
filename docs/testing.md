@@ -527,3 +527,11 @@ obraz w `Form.HTML` i `Form.Text`, szkielet z `sform.Tree[sform.TreeNode]` bez s
 „Węzły w pliku” w `42-tree`; wzorce tekstu odświeżone. `go test ./...` w obu modułach przechodzi; `FuzzForm` 60 s lokalnie
 (`-parallel 2`) bez znalezisk. `TestProcedureContinuesAfterQuestions` padł raz w pełnym przebiegu (znana niestabilność,
 wpis wyżej) i przeszedł w następnym.
+
+## 2026-12-17: niestabilny `TestProcedureContinuesAfterQuestions` naprawiony
+
+Przyczyna była w teście, nie w bibliotece (ślad żądań w obsłudze strony, 400 przebiegów): po odpowiedzi na pytanie strona
+formularza dostaje stan pośredni z `data-sf-sync`, a test zamiast wysłać `sync` z tej strony otwierał adres jeszcze raz.
+Gdy procedura zdążyła się w tym czasie skończyć, ponowne otwarcie samo przechodziło do HubForm, a `sync` wysłany z HubForm
+dawał pusty adres. Przeglądarka robi to, co teraz test: wysyła `sync` ze strony, którą dostała (pomocnik `web.client`).
+Przed poprawką ok. 1,5% porażek (5–8 na 300), po niej 2000 przebiegów bez porażki, 300 z `-race` czystych.

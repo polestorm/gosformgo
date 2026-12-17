@@ -167,16 +167,25 @@ func (wb *web) open(path string) (*liveClient, string, string) {
 			path = resolve(path, loc)
 			continue
 		}
-		m := tokenRe.FindStringSubmatch(body)
-		if status != 200 || m == nil {
+		if status != 200 {
 			wb.t.Fatalf("GET %s: status %d, not a form page:\n%s", path, status, body)
 		}
-		c := &liveClient{t: wb.t, srv: wb.srv, path: strings.TrimSuffix(path, "/"), token: m[1], user: wb.user}
-		c.version, _ = strconv.ParseInt(m[2], 10, 64)
-		return c, path, body
+		return wb.client(path, body), path, body
 	}
 	wb.t.Fatalf("too many redirects from %s", path)
 	return nil, "", ""
+}
+
+// client to strona już pobrana spod path, gotowa wysyłać zdarzenia, jak przeglądarka, która ją pokazuje.
+func (wb *web) client(path, body string) *liveClient {
+	wb.t.Helper()
+	m := tokenRe.FindStringSubmatch(body)
+	if m == nil {
+		wb.t.Fatalf("GET %s: not a form page:\n%s", path, body)
+	}
+	c := &liveClient{t: wb.t, srv: wb.srv, path: strings.TrimSuffix(path, "/"), token: m[1], user: wb.user}
+	c.version, _ = strconv.ParseInt(m[2], 10, 64)
+	return c
 }
 
 // REQ: APP-001
@@ -517,10 +526,11 @@ func TestProcedureContinuesAfterQuestions(t *testing.T) {
 	c, _, _ = wb.open(path)
 	c.send("click", "Leave", nil)
 	answer()
+	// Stan pośredni prosi o końcowy ze swojej strony, jak przeglądarka. Ponowne otwarcie adresu byłoby wyścigiem:
+	// gdy procedura zdąży się skończyć, samo przejdzie do HubForm, a sync z HubForm nie ma już dokąd prowadzić.
 	status, loc, page := wb.do("GET", path)
 	if status == 200 && strings.Contains(page, "data-sf-sync") {
-		p, _, _ = wb.open(path)
-		loc = p.send("sync", "", nil).Go
+		loc = wb.client(path, page).send("sync", "", nil).Go
 	}
 	if !strings.Contains(loc, "HubForm") {
 		t.Errorf("after the answer the program opened HubForm, the page got %q (%d)", loc, status)

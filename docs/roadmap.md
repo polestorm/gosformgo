@@ -27,14 +27,14 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 |---|---|
 | K1 | spełnione w prototypie (`TestErrors`) |
 | K2 | spełnione dla formularzy kontrahenta i faktury |
-| K3 | spełnione; wiązanie przez refleksję, nie przy kompilacji (pkt 10) |
+| K3 | spełnione; wiązanie przez refleksję przy starcie, nie przy kompilacji (ADR 0003 pkt 10, decyzja z 2026-12-17) |
 | K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
 | K5 | spełnione |
 | K6 | w toku (2026-12-17): limity w parserze, fuzzery `FuzzForm` i `FuzzEvent`, testy losowych formularzy i zdarzeń; kampania 24 h rdzenia na `8ed7cb1` dla `FuzzForm` i `FuzzEvent` bez znalezisk (`docs/test-log.md`); brakuje `FuzzFormats` i kampanii na bieżącym kodzie |
 | K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
 | K8 | spełnione |
 | K9 | spełnione (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`, z zatwierdzeniem powodem i hasłem (ADR 0022) |
-| K10 | szkielet |
+| K10 | README w układzie rodziny (2026-12-17): słabsze strony, przykład programu sprawdzony uruchomieniem, Status z fuzzingiem, korpus testów, brak porównania z odesłaniem do metodologii; czeka na przegląd Michała |
 
 ## Układ kodu (od 2026-12-15)
 

@@ -50,6 +50,10 @@ type CustomerForm struct {
 	Save sform.Button
 }
 
+func (f *CustomerForm) FormShow() {
+	f.Name.SetFocus()
+}
+
 func (f *CustomerForm) SaveClick() {
 	// Runs only when the name is filled in and the tax number is correct.
 	if taken(f.NIP.Value) {
@@ -60,14 +64,27 @@ func (f *CustomerForm) SaveClick() {
 
 The names in the file are a contract: at start the library reports every field and procedure the program lacks.
 
-Where it is weaker, by design or for now: no layout in pixels and no colours or fonts in a form; no expressions
-in the file (a condition is a value the program supplies); only the HTML renderer exists; the table is a
-temporary stand-in for a separate component; character masks are not supported yet and the named formats are mostly
-Polish (tax, personal and company numbers, post codes); there has been no fuzzing campaign yet.
+Where it is weaker, by design or for now:
+
+- no layout in pixels and no colours or fonts in a form: a form that must look exactly like a paper original is
+  not its job;
+- no expressions in the file: a condition is a value the program supplies, so even a small rule needs Go code;
+- the window is a page in a browser, served by the program on the local machine; there is no native window yet,
+  and the plain-text renderer draws and copies a form but does not take input;
+- the event server is for one machine (a local address and a page token), not for a public web site;
+- character masks are not supported yet, and the named field formats are mostly Polish (tax, personal and company
+  numbers, post codes);
+- tested mainly in Chrome; Safari and Firefox get less attention;
+- a prototype: no release yet, and fuzzing has so far run on an earlier commit only.
 
 ## Contents
 
-- `sform/`: the library: parser and contract, HTML and plain-text renderers, binding and the event server;
+- `sform/`: the library: parser and contract, HTML and plain-text renderers, binding and the event server. Each
+  element lives in its own file and registers itself; the core names none of them. The elements: `form`, `fields`,
+  `row`, `columns`, `panels`, `group`, `tabs`, `buttons`; `edit` (also multi-line, password and formatted text),
+  `number` (also money, quantity and a slider), `date`, `check`, `choice`, `lookup`, `file`, `files`, `note`,
+  `progress`, `button`; `table` (browse, filter, sort, edit, totals), `tree`, `calendar`, `matrix`, `checklist`,
+  `stages`, `sortlist`, `transfer`, `viewer`, `history`, `signature`;
 - `cmd/sform`: `check`, `contract`, `skeleton`, `render` (HTML) and `text` (ASCII or Unicode, optionally with
   terminal colours) for a form file;
 - `cmd/sformdemo`: example forms with their procedures and a page showing every control next to its source; a
@@ -83,16 +100,65 @@ go run ./cmd/sform text -unicode -color cmd/sformdemo/gallery/00-overview.sform.
 go run -C cmd/sformdemo .   # then open http://127.0.0.1:8765/ or http://127.0.0.1:8765/play/
 ```
 
+A program with one window, using the form and struct from above (the form file embedded with `go:embed`):
+
+```go
+//go:embed customer.sform.xml
+var customerFile string
+
+func main() {
+	form, err := sform.Parse(strings.NewReader(customerFile))
+	if err != nil {
+		log.Fatal(err) // the error names the line and a stable code (docs/errors.md)
+	}
+	rt, err := sform.Bind(form, &CustomerForm{})
+	if err != nil {
+		log.Fatal(err) // a field or procedure the form needs is missing
+	}
+	log.Fatal(http.ListenAndServe("127.0.0.1:8765", rt.Handler()))
+}
+```
+
+A program with many windows registers its forms with `sform.NewApp`, `sform.Register` and
+`sform.RegisterDialog`; a procedure opens another window with `Window.Open` or `Window.ShowModal`, or asks a question
+with `Window.Ask`. `cmd/sformdemo` shows all of it.
+
 ## Status
 
-Prototype, see [docs/roadmap.md](docs/roadmap.md). No release and no fuzzing campaign yet
-([docs/test-log.md](docs/test-log.md)).
+Prototype, see [docs/roadmap.md](docs/roadmap.md); no release yet. The criteria for the first release are in
+[ADR 0001](docs/adr/0001-scope-and-acceptance.md).
+
+Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (the form parser) and `FuzzEvent`
+(the event server), 24 core hours each on commit 8ed7cb1 (4 hours wall clock on 6 cores), no findings;
+`FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. A campaign of all four fuzzers on a later
+commit (cb9d356) is under way.
+
+## The test corpus
+
+Everything the tests read is in the repository:
+
+- `sform/testdata/*.sform.xml` with `*.values.json` and `*.golden.html`: forms whose HTML must not change by a
+  single byte (criterion K2);
+- `cmd/sformdemo/gallery/`: one form for every kind of element (31 files); the tests check that every element has
+  one, and `sform/testdata/text/` holds the plain-text picture of each, in ASCII and Unicode at two widths;
+- `sform/testdata/fuzz/`: seeds of the fuzzers;
+- `requirements/`: the requirements; a test checks that every accepted one is named by a test (`REQ:` comments).
+
+`go test ./...` runs them all; `cmd/sformdemo` is a separate module, so run its tests there as well.
+
+## How the comparison was measured
+
+It was not: no other library does the same job, so the table above lists features, not numbers
+([docs/methodology.md](docs/methodology.md)).
 
 ## Documentation
 
 - [docs/examples.md](docs/examples.md): three example forms (in Polish);
 - [docs/errors.md](docs/errors.md): error codes;
+- [docs/CHANGELOG.md](docs/CHANGELOG.md): changes;
 - [docs/adr/](docs/adr/README.md): design decisions (in Polish);
+- [docs/roadmap.md](docs/roadmap.md), [docs/testing.md](docs/testing.md): plan and dated measurements (in Polish);
+- [docs/test-log.md](docs/test-log.md): fuzzing campaigns and corpus runs;
 - [docs/provenance.md](docs/provenance.md): what the code is written from.
 
 ## License
