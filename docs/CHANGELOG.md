@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Toolbar (ADR 0038): `<toolbar>` at the top of a form, with `<tool>` buttons that show only an icon (the caption
+  is the tooltip and the accessible name) and `<separator>`. A tool works like a button; `toggle="true"` makes it
+  stay down, kept in `sform.ToolButton.Down`. A narrow toolbar wraps to a second row.
 - Window menu (ADR 0037): `<menu>` at the top of a form with `<submenu>`, `<menuitem>` and `<separator>`. An item
   works like a button (`onclick`, `sform.MenuItem` for its state). Shortcuts are written as in Delphi (`Ctrl+S`,
   `Ctrl+Shift+E`, `F9`); on a Mac `Ctrl` means `Cmd`. The parser refuses `Alt` and shortcuts the browser or the

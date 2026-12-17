@@ -60,6 +60,13 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   na kolumnie dopuszcza tylko `type="number"`. Kolumna bez `type` pokazuje godzinę, ale jej nie edytuje.
 - **Reguły między polami** (karta niezgodności, 2026-12-15). Komunikat o całej tabeli („dodaj co najmniej jedno
   działanie”) trafia do notatki nad przyciskami, bo tabela nie ma własnego miejsca na błąd.
+- **Domyślne nazwy procedur jako opcja opt-in** (pomysł Michała z 2026-12-17, ADR 0004 pkt 18). Element bez `onclick`
+  wołałby `{Name}Click`. Propozycja Claude'a: atrybut formularza z nazwaną wartością, np. `<form events="by-name">`,
+  bo wtedy reguła jest widoczna w pliku, który czyta człowiek i każdy odbiorca, a nie schowana w programie;
+  w takim formularzu brak metody `{Name}Click` u nazwanego przycisku, pozycji menu i przycisku paska jest błędem przy
+  starcie (wyjątek: przycisk z samym `result`), więc literówka dalej wychodzi. Inne miejsca: opcja wiązania w Go (reguła
+  niewidoczna w pliku, inny program czyta ten sam plik inaczej) albo atrybut przy elemencie (niewiele oszczędza).
+  Otwarte: czy też `onchange` → `{Name}Change` i podobne.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
 

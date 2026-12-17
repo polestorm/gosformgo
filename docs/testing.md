@@ -554,3 +554,12 @@ a po kliknięciu „Pomocy” najechanie na „Edycję” też nie. Dodany stan 
 kliknięcia na pasku do kliknięcia obok, Esc, wykonania polecenia z listy albo ponownego kliknięcia otwartej pozycji.
 Chrome (8766): Plik → Edycja → Pomoc → Edycja otwiera „Edycję”; klik „Pomoc” woła `HelpClick`, potem najechanie na
 „Edycję” ją otwiera; po Esc najechanie na „Plik” niczego nie otwiera.
+
+## 2026-12-17: pasek narzędzi (ADR 0038)
+
+`TestToolbarRunsProcedures` (przyciski wołają procedury, przełączany zmienia `Down` przed procedurą, wyłączony nic nie woła,
+`down="true"` na starcie, pasek pod menu i nad polami, tekst), `TestToolbarChecked` (pusty pasek, sam separator, brak `icon`
+albo `caption`, przełączany bez nazwy, `down` bez `toggle`, pasek nie na górze, dwa paski, `<tool>` poza paskiem; menu i pasek
+w obu kolejnościach). Przykład `21-menu` z paskiem, wzorce tekstu odświeżone. Chrome (8766): „Filtr” po kliknięciu wciśnięty
+(`aria-pressed="true"`), dziennik `FilterClick`, `SaveClick`; strzałki i End chodzą po dostępnych przyciskach, pomijają
+wyłączony „Eksport”; przy szerokości podglądu 190 px dwa ostatnie przyciski schodzą do drugiego rzędu.

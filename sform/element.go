@@ -63,7 +63,7 @@ type element struct {
 	attrs     map[string]attrSpec
 	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
 	children  []string // nazwy elementów; "@flow", "@control" i "@top" oznaczają grupy
-	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu okna).
+	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
 	top      bool
 	text     bool // element ma treść tekstową
 	flow     bool // może stać wprost w formularzu, zakładce i grupie
@@ -124,7 +124,9 @@ type element struct {
 	after     func(rt *Runtime, n *Node, b *binding, click bool) bool
 	aside     bool // nazwany element w tabeli, który nie jest polem wiersza
 	clickable bool // kliknięcie woła onclick
-	noCell    bool // kontrolka nie może stać w kolumnie tabeli
+	// press działa po kliknięciu dostępnego elementu, przed onclick (np. przycisk przełączany zmienia stan).
+	press  func(rt *Runtime, n *Node, b *binding)
+	noCell bool // kontrolka nie może stać w kolumnie tabeli
 	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
 	// download oddaje i-ty plik elementu, gdy użytkownik go otwiera.

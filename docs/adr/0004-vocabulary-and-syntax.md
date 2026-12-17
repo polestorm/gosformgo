@@ -24,18 +24,20 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
     Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
     Rozstrzygnięcia Michała z 2026-12-17: **[U] menu tak, przed v0.1.0** (`menu`/`submenu`/`menuitem`, `separator`;
-    wykonane, ADR 0037), **[U] pasek narzędzi `toolbar` później**; `split`, `output` i `status`
+    wykonane, ADR 0037), **[U] pasek narzędzi `toolbar`** zaraz po menu (wykonane, ADR 0038); `split`, `output` i `status`
     bez decyzji (dziś zastępują je panele, `readonly` i komunikaty).
 18. **[U] Bez akcji jak `TActionList`, na razie i być może wcale** (decyzja Michała z 2026-12-17; propozycja: podpis,
     skrót i dostępność raz w `actions`, użyte w menu i na pasku przez `action="…"`). Pozycja menu i przycisk mają
     więc własne `onclick`, podpis, skrót i dostępność, jak `TMenuItem` bez akcji; to samo polecenie w dwóch
     miejscach program obsługuje osobno.
+    **[U] Bez domyślnych nazw procedur** (decyzja Michała z 2026-12-17): element bez `onclick` niczego nie woła;
+    nazwa procedury stoi w pliku jawnie, jak `OnClick = NewClick` w `.dfm`. Domyślne `{Name}Click` tylko wtedy,
+    gdy metoda istnieje, ukryłoby literówkę (`SaevClick` wygląda na inną metodę, więc niezgodności nie da się
+    wykryć). Nazwę podpowiadają narzędzia: `sform skeleton`, później kreator. Opcja opt-in jest w pytaniach otwartych.
 19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
     trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
-    osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Zakres komponentu
-    (edycja, przeglądanie, oba) i stosunek do GoGridGo (pkt 7a) są otwarte.
-    Tabela z prototypu (niżej) jest **tymczasowa**: wystarcza, żeby przykład faktury przeszedł, i nie jest
-    wzorem dla komponentu.
+    osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Komponent edytuje
+    i przegląda (ADR 0012); GoGridGo zostaje osobnym projektem, bez `<grid>` w sform (ADR 0007).
 
     **[U] Kolumny są opt-in, jak w TDBGrid** (decyzja z 2026-12-15):
     - bez kolumn (`<table name="Salaries"/>`) tabela pokazuje wszystko, co daje źródło, w jego kolejności
@@ -53,19 +55,6 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     - zmiany użytkownika końcowego w działającym programie (szerokości, kolejność) to ustawienia użytkownika,
       nie formularza, i nie trafiają do pliku sform.
 
-    **[P] Tabela tymczasowa** (prototyp 2026-12-14):
-    - kolumna zawiera dokładnie jedną zwykłą kontrolkę; tabela tylko do odczytu to ten sam zapis z `readonly="true"`;
-    - wiersze należą do pola o nazwie tabeli, więc `source` i `selected` na tabeli odpadły (w przykładzie 9.2 w `docs/examples.md`
-      `name="Lines" source="Lines"` deklarowało tę samą nazwę dwa razy);
-    - nazwy kontrolek w kolumnach to pola wiersza (pkt 7); po stronie Go wiersz jest zwykłą strukturą danych
-      (`string`, dla pola wyboru `bool`), więc nowy wiersz to po prostu wartość: `append(f.Lines.Rows, InvoiceLine{…})`;
-    - tabela po stronie Go to `sform.Table[R]` z polami `Rows` i `Selected` (numer wskazanego wiersza, -1 gdy brak)
-      oraz metodami `Current`, `Remove`, `SetError(wiersz, kolumna, komunikat)`;
-    - **procedura zdarzenia tabeli dostaje numer wiersza:** `func (f *InvoiceForm) LineChange(row int)`
-      (odpowiedź na dawną sprawę otwartą); kontrolka w kolumnie nie ma własnego `onchange`;
-    - wskazany wiersz to ten, w którym jest użytkownik; strona zgłasza go programowi zdarzeniem, bo od niego
-      zależy np. `enabled="{HasSelectedLine}"`; gdy program wskaże inny wiersz (po „Dodaj pozycję”), kursor
-      przechodzi do jego pierwszej edytowalnej komórki.
 20. **[U] Data:** `min` i `max` jak przy `number`, literały zawsze w ISO (`2026-01-01`). Format wyświetlania
     nie jest atrybutem kontrolki, tylko ustawieniem całej aplikacji (potwierdzone 2026-12-14).
     **[P]** Dokładność jako cecha znaczeniowa, np. `precision="month"`.

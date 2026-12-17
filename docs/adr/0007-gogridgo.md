@@ -13,8 +13,9 @@ i w prototypie nie jest używane. To inna kontrolka niż `<table>`:
 | Odświeżanie | własny skrypt sform, stan w Go | HTMX i parametry adresu |
 | Zależności | brak | excelize (eksport), własne CSS i JS, ikony Lucide |
 
-Miejsce styku to lista tylko do odczytu, jak w przykładzie 9.3. **[P]** Zamiast rozbudowywać `<table>` o filtry
-i stronicowanie, sform mógłby mieć osobny element (np. `<grid>`), którego odbiorca HTML oddaje rysowanie GoGridGo,
-a formularz dostaje tylko wskazany wiersz i zdarzenie aktywacji. Do rozstrzygnięcia: HTMX wewnątrz formularza
-(pkt 27a tego nie przewiduje), źródło SQL wobec zasady, że stan należy do struktury formularza, oraz to, że
-inne odbiorniki (TUI, Fyne) nie mają GoGridGo.
+Miejsce styku to lista tylko do odczytu, jak w przykładzie 9.3.
+
+**[U] Bez `<grid>`** (decyzja Michała z 2026-12-17): przeglądanie robi `<table>` w trybie przeglądowym (ADR 0012:
+filtr, sortowanie, stronicowanie, podsumowanie, zaznaczanie, układ kolumn użytkownika), a GoGridGo zostaje osobnym
+projektem do programów stron. Czego brakuje (eksport, bardzo duże zbiory), dorabiamy w `<table>`, np. źródło
+stronicowane po stronie programu, a nie przez osadzanie obcej kontrolki.

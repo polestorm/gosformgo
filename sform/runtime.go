@@ -607,6 +607,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian. Domyślny działa
 		// tylko wtedy, gdy wartości zgadzają się z plikiem formularza.
 		if now := rt.render(); now.clickable[n.Key] && (n.attrs["default"].Raw != "true" || rt.complete(now, func(*Node) bool { return true })) && settled {
+			if press := vocabulary[n.Kind].press; press != nil && rt.bound[n.Key] != nil {
+				press(rt, n, rt.bound[n.Key])
+			}
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}

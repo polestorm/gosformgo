@@ -1,0 +1,13 @@
+/* Pasek narzędzi (ADR 0038): jeden rząd ikon pod menu; za wąski zawija się do następnego rzędu. */
+.sf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; margin: -0.5rem 0 1rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--sf-line); }
+.sf-menu + .sf-toolbar { margin-top: -0.7rem; }
+.sf-tool {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; padding: 0;
+  color: var(--sf-text); background: none; border: 1px solid transparent; border-radius: var(--sf-radius); cursor: pointer;
+}
+.sf-tool .sf-svg { width: 1.15rem; height: 1.15rem; margin: 0; }
+.sf-tool:hover, .sf-tool:focus-visible { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); outline: none; }
+.sf-tool:focus-visible { border-color: var(--sf-accent); }
+.sf-tool[aria-pressed="true"] { background: color-mix(in srgb, var(--sf-accent) 22%, transparent); border-color: color-mix(in srgb, var(--sf-accent) 45%, transparent); }
+.sf-tool:disabled { color: var(--sf-off); background: none; border-color: transparent; cursor: default; }
+.sf-tool-separator { width: 1px; height: 1.4rem; margin: 0 0.3rem; background: var(--sf-line); }

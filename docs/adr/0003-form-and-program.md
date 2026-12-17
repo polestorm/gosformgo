@@ -29,10 +29,12 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     generowany w całości, interfejs metod, literówka jako błąd kompilacji) zostaje możliwa później jako dodatek
     obok refleksji, bez łamania zgodności; na v0.1.0 jej nie robimy.
 11. **[U] Kopiowanie wartości tylko wtedy, gdy istnieje osobny model danych.** Gdy modelu nie ma, struktura
-    formularza jest danymi programu. Gdy model ma te same nazwy, **[P]** generator daje funkcje kopiujące
-    (jedno wywołanie przy otwarciu, jedno przy zapisie). sform nie sięga wprost do pól modelu dziedzinowego.
-12. **[P] Start od logiki:** narzędzie może jednorazowo utworzyć wstępny sform z istniejącej struktury Go;
-    potem źródłem jest sform.
+    formularza jest danymi programu. Gdy model ma te same nazwy, **[U]** generator daje funkcje kopiujące
+    (jedno wywołanie przy otwarciu, jedno przy zapisie), **po v0.1.0, razem z pkt 12** (decyzja Michała
+    z 2026-12-17): oba czytają strukturę Go, więc robi je jedno narzędzie. sform nie sięga wprost do pól modelu dziedzinowego.
+12. **[U] Start od logiki, po v0.1.0** (decyzja Michała z 2026-12-17): narzędzie może jednorazowo utworzyć wstępny
+    sform z istniejącej struktury Go; potem źródłem jest sform. Nie przed wydaniem: potrzebę sprawdzimy na pierwszym
+    prawdziwym programie, a kreator może ją zastąpić.
 
 13a. **[U] Odwołanie do pola tego samego formularza** (decyzja z 2026-12-14). `visible="{Active}"`, gdzie `Active`
     to pole wyboru z tego formularza, znaczy „idź za tym polem”; program niczego nie dostarcza. Dopuszczone

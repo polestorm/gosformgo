@@ -1,4 +1,4 @@
-<form name="MenuForm" caption="Menu okna">
+<form name="MenuForm" caption="Menu i pasek narzędzi">
   <!-- Menu stoi na samej górze formularza. Skrót zapisuje się jak w Delphi (Ctrl+S); na Macu działa jako Cmd+S. -->
   <menu>
     <submenu caption="Plik">
@@ -18,9 +18,21 @@
     </submenu>
     <menuitem name="Help" caption="Pomoc" shortcut="Shift+F2" onclick="HelpClick"/>
   </menu>
+  <!-- Pasek narzędzi: same ikony, podpis widać w podpowiedzi. Bez akcji: to samo polecenie co w menu woła tę samą
+       procedurę. Przycisk przełączany (toggle) trzyma stan w programie, w polu Down. -->
+  <toolbar>
+    <tool name="ToolNew" icon="add" caption="Nowy" onclick="NewClick"/>
+    <tool name="ToolSave" icon="save" caption="Zapisz" onclick="SaveClick"/>
+    <tool name="ToolPrint" icon="print" caption="Drukuj" onclick="PrintClick"/>
+    <separator/>
+    <tool name="ToolFind" icon="search" caption="Znajdź" onclick="FindClick"/>
+    <tool name="ToolFilter" icon="filter" caption="Filtr" toggle="true" onclick="FilterClick"/>
+    <tool name="ToolExport" icon="download" caption="Eksport" enabled="false"/>
+  </toolbar>
   <fields>
     <edit name="Title" label="Tytuł"/>
   </fields>
   <note>Menu otwiera kliknięcie albo Tab i strzałka w dół; strzałki chodzą po pozycjach, Esc zamyka.
+Na pasku narzędzi strzałki chodzą po przyciskach; „Filtr” zostaje wciśnięty po kliknięciu.
 Skróty działają także w polu tekstowym. Wywołania widać w dzienniku pod spodem.</note>
 </form>

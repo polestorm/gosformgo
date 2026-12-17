@@ -1,11 +1,16 @@
-Menu okna
-=========
+Menu i pasek narzędzi
+=====================
 
 Plik  Edycja  Pomoc
+--------------------------------------------------------------------------------
+
+[ Nowy ] [ Zapisz ] [ Drukuj ] | [ Znajdź ] [ Filtr ] [. Eksport .]
 --------------------------------------------------------------------------------
 
 Tytuł  [_______________________________________________________________________]
 
 Menu otwiera kliknięcie albo Tab i strzałka w dół; strzałki chodzą po pozycjach,
 Esc zamyka.
+Na pasku narzędzi strzałki chodzą po przyciskach; „Filtr” zostaje wciśnięty po
+kliknięciu.
 Skróty działają także w polu tekstowym. Wywołania widać w dzienniku pod spodem.
