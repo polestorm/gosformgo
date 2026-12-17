@@ -122,3 +122,48 @@ func TestInheritedOptions(t *testing.T) {
 		}
 	}
 }
+
+// Grupa tylko do odczytu: pliku nie da się wybrać ani usunąć, także gdy strona przyśle go mimo to; zwykły
+// przycisk działa, bo to działanie, a nie wartość pola.
+// REQ: CTL-042
+func TestReadOnlyGroupKeepsFiles(t *testing.T) {
+	p := newInstances(t, false)
+	form, err := Parse(strings.NewReader(`<form name="LockedDocsForm">
+  <group readonly="true">
+    <file name="Doc"/>
+    <files name="Att"/>
+    <buttons><button name="Close" caption="Zamknij" onclick="CloseClick"/></buttons>
+  </group>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var target *lockedDocs
+	if err := Register(p.app, form, func(*Create) (*lockedDocs, error) {
+		target = &lockedDocs{}
+		target.Att.Items = []Attachment{{Name: "umowa.pdf", Data: []byte("x")}}
+		return target, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	c, _, page := p.open("/LockedDocsForm/")
+	if !strings.Contains(tagOf(page, "sf-LockedDocsForm-Doc"), " disabled") {
+		t.Error("the file picker in a read-only group should be off")
+	}
+	c.upload("Doc", "skan.png", []byte("png"))
+	c.upload("Att", "nowy.pdf", []byte("pdf"))
+	c.tell("Att", "remove:0:umowa.pdf")
+	c.send("click", "Close", nil)
+	if target.Doc.Name != "" || len(target.Att.Items) != 1 || target.Att.Items[0].Name != "umowa.pdf" || !target.closed {
+		t.Errorf("read-only files changed or the button did not work: %q %+v closed=%v", target.Doc.Name, target.Att.Items, target.closed)
+	}
+}
+
+type lockedDocs struct {
+	Doc    File
+	Att    Files
+	Close  Button
+	closed bool
+}
+
+func (f *lockedDocs) CloseClick() { f.closed = true }

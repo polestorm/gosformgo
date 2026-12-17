@@ -23,6 +23,9 @@ co w nim stoi. To samo dotyczy opcji, które dziś są na formularzu i na kontro
    zawsze własne `Enabled = true`, więc wygrywałaby z panelem i wyłączenie panelu nic by nie dawało. Tak działa też Delphi.
    Własny stan kontrolki (`Control.Enabled`) się nie zmienia; po otwarciu kontenera kontrolka wraca do niego. Serwer nie
    przyjmuje zmian ani kliknięć w zamkniętym kontenerze (K4), bo liczy to ta sama funkcja co strona.
+3a. **[U] Tylko do odczytu chroni wartości, nie działania** (Michał, 2026-12-17). Przyciski w grupie tylko do odczytu działają
+   (zapis, zamknięcie). Wybór i usuwanie plików w `<file>` i `<files>` są wyłączone, bo zmieniają wartość pola; plik
+   przysłany mimo to serwer odrzuca. Wyłączona grupa (`enabled="false"`) wyłącza także przyciski.
 4. **[P] Wartość w klamrach na kontenerze ma pierwszeństwo przed stanem `Panel`**, jak na każdej kontrolce.
 5. **[P] `spelling` zostaje poza mechanizmem**: jego wartość na formularzu znaczy co innego (stan przełącznika użytkownika,
    ADR 0033) niż na polu (wyłączenie). Kandydaci na później: `required` (kłopot: pole zaznaczenia w grupie stałoby się

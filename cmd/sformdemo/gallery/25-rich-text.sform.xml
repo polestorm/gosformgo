@@ -1,5 +1,5 @@
-<form name="RichTextForm" caption="Pisanie w gotowym tekście (próba)">
-  <note format="markdown">Ten sam plik co w poprzednim przykładzie: edytor wybiera program (`App.RichText`). Ostatni przycisk paska pokazuje źródło. Na początku wiersza działa `-`, `1.`, `[]` i `#` ze spacją; Tab zmienia poziom listy, a Ctrl+K zakłada odnośnik. Wklejanie z Worda zachowuje formatowanie.</note>
-  <edit name="Description" label="Opis" lines="16" format="markdown" placeholder="Zacznij pisać" value="## Przegląd umowy&#10;&#10;Zapis **pogrubiony**, *pochylony* i `kod`.&#10;&#10;- pierwszy punkt&#10;- drugi punkt&#10;  1. krok&#10;  2. następny krok&#10;- [x] sprawdzone&#10;- [ ] do zrobienia&#10;&#10;| Pozycja | Kwota |&#10;|---|---|&#10;| tabela wraca bez zmian | 12 |"/>
+<form name="RichTextForm" caption="Pisanie w gotowym tekście" spelling="true" spellingswitch="true">
+  <note format="markdown">Ten sam plik co w poprzednim przykładzie: edytor wybiera program (`App.RichText`). Ostatni przycisk paska pokazuje źródło. Na początku wiersza działa `-`, `1.`, `[]` i `#` ze spacją; Tab zmienia poziom listy, a Ctrl+K zakłada odnośnik. Wklejanie z Worda zachowuje formatowanie. Pisownię sprawdza przeglądarka: przycisk na pasku działa na to pole, a ten nad formularzem na wszystkie.</note>
+  <edit name="Description" label="Opis" lines="16" format="markdown" placeholder="Zacznij pisać" value="## Przegląd umowy&#10;&#10;Zapis **pogrubiony**, *pochylony* i `kod`, a tu błendny wyras.&#10;&#10;- pierwszy punkt&#10;- drugi punkt&#10;  1. krok&#10;  2. następny krok&#10;- [x] sprawdzone&#10;- [ ] do zrobienia&#10;&#10;| Pozycja | Kwota |&#10;|---|---|&#10;| tabela wraca bez zmian | 12 |"/>
   <edit name="Plain" label="Bez formatowania" lines="3"/>
 </form>
