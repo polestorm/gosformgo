@@ -20,7 +20,11 @@
   function close(group) { // zamyka listę grupy i wszystkie listy pod nią
     group.querySelectorAll(".sf-menu-head[aria-expanded='true']").forEach(function (h) { h.setAttribute("aria-expanded", "false"); listOf(h).hidden = true; });
   }
-  function closeAll() { document.querySelectorAll(".sf-menu").forEach(close); }
+  // Menu aktywne (jak w Windows): od kliknięcia na pasku do kliknięcia obok, Esc albo wykonania polecenia z listy.
+  // Dopóki jest aktywne, najechanie na pozycję paska z podmenu otwiera jej listę, nawet gdy żadna nie jest otwarta.
+  function closeAll() {
+    document.querySelectorAll(".sf-menu").forEach(function (menu) { close(menu); menu.removeAttribute("data-sf-active"); });
+  }
   function open(head, focusFirst) {
     var level = head.closest(".sf-menu-bar, .sf-menu-list");
     level.querySelectorAll(":scope > .sf-menu-group").forEach(function (g) { if (g !== head.parentNode) close(g); });
@@ -38,12 +42,21 @@
 
   document.addEventListener("click", function (e) {
     var head = e.target.closest && e.target.closest(".sf-menu-head");
+    var bar = e.target.closest && e.target.closest(".sf-menu-bar");
     if (head && usable(head)) {
-      if (head.getAttribute("aria-expanded") === "true") close(head.parentNode); else open(head, false);
+      var onBar = head.parentNode.parentNode === bar;
+      if (head.getAttribute("aria-expanded") !== "true") {
+        open(head, false);
+        if (onBar) head.closest(".sf-menu").setAttribute("data-sf-active", "");
+      } else if (onBar) closeAll(); else close(head.parentNode);
       return;
     }
-    if (!(e.target.closest && e.target.closest(".sf-menu-list"))) closeAll();
-    else if (e.target.closest(".sf-menu-item")) closeAll(); // polecenie idzie dalej jako click przycisku
+    var item = e.target.closest && e.target.closest(".sf-menu-item");
+    if (!(e.target.closest && e.target.closest(".sf-menu-list"))) {
+      closeAll();
+      // Polecenie na samym pasku wykonuje się (click przycisku idzie dalej), a menu zostaje aktywne.
+      if (item && item.parentNode === bar) bar.parentNode.setAttribute("data-sf-active", "");
+    } else if (item) closeAll(); // polecenie z listy idzie dalej jako click przycisku i kończy pracę z menu
   }, true);
   // Przy otwartym menu najechanie przełącza listy, jak w oknach systemu: na pozycję z podmenu otwiera jej listę,
   // na zwykłą pozycję zamyka listy otwarte obok niej (na pasku: wszystkie).
@@ -52,7 +65,7 @@
     if (!entry || entry.getAttribute("aria-expanded") === "true") return;
     var menu = entry.closest(".sf-menu");
     var level = entry.closest(".sf-menu-bar, .sf-menu-list");
-    if (level.classList.contains("sf-menu-bar") && !isOpen(menu)) return;
+    if (level.classList.contains("sf-menu-bar") && !menu.hasAttribute("data-sf-active")) return;
     level.querySelectorAll(":scope > .sf-menu-group").forEach(function (g) { if (g !== entry.parentNode) close(g); });
     if (entry.classList.contains("sf-menu-head") && usable(entry)) open(entry, false);
   });
@@ -76,7 +89,7 @@
     }
     var at = e.target.closest && e.target.closest(".sf-menu");
     if (!at) {
-      if (e.key === "Escape" && document.querySelector(".sf-menu-head[aria-expanded='true']")) { closeAll(); e.preventDefault(); }
+      if (e.key === "Escape" && document.querySelector(".sf-menu[data-sf-active], .sf-menu-head[aria-expanded='true']")) { closeAll(); e.preventDefault(); }
       return;
     }
     var level = e.target.closest(".sf-menu-bar, .sf-menu-list");

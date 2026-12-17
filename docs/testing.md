@@ -549,3 +549,8 @@ omijają przeglądarkę); próba należy do Michała.
 Poprawka po uwadze Michała (2026-12-17): przy otwartej „Edycji” najechanie na „Pomoc” (pozycja bez podmenu na pasku) nie
 zamykało listy. Teraz najechanie na zwykłą pozycję zamyka listy otwarte obok niej. Chrome (8766): Edycja → Pomoc zamyka
 listę i gasi podświetlenie; w „Plik” Eksport → Drukuj zamyka podmenu.
+Druga uwaga Michała (2026-12-17): po przejściu przez „Pomoc” (polecenie na pasku) powrót na „Edycję” jej nie otwierał,
+a po kliknięciu „Pomocy” najechanie na „Edycję” też nie. Dodany stan „menu aktywne” jak w Windows (`data-sf-active`): od
+kliknięcia na pasku do kliknięcia obok, Esc, wykonania polecenia z listy albo ponownego kliknięcia otwartej pozycji.
+Chrome (8766): Plik → Edycja → Pomoc → Edycja otwiera „Edycję”; klik „Pomoc” woła `HelpClick`, potem najechanie na
+„Edycję” ją otwiera; po Esc najechanie na „Plik” niczego nie otwiera.
