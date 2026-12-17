@@ -8,3 +8,4 @@ Status: przyjęte
 | FMT-002 | Każdy błąd w pliku ma stały kod (`docs/errors.md`) i numer wiersza; element i atrybut spoza słownika, brak wymaganego atrybutu, zła wartość, powtórzona nazwa i element w złym miejscu są odrzucane (K1). |
 | FMT-003 | Nazwa w klamrach wskazująca kontrolkę tego samego formularza jest dozwolona tylko dla pola zaznaczenia w atrybucie logicznym (ADR 0003 pkt 13a). |
 | FMT-004 | `<panels>` zawiera wyłącznie grupy i daje się ukryć jak każdy kontener (ADR 0004 pkt 19b). |
+| FMT-005 | `<form events="by-name">` (opt-in, ADR 0004 pkt 18): nazwany przycisk, pozycja menu i przycisk paska bez `onclick` wołają `{Name}Click`, jeśli program ją ma; jej brak to ostrzeżenie (`Runtime.Warnings`), a kliknięcie nic nie woła. Jawne `onclick` bez metody dalej jest błędem przy starcie. Nie dotyczy przycisku z samym `result` ani elementów w wierszu tabeli. Bez opcji element bez `onclick` niczego nie woła. |

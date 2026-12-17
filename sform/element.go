@@ -241,6 +241,7 @@ func init() {
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
 			"width":    enum("wide"), // miejsce na szeroką tabelę
 			"copyable": boolLit,
+			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
 		},
 		children: []string{"@top", "@flow"}, container: true,
 	})

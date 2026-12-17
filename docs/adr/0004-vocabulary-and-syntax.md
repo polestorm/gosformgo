@@ -33,7 +33,16 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     **[U] Bez domyślnych nazw procedur** (decyzja Michała z 2026-12-17): element bez `onclick` niczego nie woła;
     nazwa procedury stoi w pliku jawnie, jak `OnClick = NewClick` w `.dfm`. Domyślne `{Name}Click` tylko wtedy,
     gdy metoda istnieje, ukryłoby literówkę (`SaevClick` wygląda na inną metodę, więc niezgodności nie da się
-    wykryć). Nazwę podpowiadają narzędzia: `sform skeleton`, później kreator. Opcja opt-in jest w pytaniach otwartych.
+    wykryć). Nazwę podpowiadają narzędzia: `sform skeleton`, później kreator.
+    **[U] Opt-in `<form events="by-name">`** (decyzja Michała z 2026-12-17, na razie tylko kliknięcie): nazwany przycisk,
+    pozycja menu i przycisk paska bez `onclick` wołają `{Name}Click`, **jeśli program ją ma** (doprecyzowanie
+    Michała z 2026-12-17: program rozwija się metoda po metodzie, a brak kolejnych to etap przejściowy). Reguła stoi
+    w pliku, więc brak takiej metody nie jest niezgodnością (K3): program startuje, kliknięcie nic nie woła, a brak
+    trafia do ostrzeżeń (`Runtime.Warnings`, dziennik przy dodaniu formularza do `App`) jako lista rzeczy do napisania.
+    Metoda o tej nazwie z inną sygnaturą jest błędem. Jawne `onclick="…"` bez metody dalej zatrzymuje start: ktoś
+    wpisał tę nazwę w plik, więc to pomyłka. Użytkownik końcowy nie widzi komunikatu o braku. Wyjątki: przycisk z samym `result`
+    i elementy w wierszu tabeli (tam procedura dostaje numer wiersza). Inne zdarzenia (`onchange` → `{Name}Change`)
+    później, osobną decyzją.
 19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
     trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
     osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Komponent edytuje

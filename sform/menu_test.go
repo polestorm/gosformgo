@@ -2,6 +2,7 @@ package sform
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -204,5 +205,112 @@ func TestToolbarChecked(t *testing.T) {
 		if _, err := Parse(strings.NewReader(`<form name="F">` + source + `<fields><edit name="T"/></fields></form>`)); err != nil {
 			t.Errorf("%s: %v", source, err)
 		}
+	}
+}
+
+const byNameForm = `<form name="ByNameForm" events="by-name">
+  <menu><menuitem name="Open" caption="Otwórz"/></menu>
+  <toolbar><tool name="Print" icon="print" caption="Drukuj"/></toolbar>
+  <buttons>
+    <button name="Save" caption="Zapisz"/>
+    <button name="Other" caption="Inna" onclick="SaveClick"/>
+    <button name="Ok" caption="OK" result="ok"/>
+  </buttons>
+</form>`
+
+type byNameTarget struct {
+	Open        MenuItem
+	Print       ToolButton
+	Save, Other Button
+	Ok          Button
+	calls       []string
+}
+
+func (f *byNameTarget) OpenClick()  { f.calls = append(f.calls, "open") }
+func (f *byNameTarget) PrintClick() { f.calls = append(f.calls, "print") }
+func (f *byNameTarget) SaveClick()  { f.calls = append(f.calls, "save") }
+
+type partTarget struct {
+	Save, Close Button
+	saved       int
+}
+
+func (f *partTarget) SaveClick() { f.saved++ }
+
+type byNameMissing struct {
+	Open  MenuItem
+	Print ToolButton
+	Save  Button
+	Other Button
+	Ok    Button
+}
+
+func (f *byNameMissing) OpenClick()  {}
+func (f *byNameMissing) PrintClick() {}
+
+// events="by-name": brak onclick znaczy {Name}Click, a brak takiej metody to błąd przy starcie.
+// REQ: FMT-005
+func TestEventsByName(t *testing.T) {
+	form, err := Parse(strings.NewReader(byNameForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var handlers []string
+	for _, h := range form.Contract.Handlers {
+		handlers = append(handlers, h.Name)
+	}
+	slices.Sort(handlers)
+	if got := strings.Join(handlers, " "); got != "OpenClick PrintClick SaveClick" {
+		t.Errorf("handlers: %s", got)
+	}
+	// SaveClick stoi też w jawnym onclick przycisku Other, więc jej brak zatrzymuje start (K3).
+	if _, err := Bind(form, &byNameMissing{}); err == nil || !strings.Contains(err.Error(), "SaveClick") {
+		t.Errorf("a missing SaveClick named in onclick should stop the start: %v", err)
+	}
+	// Procedura tylko z konwencji może nie istnieć: program wstaje, kliknięcie nic nie woła, a brak jest ostrzeżeniem.
+	partial, err := Parse(strings.NewReader(`<form name="PartForm" events="by-name"><buttons>
+  <button name="Save" caption="Zapisz"/><button name="Close" caption="Zamknij"/></buttons></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	half := &partTarget{}
+	prt, err := Bind(partial, half)
+	if err != nil {
+		t.Fatalf("a by-name procedure the program lacks should not stop the start: %v", err)
+	}
+	if w := prt.Warnings(); len(w) != 1 || !strings.Contains(w[0], "CloseClick") {
+		t.Errorf("warnings: %q", w)
+	}
+	psrv := httptest.NewServer(prt.Handler())
+	t.Cleanup(psrv.Close)
+	pc := &liveClient{t: t, srv: psrv}
+	pc.token = tokenRe.FindStringSubmatch(pc.get("/"))[1]
+	pc.send("click", "Close", nil)
+	pc.send("click", "Save", nil)
+	if half.saved != 1 {
+		t.Errorf("SaveClick ran %d times", half.saved)
+	}
+	target := &byNameTarget{}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	for _, name := range []string{"Open", "Print", "Save", "Other"} {
+		c.send("click", name, nil)
+	}
+	if got := strings.Join(target.calls, " "); got != "open print save save" {
+		t.Errorf("calls: %s", got)
+	}
+	// Bez opcji element bez onclick niczego nie woła, a wartość spoza listy to błąd.
+	plain, err := Parse(strings.NewReader(strings.Replace(byNameForm, ` events="by-name"`, "", 1)))
+	if err != nil || len(plain.Contract.Handlers) != 1 {
+		t.Errorf("without the option only the written onclick counts: %v %v", err, plain.Contract.Handlers)
+	}
+	if _, err := Parse(strings.NewReader(strings.Replace(byNameForm, `"by-name"`, `"yes"`, 1))); err == nil || !strings.Contains(err.Error(), CodeBadValue) {
+		t.Errorf("events=\"yes\": %v", err)
 	}
 }

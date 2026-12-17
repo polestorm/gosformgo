@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"log"
 	"net/http"
 	"reflect"
 	"strings"
@@ -141,6 +142,7 @@ func (a *App) Add(form *Form, target any) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
+	warn(name, rt)
 	cl := &formClass{name: name, form: form, fixed: rt}
 	if err := a.addClass(cl); err != nil {
 		return nil, err
@@ -210,9 +212,11 @@ func RegisterDialog[T any](a *App, form *Form) error {
 }
 
 func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), cl formClass) error {
-	if _, err := bind(form, new(T)); err != nil { // sam kształt; procedur programu tu nie wołamy
+	rt, err := bind(form, new(T)) // sam kształt; procedur programu tu nie wołamy
+	if err != nil {
 		return err
 	}
+	warn(form.Contract.FormName, rt)
 	cl.name, cl.form = form.Contract.FormName, form
 	cl.create = func(c *Create) (any, error) { return create(c) }
 	return a.addClass(&cl)
@@ -651,4 +655,12 @@ func (w *Window) CloseWith(result string) {
 	rt.app.mu.Lock()
 	rt.app.drop(rt, to, true)
 	rt.app.mu.Unlock()
+}
+
+// warn wypisuje ostrzeżenia formularza raz, przy dodaniu do aplikacji (np. procedury z events="by-name", których
+// program jeszcze nie ma), żeby programista widział, co zostało do napisania.
+func warn(form string, rt *Runtime) {
+	for _, w := range rt.warns {
+		log.Printf("sform: %s: %s", form, w)
+	}
 }

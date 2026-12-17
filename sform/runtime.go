@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -56,6 +57,8 @@ type Runtime struct {
 
 	form   *Form
 	method func(name string) reflect.Value // procedura programu o tej nazwie
+	absent map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
+	warns  []string
 	bound  map[string]*binding
 	token  string
 
@@ -136,6 +139,10 @@ func Bind(form *Form, target any) (*Runtime, error) {
 	return rt, nil
 }
 
+// Warnings lists what the program does not have yet but the form allows to miss, such as a procedure the form
+// names by convention (events="by-name"). The form works without them; App logs them when the form is added.
+func (rt *Runtime) Warnings() []string { return slices.Clone(rt.warns) }
+
 // created woła procedurę oncreate formularza.
 func (rt *Runtime) created() {
 	if h, ok := rt.form.Root.attrs["oncreate"]; ok {
@@ -204,6 +211,14 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		}
 	}
 	for _, h := range c.Handlers {
+		if h.Optional && !find(h.Name).IsValid() {
+			if rt.absent == nil {
+				rt.absent = map[string]bool{}
+			}
+			rt.absent[h.Name] = true
+			rt.warns = append(rt.warns, fmt.Sprintf("no method %s: until the program has it, the click does nothing (events=\"by-name\")", h.Name))
+			continue
+		}
 		if h.Row {
 			method(h.Name, "(row int)", func(t reflect.Type) bool {
 				return t.NumIn() == 1 && t.In(0).Kind() == reflect.Int && t.NumOut() == 0
@@ -296,6 +311,9 @@ func (rt *Runtime) locale() locale { return locale{lang: rt.Lang, dates: rt.Date
 func (rt *Runtime) loc() locale    { return rt.locale() }
 
 func (rt *Runtime) call(name string) reflect.Value {
+	if rt.absent[name] {
+		return reflect.Value{}
+	}
 	out := rt.method(name).Call(nil)
 	if len(out) == 0 {
 		return reflect.Value{}

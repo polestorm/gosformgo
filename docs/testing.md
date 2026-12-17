@@ -563,3 +563,10 @@ albo `caption`, przełączany bez nazwy, `down` bez `toggle`, pasek nie na górz
 w obu kolejnościach). Przykład `21-menu` z paskiem, wzorce tekstu odświeżone. Chrome (8766): „Filtr” po kliknięciu wciśnięty
 (`aria-pressed="true"`), dziennik `FilterClick`, `SaveClick`; strzałki i End chodzą po dostępnych przyciskach, pomijają
 wyłączony „Eksport”; przy szerokości podglądu 190 px dwa ostatnie przyciski schodzą do drugiego rzędu.
+
+## 2026-12-17: `events="by-name"` (ADR 0004 pkt 18)
+
+`TestEventsByName`: przycisk, pozycja menu i przycisk paska bez `onclick` wołają `{Name}Click`, jawne `onclick` zostaje,
+przycisk z `result` bez procedury; brak `CloseClick` z samej konwencji: `Bind` przechodzi, jedno ostrzeżenie, kliknięcie
+nic nie woła, a `SaveClick` działa; brak procedury wpisanej w `onclick` zatrzymuje `Bind`; bez opcji w kontrakcie jest tylko
+jawne `onclick`; `events="yes"` to `sform.bad-value`.

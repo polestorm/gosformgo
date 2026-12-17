@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `<form events="by-name">` (opt-in): a named button, menu item or tool without `onclick` calls `{Name}Click` when
+  the program has it. A missing one is a warning (`Runtime.Warnings`, logged when the form is added to an `App`),
+  not an error, so a program can grow method by method; a procedure written in `onclick` still has to exist.
 - Toolbar (ADR 0038): `<toolbar>` at the top of a form, with `<tool>` buttons that show only an icon (the caption
   is the tooltip and the accessible name) and `<separator>`. A tool works like a button; `toggle="true"` makes it
   stay down, kept in `sform.ToolButton.Down`. A narrow toolbar wraps to a second row.

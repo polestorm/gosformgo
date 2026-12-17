@@ -62,6 +62,9 @@ type Handler struct {
 	Name  string
 	Event string
 	Row   bool
+	// Optional is set for a procedure the form names by convention, not in an attribute (events="by-name"):
+	// the program may leave it out, the click then does nothing and Runtime.Warnings lists it.
+	Optional bool
 }
 
 // TableContract lists the fields of one row of a table.
@@ -168,6 +171,7 @@ type declared struct {
 	name, detail string // detail: element, zdarzenie albo typ
 	line         int
 	row          bool // procedura tabeli: dostaje numer wiersza
+	optional     bool // z events="by-name": program może jej nie mieć
 }
 
 // tableScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
@@ -497,11 +501,12 @@ func (p *parser) finish(root *Node) {
 		}
 	}
 	walk(root)
+	p.eventsByName(root)
 	withRow := map[string]bool{}
 	for _, d := range p.handlers {
 		if claim(d, "event procedure") {
 			withRow[d.name] = d.row
-			p.contract.Handlers = append(p.contract.Handlers, Handler{d.name, d.detail, d.row})
+			p.contract.Handlers = append(p.contract.Handlers, Handler{d.name, d.detail, d.row, d.optional})
 		} else if prev, ok := withRow[d.name]; ok && prev != d.row {
 			p.fail(d.line, CodeNameConflict, "%q is used both as a table's procedure and as another control's", d.name)
 		}
@@ -540,4 +545,31 @@ func (p *parser) finish(root *Node) {
 		typ[d.name] = d.detail
 		p.contract.Values = append(p.contract.Values, Supplied{d.name, d.detail})
 	}
+}
+
+// eventsByName: w formularzu z events="by-name" nazwany element, który można kliknąć, bez onclick woła procedurę
+// {Name}Click, jeśli program ją ma (ADR 0004 pkt 18, opt-in). Parser dopisuje ją jak onclick, ale jako procedurę
+// opcjonalną: jej brak to ostrzeżenie (Runtime.Warnings), a nie błąd, i kliknięcie niczego nie woła. Pomija przycisk z samym result (zamyka okno bez procedury) i elementy w wierszu tabeli, bo tam
+// procedura dostaje numer wiersza.
+func (p *parser) eventsByName(root *Node) {
+	if root.attrs["events"].Raw != "by-name" {
+		return
+	}
+	var walk func(n *Node, inRow bool)
+	walk = func(n *Node, inRow bool) {
+		spec := vocabulary[n.Kind]
+		name, named := n.attrs["name"]
+		_, click := n.attrs["onclick"]
+		_, result := n.attrs["result"]
+		if named && !inRow && spec.clickable && !click && !result {
+			if _, allowed := spec.attrs["onclick"]; allowed {
+				n.attrs["onclick"] = Value{Raw: name.Raw + "Click"}
+				p.handlers = append(p.handlers, declared{name: name.Raw + "Click", detail: "onclick", line: n.Line, optional: true})
+			}
+		}
+		for _, ch := range n.Children {
+			walk(ch, inRow || spec.rowScope)
+		}
+	}
+	walk(root, false)
 }
