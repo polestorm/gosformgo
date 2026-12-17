@@ -94,3 +94,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   oznaczeniem w modelu; ten sam wynik w każdej przeglądarce. Warunki: czytnik plików `.aff`/`.dic` pisany z opisu
   formatu, bez czytania cudzych implementacji; licencja słownika polskiego w `NOTICE`; sprawdzanie po stronie
   serwera (Go) albo słownik wysyłany do strony. Ocena z 2026-12-17: 1–2 tygodnie i więcej.
+  Także w zwykłym polu Chrome podkreśla dopiero po edycji albo po wejściu użytkownika do pola, nie od razu po
+  włączeniu (2026-12-17). Sprawdzone bez skutku: fokus ze skryptu, powrót fokusu do pola po kliknięciu przycisku
+  (u Michała gorzej), pusta edycja `execCommand`. Własne sprawdzanie usunęłoby i tę różnicę.
