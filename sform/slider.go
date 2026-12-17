@@ -244,7 +244,7 @@ func (r *renderer) choiceSlider(ct control, items []Item) bool {
 func (t *texter) slider(ct control, from, to string, at float64, shown string, w int) string {
 	track := t.g.track
 	if !ct.enabled {
-		track = t.g.dh
+		track = t.g.offTrack
 	}
 	room := w - cells(from) - cells(to) - cells(shown) - cells(t.g.trackL) - cells(t.g.trackR) - 4
 	size := min(max(room, 5), 24)

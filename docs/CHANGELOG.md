@@ -9,6 +9,8 @@
 - Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
   number, and its whole text stands in a note under the form, with a path of the captions the user sees
   (`[1] Order > Extra > Notes:`).
+- Text renderer: a disabled or read-only container has a dashed frame with `[off]` or `[RO]` at the right of its top
+  edge; a row narrows its fields before it moves any of them to the next line, as on a page.
 - Inherited attributes (ADR 0034): every container (`form`, `group`, `tabs`, `tab`, `panels`, `fields`, `row`, `buttons`) takes
   the attributes the vocabulary marks as inherited. `enabled` and `readonly` lock everything inside, also when the program
   closes a `Panel`; `update` goes down, and the nearest value wins, the control's own first. `AttributeInfo.Inherit` tells

@@ -268,3 +268,50 @@ func TestTextFootnotes(t *testing.T) {
 		t.Errorf("each value that does not fit gets exactly one note:\n%s", full)
 	}
 }
+
+// Wiersz zwęża pola, zanim przeniesie którekolwiek niżej, jak flex na stronie.
+// REQ: TXT-004
+func TestTextRowShrinks(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="RowShrink"><row>
+  <edit name="Code" label="Kod" width="narrow"/><edit name="City" label="Miasto" grow="true"/><edit name="Street" label="Ulica"/>
+</row></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for w, lines := range map[int]int{80: 1, 50: 1, 34: 2} {
+		out := strings.TrimSuffix(form.text(staticState{&Values{}, form}, TextOptions{Width: w}), "\n")
+		if got := len(strings.Split(out, "\n")); got != lines {
+			t.Errorf("width %d: %d lines, want %d:\n%s", w, got, lines, out)
+		}
+	}
+}
+
+// Grupa wyłączona albo tylko do odczytu ma ramkę przerywaną i znacznik stanu po prawej; grupa w wyłączonej
+// też jest wyłączona, a wyłączenie wygrywa z „tylko do odczytu”.
+// REQ: TXT-005
+func TestTextGroupState(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="GroupState">
+  <group caption="Zwykła"><edit name="A" label="A"/></group>
+  <group caption="Czytana" readonly="true"><edit name="B" label="B"/></group>
+  <group caption="Zamknięta" enabled="false" readonly="true">
+    <group caption="Wewnątrz"><edit name="C" label="C"/></group>
+  </group>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for uni, want := range map[bool][]string{
+		false: {"+- Zwykła ---", "+. Czytana ...", "... [RO] .+", "+. Zamknięta ...", "+. Wewnątrz ...", "... [off] .+ :"},
+		true:  {"┌─ Zwykła ───", "┌┄ Czytana ┄┄┄", "┄┄┄ [RO] ┄┐", "┌┄ Zamknięta ┄┄┄", "┆ ┌┄ Wewnątrz ┄┄┄", "┄ [off] ┄┐ ┆"},
+	} {
+		out := form.text(staticState{&Values{}, form}, TextOptions{Width: 60, Unicode: uni})
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("unicode=%v: no %q in\n%s", uni, w, out)
+			}
+		}
+		if strings.Count(out, "[off]") != 2 || strings.Count(out, "[RO]") != 1 {
+			t.Errorf("unicode=%v: wrong state tags:\n%s", uni, out)
+		}
+	}
+}

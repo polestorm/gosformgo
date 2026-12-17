@@ -33,7 +33,8 @@ func renderRow(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textRow: komórki obok siebie, a co się nie mieści, w następnym wierszu; pole grow bierze wolne miejsce.
+// textRow: komórki obok siebie jak flex na stronie: za szeroki wiersz najpierw zwęża pola bez stałej szerokości,
+// a dopiero to, co nie mieści się nawet wtedy, idzie do następnego wiersza; pole grow bierze wolne miejsce.
 func textRow(t *texter, n *Node, w int, c textCtx) block {
 	inner := textCtx{row: true}
 	var kids []*Node
@@ -44,6 +45,7 @@ func textRow(t *texter, n *Node, w int, c textCtx) block {
 		}
 	}
 	gap := chars(1)
+	shrinkRow(t, kids, parts, w, gap)
 	var out block
 	for len(parts) > 0 {
 		used, k := width(parts[0]), 1
@@ -65,4 +67,32 @@ func textRow(t *texter, n *Node, w int, c textCtx) block {
 		kids, parts = kids[k:], parts[k:]
 	}
 	return out
+}
+
+// shrinkRow zwęża pola wiersza o nadmiar szerokości, każde w stosunku do swojej szerokości (flex-shrink),
+// najwyżej do pola na dwa znaki (na stronie pole zwęża się do zera); pole width="narrow" i przycisk zostają, jak na stronie.
+func shrinkRow(t *texter, kids []*Node, parts []block, w, gap int) {
+	total, sum := gap*(len(parts)-1), 0
+	for i, k := range kids {
+		total += width(parts[i])
+		if shrinks(k) {
+			sum += width(parts[i])
+		}
+	}
+	if total <= w || sum == 0 {
+		return
+	}
+	excess := total - w
+	for i, k := range kids {
+		if !shrinks(k) {
+			continue
+		}
+		natural := width(parts[i])
+		target := max(natural-(excess*natural+sum-1)/sum, cells(t.label(k))+1+chars(2))
+		parts[i] = t.node(k, target, textCtx{row: true, fill: true})
+	}
+}
+
+func shrinks(n *Node) bool {
+	return vocabulary[n.Kind].render == nil && n.attrs["width"].Raw != "narrow"
 }

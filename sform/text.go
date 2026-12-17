@@ -83,7 +83,9 @@ type footnote struct{ path, text string }
 // glyphs to znaki według znaczenia (ADR 0035 pkt 6–7); kontrolka nie wybiera znaku sama.
 type glyphs struct {
 	h, v, tl, tr, bl, br        string // ramka
-	dh, dv                      string // ramka wyłączona
+	dh, dv                      string // ramka przerywana (wyłączone, tylko do odczytu); dh to wzór powtarzany
+	offTrack                    string // tor wyłączonego suwaka
+	tagOff, tagReadOnly         string // znacznik stanu kontenera po prawej w górnej ramce
 	open, shut, fill            string // pole w jednym wierszu
 	offOpen, offShut, offFill   string // pole wyłączone
 	drop                        string // znacznik listy rozwijanej
@@ -104,7 +106,7 @@ type glyphs struct {
 }
 
 var asciiGlyphs = glyphs{
-	h: "-", v: "|", tl: "+", tr: "+", bl: "+", br: "+", dh: ".", dv: ":",
+	h: "-", v: "|", tl: "+", tr: "+", bl: "+", br: "+", dh: ".", dv: ":", offTrack: ".", tagOff: "[off]", tagReadOnly: "[RO]",
 	open: "[", shut: "]", fill: "_", offOpen: "[", offShut: "]", offFill: ".", drop: "v",
 	check: "[ ]", checked: "[x]", offCheck: "{ }", offChecked: "{x}",
 	radio: "( )", chosen: "(*)", offRadio: "{ }", offChosen: "{*}",
@@ -114,7 +116,7 @@ var asciiGlyphs = glyphs{
 }
 
 var unicodeGlyphs = glyphs{
-	h: "─", v: "│", tl: "┌", tr: "┐", bl: "└", br: "┘", dh: "┄", dv: "┆",
+	h: "─", v: "│", tl: "┌", tr: "┐", bl: "└", br: "┘", dh: "┄", dv: "┆", offTrack: "┄", tagOff: "[off]", tagReadOnly: "[RO]",
 	open: "▕", shut: "▏", fill: " ", offOpen: "┆", offShut: "┆", offFill: " ", drop: "▾",
 	check: "☐", checked: "☑", offCheck: "⬚", offChecked: "⊠",
 	radio: "○", chosen: "◉", offRadio: "◌", offChosen: "◎",
@@ -295,22 +297,46 @@ func (t *texter) inline(pieces []string, w, gap int) block {
 }
 
 // frame obrysowuje wiersze ramką szerokości w, z podpisem w górnej krawędzi.
-func (t *texter) frame(lines block, w int, caption string, off bool) block {
+func (t *texter) frame(lines block, w int, caption string, dashed bool) block {
+	return t.framed(lines, w, caption, "", dashed)
+}
+
+// framed obrysowuje wiersze ramką szerokości w: podpis po lewej w górnej krawędzi, znacznik (tag) po prawej;
+// ramka przerywana powtarza wzór dh. Gdy miejsca brak, najpierw skraca się podpis, potem znika znacznik.
+func (t *texter) framed(lines block, w int, caption, tag string, dashed bool) block {
+	w = max(w, 4)
 	h, v := t.g.h, t.g.v
-	if off {
+	if dashed {
 		h, v = t.g.dh, t.g.dv
 	}
-	w = max(w, 4)
-	top := t.g.tl + strings.Repeat(h, w-2) + t.g.tr
-	if caption != "" {
-		caption = " " + t.cut(caption, w-6) + " "
-		top = t.g.tl + h + caption + strings.Repeat(h, max(w-3-cells(caption), 0)) + t.g.tr
+	run := func(n int) string { // odcinek linii długości n; wzór przerywany biegnie od lewego rogu
+		return hardCut(strings.Repeat(h, n), n)
 	}
+	part := func(s string) string {
+		if s == "" {
+			return ""
+		}
+		return " " + s + " "
+	}
+	if tag != "" && w-4-cells(part(tag)) < 0 {
+		tag = ""
+	}
+	if caption != "" {
+		room := w - 6 - cells(part(tag))
+		if room < 1 {
+			caption = ""
+		} else {
+			caption = t.cut(caption, room)
+		}
+	}
+	middle := part(caption)
+	rest := w - 4 - cells(middle) - cells(part(tag))
+	top := t.g.tl + run(1) + middle + run(rest) + part(tag) + run(1) + t.g.tr
 	out := block{top}
 	for _, l := range lines {
 		out = append(out, v+" "+t.pad(l, w-4)+" "+v)
 	}
-	return append(out, t.g.bl+strings.Repeat(h, w-2)+t.g.br)
+	return append(out, t.g.bl+run(w-2)+t.g.br)
 }
 
 // --- formularz i elementy ---

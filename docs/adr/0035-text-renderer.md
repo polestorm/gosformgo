@@ -47,7 +47,10 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 7. **[P] Stany bez koloru.** Tylko do odczytu: sama wartość, bez ramki pola (stan jest po to, żeby czytać). Wyłączone: ramka
    z kropek w ASCII (`[nieaktywne........]`, `[. Zapisz .]`) i przerywana w Unicode (`┆nieaktywne┆`,
    `┆ Zapisz ┆`). Pola wyboru i wyboru jednego wyłączone: `{x}`, `{ }`, `{*}` w ASCII oraz `⊠`, `⬚`, `◎`, `◌` w Unicode;
-   „tylko do odczytu” wygląda przy nich jak wyłączone, tak jak na stronie. Kolory ANSI tylko
+   „tylko do odczytu” wygląda przy nich jak wyłączone, tak jak na stronie. **[U] Kontener** wyłączony albo tylko do odczytu
+   (własnym atrybutem albo przez kontener wyżej) ma ramkę przerywaną (`┄ ┆`, w ASCII kropki `.` i `:`) i znacznik stanu po prawej
+   w górnej krawędzi, naprzeciw podpisu: `[off]` albo `[RO]`; wyłączenie wygrywa (Michał, 2026-12-17). Zwinięta grupa ma znacznik
+   za podpisem. Kolory ANSI tylko
    jako opcja polecenia w terminalu (etap 3), nigdy w schowku ani w pliku: to sekwencje sterujące, które poza terminalem są
    śmieciami w tekście.
 8. **[U] Jeden tryb: kształt jak przy pustym formularzu, przypisy pod nim** (Michał, 2026-12-17; zastępuje dwa tryby „kształt”

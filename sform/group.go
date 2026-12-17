@@ -43,6 +43,9 @@ func textGroup(t *texter, n *Node, w int, c textCtx) block {
 	caption := t.text(n, "caption")
 	if collapsible(n) {
 		if !groupOpen(t.st, n) {
+			if tag, _ := groupState(t, n); tag != "" {
+				caption += " " + tag
+			}
 			return block{t.cut(t.g.collapsed+" "+caption, w)}
 		}
 		caption = t.g.expanded + " " + caption
@@ -51,7 +54,8 @@ func textGroup(t *texter, n *Node, w int, c textCtx) block {
 	if h := t.text(n, "hint"); h != "" {
 		hint = wrap(h, w-4)
 	}
-	return t.frame(stack(hint, t.flow(n.Children, w-4)), w, caption, false)
+	tag, dashed := groupState(t, n)
+	return t.framed(stack(hint, t.flow(n.Children, w-4)), w, caption, tag, dashed)
 }
 
 func renderGroup(r *renderer, n *Node, c ctx) {
@@ -88,4 +92,16 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 	}
 	r.flow(n.Children, ctx{fallback: caption, shown: c.shown && visible})
 	r.end("fieldset")
+}
+
+// groupState: grupa wyłączona albo tylko do odczytu (własnym atrybutem albo przez kontener wyżej) ma ramkę
+// przerywaną i znacznik stanu po prawej; wyłączenie wygrywa, jak w polach (ADR 0035 pkt 7).
+func groupState(t *texter, n *Node) (tag string, dashed bool) {
+	switch {
+	case !t.st.boolProp(n, "enabled", true):
+		return t.g.tagOff, true
+	case t.st.boolProp(n, "readonly", false):
+		return t.g.tagReadOnly, true
+	}
+	return "", false
 }
