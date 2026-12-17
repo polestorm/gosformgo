@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Limits on a form file: 1 MiB, 10,000 elements and 50 levels of nesting, with the new code `sform.too-large`.
+  Long text split by many comments is no longer read in quadratic time.
+- **Breaking:** a control with `name` may not take its `value` in braces (`sform.conflict`); such a file used to
+  pass the check and then fail when the page was drawn.
+- Fuzzers `FuzzForm` (any form file) and `FuzzEvent` (any events from the page on every gallery form), and tests
+  that build random forms from the vocabulary.
+- The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
+  looks like the danger tone; text in the warning tone uses a deeper shade of it.
+- The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+
 - Prototype: the sform parser with a contract and stable error codes, the HTML renderer with one shared style
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`
   command (`check`, `contract`, `skeleton`, `render`) and the demonstration `sformdemo`.

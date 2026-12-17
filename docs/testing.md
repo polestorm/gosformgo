@@ -447,3 +447,22 @@ wiersza złamanie. **Poprawione**.
 Próba 34 na E16 (linux/amd64, Core Ultra 7 155H, WSL2), 2026-12-16 23:54 do 2026-12-17 04:42: 4,8 h zegarowo, 10 procesów,
 24 h rdzenia, 515,6 mln wykonań, **bez znalezisk**. Kod: 37a8aa7 z poprawkami po próbach 32 i 33, zatwierdzony razem z tym wpisem.
 Testy pomijały jeszcze podwójny grawis i wiersze z `|` zakończone ukośnikiem (błędy gomdgo v0.1.1).
+
+## 2026-12-17: fuzzery parsera formularzy i serwera zdarzeń (K6)
+
+Zmiany robocze po 5b57b90. Parser ma limity (1 MiB, 10 tys. elementów, 50 poziomów; `sform.too-large`) i nie skleja już tekstu
+w czasie kwadratowym. Nowe `FuzzForm` (dowolny plik: błędy z kodem i wierszem albo powtarzalny, bezpieczny HTML i szkielet
+programu) i `FuzzEvent` (dowolne zdarzenia na formularzach z galerii przez `Preview`: odpowiedź bez paniki, kontrolka bez
+możliwości edycji nie zmienia wartości, strona zgodna ze stanem, bezpieczny HTML). `TestRandomForms` składa formularze ze
+słownika (wartości atrybutów według rodzaju, elementy tylko tam, gdzie wolno im stać) i gra na nich losowe zdarzenia,
+`TestRandomEvents` gra losowe zdarzenia na formularzach z galerii.
+
+Pierwszy przebieg (60 tys. prób, Mac właściciela) znalazł: kontrolka z `name` i `value="{…}"` przechodziła sprawdzenie, a strona
+wywracała się przy otwarciu (panika w `boolProp`). **Poprawione**: parser zgłasza `sform.conflict` (ADR 0003 pkt 8). Po poprawce
+60 tys. losowych formularzy (10,8 tys. poprawnych, 34 z 38 elementów) i 6 tys. scenariuszy zdarzeń na formularzach z galerii bez
+znalezisk; pokrycie pakietu `sform` przez same testy losowe 73,7%.
+
+Krótkie przebiegi lokalne (`-parallel 2`): `FuzzForm` 45 s, 1,19 mln wykonań; `FuzzEvent` 30 s, 20 tys. wykonań; bez znalezisk
+w bibliotece (dwa pierwsze znaleziska były błędami sprawdzianu: tekst „ on…” w wartości atrybutu i plik bez nazwy, poprawione).
+`FuzzEvent` jest wolny (ok. 50–350 wykonań/s), a każde nowe ciekawe wejście Go minimalizuje do 60 s, przez co licznik stoi; to
+nie zawieszenie.

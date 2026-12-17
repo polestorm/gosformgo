@@ -16,3 +16,6 @@ English. A program may translate the message by the code.
 | `sform.name-conflict` | `sform.CodeNameConflict` |
 | `sform.unexpected-text` | `sform.CodeUnexpectedText` |
 | `sform.conflict` | `sform.CodeConflict` |
+| `sform.too-large` | `sform.CodeTooLarge` |
+
+`sform.too-large`: the file is over 1 MiB, has more than 10,000 elements or nests them deeper than 50 levels.

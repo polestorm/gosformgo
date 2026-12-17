@@ -309,7 +309,7 @@ func (r *renderer) field(n *Node, c ctx) {
 	visible := r.st.boolProp(n, "visible", true)
 	ct := control{
 		n: n, id: r.id(n), key: n.Key, named: named,
-		value: r.text(n, "value"), checked: r.st.boolProp(n, "value", false),
+		value: r.text(n, "value"), checked: spec.boolValue && r.st.boolProp(n, "value", false),
 		enabled: r.st.boolProp(n, "enabled", true),
 		// Kontrolka bez nazwy tylko pokazuje wartość podaną przez program; nie ma dokąd jej oddać.
 		readonly: r.st.boolProp(n, "readonly", false) || !named,

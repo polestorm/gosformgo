@@ -14,3 +14,5 @@ No release yet. One fuzzer so far, `FuzzRoundTrip` (the rich-text editor); the f
 
 The code is commit 37a8aa7 with the fixes committed together with this entry. The shorter rounds before it, which ended at
 their first finding, are in `docs/testing.md`.
+
+2026-12-17: the form parser and the event server got fuzzers, `FuzzForm` and `FuzzEvent` (package `sform`). No campaign yet.

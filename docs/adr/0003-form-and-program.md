@@ -18,6 +18,10 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
    `max="{MaxDate}"`, `value="{Selected.Address}"`. W klamrach tylko nazwa, ewentualnie z kropką.
    Bez klamer wartość jest literałem. Atrybuty, które zawsze są nazwami (`name`, zdarzenia, `source`,
    `action`), klamer nie potrzebują. Odrzucony zapis `Go:Nazwa`, bo wpisuje do formularza technologię odbiorcy.
+   **[P]** (2026-12-17) Kontrolka z `name` nie ma `value` w klamrach: jej wartość to pole formularza, a druga wartość
+   od programu nadpisywałaby wpis użytkownika przy każdym rysowaniu. Parser zgłasza `sform.conflict`. Wartość
+   w klamrach jest dla kontrolki bez nazwy, która tylko pokazuje. Wcześniej taki plik przechodził sprawdzenie,
+   a strona wywracała się przy otwarciu (znalazł to test losowych formularzy).
 9. **[U] Bez warstwy tłumaczącej nazwy.** `{MaxDate}` w formularzu to metoda `MaxDate` w Go, pisana raz.
 10. **[P] Generator** tworzy z sform plik generowany w całości (struktura formularza z polami oraz interfejs
     wymaganych metod: zdarzenia, wartości w klamrach, źródła list) i dopisuje puste szkice w pliku

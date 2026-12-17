@@ -5,6 +5,7 @@
 package sform
 
 import (
+	"bytes"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -125,7 +126,16 @@ var (
 	refRe  = regexp.MustCompile(`^\{([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*)\}$`)
 )
 
-// Parse reads a form file. On failure the error is an Errors value listing every problem found.
+// Granice pliku formularza: wielokrotnie więcej, niż ma największy prawdziwy formularz, a dość mało, żeby wrogi plik
+// nie zajął programu na długo.
+const (
+	maxFormBytes    = 1 << 20
+	maxFormElements = 10000
+	maxFormDepth    = 50
+)
+
+// Parse reads a form file. On failure the error is an Errors value listing every problem found. A file larger than
+// 1 MiB, with more than 10,000 elements or nested deeper than 50 levels is refused (CodeTooLarge).
 func Parse(r io.Reader) (*Form, error) {
 	p := &parser{}
 	root := p.read(r)
@@ -186,9 +196,20 @@ func (p *parser) fail(line int, code, format string, args ...any) {
 
 // read buduje surowe drzewo elementów; znaczenie sprawdza dopiero element.
 func (p *parser) read(r io.Reader) *Node {
-	d := xml.NewDecoder(r)
+	data, err := io.ReadAll(io.LimitReader(r, maxFormBytes+1))
+	if err != nil {
+		p.fail(1, CodeXML, "%v", err)
+		return nil
+	}
+	if len(data) > maxFormBytes {
+		p.fail(1, CodeTooLarge, "the file is larger than %d bytes", maxFormBytes)
+		return nil
+	}
+	d := xml.NewDecoder(bytes.NewReader(data))
 	var root *Node
 	var stack []*Node
+	var texts [][]byte // treść otwartych elementów; składana na końcu, bo może przyjść w wielu kawałkach
+	count := 0
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -202,6 +223,10 @@ func (p *parser) read(r io.Reader) *Node {
 		switch t := tok.(type) {
 		case xml.StartElement:
 			line, _ := d.InputPos()
+			if count++; count > maxFormElements || len(stack) == maxFormDepth {
+				p.fail(line, CodeTooLarge, "a form holds at most %d elements, nested at most %d levels deep", maxFormElements, maxFormDepth)
+				return nil
+			}
 			n := &Node{Kind: t.Name.Local, Line: line, raw: t.Attr}
 			if t.Name.Space != "" {
 				n.Kind = t.Name.Space + ":" + t.Name.Local
@@ -212,12 +237,14 @@ func (p *parser) read(r io.Reader) *Node {
 				parent := stack[len(stack)-1]
 				parent.Children = append(parent.Children, n)
 			}
-			stack = append(stack, n)
+			stack, texts = append(stack, n), append(texts, nil)
 		case xml.EndElement:
-			stack = stack[:len(stack)-1]
+			k := len(stack) - 1
+			stack[k].Text = string(texts[k])
+			stack, texts = stack[:k], texts[:k]
 		case xml.CharData:
 			if len(stack) > 0 {
-				stack[len(stack)-1].Text += string(t)
+				texts[len(texts)-1] = append(texts[len(texts)-1], t...)
 			}
 		}
 	}
@@ -366,8 +393,12 @@ func (p *parser) check(n *Node) {
 	spec := vocabulary[n.Kind]
 	if spec.control && p.scope == nil {
 		_, named := n.attrs["name"]
-		if v, ok := n.attrs["value"]; !named && !(ok && v.Ref) {
+		v, ok := n.attrs["value"]
+		switch {
+		case !named && !(ok && v.Ref):
 			p.fail(n.Line, CodeMissingAttribute, "<%s> requires attribute \"name\" unless its value is supplied in braces", n.Kind)
+		case named && ok && v.Ref: // dwa źródła prawdy: wpis użytkownika przepadałby przy każdym rysowaniu
+			p.fail(n.Line, CodeConflict, "<%s>: a control with a name takes its value from the field %s; a value in braces is for a control without a name", n.Kind, n.attrs["name"].Raw)
 		}
 	}
 	if spec.check != nil {

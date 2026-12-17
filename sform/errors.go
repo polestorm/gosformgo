@@ -18,6 +18,7 @@ const (
 	CodeNameConflict     = "sform.name-conflict"
 	CodeUnexpectedText   = "sform.unexpected-text"
 	CodeConflict         = "sform.conflict"
+	CodeTooLarge         = "sform.too-large"
 )
 
 // Error is one problem found in a form file.

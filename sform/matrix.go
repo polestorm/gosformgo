@@ -292,6 +292,9 @@ func inputMatrix(r *renderer, ct control) {
 			if c.level.tone != "" {
 				class += " sf-tone-" + c.level.tone
 			}
+			if c.level.label == "" {
+				class += " sf-matrix-bare"
+			}
 			r.tag("td")
 			r.tag("label", a("class", class))
 			r.tag("input", a("type", "radio"), a("id", ct.id+"-"+strconv.Itoa(i)+"-"+strconv.Itoa(j)), a("name", ct.key), when(ct.named, a("data-sf-value", ct.key)),

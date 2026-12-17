@@ -17,6 +17,69 @@
   function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* bez pamięci też działa */ } }
   function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
+  // Rozdzielacz: szerokość źródła w pikselach, a podgląd bierze resztę. Pamiętana między wizytami.
+  (function () {
+    var split = byId("split"), main = split.parentNode, view = preview.parentNode, badge = byId("view-width");
+    var minSource = 160, minView = 240, hide = null;
+    function sourceWidth() { return split.previousElementSibling.getBoundingClientRect().width; }
+    function room() { return main.getBoundingClientRect().right - split.previousElementSibling.getBoundingClientRect().left - split.offsetWidth; }
+    // Węższe okno nie zgniata podglądu: zapamiętana szerokość źródła ustępuje.
+    function fit(px) { return "min(" + Math.round(px) + "px, calc(100vw - 13rem - " + minView + "px))"; }
+    function show() {
+      var w = Math.round(view.getBoundingClientRect().width);
+      split.setAttribute("aria-valuenow", w);
+      split.setAttribute("aria-valuetext", "podgląd " + w + " px");
+      badge.textContent = w + " px";
+      badge.hidden = false;
+      clearTimeout(hide);
+      hide = setTimeout(function () { if (!split.classList.contains("play-dragging")) badge.hidden = true; }, 1200);
+    }
+    function set(px, keep) {
+      if (px == null) {
+        main.style.removeProperty("--play-source");
+      } else {
+        px = Math.max(minSource, Math.min(px, room() - minView));
+        main.style.setProperty("--play-source", fit(px));
+      }
+      if (keep) remember("play-source", px == null ? "" : String(Math.round(px)));
+      show();
+    }
+    var saved = parseInt(recall("play-source"), 10);
+    if (saved > 0) main.style.setProperty("--play-source", fit(saved));
+    var start = 0, from = 0;
+    split.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      split.setPointerCapture(e.pointerId);
+      start = e.clientX; from = sourceWidth();
+      split.classList.add("play-dragging");
+      document.body.classList.add("play-dragging-page");
+      show();
+    });
+    split.addEventListener("pointermove", function (e) {
+      if (split.classList.contains("play-dragging")) set(from + e.clientX - start, false);
+    });
+    function stop() {
+      if (!split.classList.contains("play-dragging")) return;
+      split.classList.remove("play-dragging");
+      document.body.classList.remove("play-dragging-page");
+      set(sourceWidth(), true);
+    }
+    split.addEventListener("pointerup", stop);
+    split.addEventListener("pointercancel", stop);
+    split.addEventListener("dblclick", function () { set(null, true); });
+    split.addEventListener("keydown", function (e) {
+      var step = e.shiftKey ? 80 : 16;
+      if (e.key === "ArrowLeft") set(sourceWidth() - step, true);
+      else if (e.key === "ArrowRight") set(sourceWidth() + step, true);
+      else if (e.key === "Home") set(minSource, true);
+      else if (e.key === "End") set(room() - minView, true);
+      else if (e.key === "Escape" || e.key === "Enter") set(null, true);
+      else return;
+      e.preventDefault();
+    });
+  })();
+
   // Kolory składni liczy program. Do jego odpowiedzi wiersze bez zmian zostają w kolorach, a zmienione widać
   // zwykłym tekstem, więc pisanie nie czeka na nic. Znaczniki kolorów nie przechodzą przez koniec wiersza.
   var colored = byId("colored"), painted = { text: [], html: [] }, colorSeq = 0;

@@ -1,0 +1,2 @@
+go test fuzz v1
+string("<form name=\"A\"><checklist name=\"A\"><item value=\"onA \"/></checklist></form>0")

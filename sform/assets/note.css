@@ -6,7 +6,7 @@
 .sf-document:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
 
 /* Znaczenie notatki i znaczek stanu. Kolory należą do motywu. */
-.sf-note[class*="sf-tone-"] { color: var(--tone); }
+.sf-note[class*="sf-tone-"] { color: var(--tone-text, var(--tone)); }
 .sf-badge {
   display: inline-block; width: fit-content; padding: 0.1rem 0.6rem; font-size: 0.85rem; font-weight: 600;
   border: 1px solid currentColor; border-radius: 999px; background: var(--sf-surface);

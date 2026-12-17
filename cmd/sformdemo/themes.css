@@ -1,19 +1,19 @@
 /* Motywy demonstracji: motyw zmienia tylko zmienne --sf-*; kontrolki nie mają własnych klas motywu. */
 [data-sf-theme="coffee"] {
   --sf-bg: #efe6da; --sf-surface: #fbf6ee; --sf-text: #3b2a1e; --sf-muted: #7a6351; --sf-line: #c9b39b;
-  --sf-accent: #8a4b1f; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #b45309; --sf-info: #8a4b1f; color-scheme: light; --sf-radius: 0.75rem;
+  --sf-accent: #8a4b1f; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #cf7004; --sf-info: #8a4b1f; color-scheme: light; --sf-radius: 0.75rem;
   --sf-font: Georgia, "Times New Roman", serif;
 }
 [data-sf-theme="rainy-day"] {
   --sf-bg: #dfe5ea; --sf-surface: #eef2f5; --sf-text: #24313c; --sf-muted: #5c6b78; --sf-line: #a9b6c2;
-  --sf-accent: #3d6480; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #b45309; --sf-info: #3d6480; color-scheme: light; --sf-radius: 0;
+  --sf-accent: #3d6480; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #cf7004; --sf-info: #3d6480; color-scheme: light; --sf-radius: 0;
   /* Pisma z systemu, bez pobierania z sieci: Optima na macOS, Candara na Windows. */
   --sf-font: Optima, Candara, "Gill Sans", "Noto Sans", sans-serif;
 }
 /* Burza: szarości bez błękitu, ciemniejsza od deszczu. Kroje nowych stylów są wbudowane (fonts/). */
 [data-sf-theme="storm"] {
   --sf-bg: #cfd2d5; --sf-surface: #e8eaec; --sf-text: #1f2327; --sf-muted: #4c5359; --sf-line: #72797f;
-  --sf-accent: #434d57; --sf-accent-text: #ffffff; --sf-err: #a31515; --sf-ok: #14602c; --sf-warn: #8a3f06; --sf-info: #2f5573;
+  --sf-accent: #434d57; --sf-accent-text: #ffffff; --sf-err: #a31515; --sf-ok: #14602c; --sf-warn: #c96a00; --sf-info: #2f5573;
   color-scheme: light; --sf-radius: 0.125rem; --sf-font: "Encode Sans", "Segoe UI", system-ui, sans-serif;
 }
 /* Grafit: ciemny, ale ciepły i bez granatu, z bursztynowym akcentem. */
@@ -25,13 +25,13 @@
 /* Laboratorium: biel i stonowana zieleń, duży kontrast do długiej pracy z formularzami. */
 [data-sf-theme="laboratory"] {
   --sf-bg: #eaf1ef; --sf-surface: #ffffff; --sf-text: #16302c; --sf-muted: #4d635f; --sf-line: #7f948f;
-  --sf-accent: #0b6b62; --sf-accent-text: #ffffff; --sf-err: #b01818; --sf-ok: #1b6b2f; --sf-warn: #97480a; --sf-info: #1c5f8a;
+  --sf-accent: #0b6b62; --sf-accent-text: #ffffff; --sf-err: #b01818; --sf-ok: #1b6b2f; --sf-warn: #d97706; --sf-info: #1c5f8a;
   color-scheme: light; --sf-radius: 0.375rem; --sf-font: "Source Serif 4", Georgia, serif;
 }
 /* Jasny i ciemny wprost, niezależnie od ustawienia systemu. */
 [data-sf-theme="light"] {
   --sf-bg: #f4f6fa; --sf-surface: #ffffff; --sf-text: #0f172a; --sf-muted: #5b6678; --sf-line: #cbd5e1;
-  --sf-accent: #0369a1; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #b45309; --sf-info: #0369a1;
+  --sf-accent: #0369a1; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #d97706; --sf-info: #0369a1;
   color-scheme: light;
 }
 [data-sf-theme="dark"] {

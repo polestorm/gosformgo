@@ -28,7 +28,10 @@
     </div>
     <ul id="problems" class="play-problems"></ul>
   </section>
+  <div class="play-split" id="split" role="separator" aria-orientation="vertical" aria-label="Szerokość podglądu" tabindex="0"
+    title="Przeciągnij, żeby zmienić szerokość podglądu; strzałki przesuwają, dwuklik przywraca"></div>
   <section class="play-view">
+    <output id="view-width" class="play-width" hidden></output>
     <p id="live" class="play-live" hidden>Działający formularz programu. Po zmianie w źródle zobaczysz podgląd samego pliku, bez programu. <a id="live-link" target="_blank">Otwórz w osobnej karcie</a></p>
     <p id="edited" class="play-live" hidden>Podgląd zmienionego pliku: dane są przykładowe, a procedury trafiają do dziennika. <button type="button" id="back">Wróć do działającego formularza</button></p>
     <iframe id="preview" title="Podgląd formularza"></iframe>

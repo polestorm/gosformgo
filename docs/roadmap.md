@@ -29,7 +29,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | K3 | spełnione; wiązanie przez refleksję, nie przy kompilacji (pkt 10) |
 | K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
 | K5 | spełnione |
-| K6 | brak: nie ma fuzzerów ani limitów wejścia |
+| K6 | w toku (2026-12-17): limity w parserze, fuzzery `FuzzForm` i `FuzzEvent`, testy losowych formularzy i zdarzeń; kampanie 24 h rdzenia jeszcze nie biegły |
 | K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
 | K8 | spełnione |
 | K9 | spełnione (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`, z zatwierdzeniem powodem i hasłem (ADR 0022) |
