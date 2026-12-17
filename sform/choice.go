@@ -49,7 +49,7 @@ func init() {
 		},
 		// Pozycję spoza listy odrzuca program; pusta wartość znaczy „nic nie wybrano”.
 		valid: func(rt *Runtime, n *Node, value string) bool { return value == "" || hasItem(rt.items(n), value) },
-		input: inputChoice,
+		input: inputChoice, drawTextInput: textChoice,
 		title: func(rt *Runtime, n *Node, value string) string {
 			for _, it := range rt.items(n) {
 				if it.Value == value {
@@ -221,4 +221,63 @@ func inputChoice(r *renderer, ct control) {
 		r.end("option")
 	}
 	r.end("select")
+}
+
+// textChoice: lista rozwijana jako pole ze znacznikiem, przyciski opcji i kilka pozycji jak słowa w wierszu,
+// lista otwarta w ramce, suwak jako tor z gałką.
+func textChoice(t *texter, ct control, w int, c textCtx) block {
+	n := ct.n
+	items := t.st.items(n)
+	as := n.attrs["as"].Raw
+	on := ct.enabled && !ct.readonly
+	label := func(it Item) string {
+		if it.Hint != "" {
+			return it.Label + " (" + it.Hint + ")"
+		}
+		return it.Label
+	}
+	if n.attrs["multiple"].Raw == "true" || as == "radio" || as == "slider" {
+		radio := n.attrs["multiple"].Raw != "true"
+		chosen := map[string]bool{}
+		for _, v := range strings.Split(ct.value, "\n") {
+			chosen[v] = v != ""
+		}
+		if as == "slider" && len(items) > 1 {
+			for i, it := range items {
+				if chosen[it.Value] || i == 0 && ct.value == "" {
+					return block{t.slider(ct, items[0].Label, items[len(items)-1].Label, float64(i)/float64(len(items)-1), it.Label, w)}
+				}
+			}
+		}
+		var pieces []string
+		for _, it := range items {
+			pieces = append(pieces, t.mark(radio, chosen[it.Value], on && !it.Disabled)+" "+label(it))
+		}
+		return t.inline(pieces, w, chars(1))
+	}
+	if as == "list" {
+		var lines []string
+		for _, it := range items {
+			mark := " "
+			if it.Value == ct.value && ct.value != "" {
+				mark = t.g.pick
+			}
+			lines = append(lines, mark+" "+label(it))
+		}
+		ct.readonly = false // lista nie zna „tylko do odczytu”: wtedy jest wyłączona
+		ct.enabled = on
+		return t.frame(append(block{}, lines...), w, "", !on)
+	}
+	shown, natural := "", 0
+	for _, it := range items {
+		natural = max(natural, cells(label(it)))
+		if it.Value == ct.value && ct.value != "" {
+			shown = label(it)
+		}
+	}
+	fw := min(natural+cells(t.g.open)+cells(t.g.shut)+cells(t.g.drop)+2, w)
+	if ct.readonly && ct.enabled {
+		return block{t.cut(shown, w)}
+	}
+	return block{t.box(ct, shown, fw, false, t.g.drop)}
 }

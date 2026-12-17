@@ -21,7 +21,7 @@ func init() {
 				p.fail(n.Line, CodeMissingAttribute, "the icon of a <group> needs a caption to stand next to")
 			}
 		},
-		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS,
+		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS, drawText: textGroup,
 		opens:  func(n *Node, value string) bool { return collapsible(n) && (value == "true" || value == "false") },
 		reveal: func(*Node) string { return "true" },
 		keep:   keepOpened, restore: restoreOpened, settable: collapsible,
@@ -30,17 +30,37 @@ func init() {
 
 func collapsible(n *Node) bool { return n.attrs["collapsible"].Raw == "true" }
 
+// groupOpen mówi, czy zwijana grupa jest rozwinięta: collapsed mówi, od czego zaczyna, a potem decyduje użytkownik.
+func groupOpen(st state, n *Node) bool {
+	if was := st.opened(n); was != "" {
+		return was == "true"
+	}
+	return n.attrs["collapsed"].Raw != "true"
+}
+
+// textGroup: ramka z podpisem w górnej krawędzi; zwinięta grupa to sam podpis.
+func textGroup(t *texter, n *Node, w int, c textCtx) block {
+	caption := t.text(n, "caption")
+	if collapsible(n) {
+		if !groupOpen(t.st, n) {
+			return block{t.cut(t.g.collapsed+" "+caption, w)}
+		}
+		caption = t.g.expanded + " " + caption
+	}
+	var hint block
+	if h := t.text(n, "hint"); h != "" {
+		hint = wrap(h, w-4)
+	}
+	return t.frame(stack(hint, t.flow(n.Children, w-4)), w, caption, false)
+}
+
 func renderGroup(r *renderer, n *Node, c ctx) {
 	caption := r.text(n, "caption")
 	at, visible := r.container(n)
 	if r.lit(n, "collapsible") == "true" {
 		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. collapsed mówi
 		// tylko, od czego grupa zaczyna.
-		open := r.lit(n, "collapsed") != "true"
-		if was := r.st.opened(n); was != "" {
-			open = was == "true"
-		}
-		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", open))...)
+		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", groupOpen(r.st, n)))...)
 		r.tag("summary")
 		r.icon(r.lit(n, "icon"))
 		r.esc(caption)

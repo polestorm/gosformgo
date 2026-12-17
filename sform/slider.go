@@ -239,3 +239,19 @@ func (r *renderer) choiceSlider(ct control, items []Item) bool {
 	r.slider(ct, s)
 	return true
 }
+
+// slider rysuje tor suwaka z gałką w miejscu at (0–1), końcami from i to oraz pokazaną wartością.
+func (t *texter) slider(ct control, from, to string, at float64, shown string, w int) string {
+	track := t.g.track
+	if !ct.enabled {
+		track = t.g.dh
+	}
+	room := w - cells(from) - cells(to) - cells(shown) - cells(t.g.trackL) - cells(t.g.trackR) - 4
+	size := min(max(room, 5), 24)
+	pos := 0
+	if at > 0 && at <= 1 {
+		pos = int(at*float64(size-1) + 0.5)
+	}
+	line := strings.Repeat(track, pos) + t.g.knob + strings.Repeat(track, size-1-pos)
+	return t.cut(from+" "+t.g.trackL+line+t.g.trackR+" "+to+"  "+shown, w)
+}

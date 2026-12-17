@@ -18,7 +18,7 @@ func init() {
 			return &binding{ctl: &p.Control, check: &p.Value}
 		},
 		init:  initBool,
-		input: inputCheck,
+		input: inputCheck, drawTextInput: textCheck,
 		// Pole zaznaczenia niesie etykietę przy sobie.
 		label: func(*renderer, *Node) (labelMode, bool) { return labelOwn, false },
 	})
@@ -32,4 +32,18 @@ func inputCheck(r *renderer, ct control) {
 	r.b.WriteString(" ")
 	r.esc(r.text(ct.n, "label"))
 	r.end("label")
+}
+
+// textCheck: znacznik i etykieta; „tylko do odczytu” wygląda jak wyłączone, jak na stronie.
+func textCheck(t *texter, ct control, w int, c textCtx) block {
+	label := t.text(ct.n, "label")
+	if label != "" && ct.n.attrs["required"].Raw == "true" {
+		label += " *"
+	}
+	mark := t.mark(false, ct.checked, ct.enabled && !ct.readonly)
+	if label == "" {
+		return block{mark}
+	}
+	lw := max(min(cells(label), w-cells(mark)-1), 1)
+	return t.side([]block{{mark}, wrap(label, lw)}, []int{cells(mark), lw}, 1)
 }

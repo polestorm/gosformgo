@@ -1,0 +1,480 @@
+package sform
+
+import (
+	"io"
+	"strings"
+	"unicode"
+)
+
+// Odbiorca tekstowy (ADR 0035): ten sam formularz narysowany znakami ASCII albo Unicode. Rdzeń nie zna
+// elementów, jak html.go; element rysuje się sam przez zaczep drawText (cały element) albo drawTextInput
+// (samo pole kontrolki z wartością; etykietę, podpowiedź i błąd dokłada rdzeń).
+
+// TextOptions says how to draw a form as text.
+type TextOptions struct {
+	// Width is the width of the whole result in characters; 0 means 80. Groups stand side by side when they
+	// fit in it and one under another when they do not, as on a page.
+	Width int
+	// Unicode draws frames and marks with Unicode characters; otherwise only ASCII is used for them. Text
+	// from the form and from the program is never changed.
+	Unicode bool
+}
+
+const (
+	defaultTextWidth = 80
+	minTextWidth     = 20
+)
+
+// Text writes the form as plain text: a picture of the form with the values from v, without behaviour.
+func (f *Form) Text(w io.Writer, v *Values, o TextOptions) error {
+	if v == nil {
+		v = &Values{}
+	}
+	_, err := io.WriteString(w, f.text(staticState{v, f}, o))
+	return err
+}
+
+func (f *Form) text(st state, o TextOptions) string {
+	width := o.Width
+	if width <= 0 {
+		width = defaultTextWidth
+	}
+	width = max(width, minTextWidth)
+	g := &asciiGlyphs
+	if o.Unicode {
+		g = &unicodeGlyphs
+	}
+	t := &texter{st: st, g: g, page: width, root: f.Root}
+	var out strings.Builder
+	for _, line := range t.form(f.Root, width) {
+		out.WriteString(strings.TrimRight(line, " "))
+		out.WriteByte('\n')
+	}
+	return out.String()
+}
+
+// block to prostokąt wierszy; żaden wiersz nie jest szerszy niż szerokość, którą element dostał.
+type block []string
+
+// textCtx mówi elementowi, gdzie stoi, jak ctx w odbiorcy HTML.
+type textCtx struct {
+	fields bool // w siatce pól: etykietę rysuje siatka
+	row    bool // w wierszu: pole ma naturalną szerokość
+	fill   bool // w wierszu: pole grow dostało wolne miejsce i zajmuje całe w
+}
+
+type texter struct {
+	st   state
+	g    *glyphs
+	page int   // szerokość całego wyniku: od niej zależy, czy etykiety idą nad pola
+	root *Node // element <form>
+}
+
+// glyphs to znaki według znaczenia (ADR 0035 pkt 6–7); kontrolka nie wybiera znaku sama.
+type glyphs struct {
+	h, v, tl, tr, bl, br        string // ramka
+	dh, dv                      string // ramka wyłączona
+	open, shut, fill            string // pole w jednym wierszu
+	offOpen, offShut, offFill   string // pole wyłączone
+	drop                        string // znacznik listy rozwijanej
+	check, checked              string // pole wyboru
+	offCheck, offChecked        string
+	radio, chosen               string // wybór jednego
+	offRadio, offChosen         string
+	button, buttonEnd           string
+	primary, primaryEnd         string // przycisk domyślny
+	offButton, offButtonEnd     string
+	title                       string // podkreślenie tytułu formularza
+	err                         string // przed komunikatem błędu
+	more                        string // wielokropek: tekst ucięty
+	track, knob, trackL, trackR string // suwak
+	collapsed, expanded         string // grupa zwijana
+	pick                        string // pozycja wybrana na liście otwartej
+}
+
+var asciiGlyphs = glyphs{
+	h: "-", v: "|", tl: "+", tr: "+", bl: "+", br: "+", dh: ".", dv: ":",
+	open: "[", shut: "]", fill: "_", offOpen: "[", offShut: "]", offFill: ".", drop: "v",
+	check: "[ ]", checked: "[x]", offCheck: "{ }", offChecked: "{x}",
+	radio: "( )", chosen: "(*)", offRadio: "{ }", offChosen: "{*}",
+	button: "[ ", buttonEnd: " ]", primary: "[[ ", primaryEnd: " ]]", offButton: "[. ", offButtonEnd: " .]",
+	title: "=", err: "!", more: "...", track: "-", knob: "O", trackL: "|", trackR: "|",
+	collapsed: "[+]", expanded: "[-]", pick: ">",
+}
+
+var unicodeGlyphs = glyphs{
+	h: "─", v: "│", tl: "┌", tr: "┐", bl: "└", br: "┘", dh: "┄", dv: "┆",
+	open: "▕", shut: "▏", fill: " ", offOpen: "┆", offShut: "┆", offFill: " ", drop: "▾",
+	check: "☐", checked: "☑", offCheck: "⬚", offChecked: "⊠",
+	radio: "○", chosen: "◉", offRadio: "◌", offChosen: "◎",
+	button: "⟨ ", buttonEnd: " ⟩", primary: "⟪ ", primaryEnd: " ⟫", offButton: "┆ ", offButtonEnd: " ┆",
+	title: "═", err: "⚠", more: "…", track: "─", knob: "●", trackL: "├", trackR: "┤",
+	collapsed: "▸", expanded: "▾", pick: "▸",
+}
+
+// --- szerokość znaków i tekst ---
+
+// cells to szerokość napisu w znakach pisma o stałej szerokości: znaki łączące 0, szerokie 2 (przybliżenie,
+// ADR 0035 „Konsekwencje”).
+func cells(s string) int {
+	n := 0
+	for _, r := range s {
+		n += runeCells(r)
+	}
+	return n
+}
+
+func runeCells(r rune) int {
+	switch {
+	case r == 0x200B || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf):
+		return 0
+	case r >= 0x1100 && r <= 0x115F, r >= 0x2E80 && r <= 0xA4CF && r != 0x303F, r >= 0xAC00 && r <= 0xD7A3,
+		r >= 0xF900 && r <= 0xFAFF, r >= 0xFE30 && r <= 0xFE4F, r >= 0xFF00 && r <= 0xFF60, r >= 0xFFE0 && r <= 0xFFE6,
+		r >= 0x1F300 && r <= 0x1F64F, r >= 0x1F900 && r <= 0x1F9FF, r >= 0x20000 && r <= 0x3FFFD:
+		return 2
+	}
+	return 1
+}
+
+// clean zamienia znaki sterujące na spacje; nowy wiersz zostaje.
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' {
+			return r
+		}
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.ReplaceAll(s, "\r\n", "\n"))
+}
+
+func spaces(n int) string { return strings.Repeat(" ", max(n, 0)) }
+
+// pad dopełnia napis spacjami do szerokości w; dłuższy ucina.
+func (t *texter) pad(s string, w int) string {
+	s = t.cut(s, w)
+	return s + spaces(w-cells(s))
+}
+
+// cut ucina napis do szerokości w, z wielokropkiem na końcu.
+func (t *texter) cut(s string, w int) string {
+	s = strings.ReplaceAll(clean(s), "\n", " ")
+	if cells(s) <= w {
+		return s
+	}
+	more := t.g.more
+	if cells(more) > w {
+		more = ""
+	}
+	return hardCut(s, w-cells(more)) + more
+}
+
+func hardCut(s string, w int) string {
+	var b strings.Builder
+	n := 0
+	for _, r := range s {
+		c := runeCells(r)
+		if n+c > w {
+			break
+		}
+		b.WriteRune(r)
+		n += c
+	}
+	return b.String()
+}
+
+// wrap łamie tekst na wiersze szerokości najwyżej w: po słowach, za długie słowo dzieli.
+func wrap(text string, w int) []string {
+	w = max(w, 1)
+	var out []string
+	for _, para := range strings.Split(clean(text), "\n") {
+		line := ""
+		for _, word := range strings.Fields(para) {
+			for cells(word) > w {
+				if line != "" {
+					out, line = append(out, line), ""
+				}
+				head := hardCut(word, w)
+				if head == "" { // znak szerszy niż cały wiersz
+					head = string([]rune(word)[:1])
+				}
+				out, word = append(out, head), word[len(head):]
+			}
+			switch {
+			case word == "":
+			case line == "":
+				line = word
+			case cells(line)+1+cells(word) <= w:
+				line += " " + word
+			default:
+				out, line = append(out, line), word
+			}
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// --- składanie bloków ---
+
+func width(b block) int {
+	w := 0
+	for _, l := range b {
+		w = max(w, cells(l))
+	}
+	return w
+}
+
+// side stawia bloki obok siebie; i-ty dostaje szerokość widths[i], a między nimi jest gap spacji.
+func (t *texter) side(blocks []block, widths []int, gap int) block {
+	height := 0
+	for _, b := range blocks {
+		height = max(height, len(b))
+	}
+	out := make(block, height)
+	for y := range out {
+		parts := make([]string, len(blocks))
+		for i, b := range blocks {
+			line := ""
+			if y < len(b) {
+				line = b[y]
+			}
+			parts[i] = t.pad(line, widths[i])
+		}
+		out[y] = strings.Join(parts, spaces(gap))
+	}
+	return out
+}
+
+// stack stawia bloki jeden pod drugim, z pustym wierszem między nimi; puste bloki pomija.
+func stack(blocks ...block) block {
+	var out block
+	for _, b := range blocks {
+		if len(b) == 0 {
+			continue
+		}
+		if out != nil {
+			out = append(out, "")
+		}
+		out = append(out, b...)
+	}
+	return out
+}
+
+// inline układa krótkie kawałki jak słowa: obok siebie, a co się nie mieści, w następnym wierszu.
+func (t *texter) inline(pieces []string, w, gap int) block {
+	var out block
+	line := ""
+	for _, p := range pieces {
+		p = t.cut(p, w)
+		switch {
+		case line == "":
+			line = p
+		case cells(line)+gap+cells(p) <= w:
+			line += spaces(gap) + p
+		default:
+			out, line = append(out, line), p
+		}
+	}
+	if line != "" {
+		out = append(out, line)
+	}
+	return out
+}
+
+// frame obrysowuje wiersze ramką szerokości w, z podpisem w górnej krawędzi.
+func (t *texter) frame(lines block, w int, caption string, off bool) block {
+	h, v := t.g.h, t.g.v
+	if off {
+		h, v = t.g.dh, t.g.dv
+	}
+	w = max(w, 4)
+	top := t.g.tl + strings.Repeat(h, w-2) + t.g.tr
+	if caption != "" {
+		caption = " " + t.cut(caption, w-6) + " "
+		top = t.g.tl + h + caption + strings.Repeat(h, max(w-3-cells(caption), 0)) + t.g.tr
+	}
+	out := block{top}
+	for _, l := range lines {
+		out = append(out, v+" "+t.pad(l, w-4)+" "+v)
+	}
+	return append(out, t.g.bl+strings.Repeat(h, w-2)+t.g.br)
+}
+
+// --- formularz i elementy ---
+
+func (t *texter) form(n *Node, w int) block {
+	var head block
+	if title, _ := t.st.textProp(n, "caption"); title != "" {
+		head = wrap(title, w)
+		head = append(head, strings.Repeat(t.g.title, width(head)))
+	}
+	return stack(head, t.flow(n.Children, w))
+}
+
+// flow rysuje elementy jeden pod drugim, jak strona.
+func (t *texter) flow(children []*Node, w int) block {
+	var parts []block
+	for _, ch := range children {
+		parts = append(parts, t.node(ch, w, textCtx{}))
+	}
+	return stack(parts...)
+}
+
+// node rysuje element tak, jak on sam to opisał; kontrolkę z wartością opakowuje wspólne field.
+func (t *texter) node(n *Node, w int, c textCtx) block {
+	if !t.st.boolProp(n, "visible", true) {
+		return nil
+	}
+	spec := vocabulary[n.Kind]
+	switch {
+	case spec.drawText != nil:
+		return spec.drawText(t, n, w, c)
+	case spec.render == nil:
+		return t.field(n, w, c)
+	case spec.container:
+		return t.flow(n.Children, w)
+	}
+	return block{t.cut("<"+n.Kind+">", w)} // element bez rysunku tekstowego (etap 2)
+}
+
+// html daje odbiorcę HTML z tym samym stanem: zaczepy etykiety pytają przez niego o atrybuty.
+func (t *texter) html() *renderer { return &renderer{st: t.st, root: t.root} }
+
+func (t *texter) text(n *Node, key string) string {
+	s, _ := t.st.textProp(n, key)
+	return s
+}
+
+// label to etykieta, którą rysuje siatka pól albo pole; pusta, gdy kontrolka niesie ją sama.
+func (t *texter) label(n *Node) string {
+	spec := vocabulary[n.Kind]
+	if spec.render != nil { // kontener w siatce pól (wiersz): jego własny podpis
+		return t.text(n, "label")
+	}
+	if spec.label != nil {
+		if mode, _ := spec.label(t.html(), n); mode == labelOwn {
+			return ""
+		}
+	}
+	label := t.text(n, "label")
+	if label != "" && n.attrs["required"].Raw == "true" {
+		label += " *"
+	}
+	return label
+}
+
+// body to pole kontrolki z podpowiedzią i błędem pod nim, bez etykiety.
+func (t *texter) body(n *Node, w int, c textCtx) block {
+	spec := vocabulary[n.Kind]
+	if spec.render != nil {
+		return t.node(n, w, c)
+	}
+	ct := readControl(t.st, n)
+	var b block
+	if spec.drawTextInput != nil {
+		b = spec.drawTextInput(t, ct, w, c)
+	} else {
+		b = block{t.box(ct, ct.value, t.fieldWidth(n, w, c), false, "")}
+	}
+	if hint := t.text(n, "hint"); hint != "" {
+		b = append(b, wrap(hint, w)...)
+	}
+	if ct.err != "" {
+		b = append(b, wrap(t.g.err+" "+ct.err, w)...)
+	}
+	return b
+}
+
+// field rysuje kontrolkę z etykietą poza siatką pól: w wierszu obok pola, w bloku nad nim.
+func (t *texter) field(n *Node, w int, c textCtx) block {
+	label := t.label(n)
+	if c.row && label != "" {
+		lw := min(cells(label), w/2)
+		b := t.body(n, w-lw-1, c)
+		return t.side([]block{wrap(label, lw), b}, []int{lw, width(b)}, 1)
+	}
+	b := t.body(n, w, c)
+	if label == "" {
+		return b
+	}
+	return append(block(wrap(label, w)), b...)
+}
+
+// fieldWidth to szerokość pola w jednym wierszu: w siatce pól i w bloku całe miejsce, w wierszu naturalna.
+func (t *texter) fieldWidth(n *Node, w int, c textCtx) int {
+	switch {
+	case n.attrs["width"].Raw == "narrow":
+		return min(chars(narrowRem), w)
+	case c.row && !c.fill:
+		return min(chars(10), w)
+	}
+	return w
+}
+
+// box rysuje pole w jednym wierszu szerokości w; right: tekst do prawej (liczby); mark stoi przy prawej
+// krawędzi (lista rozwijana). Pole tylko do odczytu to sam tekst.
+func (t *texter) box(ct control, text string, w int, right bool, mark string) string {
+	if ct.readonly && ct.enabled {
+		return t.cut(text, w)
+	}
+	open, shut, fill := t.g.open, t.g.shut, t.g.fill
+	if !ct.enabled {
+		open, shut, fill = t.g.offOpen, t.g.offShut, t.g.offFill
+	}
+	if mark != "" {
+		mark = " " + mark
+	}
+	inner := max(w-cells(open)-cells(shut)-cells(mark), 1)
+	text = t.cut(text, inner)
+	rest := strings.Repeat(fill, inner-cells(text))
+	if right {
+		return open + rest + text + mark + shut
+	}
+	return open + text + rest + mark + shut
+}
+
+// area rysuje pole na kilka wierszy: ramka, a w niej tekst zawinięty do lines wierszy.
+func (t *texter) area(ct control, text string, lines, w int) block {
+	lines, room := max(lines, 1), w-4
+	if ct.readonly && ct.enabled {
+		room = w
+	}
+	inner := wrap(text, room)
+	if len(inner) > lines { // tekstu jest więcej, niż pole pokazuje: wielokropek na końcu
+		inner = inner[:lines]
+		inner[lines-1] = hardCut(inner[lines-1], room-cells(t.g.more)) + t.g.more
+	}
+	if ct.readonly && ct.enabled {
+		if len(inner) == 1 && inner[0] == "" {
+			return nil
+		}
+		return inner
+	}
+	for len(inner) < lines {
+		inner = append(inner, "")
+	}
+	return t.frame(inner, w, "", !ct.enabled)
+}
+
+// mark to znacznik pola wyboru albo wyboru jednego.
+func (t *texter) mark(radio, on, enabled bool) string {
+	switch {
+	case radio && enabled && on:
+		return t.g.chosen
+	case radio && enabled:
+		return t.g.radio
+	case radio && on:
+		return t.g.offChosen
+	case radio:
+		return t.g.offRadio
+	case enabled && on:
+		return t.g.checked
+	case enabled:
+		return t.g.check
+	case on:
+		return t.g.offChecked
+	}
+	return t.g.offCheck
+}

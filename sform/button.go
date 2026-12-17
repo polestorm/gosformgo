@@ -19,7 +19,7 @@ func init() {
 		},
 		goType: reflect.TypeFor[Button](),
 		bind:   func(field any) *binding { return &binding{ctl: &field.(*Button).Control} },
-		render: renderButton,
+		render: renderButton, drawText: textButton,
 	})
 }
 
@@ -38,4 +38,16 @@ func renderButton(r *renderer, n *Node, c ctx) {
 	r.icon(r.lit(n, "icon"))
 	r.esc(r.text(n, "caption"))
 	r.end("button")
+}
+
+// textButton: podpis w nawiasach; domyślny ma podwójne, wyłączony kropkowane.
+func textButton(t *texter, n *Node, w int, c textCtx) block {
+	open, shut := t.g.button, t.g.buttonEnd
+	switch {
+	case !t.st.boolProp(n, "enabled", true):
+		open, shut = t.g.offButton, t.g.offButtonEnd
+	case n.attrs["default"].Raw == "true":
+		open, shut = t.g.primary, t.g.primaryEnd
+	}
+	return block{t.cut(open+t.text(n, "caption")+shut, w)}
 }

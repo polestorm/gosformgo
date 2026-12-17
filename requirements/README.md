@@ -12,6 +12,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `API` | `api.md` | repozytorium, układ kodu | przyjęte (API-001–004), reszta szkic |
 | `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | przyjęte CTL-001–015, reszta szkic |
 | `APP` | `app.md` | program z wieloma formularzami, egzemplarze, właściciel | przyjęte |
+| `TXT` | `text.md` | odbiorca tekstowy: ASCII i Unicode, układ w zadanej szerokości | przyjęte |
 
 ## Szkic a wymaganie przyjęte
 

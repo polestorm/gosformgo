@@ -1,0 +1,9 @@
+Pole wyboru
+═══════════
+
+☑ Aktywny
+
+Uwagi (gdy aktywny)
+▕                                              ▏
+
+⬚ Wyłączone

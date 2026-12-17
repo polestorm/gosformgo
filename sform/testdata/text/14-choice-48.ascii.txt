@@ -1,0 +1,12 @@
+Wybór z listy
+=============
+
+Lista rozwijana
+[_____________________ v]
+Przyciski opcji
+(*) E-mail  ( ) Telefon
+Lista otwarta
++----------------------------------------------+
++----------------------------------------------+
+Kilka pozycji
+[ ] Jakość  [ ] Bezpieczeństwo  [ ] Środowisko

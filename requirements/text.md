@@ -1,0 +1,13 @@
+# Wymagania: odbiorca tekstowy
+
+Status: przyjęte
+
+Odbiorca tekstowy (ADR 0035): ten sam formularz narysowany znakami, bez działania.
+
+| Id | Wymaganie |
+|---|---|
+| TXT-001 | Ten sam plik, te same wartości i te same opcje dają ten sam tekst co do bajta; wzorce leżą w `sform/testdata/text`, a ich zmiana wymaga `-update` i przeglądu różnicy. |
+| TXT-002 | Żaden wiersz wyniku nie jest szerszy niż zadana szerokość (liczona w znakach pisma o stałej szerokości), dla każdego formularza i każdej szerokości od 20 znaków. |
+| TXT-003 | W zestawie ASCII ramki i znaczniki są wyłącznie znakami ASCII; znak spoza ASCII pochodzi tylko z tekstu formularza albo od programu. |
+| TXT-004 | Układ zależy od szerokości jak strona: panele stoją obok siebie, gdy każdy dostanie najmniejszą szerokość kolumny z arkusza, inaczej jeden pod drugim; przy wąskim wyniku etykiety pól idą nad pola. Liczby układu są wspólne dla arkusza i odbiorcy tekstowego. |
+| TXT-005 | Stan bez koloru: pole tylko do odczytu to sama wartość bez ramki, pole wyłączone ma ramkę z kropek (ASCII) albo przerywaną (Unicode), a ukryty element nie jest rysowany. |

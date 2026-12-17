@@ -1,0 +1,16 @@
+Liczba
+======
+
+Całkowita
+[_________________3]
+Co pół
+[_______________2.5] mg
+Kwota
+[_________1234567.5] zł
+Ilość
+[_____________12000] szt.
+Bez znaczenia
+[______________2026]
+Rok albo numer: bez separatora tysięcy.
+Procent
+[__________________] %

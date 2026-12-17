@@ -308,7 +308,7 @@ func TestPanelsHoldGroupsSideBySide(t *testing.T) {
 // Rdzeń nie wymienia żadnego elementu z nazwy: wszystko, co wie o kontrolce, czyta z rejestru (pkt 19a, K7).
 // REQ: API-004
 func TestCoreNamesNoElement(t *testing.T) {
-	core := []string{"sform.go", "html.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
+	core := []string{"sform.go", "html.go", "text.go", "layout.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
 	for _, file := range core {
 		src, err := os.ReadFile(file)
 		if err != nil {

@@ -312,16 +312,10 @@ func (r *renderer) field(n *Node, c ctx) {
 	if spec.label != nil {
 		mode, top = spec.label(r, n)
 	}
-	_, named := n.attrs["name"]
 	visible := r.st.boolProp(n, "visible", true)
-	ct := control{
-		n: n, id: r.id(n), key: n.Key, named: named,
-		value: r.text(n, "value"), checked: spec.boolValue && r.st.boolProp(n, "value", false),
-		enabled: r.st.boolProp(n, "enabled", true),
-		// Kontrolka bez nazwy tylko pokazuje wartość podaną przez program; nie ma dokąd jej oddać.
-		readonly: r.st.boolProp(n, "readonly", false) || !named,
-		err:      r.st.errorText(n),
-	}
+	ct := readControl(r.st, n)
+	ct.id = r.id(n)
+	named := ct.named
 	if !hasLabel {
 		ct.aria = c.fallback
 	}
@@ -407,6 +401,20 @@ func (r *renderer) field(n *Node, c ctx) {
 		writeHint()
 		writeError()
 		r.end("div")
+	}
+}
+
+// readControl zbiera stan kontrolki z wartością; tak samo dla odbiorcy HTML i tekstowego (ADR 0035 pkt 1).
+func readControl(st state, n *Node) control {
+	_, named := n.attrs["name"]
+	value, _ := st.textProp(n, "value")
+	return control{
+		n: n, key: n.Key, named: named,
+		value: value, checked: vocabulary[n.Kind].boolValue && st.boolProp(n, "value", false),
+		enabled: st.boolProp(n, "enabled", true),
+		// Kontrolka bez nazwy tylko pokazuje wartość podaną przez program; nie ma dokąd jej oddać.
+		readonly: st.boolProp(n, "readonly", false) || !named,
+		err:      st.errorText(n),
 	}
 }
 

@@ -35,7 +35,8 @@ Suwak `as="slider"` (`slider.go`, wspólny dla `<number>` i `<choice>`) i `<stag
 Pisownia sprawdzana przez przeglądarkę, opt-in (`spelling`, `spellingswitch`, `spelling.go`, ADR 0033).
 Atrybuty dziedziczone przez kontenery (`inherit.go`, ADR 0034): tryb `down` (opcje) albo `lock` (stan) przy atrybucie w słowniku;
 nowy kontener dostaje `container: true`, a stan czyta się przez `boolProp` (z kontenerami), nie `ownBool`.
-Podgląd pliku `<viewer>` (ADR 0032); `refTo` w rejestrze mówi, na jakie elementy wolno wskazać w `refs`.
+Odbiorca tekstowy (`text.go`, `layout.go`, ADR 0035): element rysuje się zaczepem `drawText` albo `drawTextInput`, wzorce
+w `sform/testdata/text`; liczby układu wspólne z arkuszem są w `layout.go`. Podgląd pliku `<viewer>` (ADR 0032); `refTo` w rejestrze mówi, na jakie elementy wolno wskazać w `refs`.
 `<history>`, `<signature>` i zmiany wartości (`snapshot.go`, ADR 0030): nowa kontrolka, której wartość nie jest zwykłym
 tekstem, daje hak `said`. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.

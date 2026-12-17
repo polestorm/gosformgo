@@ -1,0 +1,16 @@
+Liczba
+══════
+
+Całkowita
+▕                 3▏
+Co pół
+▕               2.5▏ mg
+Kwota
+▕         1234567.5▏ zł
+Ilość
+▕             12000▏ szt.
+Bez znaczenia
+▕              2026▏
+Rok albo numer: bez separatora tysięcy.
+Procent
+▕                  ▏ %

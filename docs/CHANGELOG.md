@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Text renderer (ADR 0035, stage 1): `Form.Text` draws a form as plain text with ASCII or Unicode frames and marks,
+  in a given width; groups stand side by side when they fit and labels go above fields in a narrow result, as on a
+  page. Stage 1 covers the form, groups, field grids, panels, rows, buttons, text, number, check, choice and note;
+  other elements are drawn as a placeholder for now.
 - Inherited attributes (ADR 0034): every container (`form`, `group`, `tabs`, `tab`, `panels`, `fields`, `row`, `buttons`) takes
   the attributes the vocabulary marks as inherited. `enabled` and `readonly` lock everything inside, also when the program
   closes a `Panel`; `update` goes down, and the nearest value wins, the control's own first. `AttributeInfo.Inherit` tells

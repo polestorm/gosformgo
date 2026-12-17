@@ -1,0 +1,23 @@
+Notatka, znaczek, dokument
+══════════════════════════
+
+Zwykły tekst objaśnienia.
+
+Zapisano zmiany.
+
+Termin mija jutro.
+
+Brak podpisu.
+
+szkic
+
+w toku
+
+zamknięta
+
+po terminie
+
+Dłuższy tekst do czytania.
+
+1. Zachowuje podział na wiersze.
+2. Przewija się, gdy jest długi.

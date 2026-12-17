@@ -1,0 +1,28 @@
+Wyłączone i tylko do odczytu
+════════════════════════════
+
+☑ Włączone  ☐ Tylko do odczytu
+
+┌─ Przełączane polami wyżej ──────────┐  ┌─ Tylko do odczytu ──────────────────┐
+│ Nazwa     ▕Kaniula 18G            ▏ │  │ Nazwa     Kaniula 18G               │
+│ Ilość     ▕               120▏ szt. │  │ Ilość     120 szt.                  │
+│ Rodzaj    ▕Wyrób   ▾▏               │  │ Rodzaj    Wyrób                     │
+│ Waga      ◉ Mała  ○ Duża            │  │ Waga      ◎ Mała  ◌ Duża            │
+│           ☑ Pilne                   │  │           ⊠ Pilne                   │
+│ Poziom    0 ├──────●────────┤ 10  4 │  │ Poziom    0 ├──────●────────┤ 10  4 │
+│ Kontrola  ▕                       ▏ │  │ Kontrola                            │
+│                                     │  └─────────────────────────────────────┘
+│             ⟪ Zapisz ⟫  ⟨ Zamknij ⟩ │
+└─────────────────────────────────────┘
+
+┌─ Wyłączone ─────────────────────────┐
+│ Nazwa     ┆Kaniula 18G            ┆ │
+│ Ilość     ┆               120┆ szt. │
+│ Rodzaj    ┆Wyrób   ▾┆               │
+│ Waga      ◎ Mała  ◌ Duża            │
+│           ⊠ Pilne                   │
+│ Poziom    0 ├┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┤ 10  4 │
+│ Kontrola  ┆                       ┆ │
+│                                     │
+│                          ┆ Zapisz ┆ │
+└─────────────────────────────────────┘

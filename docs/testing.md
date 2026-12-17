@@ -466,3 +466,11 @@ Krótkie przebiegi lokalne (`-parallel 2`): `FuzzForm` 45 s, 1,19 mln wykonań; 
 w bibliotece (dwa pierwsze znaleziska były błędami sprawdzianu: tekst „ on…” w wartości atrybutu i plik bez nazwy, poprawione).
 `FuzzEvent` jest wolny (ok. 50–350 wykonań/s), a każde nowe ciekawe wejście Go minimalizuje do 60 s, przez co licznik stoi; to
 nie zawieszenie.
+
+## 2026-12-17: odbiorca tekstowy, etap 1 (ADR 0035)
+
+Commit bazowy `53aca48` plus zmiany etapu 1. Wzorce: 7 przykładów z galerii × szerokość 80 i 48 × ASCII i Unicode
+(`sform/testdata/text`, 28 plików). `checkText` (każdy wiersz najwyżej w zadanej szerokości, w ASCII znaki spoza ASCII tylko
+z tekstu formularza, wynik powtarzalny) działa w `checkForm`, więc obejmuje go `FuzzForm` i `TestRandomForms`. Mac właściciela:
+30 tys. losowych formularzy bez znalezisk (7 s); `FuzzForm` 60 s, `-parallel 2`, 1,0 mln wykonań, bez znalezisk.
+`TestTextWidth` rysuje formularz z szerokimi znakami, znakami łączącymi i długimi słowami we wszystkich szerokościach 1–130.

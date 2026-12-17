@@ -38,7 +38,7 @@ func init() {
 				p.fail(n.Line, CodeBadValue, "tone=%q: expected one of %s", v.Raw, strings.Join(tones, ", "))
 			}
 		},
-		render: renderNote,
+		render: renderNote, drawText: textNote,
 	})
 }
 
@@ -122,4 +122,16 @@ func dedent(s string) string {
 		lines[i] = strings.TrimRight(line, " \t")
 	}
 	return strings.Join(lines, "\n")
+}
+
+// textNote: sam tekst zawinięty do szerokości; dokument i markdown bez wcięcia z pliku.
+func textNote(t *texter, n *Node, w int, c textCtx) block {
+	text := t.st.content(n)
+	if n.attrs["as"].Raw == "document" || n.attrs["format"].Raw == "markdown" {
+		text = dedent(text)
+	}
+	if strings.TrimSpace(text) == "" {
+		return nil
+	}
+	return wrap(text, w)
 }

@@ -62,7 +62,7 @@ func init() {
 		tidy:   func(n *Node, raw string) string { return tidyFormat(n.attrs["format"].Raw, raw) },
 		pretty: func(n *Node, value string) string { return showFormat(n.attrs["format"].Raw, value) },
 		init:   initText,
-		input:  inputEdit,
+		input:  inputEdit, drawTextInput: textEdit,
 		label: func(r *renderer, n *Node) (labelMode, bool) {
 			if readsMarkdown(r, n) {
 				return labelGroup, true
@@ -126,4 +126,18 @@ func inputEdit(r *renderer, ct control) {
 	r.tag("input", with(at, a("type", f.typ), a("class", "sf-input"), opt("value", ct.value),
 		opt("inputmode", f.mode))...)
 	r.b.WriteString("\n")
+}
+
+// textEdit: pole w ramce; kilka wierszy to ramka na tyle wierszy; hasło pokazuje tylko, że jest.
+func textEdit(t *texter, ct control, w int, c textCtx) block {
+	n := ct.n
+	if manyLines(n) {
+		lines, _ := strconv.Atoi(n.attrs["lines"].Raw)
+		return t.area(ct, ct.value, lines, w)
+	}
+	value := ct.value
+	if n.attrs["secret"].Raw == "true" && value != "" {
+		value = "********"
+	}
+	return block{t.box(ct, value, t.fieldWidth(n, w, c), false, "")}
 }

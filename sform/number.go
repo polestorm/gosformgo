@@ -62,7 +62,7 @@ func init() {
 				}
 			}
 		},
-		input:   inputNumber,
+		input: inputNumber, drawTextInput: textNumber,
 		label:   func(r *renderer, n *Node) (labelMode, bool) { return labelFor, r.lit(n, "vertical") == "true" },
 		problem: problemNumber,
 		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
@@ -231,4 +231,37 @@ func inputNumber(r *renderer, ct control) {
 		r.b.WriteString(`</span>`)
 	}
 	r.b.WriteString("\n")
+}
+
+// textNumber: liczba do prawej w polu szerokości z arkusza, jednostka za polem; suwak jako tor z gałką.
+func textNumber(t *texter, ct control, w int, c textCtx) block {
+	n := ct.n
+	if isSlider(n) {
+		lo, hi, at := number(t.text(n, "min")), number(t.text(n, "max")), number(ct.value)
+		return block{t.slider(ct, t.text(n, "min"), t.text(n, "max"), (at-lo)/(hi-lo), ct.value, w)}
+	}
+	unit := t.text(n, "unit")
+	room := w
+	if unit != "" {
+		room -= cells(unit) + 1
+	}
+	fw := min(chars(numberRem), max(room, 1))
+	if n.attrs["width"].Raw == "narrow" {
+		fw = min(chars(narrowRem), fw)
+	}
+	out := t.box(ct, ct.value, fw, true, "")
+	if unit != "" {
+		out += " " + unit
+	}
+	return block{out}
+}
+
+// number czyta liczbę do rysunku; zła albo pusta to zero.
+func number(s string) float64 {
+	d, err := ParseDecimal(s)
+	if err != nil {
+		return 0
+	}
+	f, _ := strconv.ParseFloat(d.String(), 64)
+	return f
 }

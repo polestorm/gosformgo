@@ -120,6 +120,9 @@ func checkForm(xml string) (form *Form, problem string) {
 	if msg := checkHTML(first.String()); msg != "" {
 		return nil, msg
 	}
+	if msg := checkText(form, xml); msg != "" {
+		return nil, "text: " + msg
+	}
 	if _, err := form.Contract.Skeleton("main"); err != nil {
 		return nil, "skeleton: " + err.Error()
 	}

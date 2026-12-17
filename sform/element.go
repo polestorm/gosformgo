@@ -138,6 +138,11 @@ type element struct {
 	label  func(r *renderer, n *Node) (mode labelMode, top bool)
 	css    string
 	js     string // fragment skryptu strony; korzysta z window.sform
+
+	// Odbiorca tekstowy (text.go, ADR 0035): drawText rysuje cały element w szerokości w, drawTextInput samo
+	// pole kontrolki z wartością (etykietę, podpowiedź i błąd dokłada rdzeń).
+	drawText      func(t *texter, n *Node, w int, c textCtx) block
+	drawTextInput func(t *texter, ct control, w int, c textCtx) block
 }
 
 var vocabulary = map[string]*element{}

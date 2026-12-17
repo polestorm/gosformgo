@@ -1,0 +1,218 @@
+package sform
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+// Przykłady z galerii, które odbiorca tekstowy rysuje w etapie 1 (ADR 0035).
+var textSamples = []string{"10-edit", "11-number", "13-check", "14-choice", "20-note", "30-layout", "32-states"}
+
+// REQ: TXT-001
+func TestTextGolden(t *testing.T) {
+	for _, sample := range textSamples {
+		src, err := os.ReadFile(filepath.Join("..", "cmd", "sformdemo", "gallery", sample+".sform.xml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		form, err := Parse(strings.NewReader(string(src)))
+		if err != nil {
+			t.Fatalf("%s: %v", sample, err)
+		}
+		for _, w := range []int{80, 48} {
+			for _, uni := range []bool{false, true} {
+				set := "ascii"
+				if uni {
+					set = "unicode"
+				}
+				got := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
+				if again := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni}); again != got {
+					t.Errorf("%s: the same form gives two different texts", sample)
+				}
+				golden := filepath.Join("testdata", "text", fmt.Sprintf("%s-%d.%s.txt", sample, w, set))
+				if *update {
+					if err := os.MkdirAll(filepath.Dir(golden), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				want, err := os.ReadFile(golden)
+				if err != nil {
+					t.Fatalf("%v (run go test ./sform -update)", err)
+				}
+				if got != string(want) {
+					t.Errorf("%s differs from the golden file:\n%s", golden, got)
+				}
+			}
+		}
+	}
+}
+
+// checkText sprawdza tekst formularza w kilku szerokościach: żaden wiersz nie jest za szeroki, a w ASCII
+// znak spoza ASCII pochodzi tylko z tekstu formularza. Woła go checkForm, więc także FuzzForm i losowe formularze.
+func checkText(form *Form, xml string) string {
+	allowed := map[rune]bool{}
+	for _, r := range xml {
+		allowed[r] = true
+	}
+	for _, n := range form.order {
+		for _, v := range n.attrs {
+			for _, r := range v.Raw {
+				allowed[r] = true
+			}
+		}
+		for _, r := range n.Text {
+			allowed[r] = true
+		}
+	}
+	for _, w := range []int{0, 1, minTextWidth, 27 + len(xml)%60, 120} {
+		for _, uni := range []bool{false, true} {
+			out := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
+			if !utf8.ValidString(out) {
+				return "the text is not valid UTF-8"
+			}
+			limit := max(w, minTextWidth)
+			if w == 0 {
+				limit = defaultTextWidth
+			}
+			for i, line := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
+				if cells(line) > limit {
+					return fmt.Sprintf("line %d is %d characters wide, more than %d (unicode=%v):\n%s", i+1, cells(line), limit, uni, out)
+				}
+				if uni {
+					continue
+				}
+				for _, r := range line {
+					if r >= utf8.RuneSelf && !allowed[r] && r != utf8.RuneError {
+						return fmt.Sprintf("the ASCII text has %q, which is not in the form:\n%s", r, out)
+					}
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// REQ: TXT-002
+// REQ: TXT-003
+func TestTextWidth(t *testing.T) {
+	for _, xml := range seedForms(t) {
+		form, err := Parse(strings.NewReader(xml))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if msg := checkText(form, xml); msg != "" {
+			t.Errorf("%s: %s", form.Contract.FormName, msg)
+		}
+	}
+	// Długie słowa, szerokie znaki i znaki łączące w polu, które ledwie się mieści.
+	xml := `<form name="Wide" caption="Ｗｉｄｅ ｔｉｔｌｅ 文字文字文字文字文字文字文字文字文字文字文字文字文字文字">
+  <panels>
+    <group caption="Bardzo-długie-słowo-bez-spacji-które-trzeba-podzielić-na-kawałki">
+      <fields columns="3">
+        <edit name="A" label="Ąę̃ śćź 漢字漢字漢字" value="漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字"/>
+        <edit name="B" label="B" lines="3" value="a&#10;b&#10;c&#10;d&#10;e"/>
+        <number name="C" label="C" unit="漢字漢字漢字漢字漢字漢字" value="12"/>
+      </fields>
+    </group>
+    <group caption="Druga"><note>krótko</note></group>
+  </panels>
+</form>`
+	form, err := Parse(strings.NewReader(xml))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for w := 1; w <= 130; w++ {
+		for _, uni := range []bool{false, true} {
+			out := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
+			for _, line := range strings.Split(out, "\n") {
+				if cells(line) > max(w, minTextWidth) {
+					t.Fatalf("width %d: %q is %d wide", w, line, cells(line))
+				}
+			}
+		}
+	}
+}
+
+// REQ: TXT-004
+func TestTextResponsive(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="Two">
+  <panels>
+    <group caption="Lewa"><fields><edit name="A" label="Nazwa"/></fields></group>
+    <group caption="Prawa"><fields><edit name="B" label="Opis"/></fields></group>
+  </panels>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	draw := func(w int) []string {
+		return strings.Split(form.text(staticState{&Values{}, form}, TextOptions{Width: w}), "\n")
+	}
+	// Dwie kolumny po co najmniej 18rem (36 znaków) i odstęp: 74 znaki.
+	if wide := draw(74); !strings.Contains(wide[0], "Lewa") || !strings.Contains(wide[0], "Prawa") {
+		t.Errorf("at 74 characters the groups should stand side by side:\n%s", strings.Join(wide, "\n"))
+	}
+	narrow := draw(73)
+	if strings.Contains(narrow[0], "Prawa") {
+		t.Errorf("at 73 characters the groups should stand one under another:\n%s", strings.Join(narrow, "\n"))
+	}
+	// Od 34rem (68 znaków) etykieta stoi obok pola, poniżej idzie nad pole, jak przy wąskiej stronie.
+	if !strings.Contains(narrow[1], "Nazwa") || !strings.Contains(narrow[1], "[") {
+		t.Errorf("at 73 characters the label should stand next to the field:\n%s", strings.Join(narrow, "\n"))
+	}
+	if small := draw(60); strings.Contains(small[1], "[") || !strings.Contains(small[2], "[") {
+		t.Errorf("at 60 characters the label should stand above the field:\n%s", strings.Join(small, "\n"))
+	}
+}
+
+// Liczby układu z layout.go są tymi samymi liczbami, których używa arkusz.
+// REQ: TXT-004
+func TestLayoutMatchesStylesheet(t *testing.T) {
+	css := Stylesheet()
+	for _, want := range []string{
+		fmt.Sprintf("minmax(min(%drem, 100%%), 1fr)", panelMinRem),
+		fmt.Sprintf("@media (max-width: %drem)", narrowPageRem),
+		fmt.Sprintf(".sf-number { width: %drem;", numberRem),
+		fmt.Sprintf(".sf-block.sf-w-narrow { max-width: %drem; }", narrowRem),
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the stylesheet does not say %q", want)
+		}
+	}
+}
+
+// REQ: TXT-005
+func TestTextStates(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="States">
+  <fields>
+    <edit name="Read" label="Czytaj" value="widać" readonly="true"/>
+    <edit name="Off" label="Wyłączone" value="blado" enabled="false"/>
+    <edit name="Gone" label="Ukryte" value="nie widać" visible="false"/>
+  </fields>
+  <buttons><button name="No" caption="Nie" enabled="false"/></buttons>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for set, want := range map[bool][]string{
+		false: {"Czytaj     widać\n", "Wyłączone  [blado.", "[. Nie .]"},
+		true:  {"Czytaj     widać\n", "Wyłączone  ┆blado ", "┆ Nie ┆"},
+	} {
+		out := form.text(staticState{&Values{}, form}, TextOptions{Width: 80, Unicode: set})
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("unicode=%v: no %q in\n%s", set, w, out)
+			}
+		}
+		if strings.Contains(out, "Ukryte") || strings.Contains(out, "nie widać") {
+			t.Errorf("unicode=%v: a hidden field is drawn:\n%s", set, out)
+		}
+	}
+}

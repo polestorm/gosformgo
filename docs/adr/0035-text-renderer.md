@@ -1,0 +1,78 @@
+# 0035 Odbiorca tekstowy: formularz w znakach ASCII albo Unicode
+
+Status: kierunek przyjęty (Michał, 2026-12-17: „to samo źródło, inne wyjście; obie wersje, ASCII i Unicode”; „układ
+responsywny jak w HTML”), szczegóły [P]
+
+## Kontekst
+
+Użytkownik końcowy ma móc skopiować formularz albo jego część do schowka jako tekst (mail, zgłoszenie, terminal). Najpierw
+potrzebny jest odbiorca, który rysuje formularz znakami: na razie jako statyczny obraz, bez działania. Format zakłada wymienialnego
+odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
+
+## Decyzja
+
+1. **[U] Drugi odbiorca z tego samego źródła.** Odbiorca tekstowy pyta o stan tym samym interfejsem co odbiorca HTML (`state`):
+   plik z wartościami od programu daje statyczny obraz, a działające okno (etap 4) obraz tego, co użytkownik wpisał. Wartość,
+   stan i błąd kontrolki zbiera jedna funkcja wspólna dla obu odbiorców.
+2. **[U] Dwa zestawy znaków, jedna tabela.** Kontrolka prosi o znak według znaczenia („pole zaznaczone”, „róg ramki”), a tabela
+   podaje go w ASCII albo w Unicode. Nie ma dwóch odbiorców ani równoległej logiki. „ASCII” dotyczy ramek i znaczników; tekst
+   z formularza i od użytkownika zostaje bez zmian (polskie litery też). Ikony: w ASCII pomijane, w Unicode tylko te, które mają
+   sensowny zamiennik (etap 2).
+3. **[U] Układ responsywny jak strona.** Szerokość to szerokość całego wyniku w znakach (`TextOptions.Width`; gdy jej nie podano,
+   80). Bloki rysuje się od najbardziej wewnętrznych: element dostaje dostępną szerokość i oddaje prostokąt wierszy, a kontener
+   składa prostokąty dzieci pod sobą albo obok siebie. Panele stoją obok siebie, gdy każdy dostanie co najmniej najmniejszą
+   szerokość kolumny (ta sama liczba co w arkuszu: 18rem), inaczej jeden pod drugim; siatka pól ma kolumnę etykiet szerokości
+   najdłuższej etykiety, a przy wąskim wyniku (poniżej 34rem, jak w arkuszu) etykiety idą nad pola. Wiersz (`row`) przenosi
+   komórki, które się nie mieszczą, do następnej linii.
+4. **[P] Przeliczenie rem na znaki:** 1rem to 2 znaki pisma o stałej szerokości (znak ma ok. 0,5–0,6 em). Liczby układu, które
+   zna arkusz, są zapisane raz w Go (`layout.go`), a test pilnuje, że arkusz ma te same.
+5. **[P] Rdzeń nie zna elementów** (`text.go`, jak `html.go`; `TestCoreNamesNoElement`). Element rysuje się sam przez zaczep
+   `text`; kontrolka z wartością daje tylko zaczep `textInput` (samo pole), a etykietę, podpowiedź i błąd dokłada rdzeń, jak
+   w HTML. Element bez zaczepu: kontener rysuje dzieci pod sobą, kontrolka pokazuje wartość jako tekst w ramce pola (etap 1);
+   od etapu 2 test wymaga zaczepu od każdego elementu.
+6. **[P] Znaki** (ASCII / Unicode):
+
+   | Znaczenie | ASCII | Unicode |
+   |---|---|---|
+   | pole tekstowe | `[Kaniula 18G_______]`, puste `[__________]` | `▕Kaniula 18G       ▏` |
+   | liczba | `[_______120] szt.` (do prawej) | `▕       120▏ szt.` |
+   | lista rozwijana | `[Wyrób      v]` | `▕Wyrób      ▾▏` |
+   | wybór jednego | `(*) Mała  ( ) Duża` | `◉ Mała  ○ Duża` |
+   | pole wyboru | `[x] Pilne`, `[ ] Pilne` | `☑ Pilne`, `☐ Pilne` |
+   | suwak | `0 |----O-----| 10  4` | `0 ├────●─────┤ 10  4` |
+   | przycisk | `[ Zamknij ]`, domyślny `[[ Zapisz ]]` | `⟨ Zamknij ⟩`, domyślny `⟪ Zapisz ⟫` |
+   | ramka grupy | `+- Partia ----+` | `┌─ Partia ────┐` |
+   | błąd, wymagane | `! Wypełnij to pole`, `Nazwa *` | `⚠ Wypełnij to pole`, `Nazwa *` |
+
+7. **[P] Stany bez koloru.** Tylko do odczytu: sama wartość, bez ramki pola (stan jest po to, żeby czytać). Wyłączone: ramka
+   z kropek w ASCII (`[nieaktywne........]`, `[. Zapisz .]`) i przerywana w Unicode (`┆nieaktywne┆`,
+   `┆ Zapisz ┆`). Pola wyboru i wyboru jednego wyłączone: `{x}`, `{ }`, `{*}` w ASCII oraz `⊠`, `⬚`, `◎`, `◌` w Unicode;
+   „tylko do odczytu” wygląda przy nich jak wyłączone, tak jak na stronie. Kolory ANSI tylko
+   jako opcja polecenia w terminalu (etap 3), nigdy w schowku ani w pliku: to sekwencje sterujące, które poza terminalem są
+   śmieciami w tekście.
+8. **[P] Dwa tryby treści** (etap 4; w etapie 1 działa „kształt”): „kształt” trzyma układ, a za długi tekst ucina wielokropkiem
+   (`…`, w ASCII `...`); „całość” niczego nie ucina: pole rośnie w dół (zawijanie w tej samej ramce), więc układ zmienia się
+   najmniej, a szerokość przekracza tylko to, czego nie da się złamać.
+9. **[P] Statyczny obraz pokazuje otwartą zakładkę** i zwinięte grupy jako sam nagłówek; kopia w trybie „całość” bierze wszystkie
+   zakładki po kolei (etap 2 i 4).
+10. **[P] Kopiowanie** (etap 4): atrybut `copyable="true"` na `form`, `group` i `tab`, niedziedziczony. Ikona stoi po prawej
+    w górnej ramce grupy (naprzeciw tytułu), a dla formularza w nagłówku okna. Tekst składa serwer z bieżącymi wartościami
+    strony; strona oddaje go do schowka jeszcze w kliknięciu (`ClipboardItem` z obietnicą), a bez dostępu do schowka (zwykłe
+    `http` spoza tego komputera) pokazuje tekst zaznaczony do skopiowania. Szerokość kopii to szerokość bloku na ekranie
+    przeliczona na znaki, najwyżej 120.
+
+## Etapy
+
+| Etap | Zakres |
+|---|---|
+| 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
+| 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu |
+| 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu |
+| 4 | żywe okno i jego część, tryb „całość”, `copyable`, schowek |
+
+## Konsekwencje
+
+- Każdy nowy element dostaje zaczep tekstowy i przykład we wzorcach tekstowych.
+- Szerokość znaków liczy własna krótka lista zakresów (znaki łączące 0, szerokie znaki wschodnioazjatyckie i emoji 2), bez
+  tabel Unicode w repozytorium; to przybliżenie, wystarczające dla tekstu formularzy.
+- Wzorce tekstowe (`sform/testdata/text/`) zmienia `go test ./sform -update`, jak wzorce HTML.

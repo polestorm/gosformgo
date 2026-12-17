@@ -40,5 +40,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0032](0032-viewer.md) | podgląd pliku `<viewer>`: PDF, obraz, tekst | 5 |
 | [0033](0033-spelling.md) | sprawdzanie pisowni przez przeglądarkę, opt-in, przełącznik użytkownika | 7 |
 | [0034](0034-inherited-attributes.md) | atrybuty dziedziczone przez kontenery: opcje w dół, stan zamyka | 5 |
+| [0035](0035-text-renderer.md) | odbiorca tekstowy: ASCII i Unicode, układ responsywny, kopiowanie (etapy) | 10 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

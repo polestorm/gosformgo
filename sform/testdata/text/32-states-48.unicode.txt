@@ -1,0 +1,56 @@
+Wyłączone i tylko do odczytu
+════════════════════════════
+
+☑ Włączone  ☐ Tylko do odczytu
+
+┌─ Przełączane polami wyżej ───────────────────┐
+│ Nazwa                                        │
+│ ▕Kaniula 18G                               ▏ │
+│ Ilość                                        │
+│ ▕               120▏ szt.                    │
+│ Rodzaj                                       │
+│ ▕Wyrób   ▾▏                                  │
+│ Waga                                         │
+│ ◉ Mała  ○ Duża                               │
+│ ☑ Pilne                                      │
+│ Poziom                                       │
+│ 0 ├─────────●──────────────┤ 10  4           │
+│ Kontrola                                     │
+│ ▕                                          ▏ │
+│                                              │
+│                      ⟪ Zapisz ⟫  ⟨ Zamknij ⟩ │
+└──────────────────────────────────────────────┘
+
+┌─ Tylko do odczytu ───────────────────────────┐
+│ Nazwa                                        │
+│ Kaniula 18G                                  │
+│ Ilość                                        │
+│ 120 szt.                                     │
+│ Rodzaj                                       │
+│ Wyrób                                        │
+│ Waga                                         │
+│ ◎ Mała  ◌ Duża                               │
+│ ⊠ Pilne                                      │
+│ Poziom                                       │
+│ 0 ├─────────●──────────────┤ 10  4           │
+│ Kontrola                                     │
+│                                              │
+└──────────────────────────────────────────────┘
+
+┌─ Wyłączone ──────────────────────────────────┐
+│ Nazwa                                        │
+│ ┆Kaniula 18G                               ┆ │
+│ Ilość                                        │
+│ ┆               120┆ szt.                    │
+│ Rodzaj                                       │
+│ ┆Wyrób   ▾┆                                  │
+│ Waga                                         │
+│ ◎ Mała  ◌ Duża                               │
+│ ⊠ Pilne                                      │
+│ Poziom                                       │
+│ 0 ├┄┄┄┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤ 10  4           │
+│ Kontrola                                     │
+│ ┆                                          ┆ │
+│                                              │
+│                                   ┆ Zapisz ┆ │
+└──────────────────────────────────────────────┘

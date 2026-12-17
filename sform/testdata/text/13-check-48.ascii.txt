@@ -1,0 +1,9 @@
+Pole wyboru
+===========
+
+[x] Aktywny
+
+Uwagi (gdy aktywny)
+[______________________________________________]
+
+{ } Wyłączone
