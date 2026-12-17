@@ -535,3 +535,14 @@ formularza dostaje stan pośredni z `data-sf-sync`, a test zamiast wysłać `syn
 Gdy procedura zdążyła się w tym czasie skończyć, ponowne otwarcie samo przechodziło do HubForm, a `sync` wysłany z HubForm
 dawał pusty adres. Przeglądarka robi to, co teraz test: wysyła `sync` ze strony, którą dostała (pomocnik `web.client`).
 Przed poprawką ok. 1,5% porażek (5–8 na 300), po niej 2000 przebiegów bez porażki, 300 z `-race` czystych.
+
+## 2026-12-17: menu okna (ADR 0037)
+
+`TestMenuItemsRunProcedures` (pozycje wołają procedury przez `click`, wyłączona pozycja i pozycja w wyłączonym podmenu nic
+nie wołają, menu nad polami, tekst „Plik  Pomoc”), `TestMenuShortcuts` (dobre i złe skróty, zajęte skróty, `Alt`, `Cmd`,
+powtórzony skrót, menu nie na górze, dwa menu, separator poza podmenu, podmenu bez podpisu). Przykład `21-menu` w galerii,
+wzorce tekstu dopisane. Chrome na Macu (8766): `/play/keys` z polem w fokusie: `⌘S`, `F9` i `⌘⇧E` wołają `KeyCtrlS`, `KeyF9`,
+`KeyCtrlShiftE`, a control+S nic (na Macu `Ctrl` z pliku to `⌘`); w `21-menu` Tab, strzałki i Enter otwierają „Plik”,
+podmenu „Eksport” i wykonują „Do CSV”. Błąd znaleziony w Chrome: pozycja w zamkniętej liście była uznana za niedostępną
+i skrót nie działał; poprawione w `menu.js`. Skrótów zabieranych przez przeglądarkę narzędzie nie sprawdzi (naciśnięcia
+omijają przeglądarkę); próba należy do Michała.

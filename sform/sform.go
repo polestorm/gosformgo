@@ -310,6 +310,10 @@ func (p *parser) element(n *Node) {
 			p.fail(ch.Line, CodeMisplacedElement, "<%s> is not allowed inside <%s>", ch.Kind, n.Kind)
 			continue
 		}
+		if vocabulary[ch.Kind].top && len(kept) > 0 {
+			p.fail(ch.Line, CodeMisplacedElement, "<%s> must come first in <%s>, before anything else", ch.Kind, n.Kind)
+			continue
+		}
 		p.element(ch)
 		kept = append(kept, ch)
 	}

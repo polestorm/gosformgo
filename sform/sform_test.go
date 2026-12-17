@@ -218,7 +218,7 @@ func TestErrors(t *testing.T) {
 		{"choice with both", wrap(`<choice name="A" source="S"><item value="x"/></choice>`), CodeConflict},
 		{"choice value not listed", wrap(`<choice name="A" value="z"><item value="x"/></choice>`), CodeBadValue},
 		{"following a control that is not a check", wrap(`<edit name="A"/><edit name="B" visible="{A}"/>`), CodeBadReference},
-		{"element outside the vocabulary", wrap(`<menu/>`), CodeUnknownElement},
+		{"element outside the vocabulary", wrap(`<marquee/>`), CodeUnknownElement},
 		{"column without a field", wrap(`<table name="T"><column label="A"/></table>`), CodeMissingAttribute},
 		{"bad sort direction", wrap(`<table name="T"><column field="A" sorted="up"/></table>`), CodeBadValue},
 		{"field named twice", wrap(`<table name="T"><column field="A"/><column field="A"/></table>`), CodeDuplicateName},

@@ -1,0 +1,26 @@
+<form name="MenuForm" caption="Menu okna">
+  <!-- Menu stoi na samej górze formularza. Skrót zapisuje się jak w Delphi (Ctrl+S); na Macu działa jako Cmd+S. -->
+  <menu>
+    <submenu caption="Plik">
+      <menuitem name="New" caption="Nowy" icon="add" shortcut="Ctrl+Shift+E" onclick="NewClick"/>
+      <menuitem name="Save" caption="Zapisz" icon="save" shortcut="Ctrl+S" onclick="SaveClick"/>
+      <menuitem name="Print" caption="Drukuj" icon="print" shortcut="Ctrl+P" onclick="PrintClick"/>
+      <submenu caption="Eksport">
+        <menuitem name="Csv" caption="Do CSV" onclick="CsvClick"/>
+        <menuitem name="Pdf" caption="Do PDF" enabled="false"/>
+      </submenu>
+      <separator/>
+      <menuitem name="Close" caption="Zamknij" icon="close" onclick="CloseClick"/>
+    </submenu>
+    <submenu caption="Edycja">
+      <menuitem name="Find" caption="Znajdź" icon="search" shortcut="Ctrl+F" onclick="FindClick"/>
+      <menuitem name="Refresh" caption="Odśwież" shortcut="F9" onclick="RefreshClick"/>
+    </submenu>
+    <menuitem name="Help" caption="Pomoc" shortcut="Shift+F2" onclick="HelpClick"/>
+  </menu>
+  <fields>
+    <edit name="Title" label="Tytuł"/>
+  </fields>
+  <note>Menu otwiera kliknięcie albo Tab i strzałka w dół; strzałki chodzą po pozycjach, Esc zamyka.
+Skróty działają także w polu tekstowym. Wywołania widać w dzienniku pod spodem.</note>
+</form>

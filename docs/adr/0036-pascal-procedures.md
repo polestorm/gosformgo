@@ -1,7 +1,8 @@
 # 0036 Procedury formularza w Pascalu (gopasgo)
 
 Status: **propozycja** · 2026-12-17 (Michał wybrał drogę „spisać w ADR i ustalić wspólnie z sesją PASCAL”;
-kształt uzgodniony z sesją PASCAL tego samego dnia; trzy decyzje po stronie gopasgo czekają na Michała)
+kształt uzgodniony z sesją PASCAL tego samego dnia; trzy decyzje po stronie gopasgo Michał podjął tego samego dnia;
+punkty 1–7 czekają na potwierdzenie przy pierwszej próbie)
 
 ## Kontekst
 
@@ -37,16 +38,34 @@ wielokrotnego wołania procedur skryptu z Go, `property`, dat i `Currency`.
    przechodzi jako `Currency`, gdy ma najwyżej 4 miejsca i mieści się w zakresie; utrata cyfr to błąd, nie ciche
    zaokrąglenie; większa dokładność przechodzi jako `string`. Nowego typu dziesiętnego w Pascalu nie tworzymy.
 6. **[P] Wiersze tabel i drzew** później, jako tablice rekordów gospodarza (mechanizm wspólny z pkt 2).
-7. **[P] Most to osobny moduł** (np. `gosformgo/pascal` z własnym `go.mod` albo osobne repozytorium), bo biblioteka
-   `sform` zależy tylko od biblioteki standardowej (K8). Zależy od wydanych, podpisanych tagów `gosformgo`
-   i `gopasgo` (reguła „I” rodziny). Prace po v0.1.0 sform; gopasgo potrzebuje do tego pierwszego wydania.
+7. **[U] Most to osobny projekt, a sform i gopasgo zostają od siebie niezależne** (decyzja Michała z 2026-12-17:
+   „sform mógł działać z samym Go bez podłączania *pas, oraz *pas mógł działać sam, np. jako programy w terminalu,
+   czyli to byłby osobny projekt łączący oba”). Żaden z dwóch projektów nie zależy od drugiego ani nie zna jego
+   typów; sform nie ma w API niczego dla Pascala, a gopasgo niczego dla sform: most korzysta tylko z ich
+   publicznego API. Gdy most będzie potrzebował w sform wiązania celu, którego pola i procedury nie są strukturą
+   Go, sform dostanie ogólny mechanizm, nie pascalowy. Most to osobne repozytorium (nie moduł w gosformgo),
+   zależne od wydanych, podpisanych tagów `gosformgo` i `gopasgo` (reguła „I” rodziny). Prace po v0.1.0 sform;
+   gopasgo potrzebuje do tego pierwszego wydania.
+8. **[U] Pliki tylko z wyznaczonego katalogu** (decyzja Michała z 2026-12-17 w sesji PASCAL: „uruchamiamy kompilator
+   interpreter w jakimś katalogu i poza niego nie może wyjść, albo jako parametr”, dotyczy też mostu). Most otwiera
+   jeden katalog przez `os.OpenRoot(dir).FS()` (ani `..`, ani dowiązanie nie wyjdą poza niego) i czyta z niego
+   zarówno `*.pas`, jak i `*.sform.xml`; katalogiem jest katalog programu albo podany parametrem; można też podać
+   `embed.FS`. Biblioteka `sform` niczego z dysku nie czyta (`Parse` dostaje `io.Reader`), więc ta zasada dotyczy
+   mostu, nie sform; gopasgo opisuje to w swoim ADR 0007 pkt 2.
 
-## Decyzje po stronie gopasgo (dla Michała, przez sesję PASCAL)
+## Decyzje po stronie gopasgo (Michał, przekazane sesji PASCAL)
 
-- pliki `unit` z procedurami wołanymi z Go (pkt 3) zamiast „własne moduły później”;
-- krok 2 ADR 0006 gopasgo: `property` (pkt 2);
-- kolejność prac w gopasgo; propozycja sesji PASCAL: rekordy i tablice gospodarza (pkt 2, 6), potem egzemplarz
-  i wołanie procedur (pkt 3), potem daty i `Currency` (pkt 5), potem `property`.
+- **[U] pliki `unit` z procedurami wołanymi z Go (pkt 3), teraz** (decyzja Michała z 2026-12-17, przekazana sesji
+  PASCAL): „jeśli będzie wiele form i każda będzie miała swój *.pas, to widać, że bez unit i uses się nie obejdzie”;
+  także `uses` między modułami skryptu (wspólny moduł pomocniczy kilku formularzy);
+  po stronie gopasgo opisuje to ich ADR 0007 (`unit … interface … implementation … initialization … finalization`,
+  źródła modułów daje gospodarz funkcją nazwa→tekst, egzemplarz trzyma zmienne globalne i woła procedury
+  z interfejsu modułu głównego; nazwy API sesja PASCAL poda, zanim most zacznie od nich zależeć);
+- **[U] krok 2 ADR 0006 gopasgo: `property` (pkt 2), po pozostałych pracach** (decyzja Michała z 2026-12-17,
+  przekazana sesji PASCAL): do tego czasu `Day.SetValue(…)` i `Day.Value`; po `property` oba zapisy działają;
+- **[U] kolejność prac w gopasgo** (decyzja Michała z 2026-12-17, przekazana sesji PASCAL): rekordy i tablice
+  gospodarza (pkt 2, 6), potem `unit` z wołaniem procedur z Go (pkt 3), potem daty i `Currency` (pkt 5), potem
+  `property`. Pierwsza próba mostu po dwóch pierwszych krokach, na polach tekstowych i przyciskach.
 
 ## Czego nie ma
 

@@ -318,7 +318,9 @@
   if (savedTheme !== null) theme.value = savedTheme;
   paint();
   // Wraca ostatni przykład albo własny tekst, nad którym ktoś pracował.
-  var last = recall("sform-play-sample"), text = recall("sform-play");
+  // Adres może wskazać przykład (?sample=N, np. z /play/keys); wtedy on ma pierwszeństwo.
+  var asked = new URLSearchParams(location.search).get("sample");
+  var last = asked !== null ? asked : recall("sform-play-sample"), text = asked !== null ? "" : recall("sform-play");
   if (last === "" && text) { source.value = text; color(); render(false); }
   else open(document.querySelector('[data-sample="' + (last || "0") + '"]') || document.querySelector("[data-sample]"));
 })();

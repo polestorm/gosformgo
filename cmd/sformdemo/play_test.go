@@ -13,7 +13,7 @@ import (
 
 // Każdy przykład da się uruchomić bez programu, a galeria pokazuje każdy element formatu.
 func TestEverySampleRuns(t *testing.T) {
-	for _, s := range append(append([]playSample{}, gallerySamples...), demoSamples...) {
+	for _, s := range append(append(append([]playSample{}, gallerySamples...), demoSamples...), trialSamples...) {
 		if resp, run := playRender(playRequest{XML: string(s.text)}); run == nil {
 			t.Errorf("%s: %+v", s.name, resp.Problems)
 		}

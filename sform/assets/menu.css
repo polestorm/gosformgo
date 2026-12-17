@@ -1,0 +1,23 @@
+/* Menu okna (ADR 0037): pasek pod tytułem, listy rozwijane nad treścią formularza. */
+.sf-menu { margin: -0.5rem 0 1rem; border-bottom: 1px solid var(--sf-line); }
+.sf-menu-bar { display: flex; flex-wrap: wrap; gap: 0.1rem; }
+.sf-menu-group { position: relative; }
+.sf-menu-head, .sf-menu-item {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.3rem 0.7rem; color: var(--sf-text);
+  font: inherit; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: var(--sf-radius); cursor: pointer;
+}
+.sf-menu-bar > .sf-menu-group > .sf-menu-head, .sf-menu-bar > .sf-menu-item { width: auto; }
+.sf-menu-head .sf-svg, .sf-menu-item .sf-svg { width: 1rem; height: 1rem; margin: 0; flex: none; }
+.sf-menu-head:hover, .sf-menu-item:hover, .sf-menu-head:focus-visible, .sf-menu-item:focus-visible,
+.sf-menu-head[aria-expanded="true"] { background: color-mix(in srgb, var(--sf-accent) 14%, transparent); outline: none; }
+.sf-menu-head:disabled, .sf-menu-item:disabled { color: var(--sf-off); cursor: default; background: none; }
+.sf-menu-caption { flex: 1; }
+.sf-shortcut { margin-left: 1.5rem; color: var(--sf-muted); font: inherit; font-size: 0.85em; }
+.sf-menu-more::before { content: "▸"; color: var(--sf-muted); font-size: 0.8em; }
+.sf-menu-list {
+  position: absolute; z-index: 25; top: 100%; left: 0; min-width: 12rem; padding: 0.25rem; margin-top: 2px;
+  background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+.sf-menu-list .sf-menu-list { top: -0.3rem; left: 100%; margin: 0 0 0 2px; }
+.sf-menu-separator { margin: 0.25rem 0.4rem; border: 0; border-top: 1px solid var(--sf-line); }
+.sf-menu-bar > .sf-menu-item .sf-shortcut { display: none; } /* skrót pozycji na pasku widać w podpowiedzi czytnika, nie na pasku */

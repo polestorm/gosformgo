@@ -19,7 +19,10 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 4e | karta niezgodności według QMS w `sformdemo`: jeden zapis, cztery etapy; braki formatu w `open-questions.md` | wykonana 2026-12-15 |
 | 5 | próba na ksefbridge: ustawienia, certyfikat, lista faktur | zarzucona 2026-12-15, zastępuje ją krok 4e |
 | 6 | odbiorca tekstowy ASCII/Unicode (ADR 0035): etap 1 rdzeń i podstawowe elementy; etapy 2–4: reszta elementów, `/play/` i `sform text`, kopiowanie do schowka | etapy 1–4 wykonane 2026-12-17 |
-| później | fuzzing i v0.1.0, kreator | — |
+| przed v0.1.0 | menu okna `<menu>` ze skrótami (ADR 0037) | wykonane 2026-12-17; czeka próba skrótów Michała na `/play/keys` (Mac, Windows) |
+| przed v0.1.0 | `sform schema`: XSD wyprowadzony z rejestru, z testem aktualności (ADR 0004 pkt 22) | — |
+| później | pasek narzędzi `<toolbar>` (ADR 0004 pkt 17) | — |
+| później | fuzzing i v0.1.0, kreator; procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
 
 ## Stan kryteriów MVP (ADR 0001)
 

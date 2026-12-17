@@ -1,0 +1,13 @@
+Menu okna
+═════════
+
+Plik  Edycja  Pomoc
+────────────────────────────────────────────────
+
+Tytuł
+▕                                              ▏
+
+Menu otwiera kliknięcie albo Tab i strzałka w
+dół; strzałki chodzą po pozycjach, Esc zamyka.
+Skróty działają także w polu tekstowym.
+Wywołania widać w dzienniku pod spodem.

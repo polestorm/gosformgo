@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Window menu (ADR 0037): `<menu>` at the top of a form with `<submenu>`, `<menuitem>` and `<separator>`. An item
+  works like a button (`onclick`, `sform.MenuItem` for its state). Shortcuts are written as in Delphi (`Ctrl+S`,
+  `Ctrl+Shift+E`, `F9`); on a Mac `Ctrl` means `Cmd`. The parser refuses `Alt` and shortcuts the browser or the
+  system keeps for itself. The menu works from the keyboard as in a desktop window.
 - Fixed trees: `<tree>` can list its nodes in the form file as nested `<node value label collapsed>` elements; the
   program declares `sform.Tree[sform.TreeNode]` and gets them as rows, in the file's order. A node can start
   folded. A file without a program shows the same nodes.

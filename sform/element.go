@@ -62,11 +62,13 @@ type element struct {
 	// Format.
 	attrs     map[string]attrSpec
 	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
-	children  []string // nazwy elementów; "@flow" i "@control" oznaczają grupy
-	text      bool     // element ma treść tekstową
-	flow      bool     // może stać wprost w formularzu, zakładce i grupie
-	control   bool     // kontrolka z wartością
-	rowScope  bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
+	children  []string // nazwy elementów; "@flow", "@control" i "@top" oznaczają grupy
+	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu okna).
+	top      bool
+	text     bool // element ma treść tekstową
+	flow     bool // może stać wprost w formularzu, zakładce i grupie
+	control  bool // kontrolka z wartością
+	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
 	plainEvents []string
 	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
@@ -158,7 +160,7 @@ func register(name string, e *element) {
 func (e *element) allows(child string) bool {
 	ch := vocabulary[child]
 	for _, c := range e.children {
-		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) {
+		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) || (c == "@top" && ch.top) {
 			return true
 		}
 	}
@@ -238,6 +240,6 @@ func init() {
 			"width":    enum("wide"), // miejsce na szeroką tabelę
 			"copyable": boolLit,
 		},
-		children: []string{"@flow"}, container: true,
+		children: []string{"@top", "@flow"}, container: true,
 	})
 }

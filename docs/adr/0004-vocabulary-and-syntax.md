@@ -19,12 +19,17 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
 15. **[U] Pozycje wyboru jako elementy potomne `<item value="…" label="…"/>`,** jedna postać kanoniczna.
     Wybrana pozycja to `value` na kontrolce, nie `default` na pozycji. Pozycje z programu: `source="Countries"`.
 16. **[U] Atrybuty logiczne z wartością:** `required="true"` (sam atrybut bez wartości nie jest poprawnym XML).
-17. **[P] Słownik użyty w przykładach:** `form`, `tabs`/`tab`, `fields`, `group`, `row`, `split`, `buttons`,
+17. **Słownik użyty w przykładach:** `form`, `tabs`/`tab`, `fields`, `group`, `row`, `split`, `buttons`,
     `edit`, `number`, `date`, `check`, `choice`, `button`, `note`, `output`, `table`/`column`,
     `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
     Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
-18. **[P] Akcje jak `TActionList`:** podpis, skrót i dostępność zdefiniowane raz w `actions`, użyte w menu
-    i na pasku przez `action="…"`.
+    Rozstrzygnięcia Michała z 2026-12-17: **[U] menu tak, przed v0.1.0** (`menu`/`submenu`/`menuitem`, `separator`;
+    wykonane, ADR 0037), **[U] pasek narzędzi `toolbar` później**; `split`, `output` i `status`
+    bez decyzji (dziś zastępują je panele, `readonly` i komunikaty).
+18. **[U] Bez akcji jak `TActionList`, na razie i być może wcale** (decyzja Michała z 2026-12-17; propozycja: podpis,
+    skrót i dostępność raz w `actions`, użyte w menu i na pasku przez `action="…"`). Pozycja menu i przycisk mają
+    więc własne `onclick`, podpis, skrót i dostępność, jak `TMenuItem` bez akcji; to samo polecenie w dwóch
+    miejscach program obsługuje osobno.
 19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
     trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
     osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Zakres komponentu
@@ -66,8 +71,12 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     **[P]** Dokładność jako cecha znaczeniowa, np. `precision="month"`.
 21. **[U] Nazwane formaty zamiast masek znakowych** (potwierdzone 2026-12-14) tam, gdzie się da: `format="nip"`, `format="iban"`;
     walidacja w Go, jednakowa w każdym odbiorcy. Atrybut `mask` pozostaje możliwy.
-22. **[P] Schemat XSD jako jedno źródło** listy kontrolek, właściwości i zagnieżdżeń: walidacja (goxsdgo),
-    podpowiedzi w edytorze, a później paleta i inspektor kreatora.
+22. **[U] Schemat XSD wyprowadzony z rejestru** (decyzja Michała z 2026-12-17, wariant 1 z trzech: XSD z rejestru /
+    XSD jako źródło / bez XSD). Źródłem listy elementów, atrybutów i zagnieżdżeń zostaje rejestr w Go; `sform schema`
+    wypisuje z niego `sform.xsd`, trzymany w repozytorium, a test pilnuje, że jest aktualny i że przykłady z galerii
+    przechodzą przez `goxsdgo`. Schemat służy podpowiedziom w edytorach XML, a później palecie i inspektorowi
+    kreatora; reguł, których XSD nie wyrazi (np. „kolumny albo węzły”, unikalność), pilnuje dalej tylko parser.
+    Pierwotna propozycja (XSD jako jedno źródło) odrzucona: dwa miejsca do utrzymania. Do zrobienia przed v0.1.0.
 
 19b. **[U] Panele: grupy obok siebie albo pod sobą** (życzenie właściciela z 2026-12-15; odpowiednik TPanel
     i TGroupBox). Grupa z tytułem to istniejący `<group caption="…">`. **[P]** Nowy kontener `<panels>`

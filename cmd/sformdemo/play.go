@@ -59,6 +59,9 @@ var demoSamples = []playSample{
 	{"Menu", menuForm},
 }
 
+// trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
+var trialSamples = []playSample{{"Próba skrótów", keysForm}}
+
 // playThemes to motywy do wyboru; pierwszy idzie za ustawieniem systemu.
 var playThemes = [][2]string{{"", "Jak w systemie"}, {"light", "Jasny"}, {"dark", "Ciemny"}, {"coffee", "Kawowy"}, {"rainy-day", "Deszczowy"}, {"storm", "Burza"}, {"graphite", "Grafit"}, {"laboratory", "Laboratorium"}}
 
@@ -256,18 +259,19 @@ func themeOptions(theme string) string {
 
 func playPage(theme string) []byte {
 	var list strings.Builder
-	group := func(title string, first int, samples []playSample) {
+	group := func(title string, first int, samples []playSample, program bool) {
 		fmt.Fprintf(&list, "<h2>%s</h2>\n", title)
 		for i, s := range samples {
 			live := ""
-			if first > 0 {
+			if program {
 				live = " data-live=\"../" + parse(s.text).Contract.FormName + "/\""
 			}
 			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\"%s>%s</button>\n", first+i, live, html.EscapeString(s.name))
 		}
 	}
-	group("Kontrolki", 0, gallerySamples)
-	group("Formularze programu", len(gallerySamples), demoSamples)
+	group("Kontrolki", 0, gallerySamples, false)
+	group("Formularze programu", len(gallerySamples), demoSamples, true)
+	group("Próby", len(gallerySamples)+len(demoSamples), trialSamples, false)
 	page, _ := playFiles.ReadFile("play/play.html")
 	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", themeOptions(theme), "{{fonts}}", fontOptions(), "{{theme}}", theme).Replace(string(page)))
 }
@@ -304,7 +308,11 @@ func playHandler(theme string) http.Handler {
 	static("/play/colors.css", "text/css; charset=utf-8", colorsCSS())
 	static("/play/sform.css", "text/css; charset=utf-8", css)
 	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // arkusz podglądu razem z motywami
-	samples := append(append([]playSample{}, gallerySamples...), demoSamples...)
+	samples := append(append(append([]playSample{}, gallerySamples...), demoSamples...), trialSamples...)
+	// Próba skrótów ma swój adres: strona otwiera się od razu na niej.
+	mux.HandleFunc("GET /play/keys", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, fmt.Sprintf("/play/?sample=%d", len(samples)-1), http.StatusFound)
+	})
 	mux.HandleFunc("GET /play/sample/{n}", func(w http.ResponseWriter, r *http.Request) {
 		n, err := strconv.Atoi(r.PathValue("n"))
 		if err != nil || n < 0 || n >= len(samples) {
