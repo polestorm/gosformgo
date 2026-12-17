@@ -137,9 +137,9 @@ func init() {
 			return SnapshotField{strings.Join(values, "\n"), lookupField(row, fields[0], rt.locale())}, true
 		},
 		empty: func(b *binding) bool { _, ok := b.ext.(lookupBinding).chosen(); return !ok },
-		input: inputLookup,
-		css:   lookupCSS,
-		js:    lookupJS,
+		input: inputLookup, drawTextInput: textLookup,
+		css: lookupCSS,
+		js:  lookupJS,
 	})
 }
 
@@ -384,24 +384,7 @@ func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) b
 
 func inputLookup(r *renderer, ct control) {
 	n := ct.n
-	loc := r.st.loc()
-	var st lookupState
-	text := ct.value
-	if rt, ok := r.st.(*Runtime); ok {
-		if ct.table != nil {
-			if look := rt.bound[ct.table.Key].ext.(tableBinding).state().look; look.row == ct.row && look.field == n.attrs["name"].Raw {
-				st = look.lookupState
-			}
-		} else if lb, ok := rt.bound[n.Key].ext.(lookupBinding); ok {
-			st = *lb.state()
-			if row, chosen := lb.chosen(); chosen {
-				text = lookupField(row, lookupDisplay(n), loc)
-			}
-		}
-	}
-	if st.open {
-		text = st.text
-	}
+	text, st := lookupShown(r.st, ct)
 	at := []attr{a("class", "sf-lookup")}
 	if ct.table != nil {
 		at = append(at, a("data-sf-lookup", ct.table.Key), a("data-sf-cell", strconv.Itoa(ct.row)+"."+n.attrs["name"].Raw))
@@ -469,4 +452,34 @@ func lookupList(r *renderer, ct control, found reflect.Value) {
 	}
 	r.b.WriteString("</tbody></table>")
 	r.end("div")
+}
+
+// lookupShown to tekst w polu wyszukiwania i stan jego listy: wpisany tekst, gdy lista jest otwarta, inaczej
+// nazwa wybranego zapisu. Wspólne dla odbiorcy HTML i tekstowego.
+func lookupShown(s state, ct control) (string, lookupState) {
+	n, loc := ct.n, s.loc()
+	var st lookupState
+	text := ct.value
+	if rt, ok := s.(*Runtime); ok {
+		if ct.table != nil {
+			if look := rt.bound[ct.table.Key].ext.(tableBinding).state().look; look.row == ct.row && look.field == n.attrs["name"].Raw {
+				st = look.lookupState
+			}
+		} else if lb, ok := rt.bound[n.Key].ext.(lookupBinding); ok {
+			st = *lb.state()
+			if row, chosen := lb.chosen(); chosen {
+				text = lookupField(row, lookupDisplay(n), loc)
+			}
+		}
+	}
+	if st.open {
+		text = st.text
+	}
+	return text, st
+}
+
+// textLookup: pole ze znacznikiem listy; pokazuje wybrany zapis.
+func textLookup(t *texter, ct control, w int, c textCtx) block {
+	text, _ := lookupShown(t.st, ct)
+	return block{t.box(ct, text, t.fieldWidth(ct.n, w, c), false, t.g.drop)}
 }

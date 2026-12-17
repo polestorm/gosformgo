@@ -18,7 +18,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | 4d | wiersz podsumowania (`summary`) i zaznaczanie wielu wierszy (`multiselect`); eksport CSV i lista wartości w filtrze odłożone za krok 5 | wykonany 2026-12-15 |
 | 4e | karta niezgodności według QMS w `sformdemo`: jeden zapis, cztery etapy; braki formatu w `open-questions.md` | wykonana 2026-12-15 |
 | 5 | próba na ksefbridge: ustawienia, certyfikat, lista faktur | zarzucona 2026-12-15, zastępuje ją krok 4e |
-| 6 | odbiorca tekstowy ASCII/Unicode (ADR 0035): etap 1 rdzeń i podstawowe elementy; etapy 2–4: reszta elementów, `/play/` i `sform text`, kopiowanie do schowka | etap 1 wykonany 2026-12-17 |
+| 6 | odbiorca tekstowy ASCII/Unicode (ADR 0035): etap 1 rdzeń i podstawowe elementy; etapy 2–4: reszta elementów, `/play/` i `sform text`, kopiowanie do schowka | etapy 1 i 2 wykonane 2026-12-17 |
 | później | fuzzing i v0.1.0, kreator | — |
 
 ## Stan kryteriów MVP (ADR 0001)

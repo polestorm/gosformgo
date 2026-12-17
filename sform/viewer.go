@@ -113,8 +113,8 @@ func init() {
 			}
 			return v
 		},
-		render: renderViewer,
-		css:    viewerCSS, js: viewerJS,
+		render: renderViewer, drawText: textViewer,
+		css: viewerCSS, js: viewerJS,
 	})
 }
 
@@ -199,4 +199,19 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 		sorry()
 	}
 	r.end("div")
+}
+
+// textViewer: ramka z nazwą pliku w krawędzi; treści pliku tekst nie pokazuje.
+func textViewer(t *texter, n *Node, w int, c textCtx) block {
+	var f Attachment
+	if rt, ok := t.st.(*Runtime); ok {
+		f = rt.bound[n.Key].ext.(*Viewer).current()
+	}
+	var out block
+	if f.Name == "" {
+		out = block{t.cut(t.msg("no-files"), w)}
+	} else {
+		out = t.frame(wrap(t.msg("no-preview"), w-4), w, f.Name+" ("+byteSize(int(f.size()))+")", false)
+	}
+	return t.partLabel(n, "label", w, out)
 }

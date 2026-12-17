@@ -178,8 +178,8 @@ func init() {
 			t.state().collapsed = n.attrs["collapsed"].Raw == "true"
 		},
 		event:  treeEvent,
-		render: renderTree,
-		css:    treeCSS, js: treeJS,
+		render: renderTree, drawText: textTree,
+		css: treeCSS, js: treeJS,
 	})
 }
 
@@ -361,4 +361,70 @@ func treeFields(n *Node, t treeBinding) []string {
 		return recordFields(n, nil)
 	}
 	return recordFields(n, t.rowsValue().Type().Elem(), t.state().key, t.state().parent)
+}
+
+// textTree: tabela, której pierwsza kolumna ma gałęzie drzewa; zwinięty węzeł ma znacznik i nie pokazuje dzieci.
+func textTree(t *texter, n *Node, w int, c textCtx) block {
+	var tb treeBinding
+	if rt, ok := t.st.(*Runtime); ok {
+		tb = rt.bound[n.Key].ext.(treeBinding)
+	}
+	fields := treeFields(n, tb)
+	var head []string
+	if len(n.Children) > 1 {
+		for _, col := range n.Children {
+			head = append(head, t.text(col, "label"))
+		}
+	}
+	var rows [][]string
+	var right []bool
+	if tb != nil && tb.rowsValue().Len() > 0 {
+		loc, values, items, st := t.st.loc(), tb.rowsValue(), treeItems(tb), tb.state()
+		right = make([]bool, len(fields))
+		for i, f := range fields {
+			sf, _ := values.Type().Elem().FieldByName(f)
+			_, right[i] = showable(sf.Type)
+			right[i] = right[i] && i > 0
+		}
+		var walk func(row int, lead string, last, root bool)
+		walk = func(row int, lead string, last, root bool) {
+			it := items[row]
+			open := len(it.kids) > 0 && st.isOpen(it.key)
+			twig, next := "", lead
+			if !root {
+				twig, next = t.g.twigMid, lead+t.g.twigPass
+				if last {
+					twig, next = t.g.twigEnd, lead+"   "
+				}
+			}
+			knob := ""
+			if len(it.kids) > 0 {
+				knob = map[bool]string{true: t.g.expanded, false: t.g.collapsed}[open] + " "
+			}
+			cellsOf := []string{}
+			for i, f := range fields {
+				v := lookupField(values.Index(row), f, loc)
+				if i == 0 {
+					v = lead + twig + knob + v
+				}
+				cellsOf = append(cellsOf, v)
+			}
+			rows = append(rows, cellsOf)
+			if open {
+				for k, kid := range it.kids {
+					walk(kid, next, k == len(it.kids)-1, false)
+				}
+			}
+		}
+		for i := range items {
+			if items[i].parent < 0 {
+				walk(i, "", false, true)
+			}
+		}
+	}
+	if len(head) == 0 && len(rows) == 0 {
+		head = []string{t.text(n, "caption")}
+	}
+	out := t.grid(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	return t.partLabel(n, "caption", w, out)
 }

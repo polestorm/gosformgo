@@ -1,0 +1,30 @@
+Przegląd
+========
+
++- Pola ------------------------------+  +- Struktura -------------------------+
+| Tytuł *   [_______________________] |  | +-------------------+-------------+ |
+| Budżet    [__________1,250.00] zł   |  | | Jednostka         | Kierownik   | |
+| Termin    [______________ #]        |  | +-------------------+-------------+ |
+| Rodzaj    [_________ v]             |  | | [-] Jednostka 1   | Kierownik 1 | |
+| Dostawca  [_____________________ v] |  | | +- [-] Jednost... | Kierownik 2 | |
+|           [ ] Pilne                 |  | | |  +- Jednostka 3 | Kierownik 3 | |
++-------------------------------------+  | | |  `- Jednostka 4 | Kierownik 4 | |
+                                         | | `- [-] Jednost... | Kierownik 5 | |
+                                         | |    `- Jednostka 6 | Kierownik 6 | |
+                                         | | [-] Jednostka 7   | Kierownik 7 | |
+                                         | | `- Jednostka 8    | Kierownik 8 | |
+                                         | +-------------------+-------------+ |
+                                         +-------------------------------------+
+
+Działania
++-------------+---------+----------+
+| Działanie   | Godziny | Wykonane |
++-------------+---------+----------+
+| Działanie 1 |     1.0 | [x]      |
+| Działanie 2 |     8.0 | [ ]      |
+| Działanie 3 |     5.0 | [x]      |
+| Działanie 4 |     2.0 | [ ]      |
+| Działanie 5 |     9.0 | [x]      |
++-------------+---------+----------+
+
+                                                        [[ Zapisz ]]  [ Anuluj ]

@@ -1,0 +1,22 @@
+Drzewo
+======
+
+Jednostki
++----------------+-------------+
+| Nazwa          | Kierownik   |
++----------------+-------------+
+| [-] Nazwa 1    | Kierownik 1 |
+| +- [-] Nazwa 2 | Kierownik 2 |
+| |  +- Nazwa 3  | Kierownik 3 |
+| |  `- Nazwa 4  | Kierownik 4 |
+| `- [-] Nazwa 5 | Kierownik 5 |
+|    `- Nazwa 6  | Kierownik 6 |
+| [-] Nazwa 7    | Kierownik 7 |
+| `- Nazwa 8     | Kierownik 8 |
++----------------+-------------+
+
+Zwinięte na start
++-------------+
+| [+] Nazwa 1 |
+| [+] Nazwa 7 |
++-------------+

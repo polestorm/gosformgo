@@ -159,9 +159,9 @@ func init() {
 		attach: attachTable,
 		after:  afterTable,
 		keep:   keepTable, restore: restoreTable, settable: tableSettable,
-		render: renderTable,
-		css:    scrollCSS + tableCSS,
-		js:     scrollJS + tableJS,
+		render: renderTable, drawText: textTable,
+		css: scrollCSS + tableCSS,
+		js:  scrollJS + tableJS,
 	})
 	register("column", &element{
 		attrs:    columnAttrs,
@@ -417,3 +417,62 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 }
 
 func renderTable(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }
+
+// textTable: kolumny w kolejności użytkownika, bez ukrytych; widoczna strona wierszy, liczby do prawej, tak
+// albo nie jako znacznik pola zaznaczenia. Wartość, która się nie mieści, ma przypis z numerem wiersza.
+func textTable(t *texter, n *Node, w int, c textCtx) block {
+	st := t.st.(tableState)
+	info := st.browse(n)
+	loc := t.st.loc()
+	var fields []string
+	labels := map[string]string{}
+	hideable := map[string]bool{}
+	for _, col := range tableColumns(n) {
+		if !t.st.boolProp(col, "visible", true) {
+			continue
+		}
+		f := col.attrs["field"].Raw
+		label := t.text(col, "label")
+		if label == "" {
+			label = f
+		}
+		fields, labels[f], hideable[f] = append(fields, f), label, columnAllows(n, col, "hideable")
+	}
+	if len(tableColumns(n)) == 0 {
+		for _, f := range info.fields {
+			fields, labels[f], hideable[f] = append(fields, f), f, n.attrs["hideable"].Raw == "true"
+		}
+	}
+	all := arrange(info.order, fields)
+	fields = fields[:0]
+	for _, f := range all {
+		if !(hideable[f] && info.hidden[f]) {
+			fields = append(fields, f)
+		}
+	}
+	if len(fields) == 0 && len(all) > 0 {
+		fields = all[:1]
+	}
+	head := make([]string, len(fields))
+	right := make([]bool, len(fields))
+	for j, f := range fields {
+		head[j], right[j] = labels[f], info.num[f]
+	}
+	rows := make([][]string, len(info.rows))
+	for at, i := range info.rows {
+		for _, f := range fields {
+			text := st.browseCell(n, i, f)
+			if info.kind[f] == kindOfBool {
+				text = t.mark(false, text == loc.msg("cell-yes"), true)
+			}
+			rows[at] = append(rows[at], text)
+		}
+	}
+	out := t.grid(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string {
+		return t.fitAt(n, strconv.Itoa(info.first+i)+t.g.path+labels[fields[j]], rows[i][j], width)
+	})
+	if info.pages > 1 {
+		out = append(out, t.cut(fmt.Sprintf("%d%s%d %s %d", info.first, t.g.span, info.first+len(info.rows)-1, loc.msg("of"), info.total), w))
+	}
+	return t.partLabel(n, "caption", w, out)
+}

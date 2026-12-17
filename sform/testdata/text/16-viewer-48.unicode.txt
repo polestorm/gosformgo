@@ -1,0 +1,24 @@
+Podgląd pliku
+═════════════
+
+┌─ Z listy załączników ────────────────────────┐
+│ Dowody                                       │
+│ • sample.pdf (912 B)                         │
+│ • sample.png (5 kB)                          │
+│ • sample.txt (6 B)                           │
+│ ⟨ Add files ⟩                                │
+│ Uwagi                                        │
+│ ▕                                          ▏ │
+│ Pisanie nie przeładowuje podglądu.           │
+│                                              │
+│ Podgląd                                      │
+│ ┌─ sample.pdf (912 B) ─────────────────────┐ │
+│ │ This file cannot be shown here.          │ │
+│ └──────────────────────────────────────────┘ │
+└──────────────────────────────────────────────┘
+
+┌─ Plik od programu ───────────────────────────┐
+│ ┌─ sample.png (5 kB) ──────────────────────┐ │
+│ │ This file cannot be shown here.          │ │
+│ └──────────────────────────────────────────┘ │
+└──────────────────────────────────────────────┘

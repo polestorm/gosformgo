@@ -1,0 +1,15 @@
+Tabela: przeglądanie
+====================
+
+Faktury
++----------+------------+-------+
+| Numer    | Nabywca    | Netto |
++----------+------------+-------+
+| Numer 1  | Nabywca 1  |  1.00 |
+| Numer 10 | Nabywca 10 |  4.00 |
+| Numer 11 | Nabywca 11 |  1.00 |
+| Numer 12 | Nabywca 12 |  8.00 |
+| Numer 13 | Nabywca 13 |  5.00 |
+| Numer 14 | Nabywca 14 |  2.00 |
++----------+------------+-------+
+1-6 of 16

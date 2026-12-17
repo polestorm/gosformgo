@@ -1,0 +1,10 @@
+Data i godzina
+══════════════
+
+Dzień           ▕2026-12-15     ▦▏
+Miesiąc         ▕               ▦▏
+Data z godziną  ▕                     ▦▏
+Sama godzina    ▕       ◷▏
+Co kwadrans     ▕                     ▦▏
+                Okienko podpowiada co 15 minut, wpisać można każdą.
+W granicach     ▕               ▦▏

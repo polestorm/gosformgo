@@ -1,0 +1,17 @@
+Data i godzina
+==============
+
+Dzień
+[2026-12-15____ #]
+Miesiąc
+[______________ #]
+Data z godziną
+[____________________ #]
+Sama godzina
+[______ #]
+Co kwadrans
+[____________________ #]
+Okienko podpowiada co 15 minut, wpisać można
+każdą.
+W granicach
+[______________ #]

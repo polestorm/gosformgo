@@ -1,0 +1,9 @@
+Pliki i załączniki
+==================
+
+Jeden plik  [__________________________] [ Choose a file ]
+Załączniki  - sample.pdf (912 B)
+            - sample.png (5 kB)
+            - sample.txt (6 B)
+            [ Add files ]
+            Można wybrać kilka naraz.

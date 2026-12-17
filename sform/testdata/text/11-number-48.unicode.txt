@@ -6,9 +6,9 @@ Całkowita
 Co pół
 ▕               2.5▏ mg
 Kwota
-▕         1234567.5▏ zł
+▕      1,234,567.50▏ zł
 Ilość
-▕             12000▏ szt.
+▕            12,000▏ szt.
 Bez znaczenia
 ▕              2026▏
 Rok albo numer: bez separatora tysięcy.

@@ -1,0 +1,18 @@
+Podpis
+══════
+
+Dokument *
+▕Instrukcja mycia linii 2                      ▏
+Decyzja *
+▕             ▾▏
+
+Zatwierdzenie *
+Zatwierdzam dokument do stosowania.
+⟨ Sign ⟩
+Po podpisaniu zmień decyzję: podpis straci
+ważność.
+Zapoznanie
+Dokument jest mi znany.
+⟨ Sign ⟩
+
+                                       ⟪ Wydaj ⟫

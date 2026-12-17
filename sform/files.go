@@ -60,9 +60,9 @@ func init() {
 		},
 		event:    filesEvent,
 		download: func(b *binding, i int) (Attachment, bool) { return b.ext.(*Files).at(i) },
-		input:    inputFiles,
-		label:    func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
-		css:      filesCSS, js: filesJS,
+		input:    inputFiles, drawTextInput: textFiles,
+		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
+		css:   filesCSS, js: filesJS,
 	})
 }
 
@@ -174,4 +174,24 @@ func inputFiles(r *renderer, ct control) {
 		r.b.WriteString("</label>")
 	}
 	r.end("div")
+}
+
+// textFiles: pliki na liście, każdy z rozmiarem, a pod nimi przycisk dodawania.
+func textFiles(t *texter, ct control, w int, c textCtx) block {
+	var items []Attachment
+	if rt, ok := t.st.(*Runtime); ok {
+		items = rt.bound[ct.n.Key].ext.(*Files).Items
+	}
+	usable := ct.enabled && !ct.readonly
+	var out block
+	for i, f := range items {
+		out = append(out, t.g.bullet+" "+t.fitAt(ct.n, strconv.Itoa(i+1), f.Name+" ("+byteSize(int(f.size()))+")", w-cells(t.g.bullet)-1))
+	}
+	if len(items) == 0 && !usable {
+		out = append(out, t.cut(t.msg("no-files"), w))
+	}
+	if usable {
+		out = append(out, t.cut(t.g.button+t.msg("add-files")+t.g.buttonEnd, w))
+	}
+	return out
 }

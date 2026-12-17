@@ -49,8 +49,8 @@ func init() {
 			return saidFiles([]Attachment{{Name: f.Name, Data: f.Data}}), true
 		},
 		empty: func(b *binding) bool { return b.ext.(*File).Empty() },
-		input: inputFile,
-		css:   fileCSS, js: fileJS,
+		input: inputFile, drawTextInput: textFile,
+		css: fileCSS, js: fileJS,
 	})
 }
 
@@ -132,4 +132,26 @@ func byteSize(n int) string {
 		return strconv.Itoa((n+512)>>10) + " kB"
 	}
 	return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
+}
+
+// textFile: nazwa wybranego pliku w polu i przycisk wyboru; bez możliwości zmiany sama nazwa.
+func textFile(t *texter, ct control, w int, c textCtx) block {
+	shown := ""
+	if f, ok := t.st.(fileState); ok {
+		if name, size := f.file(ct.n); name != "" {
+			shown = name + " (" + byteSize(size) + ")"
+		}
+	}
+	if !ct.enabled || ct.readonly {
+		if shown == "" {
+			shown = t.msg("no-files")
+		}
+		return block{t.fit(ct.n, shown, w)}
+	}
+	button := t.g.button + t.msg("choose-file") + t.g.buttonEnd
+	room := w - cells(button) - 1
+	if room < chars(4) {
+		return block{t.cut(button, w)}
+	}
+	return block{t.box(ct, shown, min(room, chars(14)), false, "") + " " + button}
 }

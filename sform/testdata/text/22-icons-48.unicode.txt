@@ -1,0 +1,31 @@
+Ikony
+═════
+
+┌─ Czynności ──────────────────────────────────┐
+│      ⟨ add ⟩  ⟨ edit ⟩  ⟨ delete ⟩  ⟨ save ⟩ │
+│ ⟨ confirm ⟩  ⟨ cancel ⟩  ⟨ close ⟩  ⟨ undo ⟩ │
+│            ⟨ refresh ⟩  ⟨ copy ⟩  ⟨ search ⟩ │
+│    ⟨ filter ⟩  ⟨ open ⟩  ⟨ send ⟩  ⟨ print ⟩ │
+│                     ⟨ download ⟩  ⟨ upload ⟩ │
+└──────────────────────────────────────────────┘
+
+┌─ Dane i dokumenty ───────────────────────────┐
+│          ⟨ data ⟩  ⟨ document ⟩  ⟨ invoice ⟩ │
+│   ⟨ certificate ⟩  ⟨ attachment ⟩  ⟨ image ⟩ │
+│  ⟨ folder ⟩  ⟨ note ⟩  ⟨ comment ⟩  ⟨ list ⟩ │
+│ ⟨ task ⟩  ⟨ chart ⟩  ⟨ structure ⟩  ⟨ link ⟩ │
+└──────────────────────────────────────────────┘
+
+┌─ Osoby, firmy, sprawy ───────────────────────┐
+│          ⟨ person ⟩  ⟨ people ⟩  ⟨ company ⟩ │
+│          ⟨ contact ⟩  ⟨ email ⟩  ⟨ address ⟩ │
+│   ⟨ money ⟩  ⟨ product ⟩  ⟨ date ⟩  ⟨ time ⟩ │
+│          ⟨ history ⟩  ⟨ home ⟩  ⟨ settings ⟩ │
+│          ⟨ security ⟩  ⟨ key ⟩  ⟨ favorite ⟩ │
+└──────────────────────────────────────────────┘
+
+┌─ Stany i kierunki ───────────────────────────┐
+│ ⟨ info ⟩  ⟨ help ⟩  ⟨ success ⟩  ⟨ warning ⟩ │
+│     ⟨ error ⟩  ⟨ neutral ⟩  ⟨ up ⟩  ⟨ down ⟩ │
+│                          ⟨ left ⟩  ⟨ right ⟩ │
+└──────────────────────────────────────────────┘

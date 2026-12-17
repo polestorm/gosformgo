@@ -102,8 +102,8 @@ func init() {
 		fieldType: func(form, name string) string { return "sform.Calendar[" + form + name + "Row]" },
 		init:      func(b *binding, n *Node, s staticState) { *b.ext.(calendarBinding).selected() = -1 },
 		event:     calendarEvent,
-		render:    renderCalendar,
-		css:       calendarCSS, js: calendarJS,
+		render:    renderCalendar, drawText: textCalendar,
+		css: calendarCSS, js: calendarJS,
 	})
 }
 
@@ -127,7 +127,7 @@ func bindCalendar(field reflect.Value, name string, c Contract) (*binding, strin
 		return nil, missing
 	}
 	if st.now == nil {
-		st.now = time.Now
+		st.now = clock
 	}
 	return &binding{ctl: cal.control(), ext: cal}, ""
 }
@@ -375,4 +375,70 @@ func entryText(c calendarBinding, i int, d dayNo, fields []string, loc locale) s
 // calendarFields to pola kolumn; bez kolumn pierwsze pole zapisu, które nie jest datą wpisu.
 func calendarFields(n *Node, c calendarBinding) []string {
 	return recordFields(n, c.rowsValue().Type().Elem(), c.state().date, c.state().until)
+}
+
+// textCalendar: miesiąc jako siatka tygodni; w dniu jego numer i pierwszy zapis, a przy większej liczbie „+n”.
+func textCalendar(t *texter, n *Node, w int, c textCtx) block {
+	loc := t.st.loc()
+	month := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	var cal calendarBinding
+	if rt, ok := t.st.(*Runtime); ok {
+		cal = rt.bound[n.Key].ext.(calendarBinding)
+		m, _ := cal.view()
+		month = shownMonth(m, cal)
+	}
+	first := dayNumber(monthStart(month))
+	last := dayNumber(monthStart(month).AddDate(0, 1, -1))
+	from, to := first.monday(), last.monday()+6
+	var entries map[dayNo][]int
+	var fields []string
+	if cal != nil {
+		entries, fields = calendarEntries(cal, from, to), calendarFields(n, cal)
+	}
+	var head []string
+	for i := range 7 {
+		head = append(head, loc.msg("weekday-"+strconv.Itoa(i+1)))
+	}
+	var rows [][]string
+	for d := from; d <= to; d++ {
+		if (d-from)%7 == 0 {
+			rows = append(rows, nil)
+		}
+		text := ""
+		if d >= first && d <= last {
+			text = strconv.Itoa(d.time().Day())
+			if list := entries[d]; len(list) > 0 {
+				text += " " + entryText(cal, list[0], d, fields, loc)
+				if len(list) > 1 {
+					text += " +" + strconv.Itoa(len(list)-1)
+				}
+			}
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], text)
+	}
+	title := loc.msg("month-"+strconv.Itoa(int(month.Month()))) + " " + strconv.Itoa(month.Year())
+	if caption := t.text(n, "caption"); caption != "" {
+		title = caption + " " + t.g.bullet + " " + title
+	}
+	// Dni mają równe kolumny, jak na stronie: każdą wyrównuje się do szerokości siódmej części miejsca.
+	day := max((w-1)/7-3, 2)
+	for j := range head {
+		head[j] = t.pad(t.cut(head[j], day), day)
+	}
+	// Numer dnia zostaje zawsze; zapis skraca się, a gdy na niego nie ma miejsca, zostaje po nim gwiazdka.
+	for _, week := range rows {
+		for j, text := range week {
+			if cells(text) <= day {
+				continue
+			}
+			no, rest, _ := strings.Cut(text, " ")
+			if room := day - cells(no) - 1; room > cells(t.g.more) {
+				week[j] = no + " " + t.cut(rest, room)
+			} else {
+				week[j] = no + "*"
+			}
+		}
+	}
+	out := t.grid(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	return append(block{t.cut(title, w)}, out...)
 }

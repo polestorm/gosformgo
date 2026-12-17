@@ -6,6 +6,10 @@
   in a given width; groups stand side by side when they fit and labels go above fields in a narrow result, as on a
   page. Stage 1 covers the form, groups, field grids, panels, rows, buttons, text, number, check, choice and note;
   other elements are drawn as a placeholder for now.
+- Text renderer, stage 2: every element now draws itself as text. Tables, trees, matrices and calendars are grids;
+  tabs show their strip with the open tab's content; checklists, stages, files, viewers, signatures, history,
+  progress, dates and lookups have their own pictures. A window draws its current state the same way as a file with
+  values. `TextOptions.Lang` sets the language of the library's own words.
 - Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
   number, and its whole text stands in a note under the form, with a path of the captions the user sees
   (`[1] Order > Extra > Notes:`).

@@ -63,7 +63,7 @@ func init() {
 			}
 			return SnapshotField{c.sent(), c.text()}, true
 		},
-		input: inputMatrix,
+		input: inputMatrix, drawTextInput: textMatrix,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   matrixCSS, js: matrixJS,
 	})
@@ -320,4 +320,41 @@ func inputMatrix(r *renderer, ct control) {
 	}
 	r.end("div")
 	r.end("div")
+}
+
+// textMatrix: siatka z nagłówkami obu skal; wybrane pole ma zaznaczony znacznik, pod siatką słowny opis wyboru.
+func textMatrix(t *texter, ct control, w int, c textCtx) block {
+	g := readGrid(ct.n)
+	var chosen gridCell
+	var picked bool
+	if rt, ok := t.st.(*Runtime); ok {
+		p := rt.bound[ct.n.Key].ext.(*Matrix)
+		chosen, picked = g.cell(p.Row, p.Column)
+	}
+	usable := ct.enabled && !ct.readonly
+	head := []string{g.rowLabel}
+	for _, it := range g.cols {
+		head = append(head, it.Label)
+	}
+	rows := make([][]string, len(g.rows))
+	for i, it := range g.rows {
+		rows[i] = []string{it.Label}
+		for j := range g.cols {
+			cell := g.at(i, j)
+			mark := t.mark(true, picked && cell.sent() == chosen.sent(), usable)
+			rows[i] = append(rows[i], strings.TrimSpace(mark+" "+cell.level.label))
+		}
+	}
+	out := t.grid(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	if g.colLabel != "" && len(out) > 0 {
+		// Skala kolumn stoi nad kolumnami: od pierwszego rozgałęzienia górnej krawędzi.
+		top := strings.TrimPrefix(out[0], t.g.tl)
+		at := cells(t.g.tl) + cells(top[:strings.Index(top, t.g.teeDown)]) + 2
+		out = append(block{t.cut(spaces(at)+g.colLabel, w)}, out...)
+	}
+	said := t.msg("not-chosen")
+	if picked {
+		said = chosen.text()
+	}
+	return append(out, wrap(said, w)...)
 }

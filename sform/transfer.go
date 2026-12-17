@@ -3,6 +3,7 @@ package sform
 import (
 	_ "embed"
 	"reflect"
+	"strconv"
 )
 
 // Element <transfer>: dwa panele, „Dostępne” i „Wybrane”. Użytkownik przenosi pozycje między nimi, a przy
@@ -44,7 +45,7 @@ func init() {
 			return saidLabels(values, items), true
 		},
 		event: transferEvent,
-		input: inputTransfer,
+		input: inputTransfer, drawTextInput: textTransfer,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   transferCSS,
 	})
@@ -178,4 +179,34 @@ func inputTransfer(r *renderer, ct control) {
 		r.end("div")
 	}
 	r.end("div")
+}
+
+// textTransfer: dwie ramki, „dostępne” i „wybrane”, obok siebie, gdy się mieszczą, inaczej jedna pod drugą.
+func textTransfer(t *texter, ct control, w int, c textCtx) block {
+	p := &Transfer{}
+	if rt, ok := t.st.(*Runtime); ok {
+		p = rt.bound[ct.n.Key].ext.(*Transfer)
+	}
+	ordered := ct.n.attrs["ordered"].Raw == "true"
+	chosen, available := p.split(t.st.items(ct.n), ordered)
+	tall := max(len(chosen), len(available)) // oba panele mają tę samą wysokość, jak na stronie
+	panel := func(side string, items []Item, width int) block {
+		lines := make(block, 0, tall)
+		for i, it := range items {
+			if ordered && side == "chosen" {
+				lines = append(lines, strconv.Itoa(i+1)+". "+it.Label)
+			} else {
+				lines = append(lines, it.Label)
+			}
+		}
+		for len(lines) < tall {
+			lines = append(lines, "")
+		}
+		return t.frame(lines, width, t.msg(side), !ct.enabled)
+	}
+	half := (w - chars(1)) / 2
+	if half < chars(8) {
+		return stack(panel("available", available, w), panel("chosen", chosen, w))
+	}
+	return t.side([]block{panel("available", available, half), panel("chosen", chosen, half)}, []int{half, half}, chars(1))
 }

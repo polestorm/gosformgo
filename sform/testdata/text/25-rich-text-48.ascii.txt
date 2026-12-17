@@ -1,0 +1,39 @@
+Pisanie w gotowym tekście
+=========================
+
+Ten sam plik co w poprzednim przykładzie: edytor
+wybiera program (`App.RichText`). Ostatni
+przycisk paska pokazuje źródło. Na początku
+wiersza działa `-`, `1.`, `[]` i `#` ze spacją;
+Tab zmienia poziom listy, a Ctrl+K zakłada
+odnośnik. Wklejanie z Worda zachowuje
+formatowanie. Pisownię sprawdza przeglądarka:
+przycisk na pasku działa na to pole, a ten nad
+formularzem na wszystkie.
+
+Opis
++----------------------------------------------+
+| ## Przegląd umowy                            |
+|                                              |
+| Zapis **pogrubiony**, *pochylony* i `kod`, a |
+| tu błendny wyras.                            |
+|                                              |
+| - pierwszy punkt                             |
+| - drugi punkt                                |
+| 1. krok                                      |
+| 2. następny krok                             |
+| - [x] sprawdzone                             |
+| - [ ] do zrobienia                           |
+|                                              |
+| | Pozycja | Kwota |                          |
+| |---|---|                                    |
+| | tabela wraca bez zmian | 12 |              |
+|                                              |
++----------------------------------------------+
+
+Bez formatowania
++----------------------------------------------+
+|                                              |
+|                                              |
+|                                              |
++----------------------------------------------+

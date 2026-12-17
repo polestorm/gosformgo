@@ -1,0 +1,27 @@
+Macierz
+═══════
+
+Ryzyko *
+                 Skutek
+┌──────────────┬───────────┬───────────┬───────────┬───────────┬───────────────┐
+│ Prawdopodob… │ Pomijalny │ Mały      │ Poważny   │ Krytyczny │ Katastrofalny │
+├──────────────┼───────────┼───────────┼───────────┼───────────┼───────────────┤
+│ Częste       │ ○ Średnie │ ○ Średnie │ ○ Duże    │ ○ Duże    │ ○ Duże        │
+│ Prawdopodob… │ ○ Małe    │ ○ Średnie │ ○ Średnie │ ○ Duże    │ ○ Duże        │
+│ Sporadyczne  │ ○ Małe    │ ○ Małe    │ ○ Średnie │ ○ Średnie │ ○ Duże        │
+│ Rzadkie      │ ○ Małe    │ ○ Małe    │ ○ Małe    │ ○ Średnie │ ○ Średnie     │
+│ Nieprawdopo… │ ○ Małe    │ ○ Małe    │ ○ Małe    │ ○ Małe    │ ○ Średnie     │
+└──────────────┴───────────┴───────────┴───────────┴───────────┴───────────────┘
+not chosen
+
+Bez poziomów
+          Ważne
+┌───────┬─────┬─────┐
+│ Pilne │ Tak │ Nie │
+├───────┼─────┼─────┤
+│ Tak   │ ○   │ ○   │
+│ Nie   │ ○   │ ○   │
+└───────┴─────┴─────┘
+not chosen
+
+                                                                      ⟪ Zapisz ⟫

@@ -10,7 +10,10 @@ Wyłączone i tylko do odczytu
 │ Waga      ◉ Mała  ○ Duża            │  ┆ Waga      ◎ Mała  ◌ Duża            ┆
 │           ☑ Pilne                   │  ┆           ⊠ Pilne                   ┆
 │ Poziom    0 ├──────●────────┤ 10  4 │  ┆ Poziom    0 ├──────●────────┤ 10  4 ┆
-│ Kontrola  ▕                       ▏ │  ┆ Kontrola                            ┆
+│ Kontrola  Czysto?                   │  ┆ Kontrola  Czysto?                   ┆
+│             ○ Yes  ○ No             │  ┆             ◌ Yes  ◌ No             ┆
+│             ○ Not applicable        │  ┆             ◌ Not applicable        ┆
+│           Answered: 0 / 1           │  ┆           Answered: 0 / 1           ┆
 │                                     │  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 │             ⟪ Zapisz ⟫  ⟨ Zamknij ⟩ │
 └─────────────────────────────────────┘
@@ -22,7 +25,10 @@ Wyłączone i tylko do odczytu
 ┆ Waga      ◎ Mała  ◌ Duża            ┆
 ┆           ⊠ Pilne                   ┆
 ┆ Poziom    0 ├┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┤ 10  4 ┆
-┆ Kontrola  ┆                       ┆ ┆
+┆ Kontrola  Czysto?                   ┆
+┆             ◌ Yes  ◌ No             ┆
+┆             ◌ Not applicable        ┆
+┆           Answered: 0 / 1           ┆
 ┆                                     ┆
 ┆                          ┆ Zapisz ┆ ┆
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

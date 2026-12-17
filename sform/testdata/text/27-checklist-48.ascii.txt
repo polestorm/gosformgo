@@ -1,0 +1,33 @@
+Lista kontrolna
+===============
+
+Audyt: nadzór nad wyrobem niezgodnym *
+Wyroby niezgodne są oznaczone i oddzielone od
+pozostałych.
+  ( ) Zgodne  ( ) Spostrzeżenie  ( ) Niezgodne
+  ( ) Nie dotyczy
+Decyzję o dalszym losie wyrobu podjęła osoba
+upoważniona.
+  ( ) Zgodne  ( ) Spostrzeżenie  ( ) Niezgodne
+  ( ) Nie dotyczy
+Po przeróbce wykonano ponowną kontrolę.
+  ( ) Zgodne  ( ) Spostrzeżenie  ( ) Niezgodne
+  ( ) Nie dotyczy
+Wyrób po dostawie: powiadomiono klientów.
+  { } Zgodne  { } Spostrzeżenie  { } Niezgodne
+  { } Nie dotyczy
+Answered: 0 / 3
+Przy niezgodności komentarz jest wymagany.
+
+Bez własnych odpowiedzi
+CleaningSteps 1
+  ( ) Yes  ( ) No  ( ) Not applicable
+CleaningSteps 2
+  ( ) Yes  ( ) No  ( ) Not applicable
+CleaningSteps 3
+  ( ) Yes  ( ) No  ( ) Not applicable
+CleaningSteps 4
+  ( ) Yes  ( ) No  ( ) Not applicable
+Answered: 0 / 4
+
+                             [[ Zakończ audyt ]]

@@ -79,7 +79,7 @@ func init() {
 			}
 			return SnapshotField{strings.Join(values, "\n"), strings.Join(texts, "\n")}, true
 		},
-		input: inputChecklist,
+		input: inputChecklist, drawTextInput: textChecklist,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   checklistCSS, js: checklistJS,
 	})
@@ -307,4 +307,38 @@ func inputChecklist(r *renderer, ct control) {
 	r.b.WriteString(strconv.Itoa(done) + "</span> / " + strconv.Itoa(asked))
 	r.end("div")
 	r.end("div")
+}
+
+// textChecklist: każde pytanie, pod nim odpowiedzi do wyboru w wierszu i komentarz, na końcu licznik odpowiedzi.
+func textChecklist(t *texter, ct control, w int, c textCtx) block {
+	n := ct.n
+	var got map[string]Answer
+	if rt, ok := t.st.(*Runtime); ok {
+		got = rt.bound[n.Key].ext.(*Checklist).Answers
+	}
+	usable := ct.enabled && !ct.readonly
+	var out block
+	asked, done := 0, 0
+	for _, it := range t.st.items(questionNode(n)) {
+		g := got[it.Value]
+		out = append(out, wrap(it.Label, w)...)
+		var pieces []string
+		for _, x := range answers(n, t.st.loc()) {
+			pieces = append(pieces, t.mark(true, x.value == g.Value, usable && !it.Disabled)+" "+x.label)
+		}
+		for _, l := range t.inline(pieces, w-2, 2) {
+			out = append(out, "  "+l)
+		}
+		if it.Disabled {
+			continue
+		}
+		asked++
+		if g.Value != "" {
+			done++
+		}
+		if g.Comment != "" {
+			out = append(out, "  "+t.fitAt(n, it.Label, t.msg("comment")+": "+g.Comment, w-2))
+		}
+	}
+	return append(out, t.cut(t.msg("answered")+": "+strconv.Itoa(done)+" / "+strconv.Itoa(asked), w))
 }

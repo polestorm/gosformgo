@@ -1,0 +1,14 @@
+Przebieg etapów
+===============
+
+Karta niezgodności
+Zgłoszona > [Wstrzymana] > Po decyzji >
+Zamknięta
+
+Dokument, z pominiętym etapem
+Projekt > Sprawdzenie > ~Tłumaczenie~ >
+[Zatwierdzony]
+
+Etapy od programu
+OrderStages 1 > [OrderStages 2] >
+OrderStages 3 > OrderStages 4

@@ -1,0 +1,20 @@
+Lista do ułożenia
+=================
+
+Kolumny wydruku
++----------------------------+
+| 1. Lp.                     |
+| 2. Towar                   |
+| 3. Ilość                   |
+| 4. Cena netto              |
+| 5. Stawka VAT              |
+| 6. Wartość                 |
++----------------------------+
+Pierwsza kolumna jest stała.
+Od programu
++----------------------------+
+| 1. FromProgram 1           |
+| 2. FromProgram 2           |
+| 3. FromProgram 3           |
+| 4. FromProgram 4           |
++----------------------------+

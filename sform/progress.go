@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync/atomic"
 )
 
@@ -69,8 +70,8 @@ func init() {
 		preview: func(*previewer, *Node) any {
 			return &Progress{Value: 40, Max: 100, Text: "40 / 100"}
 		},
-		render: renderProgress,
-		css:    progressCSS, js: progressJS,
+		render: renderProgress, drawText: textProgress,
+		css: progressCSS, js: progressJS,
 	})
 }
 
@@ -111,4 +112,30 @@ func renderProgress(r *renderer, n *Node, c ctx) {
 	}
 	r.end("div")
 	r.end("div")
+}
+
+// textProgress: podpis z opisem stanu, pod nim pasek i procent.
+func textProgress(t *texter, n *Node, w int, c textCtx) block {
+	value, top, text := 0, 0, ""
+	if st, ok := t.st.(progressState); ok {
+		value, top, text, _, _ = st.progress(n)
+	}
+	label := t.text(n, "label")
+	if label != "" && text != "" {
+		label += ": " + text
+	} else {
+		label += text
+	}
+	var out block
+	if label != "" {
+		out = wrap(label, w)
+	}
+	size := min(max(w-cells(t.g.open)-cells(t.g.shut)-5, 1), chars(15))
+	full, tail := 0, ""
+	if top > 0 {
+		value = min(max(value, 0), top)
+		full, tail = size*value/top, " "+strconv.Itoa(100*value/top)+"%"
+	}
+	bar := t.g.open + strings.Repeat(t.g.barOn, full) + strings.Repeat(t.g.barOff, size-full) + t.g.shut
+	return append(out, t.cut(bar+tail, w))
 }

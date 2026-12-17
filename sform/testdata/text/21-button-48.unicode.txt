@@ -1,0 +1,8 @@
+Przyciski i postęp
+══════════════════
+
+Wysyłka: 40 / 100
+▕████████████░░░░░░░░░░░░░░░░░░▏ 40%
+
+      ⟪ Domyślny (Enter) ⟫  ⟨ Anulowanie (Esc) ⟩
+       ⟨ Zamyka okno z wynikiem ⟩  ┆ Wyłączony ┆

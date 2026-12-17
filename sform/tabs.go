@@ -17,7 +17,7 @@ func init() {
 		attrs: stateAttrs, children: []string{"tab"}, flow: true, container: true,
 		goType: panelType, bind: bindPanel, render: renderTabs, css: tabsCSS, js: tabsJS,
 		opens: hasChild, reveal: func(tab *Node) string { return tab.Key },
-		keep: keepOpened, restore: restoreOpened,
+		keep: keepOpened, restore: restoreOpened, drawText: textTabs,
 	})
 	register("tab", &element{
 		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef)}),
@@ -53,4 +53,33 @@ func renderTabs(r *renderer, n *Node, c ctx) {
 		r.end("div")
 	}
 	r.end("div")
+}
+
+// textTabs: pasek nazw zakładek (otwarta w nawiasach), pod nim ramka z treścią otwartej zakładki.
+func textTabs(t *texter, n *Node, w int, c textCtx) block {
+	open := t.st.opened(n)
+	var shown []*Node
+	for _, tab := range n.Children {
+		if t.st.boolProp(tab, "visible", true) {
+			shown = append(shown, tab)
+		}
+	}
+	if len(shown) == 0 {
+		return nil
+	}
+	at := slices.IndexFunc(shown, func(tab *Node) bool { return tab.Key == open })
+	at = max(at, 0)
+	var pieces []string
+	for i, tab := range shown {
+		caption := t.text(tab, "caption")
+		if i == at {
+			caption = t.g.tabOpen + caption + t.g.tabShut
+		} else {
+			caption = "  " + caption + "  "
+		}
+		pieces = append(pieces, caption)
+	}
+	tab := shown[at]
+	tag, dashed := groupState(t, tab)
+	return stack(t.inline(pieces, w, 0), t.framed(t.flow(tab.Children, w-4), w, "", tag, dashed))
 }

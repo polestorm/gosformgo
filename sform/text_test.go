@@ -7,16 +7,25 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
 // Przykłady z galerii, które odbiorca tekstowy rysuje w etapie 1 (ADR 0035).
-var textSamples = []string{"10-edit", "11-number", "13-check", "14-choice", "20-note", "30-layout", "32-states"}
-
 // REQ: TXT-001
+// TestTextGolden rysuje każdy przykład galerii z danymi podglądu (tymi, które pokazuje /play/), w dwóch
+// szerokościach i obu zestawach znaków, ze stałą chwilą zamiast zegara.
 func TestTextGolden(t *testing.T) {
-	for _, sample := range textSamples {
-		src, err := os.ReadFile(filepath.Join("..", "cmd", "sformdemo", "gallery", sample+".sform.xml"))
+	was := clock
+	clock = func() time.Time { return time.Date(2026, 12, 17, 10, 0, 0, 0, time.Local) }
+	defer func() { clock = was }()
+	samples, err := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
+	if err != nil || len(samples) == 0 {
+		t.Fatal("no gallery samples", err)
+	}
+	for _, path := range samples {
+		sample := strings.TrimSuffix(filepath.Base(path), ".sform.xml")
+		src, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -24,15 +33,28 @@ func TestTextGolden(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", sample, err)
 		}
+		draw := func(o TextOptions) string {
+			rt, err := Preview{Bools: Preview{}.Defaults(form)}.Run(form)
+			if err != nil {
+				t.Fatalf("%s: %v", sample, err)
+			}
+			return rt.text(o)
+		}
 		for _, w := range []int{80, 48} {
 			for _, uni := range []bool{false, true} {
 				set := "ascii"
 				if uni {
 					set = "unicode"
 				}
-				got := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
-				if again := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni}); again != got {
+				o := TextOptions{Width: w, Unicode: uni}
+				got := draw(o)
+				if again := draw(o); again != got {
 					t.Errorf("%s: the same form gives two different texts", sample)
+				}
+				for i, line := range strings.Split(got, "\n") {
+					if cells(line) > w {
+						t.Errorf("%s at %d: line %d is %d wide", sample, w, i+1, cells(line))
+					}
 				}
 				golden := filepath.Join("testdata", "text", fmt.Sprintf("%s-%d.%s.txt", sample, w, set))
 				if *update {
@@ -56,6 +78,16 @@ func TestTextGolden(t *testing.T) {
 	}
 }
 
+// REQ: TXT-007
+// TestTextDrawsEveryElement: każdy element, który może stać w treści albo być kontrolką, rysuje się tekstem sam.
+func TestTextDrawsEveryElement(t *testing.T) {
+	for kind, spec := range vocabulary {
+		if (spec.flow || spec.control) && spec.drawText == nil && spec.drawTextInput == nil {
+			t.Errorf("<%s> has no text drawing (drawText or drawTextInput)", kind)
+		}
+	}
+}
+
 // checkText sprawdza tekst formularza w kilku szerokościach: żaden wiersz nie jest za szeroki, a w ASCII
 // znak spoza ASCII pochodzi tylko z tekstu formularza. Woła go checkForm, więc także FuzzForm i losowe formularze.
 func checkText(form *Form, xml string) string {
@@ -73,9 +105,13 @@ func checkText(form *Form, xml string) string {
 			allowed[r] = true
 		}
 	}
-	for _, w := range []int{0, 1, minTextWidth, 27 + len(xml)%60, 120} {
+	rt, _ := Preview{Bools: Preview{}.Defaults(form)}.Run(form) // formularz, którego program nie zbuduje, rysuje się tylko z pliku
+	for _, w := range []int{0, 1, minTextWidth, 27 + len(xml)%60, 120, 61} {
 		for _, uni := range []bool{false, true} {
 			out := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
+			if rt != nil && w%2 == 1 { // okno z danymi podglądu, w części szerokości
+				out = rt.text(TextOptions{Width: w, Unicode: uni})
+			}
 			if !utf8.ValidString(out) {
 				return "the text is not valid UTF-8"
 			}

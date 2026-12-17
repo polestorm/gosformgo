@@ -41,7 +41,7 @@ type Signature struct {
 // Sign signs now, with the statement and the covered content as the form shows them. It panics when the
 // covered part has a table with a Source: the form holds one page of it, so the rest could change unnoticed.
 func (s *Signature) Sign(by, role string) {
-	s.By, s.Role, s.At = by, role, time.Now()
+	s.By, s.Role, s.At = by, role, clock()
 	if s.rt != nil {
 		s.Meaning, s.Content = s.statement(), nil
 		if s.parts != nil {
@@ -112,7 +112,7 @@ func init() {
 			}
 			rt.call(n.attrs["onsign"].Raw)
 		},
-		input: inputSignature,
+		input: inputSignature, drawTextInput: textSignature,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, false },
 		css:   signatureCSS, js: signatureJS,
 	})
@@ -184,4 +184,49 @@ func inputSignature(r *renderer, ct control) {
 		r.end("div")
 	}
 	r.end("div")
+}
+
+// textSignature: znaczenie podpisu, a pod nim kto i kiedy podpisał, dlaczego podpis jest nieważny albo przycisk.
+func textSignature(t *texter, ct control, w int, c textCtx) block {
+	n := ct.n
+	s := &Signature{}
+	if rt, ok := t.st.(*Runtime); ok {
+		s = rt.bound[n.Key].ext.(*Signature)
+	}
+	changes := s.Changes()
+	signed, valid := s.By != "", s.By != "" && len(changes) == 0
+	meaning := s.Meaning
+	if !signed {
+		meaning = t.text(n, "meaning")
+	}
+	var out block
+	if meaning != "" {
+		out = wrap(meaning, w)
+	}
+	if signed {
+		who := []string{s.By}
+		if s.Role != "" {
+			who = append(who, s.Role)
+		}
+		who = append(who, s.At.Format(t.st.loc().dateLayout()+" 15:04"))
+		out = append(out, wrap(strings.Join(who, ", "), w)...)
+	}
+	if signed && !valid {
+		var names []string
+		for _, ch := range changes {
+			if !slices.Contains(names, ch.Field) {
+				names = append(names, ch.Field)
+			}
+		}
+		out = append(out, wrap(t.g.err+" "+t.msg("signature-void")+": "+strings.Join(names, ", "), w)...)
+	}
+	switch {
+	case ct.enabled && !ct.readonly && !valid && signed:
+		out = append(out, t.cut(t.g.button+t.msg("sign-again")+t.g.buttonEnd, w))
+	case ct.enabled && !ct.readonly && !valid:
+		out = append(out, t.cut(t.g.button+t.msg("sign")+t.g.buttonEnd, w))
+	case !signed:
+		out = append(out, t.cut(t.msg("not-signed"), w))
+	}
+	return out
 }

@@ -4,5 +4,9 @@ Wybór z listy
 Lista rozwijana  [_____________________ v]
 Przyciski opcji  (*) E-mail  ( ) Telefon
 Lista otwarta    +-------------------------------------------------------------+
+                 |   Countries 1                                               |
+                 |   Countries 2                                               |
+                 |   Countries 3                                               |
+                 |   Countries 4                                               |
                  +-------------------------------------------------------------+
 Kilka pozycji    [ ] Jakość  [ ] Bezpieczeństwo  [ ] Środowisko

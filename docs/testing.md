@@ -476,3 +476,12 @@ z tekstu formularza, wynik powtarzalny) działa w `checkForm`, więc obejmuje go
 `TestTextWidth` rysuje formularz z szerokimi znakami, znakami łączącymi i długimi słowami we wszystkich szerokościach 1–130.
 Przypisy (ADR 0035 pkt 8): `TestTextFootnotes` sprawdza, że długie wartości nie zmieniają kształtu formularza (szerokości
 wszystkich wierszy jak przy pustym), każda ucięta wartość ma jeden przypis ze ścieżką, a przypis pola na kilka wierszy ma całą wartość.
+
+## 2026-12-17: odbiorca tekstowy, etap 2 (ADR 0035 pkt 11)
+
+Commit bazowy `9d1f1f5` plus zmiany etapu 2. `TestTextDrawsEveryElement` (TXT-007): każdy element z treści albo kontrolka ma
+zaczep tekstowy. Wzorce: cała galeria (31 przykładów) z danymi podglądu i stałą chwilą × szerokość 80 i 48 × ASCII i Unicode,
+124 pliki w `sform/testdata/text`; test sprawdza też szerokość każdego wiersza. `checkText` rysuje teraz także okno z danymi
+podglądu (w szerokościach nieparzystych). Mac właściciela: 20 tys. losowych formularzy bez znalezisk (5 s); `FuzzForm` 120 s,
+`-parallel 2`, 0,9 mln wykonań, bez znalezisk. Przebieg wykazał kwadratowe zwężanie kolumn siatki przy bardzo długiej wartości
+(poprawione: szerokość kolumny od razu ograniczona do miejsca) i półpauzę w zakresie stron w wyniku ASCII (poprawione).

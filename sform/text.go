@@ -20,6 +20,9 @@ type TextOptions struct {
 	// Unicode draws frames and marks with Unicode characters; otherwise only ASCII is used for them. Text
 	// from the form and from the program is never changed.
 	Unicode bool
+	// Lang is the language of the library's own words in the picture ("No files", "Not signed"), for
+	// example "pl"; empty means English. A window uses its own language.
+	Lang string
 }
 
 const (
@@ -32,7 +35,11 @@ func (f *Form) Text(w io.Writer, v *Values, o TextOptions) error {
 	if v == nil {
 		v = &Values{}
 	}
-	_, err := io.WriteString(w, f.text(staticState{v, f}, o))
+	var st state = staticState{v, f}
+	if o.Lang != "" {
+		st = langState{staticState{v, f}, o.Lang}
+	}
+	_, err := io.WriteString(w, f.text(st, o))
 	return err
 }
 
@@ -46,7 +53,7 @@ func (f *Form) text(st state, o TextOptions) string {
 	if o.Unicode {
 		g = &unicodeGlyphs
 	}
-	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[*Node]int{}}
+	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[string]int{}}
 	var out strings.Builder
 	for _, line := range stack(t.form(f.Root, width), t.footnotes(width)) {
 		out.WriteString(strings.TrimRight(line, " "))
@@ -54,6 +61,14 @@ func (f *Form) text(st state, o TextOptions) string {
 	}
 	return out.String()
 }
+
+// langState to stan pliku z językiem napisów biblioteki (TextOptions.Lang).
+type langState struct {
+	staticState
+	lang string
+}
+
+func (s langState) loc() locale { return locale{lang: s.lang} }
 
 // block to prostokąt wierszy; żaden wiersz nie jest szerszy niż szerokość, którą element dostał.
 type block []string
@@ -75,7 +90,7 @@ type texter struct {
 	// Przypisy (ADR 0035 pkt 8): wartość, która nie mieści się w polu, kończy się wielokropkiem i numerem,
 	// a pełny tekst stoi pod formularzem. noted pamięta numer elementu, gdy rysuje się go drugi raz.
 	notes []footnote
-	noted map[*Node]int
+	noted map[string]int
 }
 
 type footnote struct{ path, text string }
@@ -86,6 +101,16 @@ type glyphs struct {
 	dh, dv                      string // ramka przerywana (wyłączone, tylko do odczytu); dh to wzór powtarzany
 	offTrack                    string // tor wyłączonego suwaka
 	tagOff, tagReadOnly         string // znacznik stanu kontenera po prawej w górnej ramce
+	cross, teeDown, teeUp       string // skrzyżowania linii tabeli: ┼ ┬ ┴
+	teeRight, teeLeft           string // ├ ┤
+	bullet                      string // pozycja listy
+	span                        string // zakres liczb: 1–6
+	date, time                  string // znacznik pola daty i godziny
+	barOn, barOff               string // pasek postępu
+	done                        string // etap zakończony
+	stageOpen, stageShut        string // etap bieżący: nawiasy
+	twigMid, twigEnd, twigPass  string // gałęzie drzewa: ├─ └─ │
+	tabOpen, tabShut            string // otwarta zakładka
 	open, shut, fill            string // pole w jednym wierszu
 	offOpen, offShut, offFill   string // pole wyłączone
 	drop                        string // znacznik listy rozwijanej
@@ -107,6 +132,9 @@ type glyphs struct {
 
 var asciiGlyphs = glyphs{
 	h: "-", v: "|", tl: "+", tr: "+", bl: "+", br: "+", dh: ".", dv: ":", offTrack: ".", tagOff: "[off]", tagReadOnly: "[RO]",
+	cross: "+", teeDown: "+", teeUp: "+", teeRight: "+", teeLeft: "+", bullet: "-", span: "-", date: "#", time: "#",
+	barOn: "#", barOff: "-", done: "", stageOpen: "[", stageShut: "]", twigMid: "+- ", twigEnd: "`- ", twigPass: "|  ",
+	tabOpen: "[ ", tabShut: " ]",
 	open: "[", shut: "]", fill: "_", offOpen: "[", offShut: "]", offFill: ".", drop: "v",
 	check: "[ ]", checked: "[x]", offCheck: "{ }", offChecked: "{x}",
 	radio: "( )", chosen: "(*)", offRadio: "{ }", offChosen: "{*}",
@@ -117,6 +145,9 @@ var asciiGlyphs = glyphs{
 
 var unicodeGlyphs = glyphs{
 	h: "─", v: "│", tl: "┌", tr: "┐", bl: "└", br: "┘", dh: "┄", dv: "┆", offTrack: "┄", tagOff: "[off]", tagReadOnly: "[RO]",
+	cross: "┼", teeDown: "┬", teeUp: "┴", teeRight: "├", teeLeft: "┤", bullet: "•", span: "–", date: "▦", time: "◷",
+	barOn: "█", barOff: "░", done: "✓ ", stageOpen: "⟦", stageShut: "⟧", twigMid: "├─ ", twigEnd: "└─ ", twigPass: "│  ",
+	tabOpen: "⟦ ", tabShut: " ⟧",
 	open: "▕", shut: "▏", fill: " ", offOpen: "┆", offShut: "┆", offFill: " ", drop: "▾",
 	check: "☐", checked: "☑", offCheck: "⬚", offChecked: "⊠",
 	radio: "○", chosen: "◉", offRadio: "◌", offChosen: "◎",
@@ -373,7 +404,7 @@ func (t *texter) node(n *Node, w int, c textCtx) block {
 	case spec.container:
 		return t.flow(n.Children, w)
 	}
-	return block{t.cut("<"+n.Kind+">", w)} // element bez rysunku tekstowego (etap 2)
+	return block{t.cut("<"+n.Kind+">", w)} // element bez zaczepu; TestTextDrawsEveryElement nie dopuszcza takiego
 }
 
 // html daje odbiorcę HTML z tym samym stanem: zaczepy etykiety pytają przez niego o atrybuty.
@@ -519,12 +550,15 @@ func (t *texter) mark(radio, on, enabled bool) string {
 
 // fit ucina wartość do szerokości w; gdy się nie mieści, kończy ją wielokropkiem z numerem przypisu, a pełny
 // tekst trafia pod formularz. Hasła nie ma w przypisach.
-func (t *texter) fit(n *Node, text string, w int) string {
+func (t *texter) fit(n *Node, text string, w int) string { return t.fitAt(n, "", text, w) }
+
+// fitAt to fit dla części elementu (komórka tabeli): sub dopisuje się do ścieżki przypisu.
+func (t *texter) fitAt(n *Node, sub, text string, w int) string {
 	flat := strings.ReplaceAll(clean(text), "\n", " ")
 	if cells(flat) <= w || n.attrs["secret"].Raw == "true" {
 		return t.cut(text, w)
 	}
-	tail := t.g.more + "[" + strconv.Itoa(t.note(n, text)) + "]"
+	tail := t.g.more + "[" + strconv.Itoa(t.noteAt(n, sub, text)) + "]"
 	if cells(tail) > w {
 		return hardCut(tail, w)
 	}
@@ -532,12 +566,19 @@ func (t *texter) fit(n *Node, text string, w int) string {
 }
 
 // note zapisuje przypis elementu i zwraca jego numer; drugi rysunek tego samego elementu dostaje ten sam.
-func (t *texter) note(n *Node, text string) int {
-	if i, ok := t.noted[n]; ok {
+func (t *texter) note(n *Node, text string) int { return t.noteAt(n, "", text) }
+
+func (t *texter) noteAt(n *Node, sub, text string) int {
+	key := n.Key + "\x00" + sub
+	if i, ok := t.noted[key]; ok {
 		return i
 	}
-	t.notes = append(t.notes, footnote{t.where(n), text})
-	t.noted[n] = len(t.notes)
+	path := t.where(n)
+	if sub != "" {
+		path += t.g.path + sub
+	}
+	t.notes = append(t.notes, footnote{path, text})
+	t.noted[key] = len(t.notes)
 	return len(t.notes)
 }
 
@@ -571,4 +612,113 @@ func (t *texter) footnotes(w int) block {
 		}
 	}
 	return out
+}
+
+// grid rysuje tabelę: nagłówek (może go nie być) i wiersze. Kolumny mają szerokość treści, a gdy całość się
+// nie mieści, najszersze zwężają się do najwyżej kilku znaków; kolumn, które nie zmieszczą się nawet wtedy,
+// nie ma. cell rysuje komórkę wiersza w danej szerokości (np. z przypisem); right: kolumna liczb do prawej.
+// none to napis w pustej tabeli.
+func (t *texter) grid(head []string, rows [][]string, right []bool, none string, w int, cell func(row, col int, width int) string) block {
+	cols := len(head)
+	for _, r := range rows {
+		cols = max(cols, len(r))
+	}
+	if cols == 0 {
+		return nil
+	}
+	cols = min(cols, max((w-1)/4, 1)) // każda kolumna to co najmniej znak treści, dwie spacje i kreska
+	widths := make([]int, cols)
+	for j := range cols {
+		if j < len(head) {
+			widths[j] = cells(head[j])
+		}
+		for _, r := range rows {
+			if j < len(r) {
+				widths[j] = max(widths[j], cells(strings.ReplaceAll(clean(r[j]), "\n", " ")))
+			}
+		}
+		widths[j] = max(widths[j], 1)
+	}
+	room := w - 1 - 3*cols
+	for j := range widths {
+		widths[j] = min(widths[j], max(room, 1)) // długa wartość nie wydłuża pętli niżej
+	}
+	for sum(widths) > room { // zwęża najszerszą kolumnę, aż całość się zmieści
+		k := 0
+		for j := range widths {
+			if widths[j] > widths[k] {
+				k = j
+			}
+		}
+		if widths[k] <= 1 {
+			break
+		}
+		widths[k]--
+	}
+	line := func(l, m, r string) string {
+		parts := make([]string, cols)
+		for j, cw := range widths {
+			parts[j] = strings.Repeat(t.g.h, cw+2)
+		}
+		return l + strings.Join(parts, m) + r
+	}
+	row := func(texts []string) string {
+		parts := make([]string, cols)
+		for j, cw := range widths {
+			s := ""
+			if j < len(texts) {
+				s = texts[j]
+			}
+			if j < len(right) && right[j] {
+				parts[j] = " " + spaces(cw-cells(s)) + s + " "
+			} else {
+				parts[j] = " " + s + spaces(cw-cells(s)) + " "
+			}
+		}
+		return t.g.v + strings.Join(parts, t.g.v) + t.g.v
+	}
+	out := block{line(t.g.tl, t.g.teeDown, t.g.tr)}
+	if len(head) > 0 {
+		texts := make([]string, cols)
+		for j := range cols {
+			if j < len(head) {
+				texts[j] = t.cut(head[j], widths[j])
+			}
+		}
+		out = append(out, row(texts), line(t.g.teeRight, t.g.cross, t.g.teeLeft))
+	}
+	for i, r := range rows {
+		texts := make([]string, cols)
+		for j := range cols {
+			if j < len(r) {
+				texts[j] = cell(i, j, widths[j])
+			}
+		}
+		out = append(out, row(texts))
+	}
+	if len(rows) == 0 && none != "" {
+		inner := sum(widths) + 3*cols - 1
+		out = append(out, t.g.v+" "+t.pad(none, inner-2)+" "+t.g.v)
+		return append(out, t.g.bl+strings.Repeat(t.g.h, inner)+t.g.br)
+	}
+	return append(out, line(t.g.bl, t.g.teeUp, t.g.br))
+}
+
+func sum(xs []int) int {
+	n := 0
+	for _, x := range xs {
+		n += x
+	}
+	return n
+}
+
+// msg to napis biblioteki w języku okna.
+func (t *texter) msg(code string) string { return t.st.loc().msg(code) }
+
+// partLabel to podpis elementu, który nie jest polem (historia, podgląd pliku, tabela): osobny wiersz nad nim.
+func (t *texter) partLabel(n *Node, key string, w int, b block) block {
+	if label := t.text(n, key); label != "" {
+		return append(block(wrap(label, w)), b...)
+	}
+	return b
 }

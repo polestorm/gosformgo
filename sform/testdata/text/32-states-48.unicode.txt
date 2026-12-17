@@ -16,7 +16,9 @@ Wyłączone i tylko do odczytu
 │ Poziom                                       │
 │ 0 ├─────────●──────────────┤ 10  4           │
 │ Kontrola                                     │
-│ ▕                                          ▏ │
+│ Czysto?                                      │
+│   ○ Yes  ○ No  ○ Not applicable              │
+│ Answered: 0 / 1                              │
 │                                              │
 │                      ⟪ Zapisz ⟫  ⟨ Zamknij ⟩ │
 └──────────────────────────────────────────────┘
@@ -34,7 +36,9 @@ Wyłączone i tylko do odczytu
 ┆ Poziom                                       ┆
 ┆ 0 ├─────────●──────────────┤ 10  4           ┆
 ┆ Kontrola                                     ┆
-┆                                              ┆
+┆ Czysto?                                      ┆
+┆   ◌ Yes  ◌ No  ◌ Not applicable              ┆
+┆ Answered: 0 / 1                              ┆
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 
 ┌┄ Wyłączone ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ [off] ┄┐
@@ -50,7 +54,9 @@ Wyłączone i tylko do odczytu
 ┆ Poziom                                       ┆
 ┆ 0 ├┄┄┄┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤ 10  4           ┆
 ┆ Kontrola                                     ┆
-┆ ┆                                          ┆ ┆
+┆ Czysto?                                      ┆
+┆   ◌ Yes  ◌ No  ◌ Not applicable              ┆
+┆ Answered: 0 / 1                              ┆
 ┆                                              ┆
 ┆                                   ┆ Zapisz ┆ ┆
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

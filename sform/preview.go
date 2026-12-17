@@ -45,7 +45,7 @@ func (Preview) Defaults(form *Form) map[string]bool {
 
 // Run starts the form. It fails with a *BindError for a form that uses something a program cannot supply yet.
 func (p Preview) Run(form *Form) (*Runtime, error) {
-	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: time.Now()}
+	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: clock()}
 	if pr.Called == nil {
 		pr.Called = func(string, string, int) {}
 	}

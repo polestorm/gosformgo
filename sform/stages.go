@@ -50,7 +50,7 @@ func init() {
 			}
 			return &Stages{}
 		},
-		render: renderStages,
+		render: renderStages, drawText: textStages,
 	})
 }
 
@@ -101,4 +101,27 @@ func renderStages(r *renderer, n *Node, c ctx) {
 	}
 	r.end("ol")
 	r.end("div")
+}
+
+// textStages: etapy w wierszu, bieżący w nawiasach, zakończone ze znacznikiem, pominięte w tyldach.
+func textStages(t *texter, n *Node, w int, c textCtx) block {
+	items, value := t.st.items(n), t.text(n, "value")
+	now := slices.IndexFunc(items, func(it Item) bool { return it.Value == value && value != "" })
+	var pieces []string
+	for i, it := range items {
+		label := it.Label
+		switch {
+		case i == now:
+			label = t.g.stageOpen + label + t.g.stageShut
+		case it.Disabled:
+			label = "~" + label + "~"
+		case i < now:
+			label = t.g.done + label
+		}
+		if i < len(items)-1 {
+			label += strings.TrimRight(t.g.path, " ")
+		}
+		pieces = append(pieces, label)
+	}
+	return t.partLabel(n, "label", w, t.inline(pieces, w, 1))
 }

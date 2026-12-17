@@ -1,0 +1,22 @@
+Sprawdzanie pól
+═══════════════
+
+Wymagane *    ▕                                                                ▏
+NIP           ▕                                                                ▏
+              np. 526-025-02-74
+PESEL         ▕                                                                ▏
+              np. 44051401359
+REGON         ▕                                                                ▏
+              np. 123456785
+Rachunek      ▕                                                                ▏
+              np. PL61109010140000071219812874
+Telefon       ▕                                                                ▏
+              np. +48 (601) 234-567
+Kod pocztowy  ▕                                                                ▏
+              np. 00950
+E-mail        ▕                                                                ▏
+Rabat         ▕                  ▏ %
+Od roku 2020  ▕               ▦▏
+              ☐ Zgoda (wymagana) *
+
+                                                          ⟪ Zapisz ⟫  ⟨ Anuluj ⟩

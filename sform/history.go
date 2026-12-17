@@ -33,7 +33,7 @@ type Entry struct {
 // Add appends an entry; an entry without a time happens now.
 func (h *History) Add(e Entry) {
 	if e.At.IsZero() {
-		e.At = time.Now()
+		e.At = clock()
 	}
 	h.Entries = append(h.Entries, e)
 }
@@ -55,7 +55,7 @@ func init() {
 				{At: day.Add(95 * time.Minute), Who: "Ewa Sowa", What: "Approved", Note: "Measured again, the result is the same.", Tone: "success"},
 			}}
 		},
-		render: renderHistory,
+		render: renderHistory, drawText: textHistory,
 	})
 }
 
@@ -161,4 +161,44 @@ func (r *renderer) change(c Change) {
 	r.b.WriteString(`<span aria-hidden="true">→</span>`)
 	side("ins", c.To)
 	r.end("li")
+}
+
+// textHistory: wpisy od najnowszego, pogrupowane w dni; starsze zwinięte jak na stronie.
+func textHistory(t *texter, n *Node, w int, c textCtx) block {
+	var entries []Entry
+	if rt, ok := t.st.(*Runtime); ok {
+		entries = slices.Clone(rt.bound[n.Key].ext.(*History).Entries)
+	}
+	slices.Reverse(entries)
+	var out block
+	if len(entries) == 0 {
+		out = block{t.cut(t.msg("no-entries"), w)}
+	}
+	recent := min(len(entries), historyRecent)
+	day := ""
+	for _, e := range entries[:recent] {
+		if d := e.At.Format(t.st.loc().dateLayout()); d != day {
+			day = d
+			out = append(out, t.cut(d, w))
+		}
+		line := e.At.Format("15:04") + "  " + e.What
+		if e.Who != "" {
+			line += " (" + e.Who + ")"
+		}
+		for i, l := range wrap(line, w-2) {
+			if i > 0 {
+				l = "       " + l
+			}
+			out = append(out, "  "+t.cut(l, w-2))
+		}
+		if e.Note != "" {
+			for _, l := range wrap(e.Note, w-9) {
+				out = append(out, "         "+l)
+			}
+		}
+	}
+	if older := len(entries) - recent; older > 0 {
+		out = append(out, t.cut(t.g.collapsed+" "+t.msg("older")+": "+strconv.Itoa(older), w))
+	}
+	return t.partLabel(n, "label", w, out)
 }

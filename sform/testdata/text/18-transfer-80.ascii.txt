@@ -1,0 +1,28 @@
+Dwa panele
+==========
+
+Audytorzy *  +- Available ------------------+  +- Chosen ---------------------+
+             | Anna Wilk                    |  |                              |
+             | Ewa Sowa                     |  |                              |
+             | Igor Buk                     |  |                              |
+             | Jan Kos                      |  |                              |
+             | Marek Dąb                    |  |                              |
+             | Ola Brzoza                   |  |                              |
+             +------------------------------+  +------------------------------+
+Uprawnienia  +- Available ------------------+  +- Chosen ---------------------+
+             | Odczyt dokumentów            |  |                              |
+             | Zmiana dokumentów            |  |                              |
+             | Zatwierdzanie dokumentów     |  |                              |
+             | Planowanie audytów           |  |                              |
+             | Użytkownicy i role           |  |                              |
+             | Oddział Łódź                 |  |                              |
+             | Ustawienia programu          |  |                              |
+             +------------------------------+  +------------------------------+
+Od programu  +- Available ------------------+  +- Chosen ---------------------+
+             | Units 1                      |  |                              |
+             | Units 2                      |  |                              |
+             | Units 3                      |  |                              |
+             | Units 4                      |  |                              |
+             +------------------------------+  +------------------------------+
+
+                                                                    [[ Zapisz ]]

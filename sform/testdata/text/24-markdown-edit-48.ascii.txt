@@ -1,0 +1,36 @@
+Edytor tekstu z formatowaniem
+=============================
+
+Program dostaje zwykły tekst markdown. Oczko
+pokazuje podgląd; skróty: **Ctrl/⌘ B**, **I** i
+**K**. Pisownię sprawdza przeglądarka:
+przełącznik nad formularzem działa na wszystkie
+pola, a ten na pasku tylko na jedno.
+
+Opis
++----------------------------------------------+
+| Wpisz coś, np. błendny wyras                 |
+|                                              |
+| - pierwszy punkt                             |
+| - drugi punkt                                |
+|                                              |
+|                                              |
+|                                              |
+|                                              |
+|                                              |
+|                                              |
++----------------------------------------------+
+
+Tylko do odczytu
+Pole, którego **nie można** zmienić, pokazuje
+gotowy tekst.
+
+Bez formatowania
++----------------------------------------------+
+|                                              |
+|                                              |
+|                                              |
++----------------------------------------------+
+
+Kod wyrobu (bez sprawdzania)
+[XKR-22b_______________________________________]

@@ -1099,3 +1099,9 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
 }
+
+// clock to zegar biblioteki (podgląd, kalendarz, historia, podpis); testy wzorców ustawiają stałą chwilę.
+var clock = time.Now
+
+// text rysuje okno tekstem z jego bieżącym stanem, jak Form.Text plik z wartościami.
+func (rt *Runtime) text(o TextOptions) string { return rt.form.text(rt, o) }

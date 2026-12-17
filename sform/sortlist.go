@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 )
 
@@ -58,7 +59,7 @@ func init() {
 			}
 			return saidLabels(values, items), true
 		},
-		input: inputSortList,
+		input: inputSortList, drawTextInput: textSortList,
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   sortlistCSS, js: sortlistJS,
 	})
@@ -231,4 +232,19 @@ func (r *renderer) listButton(list, op, icon, message string) {
 		a("title", text), a("aria-label", text))
 	r.icon(icon)
 	r.end("button")
+}
+
+// textSortList: pozycje w ramce, ponumerowane w bieżącej kolejności.
+func textSortList(t *texter, ct control, w int, c textCtx) block {
+	items := staticItems(ct.n)
+	if rt, ok := t.st.(*Runtime); ok {
+		items = rt.bound[ct.n.Key].ext.(*SortList).Items
+	}
+	var lines block
+	wide := chars(15) // jak pole listy na stronie: szersze tylko dla dłuższych pozycji
+	for i, it := range items {
+		line := strconv.Itoa(i+1) + ". " + it.Label
+		lines, wide = append(lines, line), max(wide, cells(line)+4)
+	}
+	return t.frame(lines, min(w, wide), "", !ct.enabled)
 }

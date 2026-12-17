@@ -73,7 +73,7 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 | Etap | Zakres |
 |---|---|
 | 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
-| 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu |
+| 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu; **wykonany 2026-12-17** (pkt 11) |
 | 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu |
 | 4 | żywe okno i jego część, `copyable`, schowek |
 
@@ -83,3 +83,33 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 - Szerokość znaków liczy własna krótka lista zakresów (znaki łączące 0, szerokie znaki wschodnioazjatyckie i emoji 2), bez
   tabel Unicode w repozytorium; to przybliżenie, wystarczające dla tekstu formularzy.
 - Wzorce tekstowe (`sform/testdata/text/`) zmienia `go test ./sform -update`, jak wzorce HTML.
+
+## 11. Etap 2: rysunki pozostałych elementów [P] (2026-12-17)
+
+Każdy element z treści formularza albo kontrolka ma zaczep (`TestTextDrawsEveryElement`, TXT-007). Rysunek bierze ten sam
+stan co strona; gdzie oba odbiorcy potrzebowali tego samego wyliczenia, jest ono jedną funkcją (`lookupShown`, `readControl`,
+`groupOpen`). Ustalenia rysunku:
+
+- **siatka** (`grid`, rdzeń): tabela, drzewo, macierz i kalendarz. Kolumna ma szerokość treści; gdy całość się nie mieści,
+  zwęża się najszersza. Liczby do prawej. W tabeli wartość ucięta ma przypis ze ścieżką „podpis tabeli › numer wiersza ›
+  kolumna”; pod tabelą zakres wierszy strony („1–6 z 16”), gdy stron jest więcej;
+- **tabela**: kolumny w kolejności użytkownika, bez ukrytych; tak/nie jako znacznik pola zaznaczenia;
+- **drzewo**: gałęzie `├─ └─ │` (ASCII `+- `` `- `` |`), znacznik zwinięcia jak w zwijanej grupie, dzieci zwiniętego węzła
+  nie ma;
+- **kalendarz**: tytuł z miesiącem, siedem równych kolumn; w dniu numer i pierwszy zapis, „+n” przy kolejnych, a gdy zapis
+  się nie mieści, gwiazdka po numerze;
+- **zakładki**: pasek nazw, otwarta w nawiasach `⟦ ⟧` (ASCII `[ ]`), pod nim ramka z treścią tylko otwartej zakładki;
+  zakładka wyłączona albo tylko do odczytu ma ramkę przerywaną i znacznik jak grupa (pkt 7);
+- **etapy**: w wierszu, oddzielone znakiem ścieżki; bieżący w nawiasach, zakończony z ptaszkiem (Unicode), pominięty
+  w tyldach;
+- **lista kontrolna**: pytanie, pod nim odpowiedzi jako przełączniki w wierszu, komentarz z przypisem, licznik odpowiedzi;
+- **macierz**: siatka z nazwami obu skal, w polu przełącznik i poziom, pod siatką słowny opis wyboru;
+- **lista do ułożenia** i **dwa panele**: ramki z pozycjami, wybrane ponumerowane, gdy kolejność ma znaczenie; dwa panele
+  obok siebie, gdy się mieszczą, o równej wysokości;
+- **pliki**, **podgląd pliku**, **podpis**, **historia**, **postęp**, **data**, **wyszukiwanie**: nazwy i rozmiary plików,
+  ramka z nazwą pliku zamiast treści, znaczenie podpisu z osobą i datą albo przycisk, wpisy od najnowszego w dniach, pasek
+  z procentem, pole ze znacznikiem kalendarza (zegara) albo listy.
+
+Napisy biblioteki („Brak plików”, „Podpisz”) są w języku okna; `TextOptions.Lang` daje go obrazowi z pliku. Zegar biblioteki
+(`clock`) jest jeden dla podglądu, kalendarza, historii i podpisu, żeby wzorce tekstowe mogły użyć stałej chwili. Wzorce
+obejmują całą galerię z danymi podglądu (`/play/`): 31 przykładów × 80 i 48 znaków × ASCII i Unicode.

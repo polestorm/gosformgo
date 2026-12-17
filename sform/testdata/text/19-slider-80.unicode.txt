@@ -1,0 +1,10 @@
+Suwak
+═════
+
+Wilgotność        0 ├──────────●─────────────┤ 100  45
+Bez podziałki     0 ├●───────────────────────┤ 2
+Ryzyko *          Małe ├●───────────────────────┤ Duże  Małe
+                  Nazwy stanów zamiast liczb; można w nie kliknąć.
+Pionowo           -20 ├─────────●──────────────┤ 40  4
+Ocena             Niewystarczająca ├───────────────●────────┤ Wzorowa  Dobra
+Tylko do odczytu  0 ├────────────────●───────┤ 10  7

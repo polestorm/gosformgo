@@ -51,7 +51,7 @@ func init() {
 			raw, _ := s.textProp(n, "value")
 			b.ext.(*Date).Value, _ = readDate(raw, n)
 		},
-		input:   inputDate,
+		input: inputDate, drawTextInput: textDate,
 		problem: problemDate,
 		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
 			value := b.get(n, rt.locale())
@@ -167,4 +167,19 @@ func inputDate(r *renderer, ct control) {
 			a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", low), opt("max", high), opt("step", step))...)
 	})
 	r.b.WriteString("\n")
+}
+
+// textDate: pole ze znacznikiem kalendarza (albo zegara) przy prawej krawędzi.
+func textDate(t *texter, ct control, w int, c textCtx) block {
+	n, size, mark := ct.n, chars(9), t.g.date
+	switch n.attrs["as"].Raw {
+	case "datetime":
+		size = chars(12)
+	case "time":
+		size, mark = chars(5), t.g.time
+	}
+	if n.attrs["width"].Raw == "" && !c.fill {
+		w = min(size, w)
+	}
+	return block{t.box(ct, ct.value, w, false, mark)}
 }
