@@ -50,10 +50,14 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
    „tylko do odczytu” wygląda przy nich jak wyłączone, tak jak na stronie. Kolory ANSI tylko
    jako opcja polecenia w terminalu (etap 3), nigdy w schowku ani w pliku: to sekwencje sterujące, które poza terminalem są
    śmieciami w tekście.
-8. **[P] Dwa tryby treści** (etap 4; w etapie 1 działa „kształt”): „kształt” trzyma układ, a za długi tekst ucina wielokropkiem
-   (`…`, w ASCII `...`); „całość” niczego nie ucina: pole rośnie w dół (zawijanie w tej samej ramce), więc układ zmienia się
-   najmniej, a szerokość przekracza tylko to, czego nie da się złamać.
-9. **[P] Statyczny obraz pokazuje otwartą zakładkę** i zwinięte grupy jako sam nagłówek; kopia w trybie „całość” bierze wszystkie
+8. **[U] Jeden tryb: kształt jak przy pustym formularzu, przypisy pod nim** (Michał, 2026-12-17; zastępuje dwa tryby „kształt”
+   i „całość”). Wpisany tekst nie powiększa formularza. Wartość, która nie mieści się w polu (także w polu na kilka wierszy
+   i w polu tylko do odczytu), kończy się wielokropkiem z numerem (`...[1]`, w Unicode `…[1]`), a pełny tekst stoi pod formularzem:
+   `[1] Zamówienie > Dodatkowe > Uwagi:` i niżej wartość w cudzysłowie, z wcięciem i z podziałem wierszy z pola. Ścieżka to
+   podpisy widoczne dla użytkownika (tytuł formularza, podpisy kontenerów, etykieta pola; kontener bez podpisu pominięty, pole
+   bez etykiety nazwą), wersja „a” (Michał, 2026-12-17: „napisy zrozumiałe”). Przypis dostają tylko wartości (od użytkownika albo
+   programu), nie hasło; podpisy i etykiety z pliku są ucinane bez przypisu (ucięcie zbyt długich etykiet: odłożone).
+9. **[P] Statyczny obraz pokazuje otwartą zakładkę** i zwinięte grupy jako sam nagłówek; kopia całego formularza bierze wszystkie
    zakładki po kolei (etap 2 i 4).
 10. **[P] Kopiowanie** (etap 4): atrybut `copyable="true"` na `form`, `group` i `tab`, niedziedziczony. Ikona stoi po prawej
     w górnej ramce grupy (naprzeciw tytułu), a dla formularza w nagłówku okna. Tekst składa serwer z bieżącymi wartościami
@@ -68,7 +72,7 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 | 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
 | 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu |
 | 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu |
-| 4 | żywe okno i jego część, tryb „całość”, `copyable`, schowek |
+| 4 | żywe okno i jego część, `copyable`, schowek |
 
 ## Konsekwencje
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -214,5 +215,56 @@ func TestTextStates(t *testing.T) {
 		if strings.Contains(out, "Ukryte") || strings.Contains(out, "nie widać") {
 			t.Errorf("unicode=%v: a hidden field is drawn:\n%s", set, out)
 		}
+	}
+}
+
+// Wartość, która się nie mieści, nie zmienia kształtu formularza: pole kończy się wielokropkiem z numerem,
+// a pełny tekst stoi w przypisie pod formularzem, ze ścieżką z podpisów.
+// REQ: TXT-006
+func TestTextFootnotes(t *testing.T) {
+	const tmpl = `<form name="Order%[5]s" caption="Zamówienie">
+  <group caption="Dodatkowe">
+    <fields>
+      <edit name="Note" label="Uwagi" value="%[1]s"/>
+      <edit name="Long" label="Opis" lines="2" value="%[2]s"/>
+      <edit name="Short" label="Krótko" value="%[3]s"/>
+    </fields>
+  </group>
+  <group><edit name="Bare" value="%[4]s" readonly="true"/></group>
+</form>`
+	long := "Klient prosi o dostawę przed 9:00, bo po 10:00 magazyn jest zamknięty, a kierowca nie ma klucza do rampy."
+	draw := func(src string) string {
+		form, err := Parse(strings.NewReader(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if msg := checkText(form, src); msg != "" {
+			t.Error(msg)
+		}
+		return form.text(staticState{&Values{}, form}, TextOptions{Width: 50})
+	}
+	empty := draw(fmt.Sprintf(tmpl, "", "", "", "", "Empty"))
+	full := draw(fmt.Sprintf(tmpl, long, long+"&#10;"+long, "tak", long, "Full"))
+	shape := func(lines []string) []int {
+		var out []int
+		for _, l := range lines {
+			out = append(out, cells(l))
+		}
+		return out
+	}
+	form0 := strings.Split(strings.TrimSuffix(empty, "\n"), "\n")
+	if got := strings.Split(full, "\n")[:len(form0)]; !slices.Equal(shape(got), shape(form0)) {
+		t.Errorf("long values changed the shape of the form:\n%s\nempty:\n%s", full, empty)
+	}
+	for _, want := range []string{
+		"...[1]]", "...[2]", "...[3]", "[tak_", "[1] Zamówienie > Dodatkowe > Uwagi:",
+		"[2] Zamówienie > Dodatkowe > Opis:", "rampy.\n    Klient prosi" /* przypis ma całą wartość, z podziałem wierszy */, "[3] Zamówienie > Bare:", `    "Klient prosi`, "rampy.\"",
+	} {
+		if !strings.Contains(full, want) {
+			t.Errorf("no %q in\n%s", want, full)
+		}
+	}
+	if strings.Contains(full, "[4]") || strings.Count(full, "[1] ") != 1 {
+		t.Errorf("each value that does not fit gets exactly one note:\n%s", full)
 	}
 }

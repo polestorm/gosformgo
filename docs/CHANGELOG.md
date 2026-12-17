@@ -6,6 +6,9 @@
   in a given width; groups stand side by side when they fit and labels go above fields in a narrow result, as on a
   page. Stage 1 covers the form, groups, field grids, panels, rows, buttons, text, number, check, choice and note;
   other elements are drawn as a placeholder for now.
+- Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
+  number, and its whole text stands in a note under the form, with a path of the captions the user sees
+  (`[1] Order > Extra > Notes:`).
 - Inherited attributes (ADR 0034): every container (`form`, `group`, `tabs`, `tab`, `panels`, `fields`, `row`, `buttons`) takes
   the attributes the vocabulary marks as inherited. `enabled` and `readonly` lock everything inside, also when the program
   closes a `Panel`; `update` goes down, and the nearest value wins, the control's own first. `AttributeInfo.Inherit` tells

@@ -2,6 +2,8 @@ package sform
 
 import (
 	"io"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -44,9 +46,9 @@ func (f *Form) text(st state, o TextOptions) string {
 	if o.Unicode {
 		g = &unicodeGlyphs
 	}
-	t := &texter{st: st, g: g, page: width, root: f.Root}
+	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[*Node]int{}}
 	var out strings.Builder
-	for _, line := range t.form(f.Root, width) {
+	for _, line := range stack(t.form(f.Root, width), t.footnotes(width)) {
 		out.WriteString(strings.TrimRight(line, " "))
 		out.WriteByte('\n')
 	}
@@ -68,7 +70,15 @@ type texter struct {
 	g    *glyphs
 	page int   // szerokość całego wyniku: od niej zależy, czy etykiety idą nad pola
 	root *Node // element <form>
+	f    *Form
+
+	// Przypisy (ADR 0035 pkt 8): wartość, która nie mieści się w polu, kończy się wielokropkiem i numerem,
+	// a pełny tekst stoi pod formularzem. noted pamięta numer elementu, gdy rysuje się go drugi raz.
+	notes []footnote
+	noted map[*Node]int
 }
+
+type footnote struct{ path, text string }
 
 // glyphs to znaki według znaczenia (ADR 0035 pkt 6–7); kontrolka nie wybiera znaku sama.
 type glyphs struct {
@@ -90,6 +100,7 @@ type glyphs struct {
 	track, knob, trackL, trackR string // suwak
 	collapsed, expanded         string // grupa zwijana
 	pick                        string // pozycja wybrana na liście otwartej
+	path                        string // między częściami ścieżki w przypisie
 }
 
 var asciiGlyphs = glyphs{
@@ -99,7 +110,7 @@ var asciiGlyphs = glyphs{
 	radio: "( )", chosen: "(*)", offRadio: "{ }", offChosen: "{*}",
 	button: "[ ", buttonEnd: " ]", primary: "[[ ", primaryEnd: " ]]", offButton: "[. ", offButtonEnd: " .]",
 	title: "=", err: "!", more: "...", track: "-", knob: "O", trackL: "|", trackR: "|",
-	collapsed: "[+]", expanded: "[-]", pick: ">",
+	collapsed: "[+]", expanded: "[-]", pick: ">", path: " > ",
 }
 
 var unicodeGlyphs = glyphs{
@@ -109,7 +120,7 @@ var unicodeGlyphs = glyphs{
 	radio: "○", chosen: "◉", offRadio: "◌", offChosen: "◎",
 	button: "⟨ ", buttonEnd: " ⟩", primary: "⟪ ", primaryEnd: " ⟫", offButton: "┆ ", offButtonEnd: " ┆",
 	title: "═", err: "⚠", more: "…", track: "─", knob: "●", trackL: "├", trackR: "┤",
-	collapsed: "▸", expanded: "▾", pick: "▸",
+	collapsed: "▸", expanded: "▾", pick: "▸", path: " › ",
 }
 
 // --- szerokość znaków i tekst ---
@@ -417,7 +428,7 @@ func (t *texter) fieldWidth(n *Node, w int, c textCtx) int {
 // krawędzi (lista rozwijana). Pole tylko do odczytu to sam tekst.
 func (t *texter) box(ct control, text string, w int, right bool, mark string) string {
 	if ct.readonly && ct.enabled {
-		return t.cut(text, w)
+		return t.fit(ct.n, text, w)
 	}
 	open, shut, fill := t.g.open, t.g.shut, t.g.fill
 	if !ct.enabled {
@@ -427,7 +438,7 @@ func (t *texter) box(ct control, text string, w int, right bool, mark string) st
 		mark = " " + mark
 	}
 	inner := max(w-cells(open)-cells(shut)-cells(mark), 1)
-	text = t.cut(text, inner)
+	text = t.fit(ct.n, text, inner)
 	rest := strings.Repeat(fill, inner-cells(text))
 	if right {
 		return open + rest + text + mark + shut
@@ -442,9 +453,10 @@ func (t *texter) area(ct control, text string, lines, w int) block {
 		room = w
 	}
 	inner := wrap(text, room)
-	if len(inner) > lines { // tekstu jest więcej, niż pole pokazuje: wielokropek na końcu
+	if len(inner) > lines { // tekstu jest więcej, niż pole pokazuje: wielokropek, numer i przypis
 		inner = inner[:lines]
-		inner[lines-1] = hardCut(inner[lines-1], room-cells(t.g.more)) + t.g.more
+		t.note(ct.n, text) // najpierw cała wartość: fit niżej dostaje już tylko ostatni wiersz
+		inner[lines-1] = t.fit(ct.n, inner[lines-1]+strings.Repeat(" ", room), room)
 	}
 	if ct.readonly && ct.enabled {
 		if len(inner) == 1 && inner[0] == "" {
@@ -477,4 +489,60 @@ func (t *texter) mark(radio, on, enabled bool) string {
 		return t.g.offChecked
 	}
 	return t.g.offCheck
+}
+
+// fit ucina wartość do szerokości w; gdy się nie mieści, kończy ją wielokropkiem z numerem przypisu, a pełny
+// tekst trafia pod formularz. Hasła nie ma w przypisach.
+func (t *texter) fit(n *Node, text string, w int) string {
+	flat := strings.ReplaceAll(clean(text), "\n", " ")
+	if cells(flat) <= w || n.attrs["secret"].Raw == "true" {
+		return t.cut(text, w)
+	}
+	tail := t.g.more + "[" + strconv.Itoa(t.note(n, text)) + "]"
+	if cells(tail) > w {
+		return hardCut(tail, w)
+	}
+	return hardCut(flat, w-cells(tail)) + tail
+}
+
+// note zapisuje przypis elementu i zwraca jego numer; drugi rysunek tego samego elementu dostaje ten sam.
+func (t *texter) note(n *Node, text string) int {
+	if i, ok := t.noted[n]; ok {
+		return i
+	}
+	t.notes = append(t.notes, footnote{t.where(n), text})
+	t.noted[n] = len(t.notes)
+	return len(t.notes)
+}
+
+// where to ścieżka elementu z podpisów, które widzi użytkownik: tytuł formularza, podpisy kontenerów
+// i etykieta pola (wersja „a”, Michał 2026-12-17). Kontener bez podpisu pomija.
+func (t *texter) where(n *Node) string {
+	var parts []string
+	for x := n; x != nil; x = t.f.parent[x] {
+		key := "caption"
+		if x == n {
+			key = "label"
+		}
+		if s := t.text(x, key); s != "" {
+			parts = append(parts, s)
+		} else if x == n {
+			parts = append(parts, n.attrs["name"].Raw)
+		}
+	}
+	slices.Reverse(parts)
+	return strings.Join(parts, t.g.path)
+}
+
+// footnotes to przypisy pod formularzem: numer, ścieżka, a niżej pełny tekst w cudzysłowie, z wcięciem.
+func (t *texter) footnotes(w int) block {
+	var out block
+	for i, fn := range t.notes {
+		head := "[" + strconv.Itoa(i+1) + "] "
+		out = append(out, wrap(head+fn.path+":", w)...)
+		for _, l := range wrap("\""+fn.text+"\"", w-len(head)) {
+			out = append(out, spaces(len(head))+l)
+		}
+	}
+	return out
 }

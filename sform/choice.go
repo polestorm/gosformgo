@@ -277,7 +277,7 @@ func textChoice(t *texter, ct control, w int, c textCtx) block {
 	}
 	fw := min(natural+cells(t.g.open)+cells(t.g.shut)+cells(t.g.drop)+2, w)
 	if ct.readonly && ct.enabled {
-		return block{t.cut(shown, w)}
+		return block{t.fit(n, shown, w)}
 	}
 	return block{t.box(ct, shown, fw, false, t.g.drop)}
 }

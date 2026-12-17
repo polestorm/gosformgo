@@ -474,3 +474,5 @@ Commit bazowy `53aca48` plus zmiany etapu 1. Wzorce: 7 przykładów z galerii ×
 z tekstu formularza, wynik powtarzalny) działa w `checkForm`, więc obejmuje go `FuzzForm` i `TestRandomForms`. Mac właściciela:
 30 tys. losowych formularzy bez znalezisk (7 s); `FuzzForm` 60 s, `-parallel 2`, 1,0 mln wykonań, bez znalezisk.
 `TestTextWidth` rysuje formularz z szerokimi znakami, znakami łączącymi i długimi słowami we wszystkich szerokościach 1–130.
+Przypisy (ADR 0035 pkt 8): `TestTextFootnotes` sprawdza, że długie wartości nie zmieniają kształtu formularza (szerokości
+wszystkich wierszy jak przy pustym), każda ucięta wartość ma jeden przypis ze ścieżką, a przypis pola na kilka wierszy ma całą wartość.
