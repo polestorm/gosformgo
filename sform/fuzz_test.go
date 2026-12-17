@@ -169,7 +169,7 @@ func (s *session) page() string {
 // jako całe zdarzenie, tak jak jest.
 //
 //	c wartość   t pisanie   v zaznaczenie   n liczba   b kliknięcie   e zdarzenie elementu   o otwarcie   w widok
-//	s synchronizacja   f plik   g strona od nowa   d pobranie pliku
+//	s synchronizacja   f plik   g strona od nowa   d pobranie pliku   p pisownia
 func (s *session) step(line string) string {
 	rt := s.rt
 	if line == "" {
@@ -213,6 +213,11 @@ func (s *session) step(line string) string {
 			event["kind"], event["name"] = "view", rest
 		case 's':
 			event["kind"] = "sync"
+		case 'p': // pisownia: pierwszy znak treści "-" znaczy cały formularz
+			event["kind"], event["arg"] = "spelling", strings.TrimPrefix(rest, "-")
+			if strings.HasPrefix(rest, "-") {
+				event["name"] = ""
+			}
 		case 'f':
 		default:
 			return ""
@@ -378,7 +383,7 @@ func randomScript(r *rand.Rand, form *Form, steps int) string {
 		case 13:
 			line = "o" + at + word()
 		case 14:
-			line = pick(r, []string{"w" + at + "pin", "w" + at + "defaults", "s" + at, "g"})
+			line = pick(r, []string{"w" + at + "pin", "w" + at + "defaults", "s" + at, "g", "p" + at + "-true", "p" + at + "false", "p" + at + "true"})
 		case 15:
 			line = pick(r, []string{"f", "d"}) + at + pick(r, []string{"a.pdf", "b.png", "../c.txt", "d", "e.PDF"})
 		}

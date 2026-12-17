@@ -379,7 +379,7 @@ func renderFilter(r *renderer, n *Node, field, label string, fc filterCell, enab
 	draw := func(suffix, attr, value, name string) {
 		r.tag("input", a("type", typ), opt("inputmode", mode), a("class", "sf-input"), a("id", id+suffix), a(attr, field),
 			a("value", value), a("aria-label", name+": "+label), on("disabled", !enabled),
-			when(fc.err != "", a("aria-invalid", "true")), a("autocomplete", "off"))
+			when(fc.err != "", a("aria-invalid", "true")), a("autocomplete", "off"), a("spellcheck", "false"))
 	}
 	input := func(suffix, attr, value, name string) {
 		if fc.kind != kindOfDate {

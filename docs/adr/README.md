@@ -38,5 +38,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0030](0030-history-and-signature.md) | historia zapisu, zmiany wartości (`Snapshot`, `Changes`) i podpis | 8 |
 | [0031](0031-matrix.md) | macierz `<matrix>`: ocena z dwóch skal, poziomy i ich znaczenie | 6 |
 | [0032](0032-viewer.md) | podgląd pliku `<viewer>`: PDF, obraz, tekst | 5 |
+| [0033](0033-spelling.md) | sprawdzanie pisowni przez przeglądarkę, opt-in, przełącznik użytkownika | 7 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

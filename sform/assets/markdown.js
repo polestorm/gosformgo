@@ -136,6 +136,18 @@
   document.addEventListener("mousedown", function (e) {
     if (e.target.closest && e.target.closest("[data-sf-md]")) e.preventDefault(); // zaznaczenie zostaje w polu
   });
+  // Pisownia w jednym polu: wybór pola ma pierwszeństwo przed wyborem dla całego formularza.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-sf-markdown] [data-sf-spelling]");
+    var frame = b && b.closest("[data-sf-markdown]");
+    if (!frame || !sform.form().contains(frame)) return;
+    var on = String(b.getAttribute("aria-pressed") !== "true");
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("data-sf-own", "");
+    frame.setAttribute("spellcheck", on);
+    frame.querySelectorAll("textarea, [contenteditable]").forEach(function (el) { el.setAttribute("spellcheck", on); });
+    sform.send({ kind: "spelling", name: b.getAttribute("data-sf-spelling"), arg: on });
+  });
   document.addEventListener("click", function (e) {
     var button = e.target.closest && e.target.closest("[data-sf-md],[data-sf-preview]");
     var area = button && fieldOf(button);

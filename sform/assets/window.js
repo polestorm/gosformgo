@@ -28,6 +28,24 @@
   // „Od nowa”: program tworzy egzemplarz ponownie; gdy coś wpisano, strona najpierw pyta.
   // Pinezka i ustawienia domyślne: decyduje program, a strona rysuje się po nich od nowa.
   document.addEventListener("click", function (e) {
+    // Sprawdzanie pisowni: strona przełącza się od razu, a program tylko zapamiętuje wybór.
+    var s = e.target.closest && e.target.closest(".sf-window-tools [data-sf-spelling]");
+    var form = document.querySelector(".sf-form");
+    if (s && form) {
+      var on = s.getAttribute("aria-pressed") !== "true";
+      s.setAttribute("aria-pressed", String(on));
+      form.setAttribute("spellcheck", String(on));
+      // Chrome nie zdejmuje podkreśleń po zmianie u przodka, tylko po zmianie atrybutu samego pola; pole bez
+      // własnego ustawienia dostaje je na chwilę i dalej dziedziczy. Włączone podkreśla to, co ktoś zmieni.
+      form.querySelectorAll("textarea:not([spellcheck]), input:not([spellcheck]), [contenteditable]:not([spellcheck])").forEach(function (el) {
+        el.setAttribute("spellcheck", String(on));
+        el.removeAttribute("spellcheck");
+      });
+      // Pole bez własnego wyboru idzie za formularzem; jego przycisk też.
+      form.querySelectorAll("[data-sf-markdown] [data-sf-spelling]:not([data-sf-own])").forEach(function (b) { b.setAttribute("aria-pressed", String(on)); });
+      sform.send({ kind: "spelling", name: "", arg: String(on) });
+      return;
+    }
     var b = e.target.closest && e.target.closest("[data-sf-pin],[data-sf-defaults]");
     if (b) sform.send({ kind: "view", name: b.hasAttribute("data-sf-pin") ? "pin" : "defaults" }, b);
   });

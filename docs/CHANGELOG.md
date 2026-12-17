@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Spell checking by the browser (ADR 0033), off unless the form asks for it: `spelling="true"` and `spellingswitch="true"`
+  on `<form>` (a switch in the window header), `spelling="false"` on `<edit>`. A field with formatting gets its own switch.
+  The user's choice is kept by the instance and by `App.Settings`. Fields with a format, passwords and search boxes are never
+  checked. **Breaking:** multi-line fields are no longer checked by default.
 - Limits on a form file: 1 MiB, 10,000 elements and 50 levels of nesting, with the new code `sform.too-large`.
   Long text split by many comments is no longer read in quadratic time.
 - **Breaking:** a control with `name` may not take its `value` in braces (`sform.conflict`); such a file used to

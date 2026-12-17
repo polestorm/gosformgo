@@ -42,8 +42,9 @@ type state interface {
 	items(n *Node) []Item
 	content(n *Node) string // treść elementu, który ma tekst
 	errorText(n *Node) string
-	opened(n *Node) string // co użytkownik otworzył w elemencie; pusty: jeszcze nic
-	loc() locale           // język okna
+	opened(n *Node) string              // co użytkownik otworzył w elemencie; pusty: jeszcze nic
+	spelling(key string) (on, set bool) // wybór użytkownika: sprawdzanie pisowni (spelling.go)
+	loc() locale                        // język okna
 }
 
 type staticState struct {
@@ -149,7 +150,7 @@ type snapshot struct {
 }
 
 func (f *Form) render(st state, lv *live) *snapshot {
-	r := &renderer{st: st, form: f.Contract.FormName, live: lv, snap: &snapshot{
+	r := &renderer{st: st, form: f.Contract.FormName, root: f.Root, live: lv, snap: &snapshot{
 		leaf: map[string]string{}, hidden: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{}, shown: map[string]bool{},
 	}}
 	r.formElement(f.Root)
@@ -172,6 +173,7 @@ type renderer struct {
 	b    strings.Builder
 	st   state
 	form string
+	root *Node // element <form>: opcje całego formularza
 	live *live
 	snap *snapshot
 }
@@ -231,7 +233,8 @@ func (r *renderer) formElement(n *Node) {
 	if r.lit(n, "width") == "wide" {
 		class += " sf-wide"
 	}
-	at := []attr{a("class", class), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true)}
+	at := []attr{a("class", class), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true),
+		a("spellcheck", strconv.FormatBool(formSpelling(r.st, n)))}
 	if r.live != nil {
 		at = append(at, a("data-token", r.live.token), a("data-version", strconv.FormatInt(r.live.version, 10)))
 	}

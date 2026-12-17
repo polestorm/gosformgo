@@ -75,9 +75,15 @@ func (d fileSettings) Save(owner, form string, data []byte) error {
 // storedSettings to zapis ustawień jednego formularza dla jednego właściciela. Układ (layout) jest
 // zapamiętywany zawsze, stan widoku (view) tylko przy włączonej pinezce.
 type storedSettings struct {
-	Pin    bool                       `json:"pin,omitempty"`
-	Layout map[string]json.RawMessage `json:"layout,omitempty"`
-	View   map[string]json.RawMessage `json:"view,omitempty"`
+	Pin      bool                       `json:"pin,omitempty"`
+	Layout   map[string]json.RawMessage `json:"layout,omitempty"`
+	View     map[string]json.RawMessage `json:"view,omitempty"`
+	Spelling map[string]bool            `json:"spelling,omitempty"` // wybór użytkownika, zawsze (spelling.go)
+}
+
+// remembers mówi, czy jest co zapamiętać: ustawienia elementów albo wybór sprawdzania pisowni.
+func (rt *Runtime) remembers() bool {
+	return rt.settable() || rt.settingsStore() != nil && spellingSwitch(rt.form)
 }
 
 func (rt *Runtime) settingsStore() Settings {
@@ -112,7 +118,7 @@ func (rt *Runtime) formName() string { return rt.form.Root.attrs["name"].Raw }
 
 // loadSettings przywraca ustawienia użytkownika po utworzeniu egzemplarza.
 func (rt *Runtime) loadSettings() {
-	if !rt.settable() {
+	if !rt.remembers() {
 		return
 	}
 	data, err := rt.settingsStore().Load(rt.settingsOwner(), rt.formName())
@@ -120,7 +126,14 @@ func (rt *Runtime) loadSettings() {
 	if err != nil || len(data) == 0 || json.Unmarshal(data, &s) != nil {
 		return
 	}
-	rt.pin, rt.stored = s.Pin, data
+	rt.stored = data
+	if spellingSwitch(rt.form) {
+		rt.spell = s.Spelling
+	}
+	if !rt.settable() {
+		return
+	}
+	rt.pin = s.Pin
 	for key, n := range rt.form.byKey {
 		if e := vocabulary[n.Kind]; e.restore != nil {
 			var view json.RawMessage
@@ -134,11 +147,14 @@ func (rt *Runtime) loadSettings() {
 
 // saveSettings zapisuje ustawienia, jeśli zdarzenie je zmieniło.
 func (rt *Runtime) saveSettings() {
-	if !rt.settable() {
+	if !rt.remembers() {
 		return
 	}
-	s := storedSettings{Pin: rt.pin, Layout: map[string]json.RawMessage{}, View: map[string]json.RawMessage{}}
+	s := storedSettings{Pin: rt.pin, Layout: map[string]json.RawMessage{}, View: map[string]json.RawMessage{}, Spelling: rt.spell}
 	for key, n := range rt.form.byKey {
+		if !rt.settable() {
+			break
+		}
 		e := vocabulary[n.Kind]
 		if e.keep == nil {
 			continue
@@ -152,7 +168,7 @@ func (rt *Runtime) saveSettings() {
 		}
 	}
 	var data []byte
-	if s.Pin || len(s.Layout) > 0 {
+	if s.Pin || len(s.Layout) > 0 || len(s.Spelling) > 0 {
 		data, _ = json.Marshal(s)
 	}
 	if bytes.Equal(data, rt.stored) {

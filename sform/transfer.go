@@ -152,7 +152,7 @@ func inputTransfer(r *renderer, ct control) {
 		if side == "available" && ct.enabled && r.lit(n, "filterable") == "true" {
 			// Szuka strona, wśród pozycji, które już ma; program dowiaduje się dopiero o przeniesieniu.
 			r.tag("input", a("type", "search"), a("class", "sf-input sf-list-filter"), a("id", id+"-filter"), a("data-sf-filter", id),
-				a("autocomplete", "off"), a("placeholder", loc.msg("search")), a("aria-label", loc.msg("search")+": "+loc.msg(side)), a("aria-controls", id))
+				a("autocomplete", "off"), a("spellcheck", "false"), a("placeholder", loc.msg("search")), a("aria-label", loc.msg("search")+": "+loc.msg(side)), a("aria-controls", id))
 			r.b.WriteString("\n")
 			r.tag("span", a("class", "sf-list-none"), a("id", id+"-none"), a("role", "status"), a("data-text", loc.msg("lookup-none")))
 			r.end("span")

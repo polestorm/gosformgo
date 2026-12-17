@@ -410,7 +410,7 @@ func inputLookup(r *renderer, ct control) {
 		r.snap.clickable[n.Key] = ct.enabled && !ct.readonly
 	}
 	r.tag("div", at...)
-	r.tag("input", a("type", "text"), a("id", ct.id), a("class", "sf-input"), a("role", "combobox"), a("autocomplete", "off"),
+	r.tag("input", a("type", "text"), a("id", ct.id), a("class", "sf-input"), a("role", "combobox"), a("autocomplete", "off"), a("spellcheck", "false"),
 		a("aria-autocomplete", "list"), a("aria-expanded", strconv.FormatBool(st.open)), a("aria-controls", ct.id+"-list"),
 		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), when(ct.err != "", a("aria-invalid", "true")),
 		opt("value", text), opt("placeholder", r.text(n, "placeholder")),

@@ -21,7 +21,7 @@ func init() {
 	register("edit", &element{
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": textRef, "placeholder": textRef, "maxlength": intLit, "lines": intLit,
-			"format": enum(append(slices.Sorted(maps.Keys(formats)), "markdown")...), "mask": textLit, "secret": boolLit,
+			"format": enum(append(slices.Sorted(maps.Keys(formats)), "markdown")...), "mask": textLit, "secret": boolLit, "spelling": boolLit,
 		}),
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
@@ -96,7 +96,7 @@ func inputEdit(r *renderer, ct control) {
 	n := ct.n
 	at := with(r.common(ct), on("readonly", ct.readonly),
 		opt("maxlength", r.lit(n, "maxlength")), opt("data-format", r.lit(n, "format")),
-		opt("data-mask", r.lit(n, "mask")), opt("placeholder", r.text(n, "placeholder")))
+		opt("data-mask", r.lit(n, "mask")), opt("placeholder", r.text(n, "placeholder")), opt("spellcheck", fieldSpelling(r.st, n)))
 	if manyLines(n) {
 		textarea := func(extra ...attr) {
 			r.tag("textarea", with(with(at, a("class", "sf-input sf-text"), a("rows", r.lit(n, "lines"))), extra...)...)

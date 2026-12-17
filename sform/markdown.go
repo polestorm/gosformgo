@@ -1,6 +1,9 @@
 package sform
 
-import _ "embed"
+import (
+	_ "embed"
+	"strconv"
+)
 
 // Pole z tekstem markdown (ADR 0025): <edit lines="8" format="markdown">. Pasek wstawia znaczniki w polu na stronie,
 // a program dostaje zwykły tekst. Podgląd i tekst tylko do odczytu rysuje konwerter podłączony przez program.
@@ -25,6 +28,9 @@ var markdownTools = []struct{ op, key, drawing string }{
 	{"code", "", `<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>`},
 	{"link", "K", icons["link"]},
 }
+
+// spellingDrawing: litery z haczykiem, rysunek własny.
+const spellingDrawing = `<path d="M3 16 7.5 5h1L13 16M4.6 12.5h6.8M14 18.5l2.5 2.5L21 15.5"/>`
 
 const eyeDrawing = `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>`
 
@@ -57,7 +63,7 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	both := can && rt.RichText // dwa widoki: gotowy tekst i źródło
 	rich := both && writesRich(r, n)
 	preview := can && !both && r.st.opened(n) == "preview"
-	r.tag("div", a("class", "sf-markdown-edit"), a("data-sf-markdown", ct.id))
+	r.tag("div", a("class", "sf-markdown-edit"), a("data-sf-markdown", ct.id), opt("spellcheck", fieldSpelling(r.st, n)))
 	r.tag("div", a("class", "sf-markdown-bar"), a("role", "toolbar"), a("aria-label", loc.msg("md-tools")), a("aria-controls", ct.id))
 	button := func(id, text string, at ...attr) {
 		r.tag("button", with([]attr{a("type", "button"), a("class", "sf-button sf-icon"), a("id", ct.id+"-"+id), a("title", text), a("aria-label", text)}, at...)...)
@@ -77,6 +83,16 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	}
 	if can {
 		r.snap.clickable[n.Key] = r.snap.shown[n.Key]
+	}
+	// Pisownię w tym polu użytkownik przełącza osobno, gdy formularz daje mu przełącznik (ADR 0033).
+	if r.root.attrs["spellingswitch"].Raw == "true" && fieldSpelling(staticState{}, n) != "false" { // wyłączone w pliku
+		checks, set := r.st.spelling(n.Key)
+		if !set {
+			checks = formSpelling(r.st, r.root)
+		}
+		button("spelling", loc.msg("md-spelling"), a("data-sf-spelling", ct.key), a("aria-pressed", strconv.FormatBool(checks)), on("data-sf-own", set), a("tabindex", "-1"))
+		drawIcon(r, spellingDrawing)
+		r.b.WriteString("</button>")
 	}
 	if both {
 		button("source", loc.msg("md-source"), a("data-sf-source", ct.key), a("aria-pressed", map[bool]string{true: "false", false: "true"}[rich]))

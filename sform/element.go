@@ -227,7 +227,7 @@ func init() {
 	register("form", &element{
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
-			"startover": boolLit, "pin": boolLit, "focus": textLit,
+			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
 			"width": enum("wide"), // miejsce na szeroką tabelę
 		},
 		children: []string{"@flow"},

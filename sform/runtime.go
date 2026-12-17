@@ -98,6 +98,7 @@ type Runtime struct {
 	force    map[string]bool   // elementy, które strona pokazuje inaczej, niż program je przyjął
 	leaving  bool              // trwa kliknięcie przycisku anulowania
 	open     map[string]string // co użytkownik otworzył: element → stan (open.go)
+	spell    map[string]bool   // sprawdzanie pisowni wybrane przez użytkownika: "" formularz, klucz pole (spelling.go)
 	typing   string            // kontrolka, w której użytkownik jest w trakcie pisania
 	entered  map[string]bool   // kontrolki, w których użytkownik coś zmienił w tym zdarzeniu
 	shown    bool
@@ -521,16 +522,20 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	}()
 
 	rt.show()
-	if req.Event.Kind == "open" {
+	switch req.Event.Kind {
+	case "open":
 		rt.openEvent(req.Event.Name, req.Event.Arg)
+		rt.saveSettings()
+	case "spelling":
+		rt.spellingEvent(req.Event.Name, req.Event.Arg)
 		rt.saveSettings()
 	}
 	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
 	if rt.snap == nil || req.Version != rt.version || req.Event.Kind == "sync" {
 		return rt.full()
 	}
-	if req.Event.Kind == "open" {
-		return eventResponse{Version: rt.version}
+	if req.Event.Kind == "open" || req.Event.Kind == "spelling" {
+		return eventResponse{Version: rt.version} // strona już pokazuje, co wybrano
 	}
 	prev := rt.snap
 
@@ -957,6 +962,9 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	// Przyciski nagłówka: „od nowa” (gdy formularz tego chce i program umie utworzyć egzemplarz ponownie),
 	// pinezka i ustawienia domyślne (gdy jest magazyn ustawień i w formularzu jest co ustawić).
 	tools := ""
+	if spellingSwitch(rt.form) {
+		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button\" data-sf-spelling aria-pressed=\"%t\">%s</button>", formSpelling(rt, rt.form.Root), esc(loc.msg("spelling")))
+	}
 	if rt.settable() {
 		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button sf-pin\" data-sf-pin aria-pressed=\"%t\">%s</button>", rt.pin, esc(loc.msg("pin")))
 		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button\" data-sf-defaults>%s</button>", esc(loc.msg("defaults")))
