@@ -37,7 +37,7 @@ Atrybuty dziedziczone przez kontenery (`inherit.go`, ADR 0034): tryb `down` (opc
 nowy kontener dostaje `container: true`, a stan czyta się przez `boolProp` (z kontenerami), nie `ownBool`.
 Odbiorca tekstowy (`text.go`, `layout.go`, ADR 0035): element rysuje się zaczepem `drawText` albo `drawTextInput` (wymagany od
 każdego elementu, `TestTextDrawsEveryElement`), wzorce całej galerii w `sform/testdata/text`; liczby układu wspólne z arkuszem są w `layout.go`. Podgląd pliku `<viewer>` (ADR 0032); `refTo` w rejestrze mówi, na jakie elementy wolno wskazać w `refs`.
-Menu okna `<menu>` (`menu.go`, ADR 0037): grupa `@top` w rejestrze, skróty jak w Delphi, zakazane w `reservedShortcuts`, próba na `/play/keys`. Pasek narzędzi `<toolbar>` (`toolbar.go`, ADR 0038), hak `press` przed `onclick`.
+Menu okna `<menu>` (`menu.go`, ADR 0037): grupa `@top` w rejestrze, skróty jak w Delphi, zakazane w `reservedShortcuts`, próba na `/play/keys`. Pasek narzędzi `<toolbar>` (`toolbar.go`, ADR 0038), hak `press` przed `onclick`. Podział `<split>` (`split.go`, miejsce granicy przez mechanizm `open`) i pasek stanu `<status>` (`status.go`, grupa `@bottom`), ADR 0039.
 `<history>`, `<signature>` i zmiany wartości (`snapshot.go`, ADR 0030): nowa kontrolka, której wartość nie jest zwykłym
 tekstem, daje hak `said`. Zacznij od `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.

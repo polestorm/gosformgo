@@ -1,0 +1,27 @@
+Podział okna i pasek stanu
+==========================
+
+Ustawienia
++------------+
+| Ogólne     |
+| [-] Dane   |
+| +- Import  |
+| `- Eksport |
+| Wydruk     |
++------------+
+
++- Szczegóły ----------------------------------+
+| Nazwa                                        |
+| [__________________________________________] |
+| Właściciel                                   |
+| [__________________________________________] |
+| [x] Aktywne                                  |
++----------------------------------------------+
+
+Pasek stanu stoi na końcu formularza i trzyma
+się dołu okna. Tekst i znaczenie pól ustawia
+program (StatusCell: Text, Tone); pierwsze pole
+zajmuje resztę miejsca.
+
+------------------------------------------------
+Gotowy | Zapisano 12:04 | Pozycji: 4

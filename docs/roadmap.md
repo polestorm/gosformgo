@@ -22,6 +22,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | przed v0.1.0 | menu okna `<menu>` ze skrótami (ADR 0037) | wykonane 2026-12-17; czeka próba skrótów Michała na `/play/keys` (Mac, Windows) |
 | przed v0.1.0 | `sform schema`: XSD wyprowadzony z rejestru, z testem aktualności (ADR 0004 pkt 22) | — |
 | przed v0.1.0 | pasek narzędzi `<toolbar>` (ADR 0038) | wykonane 2026-12-17 |
+| przed v0.1.0 | podział okna `<split>` i pasek stanu `<status>` (ADR 0039) | wykonane 2026-12-17 |
 | po v0.1.0 | wstępny sform ze struktury Go, jednorazowo, i funkcje kopiujące między modelem a formularzem (ADR 0003 pkt 11–12), jedno narzędzie | — |
 | później | fuzzing i v0.1.0; po wydaniu kreator jako tryb projektowania w odbiorcy HTML, z zachowaniem komentarzy i formatowania pliku (ADR 0006 pkt 29); procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
 

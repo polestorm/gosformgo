@@ -1,0 +1,19 @@
+/* Podział okna (ADR 0039): dwie części i granica między nimi; szerokości dla każdego miejsca granicy
+   dopisuje split.go. W wąskim oknie części stoją jedna pod drugą, bez granicy. */
+.sf-split { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; margin-bottom: var(--sf-gap); }
+.sf-split-part { min-width: 0; }
+.sf-split-part > :last-child { margin-bottom: 0; }
+.sf-split-bar {
+  width: 0.7rem; margin: 0 0.25rem; cursor: col-resize; touch-action: none; position: relative; border-radius: var(--sf-radius);
+}
+.sf-split-bar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--sf-line); }
+.sf-split-bar:hover::before, .sf-split-bar:focus-visible::before, .sf-split-bar[data-sf-dragging]::before { width: 3px; margin-left: -1px; background: var(--sf-accent); }
+.sf-split-bar:focus-visible { outline: none; }
+/* Jedna część ukryta: druga zajmuje całość. */
+.sf-split:has(> .sf-split-part > [hidden]) { display: block; }
+.sf-split:has(> .sf-split-part > [hidden]) > .sf-split-bar { display: none; }
+@media (max-width: 48rem) {
+  .sf-split { display: block; }
+  .sf-split > .sf-split-bar { display: none; }
+  .sf-split-part + .sf-split-bar + .sf-split-part { margin-top: var(--sf-gap); }
+}

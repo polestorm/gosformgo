@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Split view (ADR 0039): `<split>` puts two parts side by side with a divider the user moves by mouse or keyboard;
+  the window remembers where it stands (and, with the pin, the next time). Parts stack in a narrow window.
+- Status bar (ADR 0039): `<status>` closes a form, with `<cell>` fields the program fills in through
+  `sform.StatusCell` (`Text`, `Tone`); it stays at the bottom of the window while the page scrolls.
 - `<form events="by-name">` (opt-in): a named button, menu item or tool without `onclick` calls `{Name}Click` when
   the program has it. A missing one is a warning (`Runtime.Warnings`, logged when the form is added to an `App`),
   not an error, so a program can grow method by method; a procedure written in `onclick` still has to exist.

@@ -62,9 +62,11 @@ type element struct {
 	// Format.
 	attrs     map[string]attrSpec
 	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
-	children  []string // nazwy elementów; "@flow", "@control" i "@top" oznaczają grupy
+	children  []string // nazwy elementów; "@flow", "@control", "@top" i "@bottom" oznaczają grupy
 	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
-	top      bool
+	top bool
+	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).
+	bottom   bool
 	text     bool // element ma treść tekstową
 	flow     bool // może stać wprost w formularzu, zakładce i grupie
 	control  bool // kontrolka z wartością
@@ -162,7 +164,7 @@ func register(name string, e *element) {
 func (e *element) allows(child string) bool {
 	ch := vocabulary[child]
 	for _, c := range e.children {
-		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) || (c == "@top" && ch.top) {
+		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) || (c == "@top" && ch.top) || (c == "@bottom" && ch.bottom) {
 			return true
 		}
 	}
@@ -243,6 +245,6 @@ func init() {
 			"copyable": boolLit,
 			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
 		},
-		children: []string{"@top", "@flow"}, container: true,
+		children: []string{"@top", "@flow", "@bottom"}, container: true,
 	})
 }

@@ -1,0 +1,10 @@
+/* Pasek stanu (ADR 0039): ostatni w formularzu, trzyma się dołu okna; pierwsze pole bierze resztę miejsca. */
+.sf-status-bar {
+  position: sticky; bottom: 0; z-index: 5; display: flex; gap: 0; margin: var(--sf-gap) 0 0; padding: 0.3rem 0;
+  color: var(--sf-muted); background: var(--sf-bg); border-top: 1px solid var(--sf-line); font-size: 0.85rem;
+}
+.sf-cell { padding: 0 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sf-cell:first-child { flex: 1; padding-left: 0; }
+.sf-cell + .sf-cell { border-left: 1px solid var(--sf-line); }
+.sf-cell:last-child { padding-right: 0; }
+.sf-cell[class*="sf-tone-"] { color: var(--tone-text, var(--tone)); }

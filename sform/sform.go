@@ -314,6 +314,11 @@ func (p *parser) element(n *Node) {
 			p.fail(ch.Line, CodeMisplacedElement, "<%s> is not allowed inside <%s>", ch.Kind, n.Kind)
 			continue
 		}
+		// Element z samego dołu (pasek stanu) jest ostatni: po nim nic już nie stoi.
+		if last := slices.IndexFunc(kept, func(k *Node) bool { return vocabulary[k.Kind].bottom }); last >= 0 {
+			p.fail(ch.Line, CodeMisplacedElement, "<%s> cannot come after <%s>, which closes <%s>", ch.Kind, kept[last].Kind, n.Kind)
+			continue
+		}
 		if vocabulary[ch.Kind].top {
 			// Elementy z samej góry (menu, pasek narzędzi) stoją przed resztą treści, każdy najwyżej raz.
 			if slices.ContainsFunc(kept, func(k *Node) bool { return !vocabulary[k.Kind].top }) {

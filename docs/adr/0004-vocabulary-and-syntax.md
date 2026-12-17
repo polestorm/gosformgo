@@ -24,8 +24,8 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
     Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
     Rozstrzygnięcia Michała z 2026-12-17: **[U] menu tak, przed v0.1.0** (`menu`/`submenu`/`menuitem`, `separator`;
-    wykonane, ADR 0037), **[U] pasek narzędzi `toolbar`** zaraz po menu (wykonane, ADR 0038); `split`, `output` i `status`
-    bez decyzji (dziś zastępują je panele, `readonly` i komunikaty).
+    wykonane, ADR 0037), **[U] pasek narzędzi `toolbar`** zaraz po menu (wykonane, ADR 0038); **[U] `split` i `status`** przed v0.1.0
+    (wykonane, ADR 0039); `output` bez decyzji (dziś zastępują go `readonly` i komunikaty).
 18. **[U] Bez akcji jak `TActionList`, na razie i być może wcale** (decyzja Michała z 2026-12-17; propozycja: podpis,
     skrót i dostępność raz w `actions`, użyte w menu i na pasku przez `action="…"`). Pozycja menu i przycisk mają
     więc własne `onclick`, podpis, skrót i dostępność, jak `TMenuItem` bez akcji; to samo polecenie w dwóch

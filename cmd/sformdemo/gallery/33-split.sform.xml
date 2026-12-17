@@ -1,0 +1,27 @@
+<form name="SplitForm" caption="Podział okna i pasek stanu">
+  <!-- Dwie części obok siebie: granicę przesuwa mysz albo klawiatura (strzałki, Home, End). Miejsce granicy
+       pamięta okno, a z pinezką także następne otwarcia. W wąskim oknie części stoją jedna pod drugą. -->
+  <split name="Main" first="narrow">
+    <tree name="Sections" caption="Ustawienia">
+      <node value="General" label="Ogólne"/>
+      <node value="Data" label="Dane">
+        <node value="Import"/>
+        <node value="Export" label="Eksport"/>
+      </node>
+      <node value="Print" label="Wydruk"/>
+    </tree>
+    <group caption="Szczegóły">
+      <fields>
+        <edit name="Title" label="Nazwa"/>
+        <edit name="Owner" label="Właściciel"/>
+        <check name="Active" label="Aktywne" value="true"/>
+      </fields>
+    </group>
+  </split>
+  <note>Pasek stanu stoi na końcu formularza i trzyma się dołu okna. Tekst i znaczenie pól ustawia program (StatusCell: Text, Tone); pierwsze pole zajmuje resztę miejsca.</note>
+  <status>
+    <cell name="State" text="Gotowy"/>
+    <cell name="Saved" text="Zapisano 12:04" tone="success"/>
+    <cell text="Pozycji: 4"/>
+  </status>
+</form>

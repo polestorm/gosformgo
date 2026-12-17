@@ -570,3 +570,14 @@ wyłączony „Eksport”; przy szerokości podglądu 190 px dwa ostatnie przyci
 przycisk z `result` bez procedury; brak `CloseClick` z samej konwencji: `Bind` przechodzi, jedno ostrzeżenie, kliknięcie
 nic nie woła, a `SaveClick` działa; brak procedury wpisanej w `onclick` zatrzymuje `Bind`; bez opcji w kontrakcie jest tylko
 jawne `onclick`; `events="yes"` to `sform.bad-value`.
+
+## 2026-12-17: podział okna i pasek stanu (ADR 0039)
+
+`TestSplitKeepsDivider` (miejsce startowe z `first`, `open` z 45 przyjęte, 47, 85 i „x” pominięte, 80 przyjęte, arkusz ma
+szerokości dla każdego miejsca), `TestStatusBar` (tekst z pliku na starcie, `Text` i `Tone` od programu, pole stałe, pasek
+na końcu, tekst), `TestSplitAndStatusChecked` (jedna i trzy części, zła wartość `first`, pusty pasek, pole bez nazwy
+i tekstu, złe znaczenie, treść po pasku, dwa paski, pasek w grupie, `<cell>` poza paskiem; menu, pasek narzędzi, podział
+i pasek stanu razem). Przykład `33-split` w galerii, wzorce tekstu dopisane. Chrome (8766, formularz w osobnej karcie):
+przeciągnięcie granicy myszą, Home → 20%, dwie strzałki → 30%, trzy kolejne → 45% i po odświeżeniu strony nadal 45%;
+w wąskim podglądzie części stoją jedna pod drugą; przy treści wyższej niż okno pasek stanu stoi na dole okna (dół paska
+= wysokość okna, 836 px).

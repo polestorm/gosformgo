@@ -44,5 +44,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0036](0036-pascal-procedures.md) | procedury formularza w Pascalu (gopasgo): dwa pliki jak w Delphi, rekordy gospodarza; propozycja | 7 |
 | [0037](0037-menu.md) | menu okna `<menu>`/`<submenu>`/`<menuitem>`, skróty jak w Delphi (Ctrl to ⌘ na Macu), zakazane skróty, próba `/play/keys` | 9 |
 | [0038](0038-toolbar.md) | pasek narzędzi `<toolbar>`/`<tool>`: same ikony, zawijanie, tylko na górze, przycisk przełączany | 8 |
+| [0039](0039-split-and-status.md) | podział okna `<split>` z przesuwaną granicą i pasek stanu `<status>`/`<cell>` | 7 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
