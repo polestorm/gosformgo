@@ -124,6 +124,10 @@ func flat(spans []Span) []Span {
 // gapBetween: sąsiedzi ze źródła zachowują swój odstęp, o ile bez pustego wiersza nadal byliby osobnymi blokami.
 func gapBetween(a, b Block, kept bool) string {
 	if a.Index > 0 && b.Index == a.Index+1 && a.Gap != "" {
+		// Punkt „- |” zaraz pod zmienionym akapitem mógłby zostać wierszem kresek pod nagłówkiem tabeli.
+		if first, _, _ := strings.Cut(b.Src, "\n"); !kept && a.Kind == Para && strings.Contains(first, "|") && tableRule.MatchString(strings.TrimLeft(first, " ")) {
+			return "\n\n"
+		}
 		if strings.Count(a.Gap, "\n") > 1 || kept && b.Src != "" || a.heading() > 0 || a.Kind == Fenced || a.Kind == Para && b.Kind == Fenced || a.Kind == Para && (b.heading() > 0 || b.Kind == Bullet || b.Kind == Task) && strings.TrimSpace(b.Text()) != "" {
 			return a.Gap
 		}

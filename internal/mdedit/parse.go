@@ -158,13 +158,14 @@ func (r *reader) blocks(n *node) []Block {
 }
 
 // text czyta akapit. Definicja odnośnika zostaje bez zmian, podobnie definicja przypisu, której jedni czytający nie znają,
-// a u innych przerywa akapit, i tekst z samych odstępów, które zginęłyby przy zapisie.
+// a u innych przerywa akapit, i tekst z samych odstępów
+// i znaków sterujących, które zginęłyby przy zapisie.
 func (r *reader) text(s string) ([]Span, bool) {
 	if defStart.MatchString(s) || noteLine.MatchString(s) {
 		return nil, false
 	}
 	spans, ok := readInline(strings.TrimRight(s, " \t"), r.refs)
-	return spans, ok && slices.ContainsFunc(spans, func(s Span) bool { return strings.TrimSpace(s.Text) != "" })
+	return spans, ok && slices.ContainsFunc(spans, func(s Span) bool { return strings.TrimSpace(clean(s.Text, false)) != "" })
 }
 
 // items dopisuje punkty listy razem z podlistami i pierwsze wiersze tych punktów. Punkt, w którym jest coś więcej niż

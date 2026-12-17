@@ -429,12 +429,13 @@ func TestRandomDocuments(t *testing.T) {
 // glued: gomdgo v0.1.1 gubi ostatnią komórkę wiersza tabeli zakończonego ukośnikiem, np. "a | b\\" nad "--- | ---".
 var glued = regexp.MustCompile(`(?m)\|.*\\[ \t]*$`)
 
-// TestRandomSources składa źródła z samych początków bloków i sprawdza je także wtedy, gdy zmienił się tylko jeden blok,
+// TestRandomSources składa źródła z samych początków bloków, znaczników i kodów znaków i sprawdza je także wtedy, gdy zmienił się tylko jeden blok,
 // a jego sąsiedzi wracają co do znaku.
 // REQ: CTL-029
 func TestRandomSources(t *testing.T) {
 	r := rand.New(rand.NewPCG(7, 9))
-	pieces := []string{"a", "b", "- ", "* ", "1. ", "2) ", "10.  ", "0. ", "> ", "#", "# ", "```", "~~~", "---", "-", "===", "|", "| a |", "|---|", "-|-", ":-", "    ", "  ", " ", "   ", "\n", "\n", "\n", "\n\n",
+	pieces := []string{"&#32;", "&#10;", "&nbsp;", "&#1;", "&amp;", "&Tab;", "&NewLine;", "**", "~~", "x*", "](u)", "<http://a>", "http://a.pl ", "!", "\u00a0", "&", ";",
+		"a", "b", "- ", "* ", "1. ", "2) ", "10.  ", "0. ", "> ", "#", "# ", "```", "~~~", "---", "-", "===", "|", "| a |", "|---|", "-|-", ":-", "    ", "  ", " ", "   ", "\n", "\n", "\n", "\n\n",
 		"<b>", "<div>", "<!--", "-->", "<pre>", "</pre>", "[a]: b", "[^1]: ", "[^1]", "[ ] ", "[x]", "[a]", "\\", "*", "_", "\"t", "\"", "(", ")", "<?", "\t", "[a\nb]:", "\n- ", "\n  ", "\n    "}
 	for n, wrong := 0, 0; n < 100000 && wrong < 10; n++ {
 		var b strings.Builder
@@ -446,7 +447,8 @@ func TestRandomSources(t *testing.T) {
 			continue
 		}
 		msg := checkRoundTrip(src, bareOpen)
-		doc := mdedit.Parse(src)
+		data, _ := json.Marshal(mdedit.Parse(src))
+		doc, _ := mdedit.Decode(data)
 		for i := 0; i < len(doc) && msg == ""; i++ {
 			if doc[i].Kind != mdedit.Raw {
 				one := slices.Clone(doc)

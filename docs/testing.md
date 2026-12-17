@@ -432,3 +432,18 @@ do znaku; niezmienianych 10,38 MB (dawniej 10,39 MB); czas czytania 0,72 s (dawn
 
 Znaleziony błąd gomdgo v0.1.1 (zgłoszony): wiersz tabeli zakończony ukośnikiem gubi ostatnią komórkę. Do poprawki testy
 pomijają wiersze z `|` zakończone ukośnikiem. Lokalnie `FuzzRoundTrip` 110 s, 537 tys. wykonań, bez znalezisk.
+
+Commit 37a8aa7 i zmiany robocze, kopia z gomdgo 8bf5046 (poprawiony wiersz tabeli i kod w wierszu) bez obu pominięć w testach:
+`TestRandomSources` na 2 mln źródeł. Znalezisko: zmieniony akapit `|` tuż nad punktem `- |` stawał się tabelą. **Poprawione**, po
+poprawce bez znalezisk.
+
+Próba 32 na M6 (edytor z 37a8aa7): 2995 s, 6 procesów, 189,8 mln wykonań do znaleziska: akapit z samego `&#1;` znikał przy zapisie
+i łączył dwie listy. **Poprawione**: zostaje nietknięty, jak U+2029. W rozpoznawaniu bloków nic nie znaleziono.
+
+Próba 33 (kod roboczy po próbie 32) na E16 (linux/amd64, Core Ultra 7 155H, WSL2), zaplanowane 24 h rdzenia: 4315 s, 10 procesów,
+132,3 mln wykonań do znaleziska: odstęp zapisany kodem (`&#10;`, `&#32;`) na końcu wiersza liczył się jak spacja i robił z końca
+wiersza złamanie. **Poprawione**.
+
+Próba 34 na E16 (linux/amd64, Core Ultra 7 155H, WSL2), 2026-12-16 23:54 do 2026-12-17 04:42: 4,8 h zegarowo, 10 procesów,
+24 h rdzenia, 515,6 mln wykonań, **bez znalezisk**. Kod: 37a8aa7 z poprawkami po próbach 32 i 33, zatwierdzony razem z tym wpisem.
+Testy pomijały jeszcze podwójny grawis i wiersze z `|` zakończone ukośnikiem (błędy gomdgo v0.1.1).

@@ -136,3 +136,6 @@
 - `App.RichText` recognises blocks with the line-by-line algorithm of the CommonMark specification instead of rules that
   guessed where a list ends. Fixed on the way: a tab in the info string of a code block (```` ```go<TAB>x ````) made the
   whole document impossible to save.
+- Fixed: in `App.RichText` a space written as a character code at the end of a line (`&#32;`) was read as a line break, a
+  paragraph with only a control code (`&#1;`) disappeared on saving, and an edited paragraph right above a list item `- |`
+  could turn into a table.

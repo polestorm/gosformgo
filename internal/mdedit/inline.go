@@ -77,12 +77,11 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 				i++
 			}
 		case '\n':
-			// Dwie spacje na końcu wiersza łamią wiersz, zwykły koniec wiersza to odstęp.
-			br := false
+			// Dwie spacje na końcu wiersza łamią wiersz, zwykły koniec wiersza to odstęp. Liczą się spacje w źródle, nie
+			// odstępy zapisane kodem („&#32;”).
+			br := strings.HasSuffix(s[:i], "  ")
 			if n := len(ps); n > 0 && ps[n-1].delim == 0 && ps[n-1].marks == 0 && !ps[n-1].bracket {
-				cut := strings.TrimRight(ps[n-1].text, " ")
-				br = len(ps[n-1].text)-len(cut) >= 2
-				ps[n-1].text = cut
+				ps[n-1].text = strings.TrimRight(ps[n-1].text, " ")
 			}
 			i++
 			for i < len(s) && s[i] == ' ' {

@@ -27,6 +27,13 @@ func TestOnlyTheChangedBlockIsRewritten(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 	doc[3].Spans[0].Text, doc[3].Src = "c", "" // lista zapisuje się w całości, ale swoim znakiem
+	if table := Parse("|\n- |"); len(table) == 2 {
+		if table[0].Src = ""; Markdown(table) != "\\|\n\n- |" {
+			t.Errorf("a table out of nothing: %q", Markdown(table))
+		}
+	} else {
+		t.Errorf("%+v", table)
+	}
 	if got := Markdown(doc); !strings.Contains(got, "\n\n* a\n* c\n\n| x |\n|---|\n| 1 |\n\nkoniec __x__\n") {
 		t.Errorf("%q", got)
 	}
