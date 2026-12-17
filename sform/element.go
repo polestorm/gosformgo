@@ -235,7 +235,8 @@ func init() {
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": down(enum("commit", "typing")),
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
-			"width": enum("wide"), // miejsce na szeroką tabelę
+			"width":    enum("wide"), // miejsce na szeroką tabelę
+			"copyable": boolLit,
 		},
 		children: []string{"@flow"}, container: true,
 	})

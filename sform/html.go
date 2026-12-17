@@ -245,6 +245,7 @@ func (r *renderer) formElement(n *Node) {
 	r.tag("form", at...)
 	r.b.WriteString("\n")
 	r.snap.title = r.text(n, "caption")
+	r.copyButton(n, r.snap.title)
 	if r.snap.title != "" {
 		r.tag("h1", a("class", "sf-title"))
 		r.esc(r.snap.title)

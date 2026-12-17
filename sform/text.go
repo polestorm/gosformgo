@@ -48,19 +48,28 @@ func (f *Form) Text(w io.Writer, v *Values, o TextOptions) error {
 }
 
 func (f *Form) text(st state, o TextOptions) string {
-	width := o.Width
-	if width <= 0 {
-		width = defaultTextWidth
+	t := f.texter(st, &o)
+	return t.output(stack(t.form(f.Root, o.Width), t.footnotes(o.Width)), o.Color)
+}
+
+// texter przygotowuje rysowanie: ustala szerokość w o (domyślna, najmniejsza) i zestaw znaków.
+func (f *Form) texter(st state, o *TextOptions) *texter {
+	if o.Width <= 0 {
+		o.Width = defaultTextWidth
 	}
-	width = max(width, minTextWidth)
+	o.Width = max(o.Width, minTextWidth)
 	g := &asciiGlyphs
 	if o.Unicode {
 		g = &unicodeGlyphs
 	}
-	t := &texter{st: st, g: g, page: width, root: f.Root, f: f, noted: map[string]int{}, color: o.Color}
+	return &texter{st: st, g: g, page: o.Width, root: f.Root, f: f, noted: map[string]int{}, color: o.Color}
+}
+
+// output składa wiersze w tekst: bez spacji na końcach, z wyróżnieniami jako kody ANSI albo bez nich.
+func (t *texter) output(lines block, color bool) string {
 	var out strings.Builder
-	for _, line := range stack(t.form(f.Root, width), t.footnotes(width)) {
-		out.WriteString(ansi(strings.TrimRight(line, " "), o.Color))
+	for _, line := range lines {
+		out.WriteString(ansi(strings.TrimRight(line, " "), color))
 		out.WriteByte('\n')
 	}
 	return out.String()
@@ -146,9 +155,10 @@ type texter struct {
 
 	// Przypisy (ADR 0035 pkt 8): wartość, która nie mieści się w polu, kończy się wielokropkiem i numerem,
 	// a pełny tekst stoi pod formularzem. noted pamięta numer elementu, gdy rysuje się go drugi raz.
-	notes []footnote
-	noted map[string]int
-	color bool // wyróżnienia ANSI (TextOptions.Color)
+	notes   []footnote
+	noted   map[string]int
+	color   bool // wyróżnienia ANSI (TextOptions.Color)
+	allTabs bool // kopia całego formularza: wszystkie zakładki po kolei, nie tylko otwarta
 }
 
 type footnote struct{ path, text string }

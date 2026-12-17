@@ -75,7 +75,7 @@ odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
 | 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
 | 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu; **wykonany 2026-12-17** (pkt 11) |
 | 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu; **wykonany 2026-12-17** (pkt 12) |
-| 4 | żywe okno i jego część, `copyable`, schowek |
+| 4 | żywe okno i jego część, `copyable`, schowek; **wykonany 2026-12-17** (pkt 13) |
 
 ## Konsekwencje
 
@@ -128,3 +128,21 @@ obejmują całą galerię z danymi podglądu (`/play/`): 31 przykładów × 80 i
   błędy czerwone; wyłączone pola, przyciski i znaczniki `[off]`/`[RO]` przygaszone. Wyróżnienie to niewidoczny znacznik
   (znaki U+FDD0–FDD3, zarezerwowane przez Unicode do użytku wewnętrznego) o zerowej szerokości, więc nie zmienia układu; na
   końcu staje się kodem ANSI albo znika. Wiersz z otwartym wyróżnieniem (ucięty napis) kończy się powrotem do zwykłego pisma.
+
+## 13. Etap 4: kopiowanie do schowka [P] (2026-12-17)
+
+- **`copyable="true"`** na `form`, `group` i `tab` (niedziedziczony, jak w pkt 10). Przycisk z ikoną `copy` (jest w zestawie
+  ikon) stoi po prawej w górnej krawędzi kontenera; przy formularzu w prawym górnym rogu, obok tytułu; w zwijanej grupie
+  w jej nagłówku, a kliknięcie go nie zwija grupy. Podpis dla czytnika ekranu: „Kopiuj jako tekst: <podpis kontenera>”.
+  Przycisk jest tylko w żywym oknie (`Form.Page` bez programu go nie ma).
+- **Zdarzenie `copy`** idzie zwykłą kolejką zdarzeń, z wartościami strony: program przyjmuje je jak przy każdym zdarzeniu
+  (także procedury zmian), a odpowiedź ma pole `text` z tekstem kontenera, złożonym jeszcze pod blokadą okna. Kontener bez
+  `copyable` albo niewidoczny daje pusty tekst.
+- **Tekst**: sam kontener tak, jak stoi w formularzu (grupa z ramką i podpisem, zakładka jako ramka z jej podpisem), pod nim
+  przypisy; cały formularz z tytułem i wszystkimi zakładkami po kolei (pkt 9). **Unicode** zawsze, bez kolorów [P]: kopia
+  trafia do poczty, zgłoszeń i edytorów, które znaki ramek pokazują, a ASCII byłoby gorsze dla wszystkich. Szerokość to
+  szerokość kontenera na ekranie w znakach (1rem = 2 znaki, pkt 4), najwyżej 120.
+- **Schowek**: strona woła `navigator.clipboard.write` z `ClipboardItem`, którego treść jest obietnicą odpowiedzi, jeszcze
+  w kliknięciu (przeglądarka pozwala pisać do schowka tylko w odpowiedzi na gest użytkownika); bez `ClipboardItem`
+  `writeText` po odpowiedzi. Udana kopia: przycisk na chwilę w kolorze akcentu i komunikat „Skopiowano” w pasku stanu. Bez
+  dostępu do schowka (np. zwykłe `http` z innej maszyny) okienko z zaznaczonym tekstem i podpowiedzią skrótu.

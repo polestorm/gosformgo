@@ -1,7 +1,7 @@
 <form name="TabsForm" caption="Zakładki i panele" focus="Phone">
   <!-- focus wskazuje pole na drugiej zakładce, więc ona się otwiera. -->
   <tabs>
-    <tab caption="Dane" icon="data">
+    <tab caption="Dane" icon="data" copyable="true">
       <edit name="Name" label="Nazwa"/>
     </tab>
     <tab caption="Kontakt" icon="contact">

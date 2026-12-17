@@ -20,7 +20,7 @@ func init() {
 		keep: keepOpened, restore: restoreOpened, drawText: textTabs,
 	})
 	register("tab", &element{
-		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef)}),
+		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef), "copyable": boolLit}),
 		children: []string{"@flow"}, container: true, goType: panelType, bind: bindPanel,
 	})
 }
@@ -49,6 +49,7 @@ func renderTabs(r *renderer, n *Node, c ctx) {
 		r.end("label")
 		r.tag("div", with(tabAt, a("class", "sf-tab-panel"))...)
 		r.b.WriteString("\n")
+		r.copyButton(tab, caption)
 		r.flow(tab.Children, ctx{fallback: caption, shown: c.shown && visible && tabVisible})
 		r.end("div")
 	}
@@ -69,17 +70,27 @@ func textTabs(t *texter, n *Node, w int, c textCtx) block {
 	}
 	at := slices.IndexFunc(shown, func(tab *Node) bool { return tab.Key == open })
 	at = max(at, 0)
-	var pieces []string
-	for i, tab := range shown {
-		caption := t.text(tab, "caption")
-		if i == at {
-			caption = t.g.tabOpen + caption + t.g.tabShut
-		} else {
-			caption = "  " + caption + "  "
+	one := func(at int) block {
+		var pieces []string
+		for i, tab := range shown {
+			caption := t.text(tab, "caption")
+			if i == at {
+				caption = t.g.tabOpen + caption + t.g.tabShut
+			} else {
+				caption = "  " + caption + "  "
+			}
+			pieces = append(pieces, caption)
 		}
-		pieces = append(pieces, caption)
+		tab := shown[at]
+		tag, dashed := groupState(t, tab)
+		return stack(t.inline(pieces, w, 0), t.framed(t.flow(tab.Children, w-4), w, "", tag, dashed))
 	}
-	tab := shown[at]
-	tag, dashed := groupState(t, tab)
-	return stack(t.inline(pieces, w, 0), t.framed(t.flow(tab.Children, w-4), w, "", tag, dashed))
+	if !t.allTabs {
+		return one(at)
+	}
+	var all []block // kopia całego formularza: każda zakładka po kolei, z paskiem, w którym jest otwarta
+	for i := range shown {
+		all = append(all, one(i))
+	}
+	return stack(all...)
 }

@@ -13,6 +13,10 @@
 - Text renderer, stage 3: `Runtime.Text` and the window's `text` address give a window as text; `sform text` draws a
   form file in a terminal (`-width`, `-unicode`, `-color`); `TextOptions.Color` adds ANSI colours without changing the
   layout. The demo's `/play/` page can show the running form as ASCII or Unicode text in the width of the preview.
+- Copy as text (ADR 0035, stage 4): `copyable="true"` on `form`, `group` and `tab` puts a copy button on the container
+  in a live window. The program draws the container with the values on the page, in Unicode and in the container's
+  width on screen (at most 120 characters), and the page puts it on the clipboard; without clipboard access the text
+  stands selected in a small dialog. A copy of the whole form has all its tabs one after another.
 - Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
   number, and its whole text stands in a note under the form, with a path of the captions the user sees
   (`[1] Order > Extra > Notes:`).

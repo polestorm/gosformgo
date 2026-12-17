@@ -216,6 +216,8 @@ func (s *session) step(line string) string {
 			event["kind"], event["name"] = "view", rest
 		case 's':
 			event["kind"] = "sync"
+		case 'y': // kopia jako tekst; treść to szerokość ze strony
+			event["kind"], event["arg"] = "copy", rest
 		case 'p': // pisownia: pierwszy znak treści "-" znaczy cały formularz
 			event["kind"], event["arg"] = "spelling", strings.TrimPrefix(rest, "-")
 			if strings.HasPrefix(rest, "-") {
@@ -254,6 +256,11 @@ func (s *session) step(line string) string {
 	}
 	if resp.Error != "" { // procedury podglądu nie zawodzą, więc to panika biblioteki
 		return "panic: " + resp.Error
+	}
+	for i, l := range strings.Split(resp.Text, "\n") {
+		if cells(l) > copyWidthMax {
+			return fmt.Sprintf("the copy: line %d is %d wide", i+1, cells(l))
+		}
 	}
 	for key, now := range rt.take(nil) {
 		if was, ok := before[key]; ok && locked[key] && was.Value != now.Value {
@@ -386,7 +393,8 @@ func randomScript(r *rand.Rand, form *Form, steps int) string {
 		case 13:
 			line = "o" + at + word()
 		case 14:
-			line = pick(r, []string{"w" + at + "pin", "w" + at + "defaults", "s" + at, "g", "p" + at + "-true", "p" + at + "false", "p" + at + "true"})
+			line = pick(r, []string{"w" + at + "pin", "w" + at + "defaults", "s" + at, "g", "p" + at + "-true", "p" + at + "false", "p" + at + "true",
+				"y" + at + strconv.Itoa(r.IntN(200)-20), "y" + at + word()})
 		case 15:
 			line = pick(r, []string{"f", "d"}) + at + pick(r, []string{"a.pdf", "b.png", "../c.txt", "d", "e.PDF"})
 		}

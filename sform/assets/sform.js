@@ -122,8 +122,9 @@
     });
   }, true);
 
+  // send zwraca obietnicę odpowiedzi programu (pustej, gdy zdarzenie zawiodło).
   function send(event, button, file) {
-    queue = queue.then(function () {
+    return queue = queue.then(function () {
       var sent = values();
       pending++;
       if (button) button.disabled = true; // tylko przycisk, który uruchomił akcję
@@ -154,6 +155,7 @@
           if (button && button.isConnected) button.disabled = false;
           status.hidden = true;
           apply(resp, sent);
+          return resp;
         })
         .catch(function (err) {
           if (button && button.isConnected) button.disabled = false;
@@ -298,6 +300,60 @@
     e.preventDefault();
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
+
+  // Kopiowanie kontenera jako tekst (ADR 0035 pkt 13). Tekst składa program z wartościami, które strona wysyła
+  // razem z prośbą; do schowka trafia jeszcze w tym kliknięciu (obietnica w ClipboardItem), bo przeglądarka
+  // pozwala pisać do schowka tylko w odpowiedzi na gest. Bez schowka (np. zwykłe http z innej maszyny) tekst
+  // stoi zaznaczony w okienku do skopiowania skrótem.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-sf-copy]");
+    if (!b) return;
+    e.preventDefault(); // w nagłówku zwijanej grupy kliknięcie jej nie zwija
+    e.stopPropagation();
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var width = Math.max(20, Math.min(120, Math.round(b.parentElement.getBoundingClientRect().width / (rem / 2))));
+    var text = send({ kind: "copy", name: b.getAttribute("data-sf-copy"), arg: String(width) }).then(function (resp) {
+      if (!resp || typeof resp.text !== "string" || !resp.text) throw new Error("no text");
+      return resp.text;
+    });
+    function done() {
+      b.classList.add("sf-copied");
+      b.title = b.getAttribute("data-done");
+      showStatus(b.getAttribute("data-done"));
+      setTimeout(function () {
+        b.classList.remove("sf-copied");
+        status.hidden = true;
+      }, 1500);
+    }
+    function fallback() { text.then(showCopy, function () { /* błąd pokazał już send */ }); }
+    function showCopy(t) {
+      var dialog = document.createElement("dialog"), area = document.createElement("textarea"), close = document.createElement("button");
+      dialog.className = "sf-copy-dialog";
+      area.readOnly = true;
+      area.value = t;
+      area.rows = Math.min(t.split("\n").length, 30);
+      area.setAttribute("aria-label", b.getAttribute("data-select"));
+      close.type = "button";
+      close.className = "sf-button";
+      close.textContent = b.getAttribute("data-close");
+      close.addEventListener("click", function () { dialog.close(); });
+      dialog.addEventListener("close", function () { dialog.remove(); b.focus(); });
+      dialog.append(document.createTextNode(b.getAttribute("data-select")), area, close);
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      area.focus();
+      area.select();
+    }
+    var clip = navigator.clipboard;
+    if (clip && clip.write && window.ClipboardItem) {
+      var item = new ClipboardItem({ "text/plain": text.then(function (t) { return new Blob([t], { type: "text/plain" }); }) });
+      clip.write([item]).then(done, fallback);
+    } else if (clip && clip.writeText) {
+      text.then(function (t) { return clip.writeText(t); }).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }, true);
 
   // Stronę otwarto w trakcie procedury: pokazuje stan pośredni i prosi o końcowy (odpowiedź przyjdzie,
   // gdy procedura się skończy; do tego czasu postęp pokazuje pollLive).

@@ -1,5 +1,6 @@
-<form name="LayoutForm" caption="Układ: grupy, siatka, wiersz">
-  <group caption="Siatka pól w dwóch kolumnach">
+<!-- copyable: ikona kopiowania jako tekst przy tytule okna i w ramce grupy (ADR 0035). -->
+<form name="LayoutForm" caption="Układ: grupy, siatka, wiersz" copyable="true">
+  <group caption="Siatka pól w dwóch kolumnach" copyable="true">
     <fields columns="2">
       <edit name="First" label="Imię"/>
       <edit name="Last" label="Nazwisko"/>

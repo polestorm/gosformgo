@@ -497,3 +497,14 @@ w przeglądarce nie sprawdzono (rozszerzenie Chrome niepodłączone); składnię
 Przy okazji: `TestProcedureContinuesAfterQuestions` (okna modalne, `instances_test.go`) bywa niestabilny i zależy od czasu:
 300 powtórzeń dało 5 porażek na commicie `d91eef7` bez zmian i 8 ze zmianami etapu 3 (strona dostaje pusty adres zamiast HubForm
 po ostatniej odpowiedzi). Zmiany etapu 3 nie dotykają okien modalnych; do wyjaśnienia osobno.
+
+## 2026-12-17: kopiowanie jako tekst, etap 4 (ADR 0035 pkt 13)
+
+Commit bazowy `d991d09` plus zmiany etapu 4. `TestCopyAsText` (TXT-010): przyciski tylko przy kontenerach z `copyable` i tylko
+w żywym oknie; zdarzenie `copy` z wartościami strony daje tekst samej grupy (z wpisaną wartością, bez innych grup) w szerokości
+ze strony, cały formularz z obiema zakładkami w najwyżej 120 znakach i bez kolorów, samą zakładkę; element bez `copyable` daje
+pusty tekst. Wzorce tekstowe galerii bez zmian (atrybut nie zmienia rysunku). Ręcznie (curl, port 8766): przyciski w podglądzie
+`30-layout` i tekst grupy z wpisaną wartością. Schowka w przeglądarce nie sprawdzono (rozszerzenie Chrome niepodłączone);
+składnię `sform.js` sprawdził silnik JavaScript systemu.
+`FuzzEvent` wysyła teraz także zdarzenia `copy` (szerokość liczbą albo dowolnym słowem) i sprawdza, że żaden wiersz kopii nie
+przekracza 120 znaków; lokalnie 90 s, `-parallel 2`, 27 tys. wykonań, bez znalezisk.

@@ -7,7 +7,7 @@ var groupJS string
 
 func init() {
 	register("group", &element{
-		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit}),
+		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit, "copyable": boolLit}),
 		children: []string{"@flow"}, flow: true, container: true,
 		check: func(p *parser, n *Node) {
 			_, collapsed := n.attrs["collapsed"]
@@ -68,6 +68,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		r.tag("summary")
 		r.icon(r.lit(n, "icon"))
 		r.esc(caption)
+		r.copyButton(n, caption)
 		r.end("summary")
 		if hint := r.text(n, "hint"); hint != "" {
 			r.tag("p", a("class", "sf-hint"))
@@ -85,6 +86,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		r.esc(caption)
 		r.end("legend")
 	}
+	r.copyButton(n, caption)
 	if hint := r.text(n, "hint"); hint != "" {
 		r.tag("p", a("class", "sf-hint"))
 		r.esc(hint)

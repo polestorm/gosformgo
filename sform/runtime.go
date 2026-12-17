@@ -426,6 +426,7 @@ type eventResponse struct {
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
 	Focus   string        `json:"focus,omitempty"` // kontrolka, do której program przeniósł kursor
 	Error   string        `json:"error,omitempty"`
+	Text    string        `json:"text,omitempty"` // zdarzenie "copy": kontener jako tekst do schowka
 }
 
 // show wywołuje procedurę onshow przy pierwszym pokazaniu formularza.
@@ -482,7 +483,12 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 	rt.modalCh = modal
 	go func() {
 		defer rt.mu.Unlock()
-		done <- rt.run(req)
+		resp := rt.run(req)
+		if req.Event.Kind == "copy" && resp.Go == "" && !resp.Stale {
+			// Pod blokadą, z wartościami, które strona przysłała razem z prośbą.
+			resp.Text = rt.copyText(req.Event.Name, req.Event.Arg)
+		}
+		done <- resp
 	}()
 	select {
 	case resp := <-done:
