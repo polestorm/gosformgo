@@ -29,6 +29,10 @@ systemu, gdzie indziej pobranym słownikiem Hunspell, w języku z atrybutu `lang
    reaguje na zmianę u przodka). Po włączeniu Chrome podkreśla tekst dopiero wtedy, gdy użytkownik coś w nim zmieni; wymusić
    tego strona nie umie bez psucia historii cofania.
 
+8. **[U] Edytor gotowego tekstu (`App.RichText`) ma przycisk, ale nie podkreśla błędów** (stan na 2026-12-17). Edytor sam wstawia
+   każdy znak i rysuje akapit od nowa, a Chrome sprawdza tylko tekst wpisany przez siebie. Zmianę odłożono; opis w
+   `open-questions.md`.
+
 ## Czego to nie obejmuje
 
 - Własnego słownika, słownika firmowego (nazwy wyrobów, terminy QMS) i sprawdzania przy zapisie po stronie programu. Gdyby były

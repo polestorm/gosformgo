@@ -84,3 +84,13 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Wartości z kropką** (`{Selected.Address}`) działają tylko w renderowaniu statycznym, nie w wiązaniu z programem.
 - **Własny podgląd PDF** (ADR 0032): jednolity wygląd w każdej przeglądarce, numer czytanej strony i notatki wymagałyby własnego
   rysowania. Do rozważenia tylko jako osobny moduł: strona jako SVG albo obraz z niewidoczną warstwą tekstu do zaznaczania.
+- **Pisownia w edytorze gotowego tekstu** (ADR 0027 i 0033; odłożone przez Michała 2026-12-17: „zostaw jak jest, na kiedyś”).
+  Edytor przechwytuje każde naciśnięcie klawisza i po każdej zmianie rysuje akapit od nowa, więc Chrome niczego w nim nie
+  podkreśla; przycisk pisowni przełącza tylko atrybut. Rozwiązanie: zwykłe litery wstawia przeglądarka, a edytor odczytuje je
+  potem do modelu (jak przy metodach wprowadzania, `reread`) i zostawia akapit, którego tekst już się zgadza. Pół dnia do dnia
+  pracy i przebieg testów losowych; ryzyko: kursor, Cofnij, pisanie w pogrubieniu i w odnośniku.
+  Druga droga (Michał, 2026-12-17, „kiedyś, nie pilne”): własne sprawdzanie słownikiem Hunspell poza przeglądarką
+  i własne podkreślanie. Edytor gotowego tekstu sam rysuje akapity, więc podkreślenie byłoby po prostu kolejnym
+  oznaczeniem w modelu; ten sam wynik w każdej przeglądarce. Warunki: czytnik plików `.aff`/`.dic` pisany z opisu
+  formatu, bez czytania cudzych implementacji; licencja słownika polskiego w `NOTICE`; sprawdzanie po stronie
+  serwera (Go) albo słownik wysyłany do strony. Ocena z 2026-12-17: 1–2 tygodnie i więcej.
