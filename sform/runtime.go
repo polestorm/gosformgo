@@ -415,6 +415,7 @@ type nodePatch struct {
 type hiddenPatch struct {
 	Key    string `json:"key"`
 	Hidden bool   `json:"hidden"`
+	Off    bool   `json:"off,omitempty"` // kontener wyłączony
 }
 
 type eventResponse struct {
@@ -640,8 +641,8 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			}
 			resp.Nodes = append(resp.Nodes, nodePatch{n.Key, h})
 		}
-		if hid, ok := cur.hidden[n.Key]; ok && hid != prev.hidden[n.Key] {
-			resp.Hidden = append(resp.Hidden, hiddenPatch{n.Key, hid})
+		if hid, ok := cur.hidden[n.Key]; ok && (hid != prev.hidden[n.Key] || cur.off[n.Key] != prev.off[n.Key]) {
+			resp.Hidden = append(resp.Hidden, hiddenPatch{n.Key, hid, cur.off[n.Key]})
 		}
 	}
 	return resp

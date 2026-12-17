@@ -2,6 +2,7 @@ package sform
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -70,5 +71,59 @@ func TestCopyAsText(t *testing.T) {
 	var b strings.Builder
 	if err := form.Page(&b, nil, "pl"); err != nil || strings.Contains(b.String(), "data-sf-copy") {
 		t.Errorf("a static page has copy buttons (%v)", err)
+	}
+}
+
+// REQ: TXT-010
+// TestCopyShowsOpenTab: kopia całego formularza zaczyna zakładki od paska, w którym otwarta stoi w nawiasach,
+// a każda zakładka ma niżej własną ramkę ze swoją nazwą.
+func TestCopyShowsOpenTab(t *testing.T) {
+	c := startPreview(t, Preview{}, copyForm)
+	key := regexp.MustCompile(`data-sf-copy="([^"]+)"`).FindStringSubmatch(c.get("/"))[1]
+	c.arg = "80"
+	got := c.send("copy", key, nil).Text
+	strip := strings.Index(got, "⟦ Dostawa ⟧  Płatność")
+	first, second := strings.Index(got, "┌─ Dostawa ─"), strings.Index(got, "┌─ Płatność ─")
+	if strip < 0 || first < strip || second < first || strings.Count(got, "⟦") != 1 {
+		t.Errorf("the tabs in a copy of the form:\n%s", got)
+	}
+}
+
+// REQ: TXT-005
+// TestDisabledContainerCaption: wyłączona zakładka ma w HTML przygaszoną nazwę (data-sf-off, także gdy program
+// przełączy stan w trakcie), a w tekście znacznik [off] w pasku zakładek.
+func TestDisabledContainerCaption(t *testing.T) {
+	src := `<form name="Tabs">
+  <check name="Allow" label="Kontakt dostępny" value="true"/>
+  <tabs>
+    <tab caption="Dane"><edit name="Name" label="Nazwa"/></tab>
+    <tab caption="Kontakt" enabled="{Allow}"><edit name="Phone" label="Telefon"/></tab>
+  </tabs>
+</form>`
+	c := startPreview(t, Preview{}, src)
+	label := regexp.MustCompile(`<label data-sf-vis="([^"]+)"[^>]*class="sf-tab-label"[^>]*>Kontakt`)
+	m := label.FindStringSubmatch(c.get("/"))
+	if m == nil {
+		t.Fatal("no tab label Kontakt")
+	}
+	if strings.Contains(m[0], "data-sf-off") {
+		t.Error("an enabled tab is greyed")
+	}
+	resp := c.send("change", "Allow", map[string]any{"Allow": false})
+	if !slices.Contains(resp.Hidden, hiddenPatch{m[1], false, true}) {
+		t.Errorf("turning the tab off sends no patch: %+v", resp.Hidden)
+	}
+	if !label.MatchString(c.get("/")) || !strings.Contains(label.FindString(c.get("/")), "data-sf-off") {
+		t.Error("a disabled tab is not greyed")
+	}
+
+	form, err := Parse(strings.NewReader(strings.Replace(src, `enabled="{Allow}"`, `enabled="false"`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for uni, want := range map[bool]string{false: "[ Dane ]  Kontakt [off]", true: "⟦ Dane ⟧  Kontakt [off]"} {
+		if got := form.text(staticState{&Values{}, form}, TextOptions{Width: 80, Unicode: uni}); !strings.Contains(got, want) {
+			t.Errorf("unicode=%v: no %q in\n%s", uni, want, got)
+		}
 	}
 }

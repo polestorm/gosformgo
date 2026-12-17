@@ -93,6 +93,8 @@
 
 .sf-group { margin-inline: 0; padding: 1rem 1.25rem; border: 1px solid var(--sf-line); border-radius: var(--sf-radius); background: var(--sf-surface); }
 .sf-group > legend { padding: 0 0.4rem; font-weight: 600; }
+/* Kontener wyłączony: podpis przygaszony, jak w Delphi; zawartość przygasza się sama (kontrolki są wyłączone). */
+.sf-group[data-sf-off] > legend, .sf-group[data-sf-off] > summary { color: var(--sf-off); }
 /* Kopiowanie jako tekst: ikona po prawej w górnej krawędzi kontenera, naprzeciw podpisu (ADR 0035 pkt 13). */
 .sf-form, .sf-group, .sf-tab-panel { position: relative; }
 .sf-copy {

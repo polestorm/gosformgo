@@ -209,7 +209,10 @@
       el.outerHTML = patch.html;
     });
     (resp.hidden || []).forEach(function (patch) {
-      form.querySelectorAll('[data-sf-vis="' + patch.key + '"]').forEach(function (el) { el.hidden = patch.hidden; });
+      form.querySelectorAll('[data-sf-vis="' + patch.key + '"]').forEach(function (el) {
+        el.hidden = patch.hidden;
+        el.toggleAttribute("data-sf-off", !!patch.off);
+      });
     });
 
     var moved = null;

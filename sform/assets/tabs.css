@@ -7,6 +7,8 @@
   border-radius: var(--sf-radius) var(--sf-radius) 0 0;
 }
 .sf-tab-label:hover { color: var(--sf-text); }
+/* Wyłączona zakładka: nazwa przygaszona, ale dalej da się ją otworzyć i obejrzeć (jak TTabSheet w Delphi). */
+.sf-tab-label[data-sf-off], .sf-tab-radio:checked + .sf-tab-label[data-sf-off] { color: var(--sf-off); }
 .sf-tab-radio:checked + .sf-tab-label {
   color: var(--sf-text); font-weight: 600; background: var(--sf-surface); border-color: var(--sf-line);
 }

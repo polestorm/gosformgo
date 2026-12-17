@@ -70,27 +70,32 @@ func textTabs(t *texter, n *Node, w int, c textCtx) block {
 	}
 	at := slices.IndexFunc(shown, func(tab *Node) bool { return tab.Key == open })
 	at = max(at, 0)
-	one := func(at int) block {
-		var pieces []string
-		for i, tab := range shown {
-			caption := t.text(tab, "caption")
-			if i == at {
-				caption = t.g.tabOpen + caption + t.g.tabShut
-			} else {
-				caption = "  " + caption + "  "
-			}
-			pieces = append(pieces, caption)
+	// Pasek nazw: otwarta w nawiasach, wyłączona albo tylko do odczytu ze znacznikiem jak ramka kontenera.
+	var pieces []string
+	for i, tab := range shown {
+		caption := t.text(tab, "caption")
+		if tag, _ := groupState(t, tab); tag != "" {
+			caption += " " + t.paint(styleMuted, tag)
 		}
-		tab := shown[at]
+		if i == at {
+			caption = t.g.tabOpen + caption + t.g.tabShut
+		} else {
+			caption = "  " + caption + "  "
+		}
+		pieces = append(pieces, caption)
+	}
+	strip := t.inline(pieces, w, 0)
+	panel := func(tab *Node, caption string) block {
 		tag, dashed := groupState(t, tab)
-		return stack(t.inline(pieces, w, 0), t.framed(t.flow(tab.Children, w-4), w, "", tag, dashed))
+		return t.framed(t.flow(tab.Children, w-4), w, caption, tag, dashed)
 	}
 	if !t.allTabs {
-		return one(at)
+		return stack(strip, panel(shown[at], ""))
 	}
-	var all []block // kopia całego formularza: każda zakładka po kolei, z paskiem, w którym jest otwarta
-	for i := range shown {
-		all = append(all, one(i))
+	// Kopia całego formularza: pasek mówi, która zakładka była otwarta, a pod nim każda we własnej ramce z nazwą.
+	all := []block{strip}
+	for _, tab := range shown {
+		all = append(all, panel(tab, t.text(tab, "caption")))
 	}
 	return stack(all...)
 }

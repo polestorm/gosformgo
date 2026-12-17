@@ -139,10 +139,23 @@ obejmują całą galerię z danymi podglądu (`/play/`): 31 przykładów × 80 i
   (także procedury zmian), a odpowiedź ma pole `text` z tekstem kontenera, złożonym jeszcze pod blokadą okna. Kontener bez
   `copyable` albo niewidoczny daje pusty tekst.
 - **Tekst**: sam kontener tak, jak stoi w formularzu (grupa z ramką i podpisem, zakładka jako ramka z jej podpisem), pod nim
-  przypisy; cały formularz z tytułem i wszystkimi zakładkami po kolei (pkt 9). **Unicode** zawsze, bez kolorów [P]: kopia
+  przypisy; cały formularz z tytułem i wszystkimi zakładkami po kolei (pkt 9). **[U] Unicode** zawsze, bez kolorów (Michał,
+  2026-12-17: „kopia w Unicode zostaje, potwierdzam”): kopia
   trafia do poczty, zgłoszeń i edytorów, które znaki ramek pokazują, a ASCII byłoby gorsze dla wszystkich. Szerokość to
   szerokość kontenera na ekranie w znakach (1rem = 2 znaki, pkt 4), najwyżej 120.
 - **Schowek**: strona woła `navigator.clipboard.write` z `ClipboardItem`, którego treść jest obietnicą odpowiedzi, jeszcze
   w kliknięciu (przeglądarka pozwala pisać do schowka tylko w odpowiedzi na gest użytkownika); bez `ClipboardItem`
   `writeText` po odpowiedzi. Udana kopia: przycisk na chwilę w kolorze akcentu i komunikat „Skopiowano” w pasku stanu. Bez
   dostępu do schowka (np. zwykłe `http` z innej maszyny) okienko z zaznaczonym tekstem i podpowiedzią skrótu.
+
+## 14. Zakładki w kopii i wyłączony kontener (2026-12-17)
+
+- **[U] Która zakładka była otwarta** (Michał, 2026-12-17: „na samym początku wypisać w poziomie te zakładki i jedną
+  otoczyć”): kopia całego formularza ma najpierw jeden pasek zakładek, otwarta w nawiasach `⟦ ⟧` jak w zwykłym obrazie, a pod
+  nim każdą zakładkę we własnej ramce z jej nazwą w górnej krawędzi.
+- **[P] Wyłączona zakładka w tekście**: w pasku za nazwą ten sam znacznik co przy ramce kontenera, `Kontakt [off]` (albo
+  `[RO]`). Tylda odpada, bo znaczy już pominięty etap (`<stages>`).
+- **[P] Wyłączony kontener w HTML**: podpis grupy i nazwa zakładki przygaszone (`data-sf-off`, kolor `--sf-off`), jak podpis
+  `TGroupBox` w Delphi; wyłączoną zakładkę dalej da się otworzyć, bo zawartość wolno oglądać (w VCL `TTabSheet.Enabled`
+  wyłącza kontrolki, a zakładkę da się wybrać; przygaszenie nazwy zależy tam od stylu). Stan przychodzi razem z łatką ukrycia
+  kontenera, więc zmienia się od razu, gdy program przełączy `enabled`, także przez kontener wyżej.

@@ -16,7 +16,10 @@
 - Copy as text (ADR 0035, stage 4): `copyable="true"` on `form`, `group` and `tab` puts a copy button on the container
   in a live window. The program draws the container with the values on the page, in Unicode and in the container's
   width on screen (at most 120 characters), and the page puts it on the clipboard; without clipboard access the text
-  stands selected in a small dialog. A copy of the whole form has all its tabs one after another.
+  stands selected in a small dialog. A copy of the whole form starts with the tab strip, the open tab in brackets,
+  and then has every tab in its own frame with its name.
+- A disabled group or tab has a greyed caption, also when the program turns it off while the window is open; a
+  disabled tab can still be opened. In text, the tab strip shows `[off]` or `[RO]` after the tab's name.
 - Text renderer: values never change the shape of the form. A value that does not fit ends with an ellipsis and a
   number, and its whole text stands in a note under the form, with a path of the captions the user sees
   (`[1] Order > Extra > Notes:`).

@@ -508,3 +508,11 @@ pusty tekst. Wzorce tekstowe galerii bez zmian (atrybut nie zmienia rysunku). R�
 składnię `sform.js` sprawdził silnik JavaScript systemu.
 `FuzzEvent` wysyła teraz także zdarzenia `copy` (szerokość liczbą albo dowolnym słowem) i sprawdza, że żaden wiersz kopii nie
 przekracza 120 znaków; lokalnie 90 s, `-parallel 2`, 27 tys. wykonań, bez znalezisk.
+
+## 2026-12-17: zakładki w kopii, wyłączony kontener (ADR 0035 pkt 14)
+
+`TestCopyShowsOpenTab`: kopia całego formularza ma jeden pasek z otwartą zakładką w nawiasach przed ramkami obu zakładek.
+`TestDisabledContainerCaption`: nazwa wyłączonej zakładki ma `data-sf-off`, a przełączenie `enabled` przez pole wyboru daje łatkę
+z `off`; w tekście `Kontakt [off]` w pasku. Chrome (port 8766, `31-tabs` z wyłączoną zakładką i `copyable` na formularzu):
+nazwa „Kontakt” przygaszona, ikony kopiowania przy tytule i na ramce zakładki; kliknięcie dało komunikat „Skopiowano”, a schowek
+macOS (`pbpaste`) miał pasek `⟦ Dane ⟧  Kontakt [off]` i obie zakładki w ramkach (szerokość 120).

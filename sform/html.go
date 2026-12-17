@@ -148,6 +148,7 @@ type snapshot struct {
 	title     string
 	leaf      map[string]string // HTML kontrolek, przycisków i notatek, według klucza
 	hidden    map[string]bool   // ukrycie kontenerów, według klucza
+	off       map[string]bool   // kontenery wyłączone (własnym enabled albo przez kontener wyżej)
 	editable  map[string]bool   // kontrolki, których wartość użytkownik może teraz zmienić
 	clickable map[string]bool   // przyciski, które użytkownik może teraz kliknąć
 	shown     map[string]bool   // kontrolki widoczne, razem z grupami, w których stoją
@@ -155,7 +156,7 @@ type snapshot struct {
 
 func (f *Form) render(st state, lv *live) *snapshot {
 	r := &renderer{st: st, form: f.Contract.FormName, root: f.Root, live: lv, snap: &snapshot{
-		leaf: map[string]string{}, hidden: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{}, shown: map[string]bool{},
+		leaf: map[string]string{}, hidden: map[string]bool{}, off: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{}, shown: map[string]bool{},
 	}}
 	r.formElement(f.Root)
 	r.snap.html = r.b.String()
@@ -224,7 +225,10 @@ func (r *renderer) text(n *Node, key string) string {
 func (r *renderer) container(n *Node) (attrs []attr, visible bool) {
 	visible = r.st.boolProp(n, "visible", true)
 	r.snap.hidden[n.Key] = !visible
-	return []attr{a("data-sf-vis", n.Key), on("hidden", !visible)}, visible
+	// Wyłączony kontener: arkusz przygasza jego podpis (podpis grupy, nazwę zakładki), jak w Delphi.
+	off := !r.st.boolProp(n, "enabled", true)
+	r.snap.off[n.Key] = off
+	return []attr{a("data-sf-vis", n.Key), on("hidden", !visible), on("data-sf-off", off)}, visible
 }
 
 // with dokleja atrybuty do kopii listy, żeby kolejne wywołania nie nadpisywały sobie wspólnej tablicy.

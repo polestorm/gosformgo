@@ -229,7 +229,7 @@ func TestSuppliedValueAndFollowedCheck(t *testing.T) {
 		t.Errorf("NIP should be hidden when IsCompany turns false, got %+v", resp.Nodes)
 	}
 	resp = c.send("change", "Extra", map[string]any{"Kind": "person", "Extra": true})
-	if len(resp.Hidden) != 1 || resp.Hidden[0] != (hiddenPatch{"More", false}) {
+	if len(resp.Hidden) != 1 || resp.Hidden[0] != (hiddenPatch{"More", false, false}) {
 		t.Errorf("group More should follow the check Extra, got %+v", resp.Hidden)
 	}
 	c.send("change", "Detail", map[string]any{"Kind": "person", "Extra": true, "Detail": "abc"})
