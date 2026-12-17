@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trees fold and unfold with motion: a folding branch shrinks before it goes, an unfolding one grows, and the mark
+  turns. No motion when the system asks for reduced motion.
 - Text renderer (ADR 0035, stage 1): `Form.Text` draws a form as plain text with ASCII or Unicode frames and marks,
   in a given width; groups stand side by side when they fit and labels go above fields in a narrow result, as on a
   page. Stage 1 covers the form, groups, field grids, panels, rows, buttons, text, number, check, choice and note;

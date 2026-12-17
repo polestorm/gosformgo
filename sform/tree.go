@@ -343,13 +343,15 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 			when(len(it.kids) > 0, a("aria-expanded", strconv.FormatBool(open))), when(chosen, a("class", "sf-selected")))
 		for c, f := range fields {
 			r.tag("td", when(c > 0 && num[f], a("class", "sf-num")))
+			// Treść w bloku: przy zwijaniu i rozwijaniu skrypt animuje jego wysokość, a wiersz idzie za nią.
+			r.b.WriteString(`<div class="sf-tree-cell">`)
 			if c == 0 {
 				// Wcięcie to puste elementy, bo strona nie ma stylów w atrybutach; głębsze niż 12 już nie rośnie.
 				r.b.WriteString(strings.Repeat(`<span class="sf-indent"></span>`, min(at.level-1, 12)))
 				r.b.WriteString(`<span class="sf-twist" aria-hidden="true"></span>`)
 			}
 			r.esc(lookupField(rows.Index(at.row), f, loc))
-			r.b.WriteString("</td>")
+			r.b.WriteString("</div></td>")
 		}
 		r.b.WriteString("</tr>\n")
 	}

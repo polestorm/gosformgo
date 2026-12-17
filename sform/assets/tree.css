@@ -2,5 +2,25 @@
 .sf-indent { display: inline-block; width: 1.25rem; }
 .sf-twist { display: inline-block; width: 1.25rem; font-size: 1.1em; line-height: 1; text-align: center; color: var(--sf-muted); }
 .sf-tree tr[aria-expanded] .sf-twist { cursor: pointer; }
-.sf-tree tr[aria-expanded="true"] .sf-twist::before { content: "▼"; font-size: 0.65em; vertical-align: 0.15em; }
-.sf-tree tr[aria-expanded="false"] .sf-twist::before { content: "▶"; font-size: 0.65em; vertical-align: 0.15em; }
+.sf-tree tr[aria-expanded] .sf-twist::before { content: "▶"; display: inline-block; font-size: 0.65em; vertical-align: 0.15em; }
+.sf-tree tr[aria-expanded="true"] .sf-twist::before { transform: rotate(90deg); }
+
+/* Zwijanie i rozwijanie: wiersze gałęzi rosną albo maleją do zera (wiersze niżej rozsuwają się płynnie),
+   a znacznik obraca się. Klasy daje tree.js; bez ruchu, gdy system prosi o ograniczenie animacji. */
+.sf-tree-cell { overflow: hidden; }
+/* --sf-tree-h to zmierzona wysokość treści wiersza (tree.js); bez niej zapas na wiersz w dwóch liniach. */
+@keyframes sf-tree-grow { from { max-height: 0; opacity: 0; } to { max-height: var(--sf-tree-h, 3rem); opacity: 1; } }
+@keyframes sf-tree-shrink { from { max-height: var(--sf-tree-h, 3rem); opacity: 1; } to { max-height: 0; opacity: 0; } }
+@keyframes sf-tree-pad-in { from { padding-top: 0; padding-bottom: 0; } }
+@keyframes sf-tree-pad-out { to { padding-top: 0; padding-bottom: 0; } }
+@keyframes sf-twist-open { from { transform: rotate(0deg); } }
+@keyframes sf-twist-shut { from { transform: rotate(90deg); } }
+.sf-tree tr.sf-tree-enter > td { animation: sf-tree-pad-in 180ms ease-out; }
+.sf-tree tr.sf-tree-enter .sf-tree-cell { animation: sf-tree-grow 180ms ease-out; }
+.sf-tree tr.sf-tree-leave > td { animation: sf-tree-pad-out 150ms ease-in forwards; }
+.sf-tree tr.sf-tree-leave .sf-tree-cell { animation: sf-tree-shrink 150ms ease-in forwards; }
+.sf-tree tr.sf-twist-open .sf-twist::before { animation: sf-twist-open 180ms ease-out; }
+.sf-tree tr.sf-twist-shut .sf-twist::before { animation: sf-twist-shut 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sf-tree tr > td, .sf-tree .sf-tree-cell, .sf-tree .sf-twist::before { animation: none !important; }
+}

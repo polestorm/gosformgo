@@ -25,7 +25,7 @@ func (f *treeTarget) On() bool           { return !f.off }
 func (f *treeTarget) UnitSelect(row int) { f.selected = append(f.selected, row) }
 func (f *treeTarget) UnitOpen(row int)   { f.opened = append(f.opened, row) }
 
-var treeNameRe = regexp.MustCompile(`aria-level="(\d)"[^>]*><td>(?:<span class="sf-indent"></span>)*<span class="sf-twist" aria-hidden="true"></span>([^<]*)</td>`)
+var treeNameRe = regexp.MustCompile(`aria-level="(\d)"[^>]*><td><div class="sf-tree-cell">(?:<span class="sf-indent"></span>)*<span class="sf-twist" aria-hidden="true"></span>([^<]*)</div></td>`)
 
 // shownTree oddaje widoczne węzły drzewa w kolejności, jako poziom i nazwę.
 func shownTree(page, name string) string {
@@ -70,7 +70,7 @@ func TestTreeShowsAndFolds(t *testing.T) {
 	if got := shownTree(page, "Plain"); got != "1Firma" {
 		t.Errorf("a collapsed tree shows the roots: %s", got)
 	}
-	if !strings.Contains(page, `<td class="sf-num">50</td>`) || !strings.Contains(page, `<th scope="col" class="sf-num">Osób</th>`) {
+	if !strings.Contains(page, `<td class="sf-num"><div class="sf-tree-cell">50</div></td>`) || !strings.Contains(page, `<th scope="col" class="sf-num">Osób</th>`) {
 		t.Error("columns lack their values")
 	}
 	c.tell("Units", "toggle:2")
