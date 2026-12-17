@@ -53,6 +53,10 @@ type staticState struct {
 }
 
 func (s staticState) boolProp(n *Node, key string, def bool) bool {
+	return lockedBy(s.form, n, key, s.ownBool(n, key, def), def, s.ownBool)
+}
+
+func (s staticState) ownBool(n *Node, key string, def bool) bool {
 	v, ok := n.attrs[key]
 	if !ok {
 		return def
@@ -64,7 +68,7 @@ func (s staticState) boolProp(n *Node, key string, def bool) bool {
 		return b
 	}
 	if target := s.form.byKey[v.Raw]; target != nil && vocabulary[target.Kind].boolValue {
-		return s.boolProp(target, "value", false)
+		return s.ownBool(target, "value", false)
 	}
 	return def // podgląd: nazwa bez wartości od programu
 }

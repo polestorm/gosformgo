@@ -432,10 +432,7 @@ func randomForm(r *rand.Rand) string {
 			}
 			return pick(r, []string{"a", "b", "1", "2", "Nazwa & <b>", "ąę \"x\"", "N1 N2", "szt."})
 		}
-		specAttrs := spec.attrs
-		if spec.attrsFor != nil {
-			specAttrs = spec.attrsFor(nil)
-		}
+		specAttrs := kindSpecs(spec, nil)
 		for _, key := range slices.Sorted(maps.Keys(specAttrs)) {
 			if as := specAttrs[key]; as.required || key == "name" && r.IntN(8) > 0 || r.IntN(7) == 0 {
 				attrs[key] = value(as)

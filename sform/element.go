@@ -43,6 +43,7 @@ type attrSpec struct {
 	enum     []string
 	ref      bool // czy dopuszcza {Nazwa}
 	required bool
+	inherit  inheritMode // czy kontener przekazuje atrybut w dół (inherit.go)
 }
 
 // labelMode mówi, jak kontrolka z wartością nosi etykietę.
@@ -59,12 +60,13 @@ const (
 // woła element, a element korzysta z pomocników rdzenia.
 type element struct {
 	// Format.
-	attrs    map[string]attrSpec
-	children []string // nazwy elementów; "@flow" i "@control" oznaczają grupy
-	text     bool     // element ma treść tekstową
-	flow     bool     // może stać wprost w formularzu, zakładce i grupie
-	control  bool     // kontrolka z wartością
-	rowScope bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
+	attrs     map[string]attrSpec
+	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
+	children  []string // nazwy elementów; "@flow" i "@control" oznaczają grupy
+	text      bool     // element ma treść tekstową
+	flow      bool     // może stać wprost w formularzu, zakładce i grupie
+	control   bool     // kontrolka z wartością
+	rowScope  bool     // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
 	plainEvents []string
 	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
@@ -211,10 +213,10 @@ var hints = map[string]attrSpec{"width": enum("narrow", "wide"), "grow": boolLit
 var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
 	"label":    textRef,
 	"hint":     textRef,
-	"enabled":  boolRef,
-	"readonly": boolRef,
+	"enabled":  lock(boolRef),
+	"readonly": lock(boolRef),
 	"required": boolLit,
-	"update":   enum("commit", "typing"),
+	"update":   down(enum("commit", "typing")),
 	"onchange": event,
 })
 
@@ -226,10 +228,10 @@ func bindPanel(field any) *binding { return &binding{ctl: &field.(*Panel).Contro
 func init() {
 	register("form", &element{
 		attrs: map[string]attrSpec{
-			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": enum("commit", "typing"),
+			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": down(enum("commit", "typing")),
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
 			"width": enum("wide"), // miejsce na szeroką tabelę
 		},
-		children: []string{"@flow"},
+		children: []string{"@flow"}, container: true,
 	})
 }

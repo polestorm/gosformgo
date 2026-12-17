@@ -7,7 +7,7 @@ var panelsCSS string
 
 func init() {
 	register("panels", &element{
-		attrs: stateAttrs, children: []string{"group"}, flow: true,
+		attrs: stateAttrs, children: []string{"group"}, flow: true, container: true,
 		goType: panelType, bind: bindPanel, render: renderPanels, css: panelsCSS,
 	})
 }

@@ -14,14 +14,14 @@ var tabsJS string
 
 func init() {
 	register("tabs", &element{
-		attrs: stateAttrs, children: []string{"tab"}, flow: true,
+		attrs: stateAttrs, children: []string{"tab"}, flow: true, container: true,
 		goType: panelType, bind: bindPanel, render: renderTabs, css: tabsCSS, js: tabsJS,
 		opens: hasChild, reveal: func(tab *Node) string { return tab.Key },
 		keep: keepOpened, restore: restoreOpened,
 	})
 	register("tab", &element{
 		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef)}),
-		children: []string{"@flow"}, goType: panelType, bind: bindPanel,
+		children: []string{"@flow"}, container: true, goType: panelType, bind: bindPanel,
 	})
 }
 

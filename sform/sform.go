@@ -92,14 +92,15 @@ type Form struct {
 	Root     *Node
 	Contract Contract
 
-	byKey map[string]*Node
-	order []*Node // wszystkie elementy w kolejności dokumentu
+	byKey  map[string]*Node
+	order  []*Node         // wszystkie elementy w kolejności dokumentu
+	parent map[*Node]*Node // element nadrzędny; korzeń go nie ma
 }
 
 // index nadaje elementom klucze i buduje indeksy. Klucz to zadeklarowana nazwa albo numer w kolejności
 // dokumentu; służy do wskazywania elementu między programem a odbiorcą.
 func (f *Form) index() {
-	f.byKey = map[string]*Node{}
+	f.byKey, f.parent = map[string]*Node{}, map[*Node]*Node{}
 	seq := 0
 	var walk func(n *Node, prefix string)
 	walk = func(n *Node, prefix string) {
@@ -115,6 +116,7 @@ func (f *Form) index() {
 			prefix = n.Key + "." // nazwy w kolumnach należą do wiersza tej tabeli
 		}
 		for _, ch := range n.Children {
+			f.parent[ch] = n
 			walk(ch, prefix)
 		}
 	}
@@ -156,6 +158,7 @@ func Parse(r io.Reader) (*Form, error) {
 		})
 		return nil, p.errs
 	}
+	cascade(root, nil)
 	f := &Form{Root: root, Contract: p.contract}
 	f.index()
 	return f, nil
@@ -257,10 +260,7 @@ func (p *parser) read(r io.Reader) *Node {
 // element sprawdza element znany ze słownika: atrybuty, treść i elementy potomne.
 func (p *parser) element(n *Node) {
 	spec := vocabulary[n.Kind]
-	specAttrs := spec.attrs
-	if spec.attrsFor != nil {
-		specAttrs = spec.attrsFor(n.raw)
-	}
+	specAttrs := kindSpecs(spec, n.raw)
 	n.attrs = map[string]Value{}
 	for _, ra := range n.raw {
 		key := ra.Name.Local

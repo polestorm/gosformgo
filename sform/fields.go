@@ -2,7 +2,7 @@ package sform
 
 func init() {
 	register("fields", &element{
-		attrs:    attrs(stateAttrs, map[string]attrSpec{"columns": intLit}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"columns": intLit}), container: true,
 		children: []string{"row", "@control"}, flow: true,
 		check:  func(p *parser, n *Node) { p.positive(n, "columns", 4) },
 		goType: panelType, bind: bindPanel, render: renderFields,

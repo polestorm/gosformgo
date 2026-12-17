@@ -121,7 +121,7 @@ type tableState interface {
 func init() {
 	register("table", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
-			"name": required(name), "caption": textRef, "enabled": boolRef, "readonly": boolRef, "onchange": event,
+			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
 			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
 			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
@@ -234,7 +234,7 @@ func init() {
 	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
 	register("action", &element{
 		attrs: attrs(iconAttr, map[string]attrSpec{
-			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": boolRef, "onclick": event,
+			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": lock(boolRef), "onclick": event,
 		}),
 		aside: true,
 	})
@@ -246,7 +246,7 @@ var editorKinds = []string{"edit", "number", "date", "check", "choice", "lookup"
 // columnAttrs to atrybuty każdej kolumny; "required" nie zależy od rodzaju edytora.
 var columnAttrs = attrs(hints, map[string]attrSpec{
 	"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
-	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": boolRef,
+	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": lock(boolRef),
 	"type": enum(editorKinds...), "required": boolLit, "summary": enum(summaryOps...),
 })
 
@@ -254,7 +254,7 @@ var columnAttrs = attrs(hints, map[string]attrSpec{
 // bez tych, które w komórce nie mają sensu albo należą do kolumny.
 func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
-	for key, as := range vocabulary[kind].attrs {
+	for key, as := range vocabulary[kind].attrs { // bez dziedziczonych: kolumna nie jest kontenerem
 		if key == "as" && kind == "number" { // strzałki mieszczą się w komórce, inne postacie kontrolek nie
 			out[key] = enum("field", "spinner")
 			continue

@@ -90,7 +90,7 @@ type calendarBinding interface {
 func init() {
 	register("calendar", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
-			"name": required(name), "caption": textRef, "enabled": boolRef,
+			"name": required(name), "caption": textRef, "enabled": lock(boolRef),
 			"onselect": event, "onopen": event, "onday": event, "ondayopen": event, "onmonth": event,
 		}),
 		children: []string{"column"},

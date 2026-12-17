@@ -33,6 +33,8 @@ Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (AD
 Pisanie w gotowym tekście (prototyp): `rich.go`, `internal/mdedit`, włącza program przez `App.RichText` (ADR 0027).
 Suwak `as="slider"` (`slider.go`, wspólny dla `<number>` i `<choice>`) i `<stages>` (ADR 0028). Lista kontrolna `<checklist>` (ADR 0029). Macierz `<matrix>` (ADR 0031).
 Pisownia sprawdzana przez przeglądarkę, opt-in (`spelling`, `spellingswitch`, `spelling.go`, ADR 0033).
+Atrybuty dziedziczone przez kontenery (`inherit.go`, ADR 0034): tryb `down` (opcje) albo `lock` (stan) przy atrybucie w słowniku;
+nowy kontener dostaje `container: true`, a stan czyta się przez `boolProp` (z kontenerami), nie `ownBool`.
 Podgląd pliku `<viewer>` (ADR 0032); `refTo` w rejestrze mówi, na jakie elementy wolno wskazać w `refs`.
 `<history>`, `<signature>` i zmiany wartości (`snapshot.go`, ADR 0030): nowa kontrolka, której wartość nie jest zwykłym
 tekstem, daje hak `said`. Zacznij od `docs/adr/README.md`,

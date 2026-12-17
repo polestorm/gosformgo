@@ -269,9 +269,10 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		if b == nil {
 			continue
 		}
-		b.ctl.Visible = static.boolProp(n, "visible", true)
-		b.ctl.Enabled = static.boolProp(n, "enabled", true)
-		b.ctl.ReadOnly = static.boolProp(n, "readonly", false)
+		// Własny stan kontrolki: wyłączony kontener nie zapisuje się w polach, które w nim stoją.
+		b.ctl.Visible = static.ownBool(n, "visible", true)
+		b.ctl.Enabled = static.ownBool(n, "enabled", true)
+		b.ctl.ReadOnly = static.ownBool(n, "readonly", false)
 		spec := vocabulary[n.Kind]
 		if spec.init != nil {
 			spec.init(b, n, static)
@@ -303,6 +304,11 @@ func (rt *Runtime) call(name string) reflect.Value {
 }
 
 func (rt *Runtime) boolProp(n *Node, key string, def bool) bool {
+	return lockedBy(rt.form, n, key, rt.ownBool(n, key, def), def, rt.ownBool)
+}
+
+// ownBool to wartość samego elementu, bez kontenerów, w których stoi.
+func (rt *Runtime) ownBool(n *Node, key string, def bool) bool {
 	if v, ok := n.attrs[key]; ok && v.Ref {
 		if b := rt.bound[v.Raw]; b != nil && b.check != nil {
 			return *b.check // „idź za tym polem wyboru”

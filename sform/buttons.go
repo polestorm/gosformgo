@@ -2,7 +2,7 @@ package sform
 
 func init() {
 	register("buttons", &element{
-		attrs: stateAttrs, children: []string{"button"}, flow: true,
+		attrs: stateAttrs, children: []string{"button"}, flow: true, container: true,
 		goType: panelType, bind: bindPanel, render: renderButtons,
 	})
 }

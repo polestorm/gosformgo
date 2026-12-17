@@ -2,7 +2,7 @@ package sform
 
 func init() {
 	register("row", &element{
-		attrs:    attrs(stateAttrs, map[string]attrSpec{"label": textRef}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"label": textRef}), container: true,
 		children: []string{"button", "@control"}, flow: true,
 		goType: panelType, bind: bindPanel, render: renderRow,
 	})

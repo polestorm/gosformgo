@@ -45,6 +45,7 @@ Status: przyjęte
 | CTL-039 | Macierz `<matrix>` (ADR 0031): wybór pola siatki ustawia stopnie obu skal, a poziom wynika z pliku formularza. Pole spoza siatki i zmiana macierzy tylko do odczytu nie przechodzą, a plik z niepełną siatką poziomów jest błędny. |
 | CTL-040 | Podgląd pliku `<viewer>` (ADR 0032): pokazuje plik z listy załączników albo podany przez program. Zmiana innego pola go nie przeładowuje, plik usunięty z listy znika z podglądu, a stary adres nie oddaje innego pliku. Pliku, który mógłby zawierać skrypt, nie pokazuje. |
 | CTL-041 | Sprawdzanie pisowni (ADR 0033) robi przeglądarka i jest wyłączone, dopóki formularz go nie włączy. Formularz może dać użytkownikowi przełącznik; wtedy pole z formatowaniem ma też własny. Wybór pamięta egzemplarz i magazyn ustawień. Pole z formatem, hasło i wyszukiwanie nie są sprawdzane nigdy. |
+| CTL-042 | Kontener przekazuje w dół atrybuty, które słownik oznaczył jako dziedziczone. Opcja (`update`): obowiązuje najbliższa zadeklarowana wartość, własna kontrolki pierwsza. Stan (`enabled`, `readonly`): wyłączony albo tylko do odczytu kontener zamyka wszystko w środku, także gdy zmieni go program, a serwer nie przyjmuje zmian zamkniętych pól. |
 
 Status: szkic
 

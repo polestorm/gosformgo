@@ -8,7 +8,7 @@ var groupJS string
 func init() {
 	register("group", &element{
 		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit}),
-		children: []string{"@flow"}, flow: true,
+		children: []string{"@flow"}, flow: true, container: true,
 		check: func(p *parser, n *Node) {
 			_, collapsed := n.attrs["collapsed"]
 			if collapsed && n.attrs["collapsible"].Raw != "true" {

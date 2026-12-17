@@ -163,7 +163,7 @@ func treeItems(t treeBinding) []treeItem {
 func init() {
 	register("tree", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
-			"name": required(name), "caption": textRef, "enabled": boolRef, "collapsed": boolLit, "onselect": event, "onopen": event,
+			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "collapsed": boolLit, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column"},
 		flow:     true, leaf: true, rowScope: true,

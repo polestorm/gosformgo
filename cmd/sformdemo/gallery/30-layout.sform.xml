@@ -9,6 +9,19 @@
       </row>
     </fields>
   </group>
+  <!-- Kontener przekazuje w dół enabled i readonly (zamyka wszystko w środku) oraz update (własny atrybut pola wygrywa). -->
+  <check name="Producing" label="Produkcja trwa"/>
+  <group caption="Partia: włączona razem z polem wyżej" enabled="{Producing}">
+    <fields columns="2">
+      <edit name="Batch" label="Numer partii"/>
+      <number name="Quantity" label="Ilość"/>
+    </fields>
+    <buttons><button name="Close" caption="Zamknij partię"/></buttons>
+  </group>
+  <group caption="Zatwierdzone: tylko do odczytu" readonly="true">
+    <edit name="Approver" label="Zatwierdził" value="Anna Wilk"/>
+    <choice name="Result" label="Wynik" value="ok"><item value="ok" label="Zgodny"/><item value="nc" label="Niezgodny"/></choice>
+  </group>
   <group caption="Grupa zwijana" collapsible="true">
     <edit name="More" label="W środku"/>
   </group>

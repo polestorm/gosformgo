@@ -206,6 +206,12 @@ func describe(e sform.ElementInfo) playElement {
 		if at.Required {
 			note += ", wymagany"
 		}
+		switch at.Inherit {
+		case "down":
+			note += "; przechodzi na to, co w środku, chyba że element ma własny"
+		case "lock":
+			note += "; zamyka wszystko, co w środku"
+		}
 		out.Attributes = append(out.Attributes, playAttribute{at.Name, note})
 	}
 	return out

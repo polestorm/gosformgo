@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Inherited attributes (ADR 0034): every container (`form`, `group`, `tabs`, `tab`, `panels`, `fields`, `row`, `buttons`) takes
+  the attributes the vocabulary marks as inherited. `enabled` and `readonly` lock everything inside, also when the program
+  closes a `Panel`; `update` goes down, and the nearest value wins, the control's own first. `AttributeInfo.Inherit` tells
+  which is which.
 - Spell checking by the browser (ADR 0033), off unless the form asks for it: `spelling="true"` and `spellingswitch="true"`
   on `<form>` (a switch in the window header), `spelling="false"` on `<edit>`. A field with formatting gets its own switch.
   The user's choice is kept by the instance and by `App.Settings`. Fields with a format, passwords and search boxes are never

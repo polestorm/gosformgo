@@ -1,0 +1,124 @@
+package sform
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+const inheritForm = `<form name="InheritForm" update="typing">
+  <group name="Production" caption="Produkcja" update="commit">
+    <edit name="Batch"/>
+    <edit name="Own" enabled="true" update="typing"/>
+    <buttons><button name="Start" caption="Start" onclick="StartClick"/></buttons>
+  </group>
+  <group caption="Zatwierdzenie" enabled="{CanApprove}"><edit name="Approver"/></group>
+  <row readonly="true"><edit name="Signed"/></row>
+  <edit name="Free"/>
+</form>`
+
+type inheritTarget struct {
+	Production                   Panel
+	Batch, Own, Signed, Approver Edit
+	Free                         Edit
+	Start                        Button
+
+	can, started bool
+}
+
+func (f *inheritTarget) CanApprove() bool { return f.can }
+func (f *inheritTarget) StartClick()      { f.started = true }
+
+// tagOf zwraca znacznik pola o danym id.
+func tagOf(page, id string) string {
+	i := strings.Index(page, `id="`+id+`"`)
+	if i < 0 {
+		return ""
+	}
+	start := strings.LastIndex(page[:i], "<")
+	return page[start : i+strings.Index(page[i:], ">")]
+}
+
+// REQ: CTL-042
+func TestInheritedState(t *testing.T) {
+	p := newInstances(t, false)
+	form, err := Parse(strings.NewReader(inheritForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var target *inheritTarget
+	if err := Register(p.app, form, func(*Create) (*inheritTarget, error) { target = &inheritTarget{}; return target, nil }); err != nil {
+		t.Fatal(err)
+	}
+	c, path, page := p.open("/InheritForm/")
+	for id, want := range map[string]bool{"Approver": true, "Batch": false, "Own": false, "Free": false} {
+		if got := strings.Contains(tagOf(page, "sf-InheritForm-"+id), " disabled"); got != want {
+			t.Errorf("%s disabled: %v", id, got)
+		}
+	}
+	if !strings.Contains(tagOf(page, "sf-InheritForm-Signed"), " readonly") {
+		t.Error("a field in a read-only row should be read-only")
+	}
+	// Zamknięty kontener: strona nie zmieni pola (K4).
+	c.send("change", "Approver", map[string]any{"Approver": "x", "Signed": "x", "Free": "ok"})
+	if target.Approver.Value != "" || target.Signed.Value != "" || target.Free.Value != "ok" {
+		t.Errorf("a locked container let the page in: %+v", target)
+	}
+	// Wartość w klamrach otwiera kontener w trakcie pracy.
+	target.can = true
+	c, _, page = p.open(path)
+	c.send("change", "Approver", map[string]any{"Approver": "Anna"})
+	if target.Approver.Value != "Anna" || strings.Contains(tagOf(page, "sf-InheritForm-Approver"), " disabled") {
+		t.Errorf("the open container should let the field in: %q", target.Approver.Value)
+	}
+	// Program zamyka panel: pola i przycisk w nim są zamknięte, choć ich własny stan się nie zmienia.
+	target.Production.Enabled = false
+	c, _, page = p.open(path)
+	c.send("change", "Own", map[string]any{"Own": "x"})
+	c.send("click", "Start", nil)
+	if !strings.Contains(tagOf(page, "sf-InheritForm-Own"), " disabled") || !target.Own.Enabled || target.Own.Value != "" || target.started {
+		t.Errorf("the panel closed by the program should lock what is in it: %+v", target)
+	}
+}
+
+// REQ: CTL-042
+func TestInheritedOptions(t *testing.T) {
+	form, err := Parse(strings.NewReader(inheritForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	form.HTML(&b, nil)
+	page := b.String()
+	for id, want := range map[string]string{"Batch": "commit", "Own": "typing", "Free": "typing", "Signed": "typing"} {
+		if !strings.Contains(tagOf(page, "sf-InheritForm-"+id), `data-update="`+want+`"`) {
+			t.Errorf("%s: %s", id, tagOf(page, "sf-InheritForm-"+id))
+		}
+	}
+	// Kontener przyjmuje tylko atrybuty dziedziczone, a element, który ich nie ma, nie przyjmuje ich wcale.
+	for xml, code := range map[string]string{
+		`<form name="F"><row update="nonsense"><edit name="A"/></row></form>`:                        CodeBadValue,
+		`<form name="F"><group onchange="X"><edit name="A"/></group></form>`:                         CodeUnknownAttribute,
+		`<form name="F"><note update="typing">x</note></form>`:                                       CodeUnknownAttribute,
+		`<form name="F"><tabs readonly="true"><tab caption="A"><edit name="A"/></tab></tabs></form>`: "",
+	} {
+		_, err := Parse(strings.NewReader(xml))
+		var all Errors
+		errorsAs := err != nil
+		if errorsAs {
+			all = err.(Errors)
+		}
+		if code == "" && err != nil || code != "" && !slices.ContainsFunc(all, func(e *Error) bool { return e.Code == code }) {
+			t.Errorf("%s: %v", xml, err)
+		}
+	}
+	for _, e := range Vocabulary() {
+		if e.Name != "group" {
+			continue
+		}
+		i := slices.IndexFunc(e.Attributes, func(a AttributeInfo) bool { return a.Name == "readonly" })
+		if i < 0 || e.Attributes[i].Inherit != "lock" {
+			t.Errorf("the vocabulary should show the inherited attributes of a container: %+v", e.Attributes)
+		}
+	}
+}
