@@ -607,3 +607,9 @@ wskazuje wybrany zapis (`sf-lookup-at`, `aria-selected`), a okno dla „Firma 20
 wierszem wskazanym. Chrome (8766, faktura): po wyborze „Wisła Rolnictwo” strzałka otwiera okno na stronie 4/4 z nim
 wskazanym, przyciski „Anuluj” i „Wybierz” mają ikony, „Wybierz” jest od razu dostępny; po wyborze „Fregata s.c.”
 strzałka w dół otwiera listę z tym zapisem podświetlonym (`aria-activedescendant` na nim).
+
+Drugie uzupełnienie (przycisk „…” i „Wyczyść wybór”): test sprawdza, że pole z `browse` ma przycisk „…”, że okno
+w polu nieobowiązkowym z wyborem pokazuje „Wyczyść wybór”, a bez wyboru go chowa, i że „Wyczyść wybór” zdejmuje wybór
+z jednym `onchange`. Chrome (8766, faktura): „…” stoi między tekstem a strzałką, oddzielony kreską; kliknięcie otwiera
+okno, w którym „Wyczyść wybór” jest ukryty (pole obowiązkowe); strzałka rozwija listę (21 pozycji); po wpisaniu „Gda”
+Ctrl+Enter otwiera okno z 9 nabywcami z Gdańska.

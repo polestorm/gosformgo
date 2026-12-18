@@ -52,8 +52,10 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    `source` nazywa metodę programu `func(text string) []T`; jej typ i pola kolumn sprawdza start programu.
 8. **[P] `source` działa też w samodzielnym `<lookup>`**, zamiast przypisania `Find`.
 9. **[U] Przeglądanie w oknie, opt-in `browse="dialog"`** (propozycja Michała, przyjęta 2026-12-18). Rozwijana
-   lista zostaje, jak jest; gdy program znalazł więcej niż 20 zapisów, na jej końcu stoi „Pokaż wszystkie (N)…”,
-   a przycisk ze strzałką w polu otwiera okno od razu (z tym, co wpisano). Okno jest modalne: tabela przeglądowa
+   lista zostaje, jak jest; gdy program znalazł więcej niż 20 zapisów, na jej końcu stoi „Pokaż wszystkie (N)…”.
+   **[U]** (Michał, 2026-12-18, zmiana tego samego dnia) Strzałka w polu zawsze rozwija listę, jak w każdym polu
+   wyboru; okno otwiera osobny przycisk „…” obok niej (jak w Delphi), widoczny zawsze, gdy pole jest dostępne do
+   edycji, a z klawiatury Ctrl+Enter (na Macu także ⌘+Enter). Okno dostaje to, co wpisano. Okno jest modalne: tabela przeglądowa
    (ADR 0012) z kolumnami listy, sortowaniem, filtrami kolumn i stronami po 15 wierszy, oraz „Wybierz” i „Anuluj”;
    dwuklik albo Enter w wierszu wybiera od razu, a wybór woła `onchange` jak wybór z listy. Okno dostaje wszystko,
    co `Find` (albo `source`) oddał dla wpisanego tekstu; strona nadal nie dostaje całej kartoteki, tylko stronę
@@ -65,6 +67,10 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    **[U]** (uwagi Michała z 2026-12-18) Przyciski okna mają ikony znaczeń `cancel` i `confirm`. Wybrany już zapis jest
    w oknie wskazany, a tabela otwiera się na jego stronie; lista otwarta bez pisania też go podświetla i przewija do
    niego (gdy jest wśród pierwszych 20). Zapis porównujemy całością.
+   **[U]** (Michał, 2026-12-18) W polu nieobowiązkowym z wybranym zapisem okno ma „Wyczyść wybór”: zdejmuje wybór,
+   zamyka okno i woła `onchange`, jak skasowanie tekstu w polu. Obowiązkowość pole sprawdza w chwili otwarcia okna.
+   [P] Przycisk na razie bez ikony: żadne z obecnych znaczeń nie pasuje (kosz to usunięcie zapisu, krzyżyk ma
+   „Anuluj”), a nowe znaczenie `clear` wymaga rysunku z Lucide 1.92.0.
 
 ## Czego nie ma
 

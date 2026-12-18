@@ -4,6 +4,13 @@
 .sf-lookup[data-sf-cell] { display: block; width: auto; min-width: 9rem; }
 /* Strzałka mówi, że wartość wybiera się z listy; kliknięcie otwiera całą listę. */
 .sf-lookup-arrow { position: absolute; top: 1px; right: 1px; width: 1.7rem; height: calc(var(--sf-control) - 2px); cursor: pointer; }
+/* browse="dialog": przycisk „…” na lewo od strzałki otwiera okno przeglądania. */
+.sf-lookup[data-sf-browse] > .sf-input { padding-right: 3.4rem; }
+.sf-lookup-browse { position: absolute; top: 1px; right: 1.7rem; width: 1.6rem; height: calc(var(--sf-control) - 2px); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  border-left: 1px solid var(--sf-line); /* oddziela przycisk od tekstu, także od wielokropka uciętej podpowiedzi */
+}
+.sf-lookup-browse::after { content: "…"; line-height: 1; font-weight: 700; }
+.sf-lookup-browse:hover, .sf-lookup-arrow:hover { color: var(--sf-accent); }
 .sf-lookup-arrow::after {
   content: ""; position: absolute; top: 50%; left: 50%; width: 0.4rem; height: 0.4rem; margin: -0.3rem 0 0 -0.25rem;
   border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);

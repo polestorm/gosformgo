@@ -57,8 +57,8 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	t.Cleanup(wb.srv.Close)
 
 	c, path, page := wb.open("/PickForm/")
-	if strings.Count(page, "data-sf-browse") != 1 {
-		t.Error("only the field with browse should tell the page that its arrow opens the window")
+	if strings.Count(page, "data-sf-browse") != 1 || strings.Count(page, "data-sf-lookup-browse") != 1 {
+		t.Error("only the field with browse should tell the page that its browse button opens the window")
 	}
 	c.arg = "find:Firma"
 	c.send("element", "Customer", nil)
@@ -106,6 +106,10 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 		!strings.Contains(dpage, `data-sf-icon="cancel"`) && !strings.Contains(dpage, "M18 6 6 18") {
 		t.Errorf("the window should open on the chosen record's page with it selected:\n%s", dpage)
 	}
+	clearHidden := regexp.MustCompile(`id="sf-SformBrowsePickFormCustomer-Clear"[^>]* hidden[ >]`)
+	if !strings.Contains(dpage, ">Wyczyść wybór</button>") || clearHidden.MatchString(dpage) {
+		t.Error("an optional field with a choice should offer Clear in the window")
+	}
 	d.send("click", "Cancel", nil)
 	c, _, _ = wb.open(path)
 	c.send("sync", "", nil)
@@ -124,6 +128,27 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	if target.Customer.Row.Name != "Firma 05" || target.changes != 1 {
 		t.Errorf("Cancel should keep the choice: %+v, changes %d", target.Customer.Row, target.changes)
 	}
+
+	// „Wyczyść wybór” zdejmuje wybór i woła onchange.
+	c.arg = "browse:"
+	got = c.send("element", "Customer", nil)
+	d, _, _ = wb.open(resolve(path, got.Go))
+	d.send("click", "Clear", nil)
+	c, _, _ = wb.open(path)
+	c.send("sync", "", nil)
+	if target.Customer.Chosen || target.changes != 2 {
+		t.Errorf("Clear should leave the field empty: chosen %v, changes %d", target.Customer.Chosen, target.changes)
+	}
+	// Bez wyboru (albo w polu obowiązkowym) przycisku nie ma.
+	c.arg = "browse:"
+	got = c.send("element", "Customer", nil)
+	d, _, dpage = wb.open(resolve(path, got.Go))
+	if !clearHidden.MatchString(dpage) {
+		t.Error("with nothing chosen the window should not offer Clear")
+	}
+	d.send("click", "Cancel", nil)
+	c, _, _ = wb.open(path)
+	c.send("sync", "", nil)
 
 	// Bez App (Bind, podgląd) pole działa jak bez browse: bez wiersza „Pokaż wszystkie” i bez okna.
 	rt, err := Bind(form, &browseTarget{Customer: Lookup[browseCustomer]{Find: browseCustomers}, Plain: Lookup[browseCustomer]{Find: browseCustomers}})

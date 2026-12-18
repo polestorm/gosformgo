@@ -31,6 +31,12 @@
     return -1;
   }
 
+  function browse(box) {
+    var input = box.querySelector("input");
+    typed = null;
+    tell(box, "browse:" + (input.value === input.defaultValue ? "" : input.value));
+  }
+
   // Lista otwarta bez pisania pokazuje wszystko, a nie tylko zapis, który już stoi w polu.
   function show(box, input) { tell(box, input.value === input.defaultValue ? "open:" : "find:" + input.value); }
 
@@ -57,6 +63,11 @@
     if (!box || e.target.readOnly) return;
     var open = e.target.hasAttribute("data-sf-open");
     var count = options(box).length;
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && box.hasAttribute("data-sf-browse")) {
+      e.preventDefault();
+      browse(box);
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!open) { show(box, e.target); return; }
@@ -76,14 +87,19 @@
   // mousedown, nie click: pole nie może wcześniej stracić fokusu i zamknąć listy.
   document.addEventListener("mousedown", function (e) {
     var arrow = e.target.closest && e.target.closest("[data-sf-lookup-arrow]");
+    // browse="dialog": przycisk „…” otwiera okno przeglądania z tym, co wpisano (ADR 0013 pkt 9).
+    var more = e.target.closest && e.target.closest("[data-sf-lookup-browse]");
+    if (more) {
+      e.preventDefault();
+      browse(boxOf(more));
+      return;
+    }
     if (arrow) {
       e.preventDefault();
       var input = boxOf(arrow).querySelector("input");
       input.focus();
       typed = null;
-      // browse="dialog": strzałka otwiera okno przeglądania z tym, co wpisano (ADR 0013 pkt 9).
-      if (boxOf(arrow).hasAttribute("data-sf-browse")) tell(boxOf(arrow), "browse:" + (input.value === input.defaultValue ? "" : input.value));
-      else if (input.hasAttribute("data-sf-open")) tell(boxOf(arrow), "close:");
+      if (input.hasAttribute("data-sf-open")) tell(boxOf(arrow), "close:");
       else show(boxOf(arrow), input);
       return;
     }

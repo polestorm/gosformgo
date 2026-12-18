@@ -76,7 +76,7 @@ type lookupBinding interface {
 	clear()
 	// Okno przeglądania (lookup_browse.go).
 	registerBrowser(a *App, form *Form) error
-	browser(rows reflect.Value, caption string, loc locale) any
+	browser(rows reflect.Value, caption string, required bool, loc locale) any
 	browsed(d any) (reflect.Value, bool)
 }
 
@@ -416,6 +416,11 @@ func inputLookup(r *renderer, ct control) {
 	if ct.enabled && !ct.readonly {
 		r.tag("span", a("class", "sf-lookup-arrow"), a("data-sf-lookup-arrow", ""), a("aria-hidden", "true"))
 		r.end("span")
+		// browse="dialog": obok strzałki przycisk „…”, jak w Delphi; z klawiatury Ctrl+Enter (ADR 0013 pkt 9).
+		if ct.table == nil && canBrowse(r.st, n) {
+			r.tag("span", a("class", "sf-lookup-browse"), a("data-sf-lookup-browse", ""), a("title", r.st.loc().msg("browse-open")), a("aria-hidden", "true"))
+			r.end("span")
+		}
 	}
 	if st.open {
 		lookupList(r, ct, st)

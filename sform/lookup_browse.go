@@ -8,8 +8,8 @@ import (
 )
 
 // Przeglądanie listy wyboru w oknie (ADR 0013 pkt 9, opt-in browse="dialog"). Rozwijana lista pokazuje najwyżej
-// 20 zapisów; gdy program znalazł więcej, na jej końcu stoi „Pokaż wszystkie (N)…”, a strzałka pola otwiera od
-// razu okno. Okno to zwykły formularz z RegisterDialog (jak Ask), z tabelą przeglądową o kolumnach listy:
+// 20 zapisów; gdy program znalazł więcej, na jej końcu stoi „Pokaż wszystkie (N)…”, a przycisk „…” obok
+// strzałki (albo Ctrl+Enter) otwiera okno od razu. Okno to zwykły formularz z RegisterDialog (jak Ask), z tabelą przeglądową o kolumnach listy:
 // sortowanie, filtry kolumn i strony robi tabela. Rejestruje je sam element, gdy formularz trafia do App; bez
 // App (podgląd, samo Bind) pole działa jak bez browse.
 
@@ -18,16 +18,19 @@ const browsePage = 15
 
 // lookupBrowser to okno przeglądania dla zapisu R.
 type lookupBrowser[R any] struct {
-	Rows           Table[R]
-	Choose, Cancel Button
+	Rows                  Table[R]
+	Choose, Cancel, Clear Button
 	Window
 
-	caption, choose, cancel string
+	caption, choose, cancel, clear string
+	clearable                      bool
 }
 
 func (b *lookupBrowser[R]) Caption() string    { return b.caption }
 func (b *lookupBrowser[R]) ChooseText() string { return b.choose }
 func (b *lookupBrowser[R]) CancelText() string { return b.cancel }
+func (b *lookupBrowser[R]) ClearText() string  { return b.clear }
+func (b *lookupBrowser[R]) Clearable() bool    { return b.clearable }
 func (b *lookupBrowser[R]) Picked() bool       { return b.Rows.Current() != nil }
 
 // Show: okno otwiera się na stronie wskazanego wiersza (strona ustawiona wcześniej wróciłaby do pierwszej przy
@@ -48,9 +51,10 @@ func (l *Lookup[R]) registerBrowser(a *App, form *Form) error {
 	return RegisterDialog[lookupBrowser[R]](a, form)
 }
 
-func (l *Lookup[R]) browser(rows reflect.Value, caption string, loc locale) any {
+func (l *Lookup[R]) browser(rows reflect.Value, caption string, required bool, loc locale) any {
 	found, _ := rows.Interface().([]R)
-	d := &lookupBrowser[R]{Rows: Table[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"), cancel: loc.msg("browse-cancel")}
+	d := &lookupBrowser[R]{Rows: Table[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"),
+		cancel: loc.msg("browse-cancel"), clear: loc.msg("browse-clear"), clearable: l.Chosen && !required}
 	// Wybrany już zapis jest wskazany, a tabela otwiera się na jego stronie.
 	d.Rows.Selected = chosenIndex(rows, reflect.ValueOf(&l.Row).Elem(), l.Chosen)
 	return d
@@ -93,6 +97,7 @@ func browserSource(form *Form, n *Node) string {
 		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
 	}
 	b.WriteString("  </table>\n  <buttons>\n")
+	b.WriteString(`    <button name="Clear" caption="{ClearText}" result="clear" visible="{Clearable}"/>` + "\n")
 	b.WriteString(`    <button name="Cancel" caption="{CancelText}" icon="cancel" result="cancel"/>` + "\n")
 	b.WriteString(`    <button name="Choose" caption="{ChooseText}" icon="confirm" result="ok" enabled="{Picked}"/>` + "\n")
 	b.WriteString("  </buttons>\n</form>")
@@ -145,8 +150,17 @@ func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed 
 	if caption == "" {
 		caption = rt.locale().msg("browse-title")
 	}
-	d := lb.browser(findRecords(rt, n, text, lb.find), caption, rt.locale())
-	if rt.showModal(browseName(rt.form, n), []any{d}) != "ok" {
+	d := lb.browser(findRecords(rt, n, text, lb.find), caption, rt.boolProp(n, "required", false), rt.locale())
+	result := rt.showModal(browseName(rt.form, n), []any{d})
+	if result == "clear" {
+		// Pole nieobowiązkowe: „Wyczyść wybór” działa jak skasowanie tekstu w polu.
+		if _, was := lb.chosen(); was {
+			lb.clear()
+			changed()
+		}
+		return
+	}
+	if result != "ok" {
 		return
 	}
 	if row, ok := lb.browsed(d); ok {
