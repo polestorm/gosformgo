@@ -97,7 +97,7 @@ func browserSource(form *Form, n *Node) string {
 		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
 	}
 	b.WriteString("  </table>\n  <buttons>\n")
-	b.WriteString(`    <button name="Clear" caption="{ClearText}" result="clear" visible="{Clearable}"/>` + "\n")
+	b.WriteString(`    <button name="Clear" caption="{ClearText}" icon="clear" result="clear" visible="{Clearable}"/>` + "\n")
 	b.WriteString(`    <button name="Cancel" caption="{CancelText}" icon="cancel" result="cancel"/>` + "\n")
 	b.WriteString(`    <button name="Choose" caption="{ChooseText}" icon="confirm" result="ok" enabled="{Picked}"/>` + "\n")
 	b.WriteString("  </buttons>\n</form>")

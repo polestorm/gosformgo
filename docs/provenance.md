@@ -24,7 +24,7 @@ HTMX, and form generators for the web. Running them as a black box is allowed.
 
 ## Material by other authors
 
-- `sform/assets/icons.txt`: 55 drawings from [Lucide](https://github.com/lucide-icons/lucide), release 1.92.0 (commit
+- `sform/assets/icons.txt`: 56 drawings from [Lucide](https://github.com/lucide-icons/lucide), release 1.92.0 (commit
   `bc51ac0a1630`), ISC and MIT licences in `sform/assets/icons-LICENSE.txt`. The shapes are unchanged; only the outer
   `<svg>` element is left out. Each line names the original file. One more drawing, `neutral`
   (a circle with a dash), is our own.

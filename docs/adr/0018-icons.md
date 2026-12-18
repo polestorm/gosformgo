@@ -13,7 +13,8 @@ rysunku. Plik formularza nie zawiera wyglądu (ADR 0002), więc nazwa pliku graf
    nazwa spoza niej jest błędem pliku z listą dozwolonych.
 2. **[U] Rysunki pochodzą z zestawu Lucide** (wydanie 1.92.0, licencja ISC, część rysunków MIT za projektem Feather;
    `NOTICE`). Leżą w `sform/assets/icons.txt`: znaczenie, nazwa w Lucide, rysunek bez zmian.
-3. **[P] Na początek 56 znaczeń** (55 rysunków: `cancel` i `close` mają wspólny), a nie 128: nazwę trudno potem zmienić, a dodać nową łatwo. Nazwa to jedno
+3. **[P] Na początek 56 znaczeń** (55 rysunków: `cancel` i `close` mają wspólny), a nie 128: nazwę trudno potem zmienić, a dodać nową łatwo.
+   (2026-12-18: doszło `clear`, gumka `eraser` z tej samej wersji Lucide, dla „Wyczyść wybór” w oknie przeglądania listy, ADR 0013 pkt 9; Michał wybrał zostanie przy Lucide.) Nazwa to jedno
    angielskie słowo, które mówi, czego dotyczy element albo co robi, nie co widać (`delete`, nie `trash`).
 4. **[P] Elementy z ikoną**: zakładka, przycisk, grupa (tylko z podpisem) i akcja w tabeli. Ikona stoi przed
    podpisem, nigdy zamiast niego, i nie ma nazwy dla czytnika ekranu. Przyciski wiersza tabeli (ADR 0012)

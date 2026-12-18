@@ -6,6 +6,7 @@
   program found more than the list shows, and a "…" button next to its arrow (or Ctrl+Enter) opens a modal window with a browse table (the list's columns,
   sorting, column filters, pages) to choose from. The record already chosen is selected there, on its page, and
   highlighted in a list opened without typing. An optional field with a choice gets "Clear the choice" there.
+- Icons: new meaning `clear` (the Lucide 1.92.0 eraser), used by "Clear the choice".
 - Split view (ADR 0039): `<split>` puts two parts side by side with a divider the user moves by mouse or keyboard;
   the window remembers where it stands (and, with the pin, the next time). Parts stack in a narrow window.
 - Status bar (ADR 0039): `<status>` closes a form, with `<cell>` fields the program fills in through

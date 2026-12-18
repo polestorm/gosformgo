@@ -2,9 +2,9 @@ Ikony
 ═════
 
 ┌─ Czynności ──────────────────────────────────────────────────────────────────┐
-│  ⟨ add ⟩  ⟨ edit ⟩  ⟨ delete ⟩  ⟨ save ⟩  ⟨ confirm ⟩  ⟨ cancel ⟩  ⟨ close ⟩ │
-│  ⟨ undo ⟩  ⟨ refresh ⟩  ⟨ copy ⟩  ⟨ search ⟩  ⟨ filter ⟩  ⟨ open ⟩  ⟨ send ⟩ │
-│                                          ⟨ print ⟩  ⟨ download ⟩  ⟨ upload ⟩ │
+│  ⟨ add ⟩  ⟨ edit ⟩  ⟨ delete ⟩  ⟨ save ⟩  ⟨ confirm ⟩  ⟨ cancel ⟩  ⟨ clear ⟩ │
+│ ⟨ close ⟩  ⟨ undo ⟩  ⟨ refresh ⟩  ⟨ copy ⟩  ⟨ search ⟩  ⟨ filter ⟩  ⟨ open ⟩ │
+│                                ⟨ send ⟩  ⟨ print ⟩  ⟨ download ⟩  ⟨ upload ⟩ │
 └──────────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Dane i dokumenty ───────────────────────────────────────────────────────────┐

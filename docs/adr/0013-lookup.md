@@ -69,8 +69,8 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    niego (gdy jest wśród pierwszych 20). Zapis porównujemy całością.
    **[U]** (Michał, 2026-12-18) W polu nieobowiązkowym z wybranym zapisem okno ma „Wyczyść wybór”: zdejmuje wybór,
    zamyka okno i woła `onchange`, jak skasowanie tekstu w polu. Obowiązkowość pole sprawdza w chwili otwarcia okna.
-   [P] Przycisk na razie bez ikony: żadne z obecnych znaczeń nie pasuje (kosz to usunięcie zapisu, krzyżyk ma
-   „Anuluj”), a nowe znaczenie `clear` wymaga rysunku z Lucide 1.92.0.
+   Przycisk ma ikonę nowego znaczenia `clear` (gumka z Lucide 1.92.0; kosz znaczyłby usunięcie zapisu, a krzyżyk ma
+   „Anuluj”).
 
 ## Czego nie ma
 

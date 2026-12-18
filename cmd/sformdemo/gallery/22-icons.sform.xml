@@ -8,6 +8,7 @@
       <button name="Save" caption="save" icon="save"/>
       <button name="Confirm" caption="confirm" icon="confirm"/>
       <button name="Cancel" caption="cancel" icon="cancel"/>
+      <button name="Clear" caption="clear" icon="clear"/>
       <button name="Close" caption="close" icon="close"/>
       <button name="Undo" caption="undo" icon="undo"/>
       <button name="Refresh" caption="refresh" icon="refresh"/>
