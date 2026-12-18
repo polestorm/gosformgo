@@ -632,3 +632,14 @@ w `Action` widać na stronie; szkielet ma `func (f *ActionForm) Action(a sform.A
 z `onclick` to `CodeConflict`, `type="print"` to `CodeBadValue`, `type` na polu edycyjnym to `CodeUnknownAttribute`,
 program bez `Action` nie przechodzi `Bind`. Przykład `goslogicgo/examples/shop/ProductForm.sform.xml` przechodzi
 `sform check`. Galeria „Menu i pasek narzędzi” używa `type="new"` i `type="save"` w menu i na pasku.
+
+## 2026-12-18: schemat XSD i opis słownika (ADR 0042), okno powodu (ADR 0022 pkt 6)
+
+`TestSchemaIsCurrent`: `schema/sform.xsd` (918 wierszy) równy temu, co pisze `sform schema`, i poprawny jako XML.
+`tools/schemacheck` (osobny moduł, `goxsdgo` v0.7.1): schemat się kompiluje, wszystkie 44 pliki `*.sform.xml`
+repozytorium, które przyjmuje parser, są poprawne według schematu; nieznany element, nieznany atrybut, `type="print"`,
+`visible="maybe"`, `<form>` bez nazwy i plik od `<fields>` są odrzucane; ten sam `type` przechodzi na kolumnie
+(`number`) i na przycisku (`save`). `TestSchemaLocationOnTheRootOnly`: `xsi:noNamespaceSchemaLocation` tylko na
+`<form>`. `TestVocabularyDescribesEvents`: zdarzenia przycisku i tabeli z numerem wiersza (`onselect` tak,
+`oncancel` nie), `decimals` na kolumnie z warunkiem `type=number`. `TestAskReasonNeedsAReason`: „OK” ze spacjami nie
+zamyka okna, z powodem zwraca go bez spacji na brzegach, „Anuluj” zwraca pusty powód i `false`.

@@ -20,8 +20,10 @@ dla wpisanych wartości.
    `Enabled` i `ReadOnly` daje plik, więc o widoczności decyduje `{Nazwa}`.
 4. **[P] Czekająca procedura rusza po końcu zdarzenia, które zamknęło okno**, więc czyta gotowe wartości.
 5. **[P] `Ask` stoi na tych samych klockach** i nie ma własnych procedur.
-6. **[P] Biblioteka nie ma gotowego okna na hasło ani powód.** Treść, wymagane pola i sprawdzenie hasła należą do
-   programu. Wzór do skopiowania: `cmd/sformdemo/approval.*`, jedno okno dla wszystkich formularzy programu.
+6. **[U] Biblioteka ma gotowe okno na powód, a na hasło nie** (Michał, 2026-12-18). `Window.AskReason(pytanie)`
+   pokazuje pytanie i wymagane pole „Powód” z „OK” i „Anuluj” (jak `Ask`, na tych samych klockach) i zwraca
+   wpisany powód oraz `ok`. Okno na hasło (pole, limity, sprawdzenie) zostaje programowi, bo to osobna
+   odpowiedzialność. Wzór do skopiowania: `cmd/sformdemo/approval.*`, jedno okno dla wszystkich formularzy programu.
 
 ## Odrzucone
 

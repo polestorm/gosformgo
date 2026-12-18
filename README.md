@@ -92,11 +92,17 @@ Where it is weaker, by design or for now:
 
 ## Usage
 
+A form file can point an XML editor to the schema on its root element:
+`<form name="CustomerForm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schema/sform.xsd">`.
+The schema gives hints and basic checks; `sform check` is the full check.
+
 ```
 go run ./cmd/sform check    sform/testdata/customer.sform.xml
 go run ./cmd/sform contract sform/testdata/invoice.sform.xml
 go run ./cmd/sform skeleton sform/testdata/invoice.sform.xml
 go run ./cmd/sform text -unicode -color cmd/sformdemo/gallery/00-overview.sform.xml
+go run ./cmd/sform schema      # the XML Schema, also kept in schema/sform.xsd, for hints in XML editors
+go run ./cmd/sform vocabulary  # elements, attributes and events as JSON (sform.Vocabulary in Go)
 go run -C cmd/sformdemo .   # then open http://127.0.0.1:8765/ or http://127.0.0.1:8765/play/
 ```
 

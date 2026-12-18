@@ -34,7 +34,7 @@ Terminy audytów, przeglądów i wzorcowań ogląda się w układzie miesiąca. 
    bez numeru: `onday` (wskazano inny dzień), `ondayopen` (dwuklik, Enter na dniu; zwykle dodaje wpis),
    `onmonth` (zmienił się miesiąc; tu program może wczytać jego wpisy). Dzień i miesiąc są w `Plan.Day`
    i `Plan.Month`. Metody: `Select`, `Current`, `GoTo`, `OnDay`.
-5. **[P] Tydzień zaczyna się w poniedziałek**; siatka ma tyle tygodni, ile potrzeba, razem z dniami sąsiednich
+5. **[U] Tydzień zaczyna się w poniedziałek** (Michał, 2026-12-18), w każdym języku: ten sam plik daje ten sam układ; siatka ma tyle tygodni, ile potrzeba, razem z dniami sąsiednich
    miesięcy. Klawisze: strzałki, Home i End (tydzień), PageUp i PageDown (miesiąc), Enter, spacja.
 6. **[P] Podgląd pliku bez programu pokazuje zawsze styczeń 2026**, żeby ten sam plik dawał ten sam HTML (K2).
 

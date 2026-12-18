@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- XML Schema (ADR 0042): `sform schema` writes an XSD 1.0 made from the registry, kept in `schema/sform.xsd`; a
+  form's root may point to it with `xsi:noNamespaceSchemaLocation`. `sform.Vocabulary` now also lists events,
+  attributes that depend on another (`When`), text content and the root; `sform vocabulary` prints it as JSON.
+- `Window.AskReason` asks a question with a required reason field (ADR 0022).
 - Standard actions (ADR 0041): `type="save|delete|new|cancel|first|prior|next|last"` on a button, menu item or toolbar
   button runs the form's method `Action(a sform.Action)`; save runs only on a valid form, cancel checks no fields.
 - Confirmation (ADR 0040): `confirm="question"` on a button, menu item or toolbar button and `confirmdelete="question"`

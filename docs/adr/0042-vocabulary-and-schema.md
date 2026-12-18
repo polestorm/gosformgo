@@ -1,0 +1,41 @@
+# 0042 Publiczny opis słownika i schemat XSD
+
+Status: przyjęta [U] · 2026-12-18
+
+## Kontekst
+
+ADR 0004 pkt 22 zapowiedział schemat XSD wyprowadzony z rejestru, do zrobienia przed v0.1.0. Sesja SLOGIC
+(kompilator języka skryptowego dla formularzy) poprosiła o listę zdarzeń, właściwości i czynności każdego
+elementu, żeby nie trzymać drugiej kopii słownika. Oba cele potrzebują tego samego: opisu rejestru wystawionego na
+zewnątrz. Michał wybrał tę pracę 2026-12-18 („rób 1”).
+
+## Decyzja
+
+1. **[U] Jedno źródło: `sform.Vocabulary()`.** Istniejący opis (atrybuty, dzieci; korzysta z niego strona kontrolek)
+   dostaje: `Text` (element z treścią), `Control`, `Clickable`, `RowScope`, `Root`, listę zdarzeń `Events`
+   (atrybut, nazwa zdarzenia bez `on`, czy procedura dostaje numer wiersza) oraz `When` przy atrybucie, który
+   dopuszcza dopiero wartość innego (opcje edytora na kolumnie: `decimals` przy `type=number`). Atrybut
+   z `Program` (wartość w klamrach) to właściwość, którą program może zmieniać w czasie pracy.
+2. **[U] `sform schema` wypisuje XSD 1.0 z tego opisu**, trzymany w `schema/sform.xsd`; test w `sform` pilnuje, że
+   plik jest aktualny (`-update` go odtwarza). Każdy element ma własny typ złożony, więc ten sam atrybut może znaczyć
+   co innego w dwóch elementach (`type` na kolumnie i na przycisku, ADR 0041). Globalny jest tylko `<form>`: plik
+   nie może zaczynać się od innego elementu. Dzieci w dowolnej kolejności i liczbie (`xs:choice`); wartość
+   `{Nazwa}` jako unia z typem atrybutu.
+3. **[U] Schemat przyjmuje wszystko, co przyjmuje parser, ale sprawdza mniej.** Poza XSD 1.0 zostają: atrybut
+   zależny od innego (`When`), `type` razem z `onclick`, unikalność nazw, jedno menu i jeden pasek stanu, kolejność
+   `@top` i `@bottom`, reguły elementów (`check`). Pełnym sprawdzeniem jest `sform check`.
+4. **[U] Element główny może wskazać schemat**: `xmlns:xsi` i `xsi:noNamespaceSchemaLocation` na `<form>` parser
+   pomija (wskazówka dla edytora, nie część formularza); na innych elementach to dalej błąd.
+5. **[U] Sprawdzenie walidatorem w osobnym module `tools/schemacheck`** z `goxsdgo` v0.7.1 (podpisany tag, moduł
+   rodziny, reguła „I”): każdy plik `*.sform.xml` repozytorium, który przyjmuje parser, jest poprawny według
+   schematu, a pliki z nieznanym elementem, atrybutem, wartością spoza listy, bez wymaganej nazwy albo nie od
+   `<form>` są odrzucane. Biblioteka zostaje bez zależności (K8).
+6. **[U] `sform vocabulary`** wypisuje opis jako JSON dla narzędzi spoza Go.
+
+## Konsekwencje
+
+- Kompilator slogic może czytać `sform.Vocabulary()` (albo JSON) zamiast własnej listy. Czynności na danych
+  (dodanie i usunięcie wiersza) oraz wejście celu, który nie jest strukturą Go, to osobna praca (ADR 0041,
+  potrzeba SLOGIC nr 2).
+- Nowy element trafia do schematu sam; zmiana rejestru wymaga `go test ./sform -run TestSchemaIsCurrent -update`
+  i przeglądu różnicy w `schema/sform.xsd`.

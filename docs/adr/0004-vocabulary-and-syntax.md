@@ -74,7 +74,8 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     wypisuje z niego `sform.xsd`, trzymany w repozytorium, a test pilnuje, że jest aktualny i że przykłady z galerii
     przechodzą przez `goxsdgo`. Schemat służy podpowiedziom w edytorach XML, a później palecie i inspektorowi
     kreatora; reguł, których XSD nie wyrazi (np. „kolumny albo węzły”, unikalność), pilnuje dalej tylko parser.
-    Pierwotna propozycja (XSD jako jedno źródło) odrzucona: dwa miejsca do utrzymania. Do zrobienia przed v0.1.0.
+    Pierwotna propozycja (XSD jako jedno źródło) odrzucona: dwa miejsca do utrzymania. Wykonane 2026-12-18 (ADR 0042):
+    `schema/sform.xsd`, sprawdzany przez `goxsdgo` w osobnym module `tools/schemacheck`.
 
 19b. **[U] Panele: grupy obok siebie albo pod sobą** (życzenie właściciela z 2026-12-15; odpowiednik TPanel
     i TGroupBox). Grupa z tytułem to istniejący `<group caption="…">`. **[P]** Nowy kontener `<panels>`

@@ -15,6 +15,8 @@ import (
 
 const usage = `usage:
   sform check    FILE.sform.xml                       validate the file
+  sform schema   [-o sform.xsd]                       print the XML Schema of the format, for editors
+  sform vocabulary                                    print the elements, attributes and events as JSON
   sform contract FILE.sform.xml                       list the names the program has to provide
   sform skeleton [-package main] FILE.sform.xml       print Go source for the program side of the form
   sform render   [-data VALUES.json] [-lang pl] [-o OUT.html] FILE.sform.xml
@@ -24,7 +26,7 @@ const usage = `usage:
 `
 
 func main() {
-	if len(os.Args) < 3 {
+	if len(os.Args) < 2 {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
@@ -45,6 +47,22 @@ func run(cmd string, args []string, out io.Writer) error {
 	color := fs.Bool("color", false, "add ANSI colours (for a terminal)")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *output != "" && (cmd == "schema" || cmd == "vocabulary") {
+		f, err := os.Create(*output)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		out = f
+	}
+	switch cmd {
+	case "schema":
+		return sform.Schema(out)
+	case "vocabulary":
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		return enc.Encode(sform.Vocabulary())
 	}
 	if fs.NArg() != 1 {
 		return fmt.Errorf("%s", usage)

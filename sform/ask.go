@@ -38,20 +38,55 @@ func (f *askForm) Has2() bool      { return len(f.answers) > 1 }
 func (f *askForm) Has3() bool      { return len(f.answers) > 2 }
 func (f *askForm) Has4() bool      { return len(f.answers) > 3 }
 
+// Okno powodu (ADR 0022 pkt 6): pytanie, pole na powód wymagane przed „OK” i „Anuluj”. Hasła biblioteka nie
+// pyta: to osobna odpowiedzialność programu (RegisterDialog).
+
+const reasonDialogName = "SformReason"
+
+const reasonSource = `<form name="SformReason">
+  <note name="Question"/>
+  <fields>
+    <edit name="Reason" label="{ReasonLabel}" lines="3" required="true" width="wide"/>
+  </fields>
+  <buttons>
+    <button name="Cancel" caption="{CancelText}" cancel="true" result="cancel"/>
+    <button name="Ok" caption="OK" default="true" result="ok"/>
+  </buttons>
+</form>`
+
+type reasonDialog struct {
+	Question   Note
+	Reason     Edit
+	Cancel, Ok Button
+
+	label, cancel string
+}
+
+func (f *reasonDialog) ReasonLabel() string { return f.label }
+func (f *reasonDialog) CancelText() string  { return f.cancel }
+
 func registerAsk(a *App) {
-	form, err := Parse(strings.NewReader(askSource))
-	if err != nil {
-		panic(err)
-	}
-	if err := RegisterDialog[askForm](a, form); err != nil {
-		panic(err)
+	for _, d := range []struct {
+		source   string
+		register func(*Form) error
+	}{
+		{askSource, func(f *Form) error { return RegisterDialog[askForm](a, f) }},
+		{reasonSource, func(f *Form) error { return RegisterDialog[reasonDialog](a, f) }},
+	} {
+		form, err := Parse(strings.NewReader(d.source))
+		if err != nil {
+			panic(err)
+		}
+		if err := d.register(form); err != nil {
+			panic(err)
+		}
 	}
 }
 
 // Ask shows a question in a modal window, like MessageDlg in Delphi, and returns the answer the user chose:
 // one of answers, of which the first is the default one. It returns "" when the window was abandoned. With
-// no answers given the only one is "OK". Call it only from an event procedure. A window that asks for more than
-// a choice, such as a reason or a password, is a form of the program: see RegisterDialog.
+// no answers given the only one is "OK". Call it only from an event procedure. For a reason use AskReason; a
+// window that asks for more, such as a password, is a form of the program: see RegisterDialog.
 func (w *Window) Ask(text string, answers ...string) string {
 	if len(answers) == 0 {
 		answers = []string{"OK"}
@@ -60,4 +95,18 @@ func (w *Window) Ask(text string, answers ...string) string {
 		panic("sform: Ask takes at most four answers")
 	}
 	return w.ShowModal(askFormName, &askForm{Question: Note{Text: text}, answers: answers})
+}
+
+// AskReason shows a question with a field for the reason, such as "Why is the document withdrawn?", and
+// returns what the user wrote, with ok set when they confirmed it. The reason is required: OK does not close
+// the window while the field is empty. It returns "", false when the user cancelled or abandoned the window.
+// Call it only from an event procedure. A window that asks for a password is a form of the program: see
+// RegisterDialog.
+func (w *Window) AskReason(text string) (reason string, ok bool) {
+	loc := w.app().locale()
+	f := &reasonDialog{Question: Note{Text: text}, label: loc.msg("reason"), cancel: loc.msg("browse-cancel")}
+	if w.ShowModal(reasonDialogName, f) != "ok" {
+		return "", false
+	}
+	return strings.TrimSpace(f.Reason.Value), true
 }

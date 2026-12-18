@@ -35,4 +35,9 @@ Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Mi
 
 - slogic dostanie czynność przez przyszłe API wiązania celu, który nie jest strukturą Go (ADR 0036 pkt 7); SLOGIC
   woli jedno wejście egzemplarza formularza dla zdarzeń i czynności.
+- **[U] Zdarzenia w pliku zostają dla programów w Go** (wariant A, Michał, 2026-12-18). W programie ze slogic plik
+  nie deklaruje zdarzeń (goslogicgo ADR 0001 pkt 38: `on click in [Calculate]` w skrypcie). Atrybuty `on…`
+  i `events="by-name"` (ADR 0004 pkt 18) zostają w formacie, bo dla programu w Go są kontraktem sprawdzanym przy
+  starcie. Program slogic dostanie zdarzenia (kontrolka, zdarzenie, argumenty) przez przyszłe wejście celu, który
+  nie jest strukturą Go, razem z wystawioną listą zdarzeń, właściwości i czynności każdego elementu z rejestru.
 - Przycisk `type="cancel"` nie jest przez to przyciskiem Esc; to nadal `cancel="true"`.

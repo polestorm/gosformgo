@@ -34,6 +34,10 @@ jobs:
       - name: demo
         working-directory: cmd/sformdemo
         run: go vet ./... && go test ./...
+      # Schemat sprawdza goxsdgo w osobnym module (ADR 0042), żeby biblioteka nie miała zależności.
+      - name: schema
+        working-directory: tools/schemacheck
+        run: go vet ./... && go test ./...
       - name: race detector
         if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
         run: go test -race -short ./...

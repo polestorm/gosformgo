@@ -271,6 +271,9 @@ func (p *parser) element(n *Node) {
 	n.attrs = map[string]Value{}
 	for _, ra := range n.raw {
 		key := ra.Name.Local
+		if schemaAttr(n, ra) {
+			continue
+		}
 		if ra.Name.Space != "" {
 			key = ra.Name.Space + ":" + key
 		}

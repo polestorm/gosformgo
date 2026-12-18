@@ -63,6 +63,8 @@ type element struct {
 	attrs     map[string]attrSpec
 	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
 	children  []string // nazwy elementów; "@flow", "@control", "@top" i "@bottom" oznaczają grupy
+	// root: plik zaczyna się od tego elementu (formularz).
+	root bool
 	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
 	top bool
 	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).
@@ -247,6 +249,6 @@ func init() {
 			"copyable": boolLit,
 			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
 		},
-		children: []string{"@top", "@flow", "@bottom"}, container: true,
+		children: []string{"@top", "@flow", "@bottom"}, container: true, root: true,
 	})
 }

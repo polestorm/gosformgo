@@ -2,15 +2,33 @@ package sform
 
 import (
 	"cmp"
+	"encoding/xml"
+	"maps"
 	"slices"
 	"strings"
 )
 
-// ElementInfo describes one element of the format, for editors and documentation.
+// Publiczny opis słownika (ADR 0042): to, co rejestr wie o formacie, wystawione na zewnątrz. Korzystają z niego
+// strona kontrolek, schemat XSD (schema.go) i kompilator języka skryptowego (slogic), który nie trzyma drugiej
+// kopii listy elementów, atrybutów i zdarzeń.
+
+// ElementInfo describes one element of the format, for editors, documentation and compilers of languages
+// that program forms.
 type ElementInfo struct {
 	Name       string
 	Attributes []AttributeInfo // the name first, the rest in alphabetical order
 	Children   []string        // elements allowed inside
+	// Text is set when the element holds text, such as <note>Read this first.</note>.
+	Text bool
+	// Control is set for a control with a value; Clickable for an element the user clicks (onclick, type).
+	Control, Clickable bool
+	// RowScope is set for an element whose names belong to a row, such as a table: the procedures of the
+	// controls inside it get the row number, and so do its own events marked Row.
+	RowScope bool
+	// Events lists the events the element raises, one for each attribute that names a procedure.
+	Events []EventInfo
+	// Root is set for the element a file starts with.
+	Root bool
 }
 
 // AttributeInfo describes one attribute of an element.
@@ -19,27 +37,47 @@ type AttributeInfo struct {
 	Type     string   // "text", "bool", "integer", "number", "date", "name", "event", "source" or "enum"
 	Values   []string // the allowed values of an "enum"
 	Required bool
-	Program  bool // may also be written as {Name}: the value then comes from the program
+	Program  bool // may also be written as {Name}: the value then comes from the program, which may change it
 	// Inherit says how a container passes the attribute to what is inside it: "down" (the nearest one that sets it
 	// wins, the control's own value first) or "lock" (a disabled or read-only container locks everything inside it).
 	Inherit string
+	// When lists the values of another attribute that allow this one, such as "type=number" on a table column
+	// for the options of the number editor; empty when the attribute is always allowed.
+	When []string
+}
+
+// EventInfo describes an event an element raises.
+type EventInfo struct {
+	// Attr is the attribute that names the procedure, such as onclick; Name is the event, such as click.
+	Attr, Name string
+	// Row is set when the procedure gets the row number.
+	Row bool
 }
 
 var kindNames = map[kind]string{kindText: "text", kindBool: "bool", kindInt: "integer", kindNumber: "number", kindDate: "date",
 	kindEnum: "enum", kindName: "name", kindEvent: "event", kindSource: "source"}
 
-// Vocabulary returns every element of the format in alphabetical order. A <column> with a type also takes
-// the attributes of that control.
+// Vocabulary returns every element of the format in alphabetical order. A <column> also lists the options
+// of the editors it can hold, each with When naming the type that allows it.
 func Vocabulary() []ElementInfo {
 	var out []ElementInfo
-	for elementName, e := range vocabulary {
-		info := ElementInfo{Name: elementName}
-		for key, as := range kindSpecs(e, nil) {
-			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required, as.ref, inheritNames[as.inherit]})
+	for _, elementName := range slices.Sorted(maps.Keys(vocabulary)) {
+		e := vocabulary[elementName]
+		info := ElementInfo{Name: elementName, Text: e.text, Control: e.control, Clickable: e.clickable, RowScope: e.rowScope,
+			Root: e.root}
+		specs, when := variants(e)
+		for key, as := range specs {
+			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required, as.ref,
+				inheritNames[as.inherit], when[key]})
+			if as.kind == kindEvent {
+				info.Events = append(info.Events, EventInfo{Attr: key, Name: strings.TrimPrefix(key, "on"),
+					Row: e.rowScope && !slices.Contains(e.plainEvents, key)})
+			}
 		}
 		slices.SortFunc(info.Attributes, func(a, b AttributeInfo) int {
 			return cmp.Or(cmp.Compare(btoi(a.Name != "name"), btoi(b.Name != "name")), strings.Compare(a.Name, b.Name))
 		})
+		slices.SortFunc(info.Events, func(a, b EventInfo) int { return strings.Compare(a.Attr, b.Attr) })
 		for child := range vocabulary {
 			if e.allows(child) {
 				info.Children = append(info.Children, child)
@@ -48,6 +86,34 @@ func Vocabulary() []ElementInfo {
 		slices.Sort(info.Children)
 		out = append(out, info)
 	}
-	slices.SortFunc(out, func(a, b ElementInfo) int { return strings.Compare(a.Name, b.Name) })
 	return out
+}
+
+// variants to atrybuty elementu razem z tymi, które dopuszcza dopiero wartość innego atrybutu (attrsFor, np.
+// opcje edytora na kolumnie): dla każdej wartości z listy sprawdza, co dochodzi, i zapisuje warunek. Ten sam
+// atrybut z różnymi regułami w dwóch wariantach staje się tekstem; dokładne reguły zna parser.
+func variants(e *element) (map[string]attrSpec, map[string][]string) {
+	base := kindSpecs(e, nil)
+	if e.attrsFor == nil {
+		return base, nil
+	}
+	out, when := maps.Clone(base), map[string][]string{}
+	for _, key := range slices.Sorted(maps.Keys(base)) {
+		if base[key].kind != kindEnum {
+			continue
+		}
+		for _, v := range base[key].enum {
+			for extra, as := range kindSpecs(e, []xml.Attr{{Name: xml.Name{Local: key}, Value: v}}) {
+				if _, own := base[extra]; own {
+					continue
+				}
+				if was, ok := out[extra]; ok && !sameSpec(was, as) {
+					as = attrSpec{kind: kindText, ref: was.ref || as.ref}
+				}
+				out[extra] = as
+				when[extra] = append(when[extra], key+"="+v)
+			}
+		}
+	}
+	return out, when
 }
