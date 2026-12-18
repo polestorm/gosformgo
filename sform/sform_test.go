@@ -209,7 +209,7 @@ func TestErrors(t *testing.T) {
 		{"lowercase name", wrap(`<edit name="street"/>`), CodeBadValue},
 		{"expression in braces", wrap(`<edit name="A" visible="{Count > 5}"/>`), CodeBadReference},
 		{"lowercase reference", wrap(`<date name="A" max="{maxdate}"/>`), CodeBadReference},
-		{"braces where a literal is required", wrap(`<edit name="A" required="{IsRequired}"/>`), CodeBadReference},
+		{"braces where a literal is required", wrap(`<choice name="A" multiple="{IsMany}"/>`), CodeBadReference},
 		{"duplicate name", wrap(`<edit name="A"/><edit name="A"/>`), CodeDuplicateName},
 		{"name used as handler", wrap(`<edit name="Save"/><button caption="x" onclick="Save"/>`), CodeNameConflict},
 		{"reference with two types", wrap(`<edit name="A" visible="{X}"/><date name="B" max="{X}"/>`), CodeNameConflict},

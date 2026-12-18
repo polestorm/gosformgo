@@ -65,6 +65,8 @@ type element struct {
 	children  []string // nazwy elementów; "@flow", "@control", "@top" i "@bottom" oznaczają grupy
 	// root: plik zaczyna się od tego elementu (formularz).
 	root bool
+	// ownsState: biblioteka sama zmienia widoczność elementu (pasek postępu), więc nie pilnuje jej var.
+	ownsState bool
 	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
 	top bool
 	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).

@@ -36,7 +36,7 @@ pinezka).
    źródło. W pliku jest tylko `filterable`.
 6. **[U] `visible` należy do programu i pliku, ukrycie przez użytkownika jest jego ustawieniem.** Kolumny
    ukrytej przez program użytkownik nie pokaże, nawet przy `hideable`.
-7. **[U] `editable`, `insertable`, `deletable` mówią, co formularz dopuszcza; `readonly` i `enabled` to stan
+7. **[U] (Od 2026-12-18 przypadek ogólnej reguły z ADR 0043: możliwość jest stała, chyba że stoi w `var` albo w klamrach.)** `editable`, `insertable`, `deletable` mówią, co formularz dopuszcza; `readonly` i `enabled` to stan
    od programu**, który ma ostatnie słowo (`readonly="{Signed}"`). Dodanie i usunięcie wiersza wykonuje
    program (`oninsert`, `ondelete`). Rodzaj edytora wynika z typu pola; kontrolkę w kolumnie zapisuje się
    tylko, gdy trzeba ją dobrać. `focusable` nie ma: Tab chodzi po komórkach edytowalnych, strzałki po

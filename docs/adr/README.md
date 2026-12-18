@@ -48,5 +48,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0040](0040-confirm.md) | pytanie przed czynnością: `confirm` na przycisku, pozycji menu i paska, `confirmdelete` na liście plików i tabeli | 7 |
 | [0041](0041-standard-actions.md) | czynności standardowe: `type="save|delete|new|cancel|first|prior|next|last"` na przycisku, pozycji menu i paska, metoda `Action` | 3, 7 |
 | [0042](0042-vocabulary-and-schema.md) | publiczny opis słownika `Vocabulary` (zdarzenia, warunki atrybutów) i schemat XSD `schema/sform.xsd` | 1, 8 |
+| [0043](0043-var.md) | jedna reguła dla atrybutów: stałe, chyba że `var="…"` albo klamra | 1, 3, 4 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

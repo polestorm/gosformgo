@@ -81,7 +81,6 @@ func TestIconsInForm(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`<form name="F"><button name="B" caption="b" icon="dta"/></form>`,
-		`<form name="F"><button name="B" caption="b" icon="{Icon}"/></form>`,
 		`<form name="F"><group icon="data"/></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(bad)); err == nil {

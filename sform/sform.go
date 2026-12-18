@@ -33,6 +33,7 @@ type Node struct {
 
 	attrs map[string]Value
 	raw   []xml.Attr
+	vars  []string // var: atrybuty, które program może zmieniać (ADR 0043)
 }
 
 // Attr returns the attribute value and whether the attribute is present.
@@ -69,6 +70,13 @@ type Handler struct {
 	Action bool
 }
 
+// Variable lists the attributes of one named control that the program may change while the form is open:
+// named in var on the control or on a container above it, or given in braces (ADR 0043).
+type Variable struct {
+	Name, Element string
+	Attributes    []string
+}
+
 // TableContract lists the fields of one row of a table.
 type TableContract struct {
 	Name    string
@@ -90,6 +98,8 @@ type Contract struct {
 	Sources  []string
 	Finders  []Finder
 	Tables   []TableContract
+	// Variables lists, for each named control, the attributes the program may change (ADR 0043).
+	Variables []Variable
 }
 
 // Form is a parsed and validated form file.
@@ -152,6 +162,7 @@ func Parse(r io.Reader) (*Form, error) {
 		} else {
 			p.element(root)
 			p.finish(root)
+			p.checkVars(root)
 		}
 	}
 	if len(p.errs) > 0 {
@@ -166,6 +177,13 @@ func Parse(r io.Reader) (*Form, error) {
 	cascade(root, nil)
 	f := &Form{Root: root, Contract: p.contract}
 	f.index()
+	for _, n := range f.order {
+		if name, ok := n.attrs["name"]; ok && n.Kind != "form" {
+			if attrs := f.variableAttrs(n); len(attrs) > 0 {
+				f.Contract.Variables = append(f.Contract.Variables, Variable{Name: name.Raw, Element: n.Kind, Attributes: attrs})
+			}
+		}
+	}
 	return f, nil
 }
 
@@ -274,6 +292,10 @@ func (p *parser) element(n *Node) {
 		if schemaAttr(n, ra) {
 			continue
 		}
+		if key == "var" && ra.Name.Space == "" {
+			p.readVar(n, ra.Value)
+			continue
+		}
 		if ra.Name.Space != "" {
 			key = ra.Name.Space + ":" + key
 		}
@@ -351,8 +373,8 @@ func (p *parser) element(n *Node) {
 func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, bool) {
 	if strings.HasPrefix(raw, "{") {
 		m := refRe.FindStringSubmatch(raw)
-		if !as.ref || m == nil {
-			if as.ref {
+		if !braceable(key, as) || m == nil {
+			if braceable(key, as) {
 				p.fail(n.Line, CodeBadReference, "%s=%q: braces may hold only a name such as {IsActive} or {Selected.Name}", key, raw)
 			} else {
 				p.fail(n.Line, CodeBadReference, "%s=%q: this attribute does not accept a name in braces", key, raw)

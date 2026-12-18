@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const inheritForm = `<form name="InheritForm" update="typing">
+const inheritForm = `<form name="InheritForm" update="typing" var="enabled readonly visible">
   <group name="Production" caption="Produkcja" update="commit">
     <edit name="Batch"/>
     <edit name="Own" enabled="true" update="typing"/>

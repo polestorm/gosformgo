@@ -140,7 +140,7 @@ func TestVocabulary(t *testing.T) {
 	for _, e := range Vocabulary() {
 		seen[e.Name] = true
 		for _, at := range e.Attributes {
-			if at.Type == "" || (at.Type == "enum") != (len(at.Values) > 0) {
+			if at.Type == "" || (at.Type == "enum" || at.Type == "names") != (len(at.Values) > 0) {
 				t.Errorf("<%s %s>: type %q, values %v", e.Name, at.Name, at.Type, at.Values)
 			}
 		}

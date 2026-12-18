@@ -643,3 +643,16 @@ repozytorium, które przyjmuje parser, są poprawne według schematu; nieznany e
 `<form>`. `TestVocabularyDescribesEvents`: zdarzenia przycisku i tabeli z numerem wiersza (`onselect` tak,
 `oncancel` nie), `decimals` na kolumnie z warunkiem `type=number`. `TestAskReasonNeedsAReason`: „OK” ze spacjami nie
 zamyka okna, z powodem zwraca go bez spacji na brzegach, „Anuluj” zwraca pusty powód i `false`.
+
+## 2026-12-18: jedna reguła dla atrybutów, `var` (ADR 0043)
+
+`TestVarChecked`: `var` z atrybutem, którego element nie ma, z literówką, na grupie bez elementu z tym atrybutem,
+z powtórzeniem, z `all` obok innych nazw, z `name` albo `multiple`, pusty; klamra na `multiple` i na `onclick` są
+odrzucane; `var="all"`, `var="deletable"` na formularzu z tabelą i klamry na `deletable`/`editable` przechodzą.
+`TestVarLetsTheProgramChangeOnlyWhatTheFormNames`: `Set` zmienia `label` i `deletable` z `var`, odrzuca atrybut
+spoza `var`, atrybut z klamrą, `name` i złą wartość (kody); `Get` podaje wartość z klamry i domyślną; `Visible` w grupie
+z `var="visible"` się zmienia, `Enabled` przycisku spoza `var` wraca i trafia do `Warnings`; drugie okno tego samego
+formularza ma swoje wartości (ten sam tekst co przed zmianą); formularz bez `var` dzieli drzewo. `TestVarInVocabularyAndContract`:
+`Fixed`, `Default`, `var` z listą nazw w opisie słownika, zmienne atrybuty w kontrakcie. Schemat odtworzony
+(`var` jako `xs:list`), `tools/schemacheck` przechodzi. Demo: pięć notatek stanu dostało `var="visible"`;
+testy formularzy, które przestawiają stan (`InheritForm`, `MenuForm`, `LiveForm`), dostały `var`.

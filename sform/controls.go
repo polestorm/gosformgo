@@ -18,6 +18,9 @@ type Control struct {
 
 	own   string // komunikat, który ustawiła biblioteka; gdy Error jest inny, należy do programu
 	focus int64  // kolejność ostatniego SetFocus; 0: nikt nie prosił o kursor
+
+	rt  *Runtime // okno, w którym kontrolka stoi (Set, Get)
+	key string
 }
 
 var focusOrder atomic.Int64

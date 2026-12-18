@@ -18,7 +18,7 @@
       </note>
     </group>
   </panels>
-  <note name="Status" visible="false"/>
+  <note name="Status" visible="false" var="visible"/>
   <buttons>
     <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" result="closed"/>
     <button name="Forget" caption="Zapomnij" icon="delete" enabled="{HasAnything}" onclick="ForgetClick"/>

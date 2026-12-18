@@ -73,6 +73,14 @@ func Schema(w io.Writer) error {
 			if a.Required && len(a.When) == 0 {
 				use = ` use="required"`
 			}
+			if a.Type == "names" {
+				fmt.Fprintf(&b, "    <xs:attribute name=%q>\n      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base=\"xs:string\">", a.Name)
+				for _, v := range a.Values {
+					fmt.Fprintf(&b, "<xs:enumeration value=%q/>", v)
+				}
+				b.WriteString("</xs:restriction></xs:simpleType></xs:list></xs:simpleType>\n    </xs:attribute>\n")
+				continue
+			}
 			if a.Type == "enum" {
 				fmt.Fprintf(&b, "    <xs:attribute name=%q%s>\n      <xs:simpleType>", a.Name, use)
 				if a.Program {

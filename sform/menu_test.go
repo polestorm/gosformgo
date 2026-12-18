@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const menuForm = `<form name="MenuForm" caption="Okno">
+const menuForm = `<form name="MenuForm" caption="Okno" var="enabled visible">
   <menu>
     <submenu caption="Plik">
       <menuitem name="Save" caption="Zapisz" icon="save" shortcut="Ctrl+S" onclick="SaveClick"/>

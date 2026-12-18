@@ -17,7 +17,7 @@
         <number name="Count" label="Liczba faktur" value="20"/>
       </fields>
       <progress name="Sending" label="Wysyłka" visible="false"/>
-      <note name="Result" visible="false"/>
+      <note name="Result" visible="false" var="visible"/>
       <buttons>
         <button name="Send" caption="Wyślij" icon="send" default="true" onclick="SendClick"/>
       </buttons>

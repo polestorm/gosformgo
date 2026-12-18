@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const liveForm = `<form name="LiveForm" caption="Test" onshow="FormShow">
+const liveForm = `<form name="LiveForm" caption="Test" onshow="FormShow" var="enabled readonly visible">
   <fields>
     <edit name="Name" label="Nazwa" onchange="NameChange"/>
     <choice name="Kind" label="Rodzaj" as="radio" value="company">

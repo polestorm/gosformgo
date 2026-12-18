@@ -61,7 +61,7 @@ func (p *Progress) requestCancel() { p.cancelled.Store(true) }
 func init() {
 	register("progress", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef}),
-		flow:  true, leaf: true,
+		flow:  true, leaf: true, ownsState: true,
 		goType: reflect.TypeFor[Progress](),
 		bind:   func(field any) *binding { p := field.(*Progress); return &binding{ctl: &p.Control, ext: p} },
 		attach: func(rt *Runtime, n *Node, b *binding) {

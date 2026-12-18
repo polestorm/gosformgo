@@ -55,7 +55,7 @@
       <history name="History"/>
     </tab>
   </tabs>
-  <note name="Status" visible="false" tone="{StatusTone}"/>
+  <note name="Status" visible="false" tone="{StatusTone}" var="visible"/>
   <buttons>
     <button name="Save" caption="Zapisz szkic" icon="save" visible="{IsOpen}" onclick="SaveClick"/>
     <button name="Next" caption="{NextStep}" default="true" visible="{IsOpen}" onclick="NextClick"/>

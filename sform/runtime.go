@@ -60,6 +60,8 @@ type Runtime struct {
 	absent map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
 	warns  []string
 	bound  map[string]*binding
+	late   []lateRef          // klamry na atrybutach czytanych wprost z drzewa (var.go)
+	state  map[string][3]bool // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
 	token  string
 
 	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
@@ -161,6 +163,9 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
 		return nil, &BindError{[]string{"the form value must be a pointer to a struct"}}
 	}
+	if form.changes() {
+		form = form.clone() // okno zmienia atrybuty: własna kopia drzewa (ADR 0043)
+	}
 	rt := &Runtime{Lang: "en", form: form, method: find, bound: map[string]*binding{}}
 	var problems []string
 	c := form.Contract
@@ -182,6 +187,10 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		}
 		rt.bound[f.Name] = spec.bind(field.Addr().Interface())
 	}
+	for name, b := range rt.bound {
+		b.ctl.rt, b.ctl.key = rt, name
+	}
+	rt.findLateRefs()
 	// Pole typu Window daje procedurom dostęp do okna: otwieranie i zamykanie formularzy.
 	for i := range v.Elem().NumField() {
 		if !v.Elem().Type().Field(i).IsExported() {
@@ -412,6 +421,7 @@ func (rt *Runtime) errorText(n *Node) string {
 }
 
 func (rt *Runtime) render() *snapshot {
+	rt.settle()
 	return rt.form.render(rt, &live{rt.token, rt.version})
 }
 
@@ -1143,7 +1153,7 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 var clock = time.Now
 
 // text rysuje okno tekstem z jego bieżącym stanem, jak Form.Text plik z wartościami.
-func (rt *Runtime) text(o TextOptions) string { return rt.form.text(rt, o) }
+func (rt *Runtime) text(o TextOptions) string { rt.settle(); return rt.form.text(rt, o) }
 
 // Text writes the window as plain text with its current state: what the program set and what the page has
 // sent with its last event. The language is the window's own (o.Lang is not used). Call it from a procedure

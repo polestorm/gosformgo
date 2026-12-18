@@ -19,6 +19,7 @@ const (
 	CodeUnexpectedText   = "sform.unexpected-text"
 	CodeConflict         = "sform.conflict"
 	CodeTooLarge         = "sform.too-large"
+	CodeNotVariable      = "sform.not-variable" // the program changed an attribute the form does not name in var
 )
 
 // Error is one problem found in a form file.

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/polestorm/gosformgo/sform"
 )
@@ -148,6 +149,10 @@ func printContract(out io.Writer, c sform.Contract) {
 	fmt.Fprintln(out, "\nsources of items (required from the program):")
 	for _, s := range c.Sources {
 		fmt.Fprintf(out, "  %s\n", s)
+	}
+	fmt.Fprintln(out, "\nvariable attributes (the program may change them; everything else is fixed):")
+	for _, v := range c.Variables {
+		fmt.Fprintf(out, "  %-16s %s\n", v.Name, strings.Join(v.Attributes, " "))
 	}
 }
 

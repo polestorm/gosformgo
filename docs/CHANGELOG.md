@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One rule for attributes (ADR 0043): an attribute in the file is fixed unless the file names it in
+  `var="…"` (on the element or a container above it) or gives it in braces; only `name`, `type` and `multiple`
+  never change. Programs change variable attributes with `Control.Set` and read them with `Control.Get`; a
+  change of `Visible`, `Enabled` or `ReadOnly` the form does not allow is undone and reported
+  (`sform.not-variable`). Braces now fit every value attribute. The contract, `sform contract`, the
+  vocabulary and the schema list what may change.
 - XML Schema (ADR 0042): `sform schema` writes an XSD 1.0 made from the registry, kept in `schema/sform.xsd`; a
   form's root may point to it with `xsi:noNamespaceSchemaLocation`. `sform.Vocabulary` now also lists events,
   attributes that depend on another (`When`), text content and the root; `sform vocabulary` prints it as JSON.

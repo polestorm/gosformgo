@@ -33,17 +33,26 @@ type ElementInfo struct {
 
 // AttributeInfo describes one attribute of an element.
 type AttributeInfo struct {
-	Name     string
-	Type     string   // "text", "bool", "integer", "number", "date", "name", "event", "source" or "enum"
+	Name string
+	// Type is "text", "bool", "integer", "number", "date", "name", "event", "source", "enum" or "names" (the
+	// attribute var: attribute names separated by spaces, from Values).
+	Type     string
 	Values   []string // the allowed values of an "enum"
 	Required bool
-	Program  bool // may also be written as {Name}: the value then comes from the program, which may change it
+	// Program is set when the value may be a name in braces, {IsDraft}: the program's method gives the value
+	// whenever the form is drawn, which makes the attribute variable (ADR 0043).
+	Program bool
 	// Inherit says how a container passes the attribute to what is inside it: "down" (the nearest one that sets it
 	// wins, the control's own value first) or "lock" (a disabled or read-only container locks everything inside it).
 	Inherit string
 	// When lists the values of another attribute that allow this one, such as "type=number" on a table column
 	// for the options of the number editor; empty when the attribute is always allowed.
 	When []string
+	// Fixed is set for an attribute that never changes while the form is open (name, type, multiple): it
+	// cannot be named in var nor written in braces. Any other attribute is fixed only until var names it.
+	Fixed bool
+	// Default is the value of an attribute the file does not give; empty means the element's built-in behaviour.
+	Default string
 }
 
 // EventInfo describes an event an element raises.
@@ -67,13 +76,14 @@ func Vocabulary() []ElementInfo {
 			Root: e.root}
 		specs, when := variants(e)
 		for key, as := range specs {
-			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required, as.ref,
-				inheritNames[as.inherit], when[key]})
+			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required,
+				braceable(key, as), inheritNames[as.inherit], when[key], fixedAttrs[key], attrDefault(key, as)})
 			if as.kind == kindEvent {
 				info.Events = append(info.Events, EventInfo{Attr: key, Name: strings.TrimPrefix(key, "on"),
 					Row: e.rowScope && !slices.Contains(e.plainEvents, key)})
 			}
 		}
+		info.Attributes = append(info.Attributes, AttributeInfo{Name: "var", Type: "names", Values: varNames(elementName), Fixed: true})
 		slices.SortFunc(info.Attributes, func(a, b AttributeInfo) int {
 			return cmp.Or(cmp.Compare(btoi(a.Name != "name"), btoi(b.Name != "name")), strings.Compare(a.Name, b.Name))
 		})
@@ -116,4 +126,30 @@ func variants(e *element) (map[string]attrSpec, map[string][]string) {
 		}
 	}
 	return out, when
+}
+
+// varNames to wartości, które może mieć var elementu: all i zmienne atrybuty jego samego oraz wszystkiego,
+// co może stać w środku (kontener obejmuje to, co w nim stoi).
+func varNames(kind string) []string {
+	names, seen := map[string]bool{}, map[string]bool{}
+	var walk func(k string)
+	walk = func(k string) {
+		if seen[k] {
+			return
+		}
+		seen[k] = true
+		specs, _ := variants(vocabulary[k])
+		for key := range specs {
+			if !fixedAttrs[key] {
+				names[key] = true
+			}
+		}
+		for child := range vocabulary {
+			if vocabulary[k].allows(child) {
+				walk(child)
+			}
+		}
+	}
+	walk(kind)
+	return append([]string{"all"}, slices.Sorted(maps.Keys(names))...)
 }

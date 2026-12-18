@@ -46,7 +46,7 @@
     <check name="SplitPayment" label="Dodaj adnotację"/>
   </group>
 
-  <note name="Status" visible="false"/>
+  <note name="Status" visible="false" var="visible"/>
   <buttons>
     <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
     <button name="Cancel" caption="Anuluj" icon="cancel" cancel="true" onclick="CancelClick"/>
