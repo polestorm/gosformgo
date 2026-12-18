@@ -4,7 +4,8 @@
 
 - Lookup browse window (ADR 0013): with `browse="dialog"` a `<lookup>` in an App offers "Show all (N)…" when the
   program found more than the list shows, and its arrow opens a modal window with a browse table (the list's columns,
-  sorting, column filters, pages) to choose from.
+  sorting, column filters, pages) to choose from. The record already chosen is selected there, on its page, and
+  highlighted in a list opened without typing.
 - Split view (ADR 0039): `<split>` puts two parts side by side with a divider the user moves by mouse or keyboard;
   the window remembers where it stands (and, with the pin, the next time). Parts stack in a narrow window.
 - Status bar (ADR 0039): `<status>` closes a form, with `<cell>` fields the program fills in through

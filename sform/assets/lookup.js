@@ -135,6 +135,11 @@
   // Odpowiedź programu podmienia pole: to, co użytkownik dopisał w międzyczasie, wraca i idzie do szukania.
   sform.hooks.applied.push(function () {
     place();
+    // Lista otwarta przy wybranym zapisie: program wskazał go, strona przewija do niego.
+    document.querySelectorAll("[data-sf-lookup] input[data-sf-open]").forEach(function (input) {
+      var box = boxOf(input), at = marked(box);
+      if (at >= 0 && !input.hasAttribute("aria-activedescendant")) mark(box, at);
+    });
     if (!typed) return null;
     var input = document.getElementById(typed.id);
     if (!input || !input.hasAttribute("data-sf-open")) { typed = null; return null; }

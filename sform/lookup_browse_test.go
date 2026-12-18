@@ -3,6 +3,7 @@ package sform
 import (
 	"fmt"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -89,6 +90,26 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	if !target.Customer.Chosen || target.Customer.Row.Name != "Firma 05" || target.changes != 1 {
 		t.Errorf("the opened row should be chosen: %+v, changes %d", target.Customer.Row, target.changes)
 	}
+
+	// Wybrany zapis: lista otwarta bez pisania wskazuje go, a okno otwiera się na jego stronie z nim wskazanym.
+	target.Customer.Set(browseCustomer{"Firma 20", "Gdańsk"})
+	c.arg = "open:"
+	c.send("element", "Customer", nil)
+	c, _, page = wb.open(path)
+	if !strings.Contains(page, `data-sf-pick="19" class="sf-lookup-at" aria-selected="true"`) {
+		t.Error("the open list should point at the chosen record")
+	}
+	c.arg = "browse:"
+	got = c.send("element", "Customer", nil)
+	d, _, dpage = wb.open(resolve(path, got.Go))
+	if !strings.Contains(dpage, "16–30") || !regexp.MustCompile(`class="sf-selected"[^>]*>\s*<td[^>]*>Firma 20<`).MatchString(dpage) ||
+		!strings.Contains(dpage, `data-sf-icon="cancel"`) && !strings.Contains(dpage, "M18 6 6 18") {
+		t.Errorf("the window should open on the chosen record's page with it selected:\n%s", dpage)
+	}
+	d.send("click", "Cancel", nil)
+	c, _, _ = wb.open(path)
+	c.send("sync", "", nil)
+	target.Customer.Set(browseCustomer{"Firma 05", "Lublin"})
 
 	// Strzałka pola otwiera okno od razu; Anuluj zostawia wybór, jaki był.
 	c.arg = "browse:Gdańsk"

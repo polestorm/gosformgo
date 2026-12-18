@@ -445,8 +445,18 @@ func lookupList(r *renderer, ct control, st lookupState) {
 		r.esc(text)
 		r.b.WriteString("</td>")
 	}
+	// Lista otwarta bez pisania wskazuje zapis, który już stoi w polu (strona przewija do niego).
+	at := -1
+	if rt, ok := r.st.(*Runtime); ok && ct.table == nil && st.open {
+		if b, ok := rt.bound[ct.n.Key].ext.(lookupBinding); ok {
+			if row, chosen := b.chosen(); chosen && st.text == lookupField(row, lookupDisplay(ct.n), loc) {
+				at = chosenIndex(found, row, true)
+			}
+		}
+	}
 	for i := range found.Len() {
-		r.tag("tr", a("role", "option"), a("id", ct.id+"-opt-"+strconv.Itoa(i)), a("data-sf-pick", strconv.Itoa(i)))
+		r.tag("tr", a("role", "option"), a("id", ct.id+"-opt-"+strconv.Itoa(i)), a("data-sf-pick", strconv.Itoa(i)),
+			when(i == at, a("class", "sf-lookup-at")), when(i == at, a("aria-selected", "true")))
 		switch {
 		case len(cols) > 0:
 			for _, col := range cols {

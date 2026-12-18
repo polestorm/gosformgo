@@ -601,3 +601,9 @@ kartoteka 60 nabywców): strzałka w dół otwiera listę z 21 pozycjami, ostatn
 otwiera okno „Nabywca” (1–15 z 60, 4 strony); filtr Miasto „Lublin” zostawia 8 wierszy; wskazanie wiersza włącza
 „Wybierz”, a „Wybierz” wraca z „Perła Serwis” w polu; przycisk ze strzałką otwiera okno od razu, dwuklik w wierszu
 wybiera „Mewa Handel”, kursor wraca do pola.
+
+Uzupełnienie tego samego dnia (ikony i wskazanie wybranego zapisu): test sprawdza, że lista otwarta bez pisania
+wskazuje wybrany zapis (`sf-lookup-at`, `aria-selected`), a okno dla „Firma 20” otwiera się na stronie 16–30 z tym
+wierszem wskazanym. Chrome (8766, faktura): po wyborze „Wisła Rolnictwo” strzałka otwiera okno na stronie 4/4 z nim
+wskazanym, przyciski „Anuluj” i „Wybierz” mają ikony, „Wybierz” jest od razu dostępny; po wyborze „Fregata s.c.”
+strzałka w dół otwiera listę z tym zapisem podświetlonym (`aria-activedescendant` na nim).

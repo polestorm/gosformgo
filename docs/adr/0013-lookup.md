@@ -62,6 +62,9 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    formularza do `App` (zaczep `dialogs` w rejestrze); kolumna z brakującym polem zapisu zatrzymuje `App.Add` (K3).
    Podpis kolumny w klamrach należy do programu formularza, więc w oknie kolumna nosi nazwę pola. Bez `App`
    (podgląd, samo `Bind`) pole działa jak bez `browse`. W komórce tabeli okna nie ma.
+   **[U]** (uwagi Michała z 2026-12-18) Przyciski okna mają ikony znaczeń `cancel` i `confirm`. Wybrany już zapis jest
+   w oknie wskazany, a tabela otwiera się na jego stronie; lista otwarta bez pisania też go podświetla i przewija do
+   niego (gdy jest wśród pierwszych 20). Zapis porównujemy całością.
 
 ## Czego nie ma
 

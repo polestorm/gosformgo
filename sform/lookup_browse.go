@@ -13,6 +13,9 @@ import (
 // sortowanie, filtry kolumn i strony robi tabela. Rejestruje je sam element, gdy formularz trafia do App; bez
 // App (podgląd, samo Bind) pole działa jak bez browse.
 
+// browsePage to liczba wierszy na stronie tabeli w oknie.
+const browsePage = 15
+
 // lookupBrowser to okno przeglądania dla zapisu R.
 type lookupBrowser[R any] struct {
 	Rows           Table[R]
@@ -27,6 +30,14 @@ func (b *lookupBrowser[R]) ChooseText() string { return b.choose }
 func (b *lookupBrowser[R]) CancelText() string { return b.cancel }
 func (b *lookupBrowser[R]) Picked() bool       { return b.Rows.Current() != nil }
 
+// Show: okno otwiera się na stronie wskazanego wiersza (strona ustawiona wcześniej wróciłaby do pierwszej przy
+// przywróceniu układu tabeli).
+func (b *lookupBrowser[R]) Show() {
+	if b.Rows.Selected >= 0 {
+		b.Rows.GoTo(b.Rows.Selected/browsePage + 1)
+	}
+}
+
 // RowsOpen: dwuklik albo Enter w wierszu wybiera go od razu.
 func (b *lookupBrowser[R]) RowsOpen(row int) {
 	b.Rows.Selected = row
@@ -39,7 +50,10 @@ func (l *Lookup[R]) registerBrowser(a *App, form *Form) error {
 
 func (l *Lookup[R]) browser(rows reflect.Value, caption string, loc locale) any {
 	found, _ := rows.Interface().([]R)
-	return &lookupBrowser[R]{Rows: Table[R]{Rows: found}, caption: caption, choose: loc.msg("browse-choose"), cancel: loc.msg("browse-cancel")}
+	d := &lookupBrowser[R]{Rows: Table[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"), cancel: loc.msg("browse-cancel")}
+	// Wybrany już zapis jest wskazany, a tabela otwiera się na jego stronie.
+	d.Rows.Selected = chosenIndex(rows, reflect.ValueOf(&l.Row).Elem(), l.Chosen)
+	return d
 }
 
 func (l *Lookup[R]) browsed(d any) (reflect.Value, bool) {
@@ -64,8 +78,8 @@ func browserSource(form *Form, n *Node) string {
 		return strings.ReplaceAll(b.String(), `"`, "&#34;")
 	}
 	var b strings.Builder
-	b.WriteString(`<form name="` + browseName(form, n) + `" caption="{Caption}" width="wide">` + "\n")
-	b.WriteString(`  <table name="Rows" sortable="true" filterable="true" pagesize="15" onopen="RowsOpen">` + "\n")
+	b.WriteString(`<form name="` + browseName(form, n) + `" caption="{Caption}" width="wide" onshow="Show">` + "\n")
+	b.WriteString(`  <table name="Rows" sortable="true" filterable="true" pagesize="` + strconv.Itoa(browsePage) + `" onopen="RowsOpen">` + "\n")
 	column := func(field, label string) {
 		if label == "" || strings.HasPrefix(label, "{") {
 			label = field
@@ -79,8 +93,8 @@ func browserSource(form *Form, n *Node) string {
 		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
 	}
 	b.WriteString("  </table>\n  <buttons>\n")
-	b.WriteString(`    <button name="Cancel" caption="{CancelText}" result="cancel"/>` + "\n")
-	b.WriteString(`    <button name="Choose" caption="{ChooseText}" result="ok" enabled="{Picked}"/>` + "\n")
+	b.WriteString(`    <button name="Cancel" caption="{CancelText}" icon="cancel" result="cancel"/>` + "\n")
+	b.WriteString(`    <button name="Choose" caption="{ChooseText}" icon="confirm" result="ok" enabled="{Picked}"/>` + "\n")
 	b.WriteString("  </buttons>\n</form>")
 	return b.String()
 }
@@ -99,6 +113,19 @@ func lookupDialogs(a *App, form *Form, n *Node, b *binding) error {
 		return err
 	}
 	return lb.registerBrowser(a, browse)
+}
+
+// chosenIndex to numer wybranego zapisu na liście albo -1. Zapis porównujemy całością, bo jego typ zna program.
+func chosenIndex(rows, row reflect.Value, chosen bool) int {
+	if !chosen || !rows.IsValid() {
+		return -1
+	}
+	for i := range rows.Len() {
+		if reflect.DeepEqual(rows.Index(i).Interface(), row.Interface()) {
+			return i
+		}
+	}
+	return -1
 }
 
 // canBrowse mówi, czy pole może otworzyć okno przeglądania: ma browse="dialog" i stoi w oknie programu (App).
