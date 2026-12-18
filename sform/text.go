@@ -65,11 +65,13 @@ func (f *Form) texter(st state, o *TextOptions) *texter {
 	return &texter{st: st, g: g, page: o.Width, root: f.Root, f: f, noted: map[string]int{}, color: o.Color}
 }
 
-// output składa wiersze w tekst: bez spacji na końcach, z wyróżnieniami jako kody ANSI albo bez nich.
+// output składa wiersze w tekst: bez spacji na końcach, z wyróżnieniami jako kody ANSI albo bez nich. Spacje
+// obcinamy razem ze znacznikami wyróżnień, bo spacja przed znacznikiem końca zostałaby tylko w tekście z kolorami
+// (wyróżnienie zamyka potem ansi).
 func (t *texter) output(lines block, color bool) string {
 	var out strings.Builder
 	for _, line := range lines {
-		out.WriteString(ansi(strings.TrimRight(line, " "), color))
+		out.WriteString(ansi(strings.TrimRightFunc(line, func(r rune) bool { return r == ' ' || isStyle(r) }), color))
 		out.WriteByte('\n')
 	}
 	return out.String()

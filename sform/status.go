@@ -8,7 +8,8 @@ import (
 )
 
 // Element <status>: pasek stanu na dole okna, jak TStatusBar w Delphi (ADR 0039). Stoi na samym końcu
-// formularza (grupa @bottom w rejestrze), a na stronie trzyma się dołu okna. W nim pola <cell>: pierwsze
+// formularza (grupa @bottom w rejestrze). Domyślnie stoi pod treścią, a przy długiej treści trzyma się dołu okna;
+// anchor="window" (opt-in) mówi, że pasek należy do okna, więc stoi na jego dole także pod krótką treścią. W nim pola <cell>: pierwsze
 // zajmuje resztę miejsca, pozostałe tyle, ile potrzebują. Tekst i znaczenie pola ustawia program.
 
 //go:embed assets/status.css
@@ -24,7 +25,7 @@ type StatusCell struct {
 
 func init() {
 	register("status", &element{
-		attrs:    map[string]attrSpec{"caption": textLit},
+		attrs:    map[string]attrSpec{"caption": textLit, "anchor": enum("window")},
 		children: []string{"cell"},
 		bottom:   true, leaf: true, container: true,
 		check: func(p *parser, n *Node) {
@@ -70,7 +71,8 @@ func renderStatus(r *renderer, n *Node, c ctx) {
 		label = r.message("status")
 	}
 	// role="status": czytnik ekranu odczytuje zmianę bez przenoszenia kursora.
-	r.tag("footer", a("class", "sf-status-bar"), a("data-sf-node", n.Key), a("role", "status"), a("aria-label", label))
+	r.tag("footer", a("class", "sf-status-bar"), a("data-sf-node", n.Key), a("role", "status"), a("aria-label", label),
+		opt("data-sf-anchor", r.lit(n, "anchor")))
 	for _, ch := range n.Children {
 		text, tone := cellState(r.st, ch)
 		class := "sf-cell"

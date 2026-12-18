@@ -8,3 +8,8 @@
 .sf-cell + .sf-cell { border-left: 1px solid var(--sf-line); }
 .sf-cell:last-child { padding-right: 0; }
 .sf-cell[class*="sf-tone-"] { color: var(--tone-text, var(--tone)); }
+/* anchor="window": formularz zajmuje co najmniej wysokość okna, a pasek stoi na jego dole także pod krótką treścią. */
+.sf-form:has(> .sf-status-bar[data-sf-anchor="window"]) {
+  display: flex; flex-direction: column; min-height: calc(100dvh - 2rem); margin-bottom: 0;
+}
+.sf-status-bar[data-sf-anchor="window"] { margin-top: auto; }

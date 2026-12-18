@@ -87,6 +87,20 @@ func TestStatusBar(t *testing.T) {
 	if strings.Index(page, `class="sf-status-bar"`) < strings.Index(page, `data-sf-value="B"`) {
 		t.Error("the status bar should stand at the end")
 	}
+	if strings.Contains(page, "data-sf-anchor") {
+		t.Error("without anchor the status bar should follow the content")
+	}
+	anchored, err := Parse(strings.NewReader(strings.Replace(splitForm, "<status>", `<status anchor="window">`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var html strings.Builder
+	if err := anchored.HTML(&html, nil); err != nil || !strings.Contains(html.String(), `data-sf-anchor="window"`) {
+		t.Errorf("anchor=\"window\" should reach the page: %v", err)
+	}
+	if !strings.Contains(Stylesheet(), `.sf-status-bar[data-sf-anchor="window"]`) {
+		t.Error("the stylesheet lacks the window anchor")
+	}
 	var text strings.Builder
 	if err := rt.Text(&text, TextOptions{Width: 60}); err != nil || !strings.Contains(text.String(), "Błąd zapisu | Stałe") {
 		t.Errorf("text: %v\n%s", err, text.String())
@@ -102,6 +116,7 @@ func TestSplitAndStatusChecked(t *testing.T) {
 		`<split>` + strings.ReplaceAll(g, "%s", "A") + `</split>`:       CodeMisplacedElement,
 		`<split>` + two + strings.ReplaceAll(g, "%s", "C") + `</split>`: CodeMisplacedElement,
 		`<split first="third">` + two + `</split>`:                      CodeBadValue,
+		`<status anchor="page"><cell text="x"/></status>`:               CodeBadValue,
 		`<status/>`:                CodeMissingAttribute,
 		`<status><cell/></status>`: CodeMissingAttribute,
 		`<status><cell text="A" tone="red"/></status>`:                       CodeBadValue,

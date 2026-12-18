@@ -27,3 +27,17 @@ Commit 8ed7cb1, both fuzzers at once (12 processes), binaries built on the stati
 no new seeds in `testdata/fuzz`; the job's fuzz cache was removed afterwards. Not in this campaign: `FuzzFormats` (field
 formats, present in 8ed7cb1) and `FuzzRoundTrip`. The code has changed since 8ed7cb1 (spelling, inherited attributes, text
 renderer, copy events), so these hours count for that commit only.
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzForm` | M5 Pro (darwin/arm64, Apple M5 Pro) | 2026-12-17 16:45 – 17:37 | 0.9 h | 4 | 3.4 (51 min × 4) | 75.0 million | 811 | 1 (below) |
+| `FuzzFormats` | M5 Pro (darwin/arm64, Apple M5 Pro) | 2026-12-17 16:45 – 22:45 | 6.0 h | 4 | 24 (6 h × 4) | 897.7 million | 289 | none |
+| `FuzzEvent` | M5 Pro (darwin/arm64, Apple M5 Pro) | 2026-12-17 16:45 – 22:45 | 6.0 h | 4 | 24 (6 h × 4) | 24.2 million | 2908 | none |
+
+Commit cb9d356, three fuzzers at once (12 processes), binaries built on the station with `-fuzz` (`gathering baseline
+coverage` at the start of each log), Go 1.26.6; job `gosformgo/gosformgo-cb9d356`. `FuzzForm` stopped at its first finding:
+a collapsed group with an empty caption ended its text line with a space inside the bold style, so the coloured text
+and the plain text differed (the check that colours never change the text). Fixed on 2026-12-17: trailing spaces are now
+trimmed together with style markers; the input is a seed in `sform/testdata/fuzz/FuzzForm/9b49a318f46abd0d`. The job's
+fuzz cache was removed afterwards. A second job on the same commit (`gosformgo-cb9d356-2`, `FuzzForm` only) was still
+running when this entry was written; it tests the code before the fix.

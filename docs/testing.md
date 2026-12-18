@@ -581,3 +581,11 @@ i pasek stanu razem). Przykład `33-split` w galerii, wzorce tekstu dopisane. Ch
 przeciągnięcie granicy myszą, Home → 20%, dwie strzałki → 30%, trzy kolejne → 45% i po odświeżeniu strony nadal 45%;
 w wąskim podglądzie części stoją jedna pod drugą; przy treści wyższej niż okno pasek stanu stoi na dole okna (dół paska
 = wysokość okna, 836 px).
+
+## 2026-12-18: pasek stanu na dole okna i poprawka z fuzzingu
+
+`<status anchor="window">`: `TestStatusBar` sprawdza, że bez atrybutu strona go nie ma, a z nim ma `data-sf-anchor`
+i regułę w arkuszu; `TestSplitAndStatusChecked` odrzuca inną wartość. Chrome (8766, podgląd „Podział okna i pasek
+stanu”): krótki formularz, dół paska 658,5 px przy wysokości okna 658 px, bez przewijania; z treścią o 2000 px wyższą
+i przewinięciem o 500 px pasek nadal na dole okna. Poprawka końcowych spacji w tekście (błąd z kampanii `cb9d356`,
+`docs/test-log.md`): ziarno `FuzzForm/9b49a318f46abd0d` przechodzi; `FuzzForm` lokalnie 90 s, `-parallel 2`, bez błędów.

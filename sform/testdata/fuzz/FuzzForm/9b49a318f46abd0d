@@ -1,0 +1,2 @@
+go test fuzz v1
+string("<form name=\"A\"><group caption=\"\"collapsible=\"true\"collapsed=\"true\"></group></form>")

@@ -19,7 +19,7 @@
     </group>
   </split>
   <note>Pasek stanu stoi na końcu formularza i trzyma się dołu okna. Tekst i znaczenie pól ustawia program (StatusCell: Text, Tone); pierwsze pole zajmuje resztę miejsca.</note>
-  <status>
+  <status anchor="window">
     <cell name="State" text="Gotowy"/>
     <cell name="Saved" text="Zapisano 12:04" tone="success"/>
     <cell text="Pozycji: 4"/>

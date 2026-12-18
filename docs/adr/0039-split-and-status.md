@@ -36,6 +36,8 @@ i pasku narzędzi (ADR 0038) Michał poprosił o oba (2026-12-17), żeby domkną
    znaczenia notatki (`neutral`, `info`, `success`, `warning`, `danger`).
 7. **[P] Wygląd paska stanu:** pierwsze pole zajmuje resztę miejsca, pozostałe tyle, ile potrzebują, rozdzielone kreską.
    Przy długiej treści pasek trzyma się dołu okna; przy krótkiej stoi pod treścią (nie na dole pustego okna).
+   **[U] Opt-in `anchor="window"`** (decyzja Michała z 2026-12-18): pasek należy do okna i stoi na jego dole także pod
+   krótką treścią, jak w Delphi (formularz zajmuje wtedy co najmniej wysokość okna). Tekst bez zmian, bo nie ma okna.
    `role="status"`: czytnik ekranu odczytuje zmianę bez przenoszenia kursora. Tekst: kreska i pola w jednym wierszu.
 
 ## Konsekwencje
