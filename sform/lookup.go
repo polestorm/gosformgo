@@ -37,7 +37,8 @@ type Lookup[R any] struct {
 type lookupState struct {
 	open  bool
 	text  string        // co użytkownik wpisał
-	found reflect.Value // []R z ostatniego szukania
+	found reflect.Value // []R z ostatniego szukania, najwyżej lookupLimit
+	total int           // ile zapisów program znalazł, zanim lista je przycięła
 }
 
 // Set chooses a record.
@@ -73,11 +74,15 @@ type lookupBinding interface {
 	find(text string) reflect.Value
 	pick(row reflect.Value)
 	clear()
+	// Okno przeglądania (lookup_browse.go).
+	registerBrowser(a *App, form *Form) error
+	browser(rows reflect.Value, caption string, loc locale) any
+	browsed(d any) (reflect.Value, bool)
 }
 
 func init() {
 	register("lookup", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit}),
+		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit, "browse": enum("dialog")}),
 		// Kolumny listy podpowiedzi są polami zapisu, jak kolumny tabeli; procedura zmiany nie dostaje wiersza.
 		children: []string{"column"},
 		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: []string{"onchange"}, record: true,
@@ -118,6 +123,7 @@ func init() {
 		preview:   previewLookupField,
 		fieldType: func(c Contract, name string) string { return "sform.Lookup[" + c.FormName + name + "Row]" },
 		event:     lookupEvent,
+		dialogs:   lookupDialogs,
 		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
 			row, ok := b.ext.(lookupBinding).chosen()
 			if !ok {
@@ -240,13 +246,15 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		if len(rest) > 200 {
 			return
 		}
-		st.open, st.text, st.found = true, rest, limited(findRecords(rt, n, rest, lb.find))
+		all := findRecords(rt, n, rest, lb.find)
+		st.open, st.text, st.found, st.total = true, rest, limited(all), all.Len()
 	case "open":
 		text := ""
 		if row, ok := lb.chosen(); ok {
 			text = lookupField(row, lookupDisplay(n), rt.locale())
 		}
-		st.open, st.text, st.found = true, text, limited(findRecords(rt, n, "", lb.find))
+		all := findRecords(rt, n, "", lb.find)
+		st.open, st.text, st.found, st.total = true, text, limited(all), all.Len()
 	case "leave":
 		label := func(row reflect.Value) string { return lookupField(row, lookupDisplay(n), rt.locale()) }
 		row, was := lb.chosen()
@@ -259,7 +267,13 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			lb.pick(found.Index(i))
 			changed()
 		}
+	case "browse":
+		browseRecords(rt, n, lb, rest, changed)
 	case "pick":
+		if rest == "all" && st.open && st.total > st.found.Len() {
+			browseRecords(rt, n, lb, st.text, changed)
+			break
+		}
 		i, err := strconv.Atoi(rest)
 		if err != nil || !st.open || !st.found.IsValid() || i < 0 || i >= st.found.Len() {
 			return // strona wybiera tylko spośród zapisów, które program jej pokazał
@@ -389,7 +403,7 @@ func inputLookup(r *renderer, ct control) {
 	if ct.table != nil {
 		at = append(at, a("data-sf-lookup", ct.table.Key), a("data-sf-cell", strconv.Itoa(ct.row)+"."+n.attrs["name"].Raw))
 	} else {
-		at = append(at, a("data-sf-lookup", n.Key))
+		at = append(at, a("data-sf-lookup", n.Key), on("data-sf-browse", canBrowse(r.st, n)))
 		r.snap.clickable[n.Key] = ct.enabled && !ct.readonly
 	}
 	r.tag("div", at...)
@@ -404,13 +418,14 @@ func inputLookup(r *renderer, ct control) {
 		r.end("span")
 	}
 	if st.open {
-		lookupList(r, ct, st.found)
+		lookupList(r, ct, st)
 	}
 	r.end("div")
 }
 
 // lookupList rysuje znalezione zapisy w kolumnach z pliku; bez kolumn pokazuje nazwę zapisu.
-func lookupList(r *renderer, ct control, found reflect.Value) {
+func lookupList(r *renderer, ct control, st lookupState) {
+	found := st.found
 	loc, cols := r.st.loc(), ct.n.Children
 	// Długa lista przewija się; tabindex -1, żeby Tab szedł do następnego pola, a nie w przewijany obszar.
 	r.tag("div", a("class", "sf-lookup-list"), a("tabindex", "-1"))
@@ -450,6 +465,7 @@ func lookupList(r *renderer, ct control, found reflect.Value) {
 		r.esc(loc.msg("lookup-none"))
 		r.b.WriteString("</td></tr>\n")
 	}
+	moreRow(r, ct, st, len(cols))
 	r.b.WriteString("</tbody></table>")
 	r.end("div")
 }

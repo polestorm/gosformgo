@@ -14,7 +14,8 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
 3. **[U] Okno modalne jest w MVP.** `ShowModal` wstrzymuje procedurę do zamknięcia okna i zwraca jego wynik,
    jak w Delphi. Formularz pod spodem jest w tym czasie niedostępny: jego adres prowadzi do okna modalnego,
    a zdarzenia są odrzucane. [P] Wynik to tekst (`"yes"`), nie stała liczbowa.
-4. **[P] Okno modalne to osobna strona** w wyglądzie karty na przyciemnionym tle, nie nakładka nad formularzem.
+4. **[U] Okno modalne to osobna strona** (decyzja Michała z 2026-12-18: zostaje, bo ta sama karta, prostszy
+   i bezpieczniejszy kod) w wyglądzie karty na przyciemnionym tle, nie nakładka nad formularzem.
    Powód: jedna zasada (jeden formularz = jedna strona), bez drugiego drzewa w dokumencie. Nakładka może
    zastąpić to później bez zmiany API.
 5. **[U] Postęp to element `<progress name="…" label="…">`** i typ `sform.Progress`: `Start(max, tekst)`,

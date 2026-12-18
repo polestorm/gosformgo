@@ -73,6 +73,8 @@ type element struct {
 	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
 	plainEvents []string
+	// dialogs rejestruje okna, które element otwiera sam (przeglądanie listy wyboru), gdy formularz trafia do App.
+	dialogs func(a *App, form *Form, n *Node, b *binding) error
 	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
 	innerNames bool
 	// rowFields: pola, które szkielet dopisuje do struktury wiersza poza kolumnami.

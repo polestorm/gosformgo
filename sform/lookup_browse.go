@@ -1,0 +1,141 @@
+package sform
+
+import (
+	"encoding/xml"
+	"reflect"
+	"strconv"
+	"strings"
+)
+
+// Przeglądanie listy wyboru w oknie (ADR 0013 pkt 9, opt-in browse="dialog"). Rozwijana lista pokazuje najwyżej
+// 20 zapisów; gdy program znalazł więcej, na jej końcu stoi „Pokaż wszystkie (N)…”, a strzałka pola otwiera od
+// razu okno. Okno to zwykły formularz z RegisterDialog (jak Ask), z tabelą przeglądową o kolumnach listy:
+// sortowanie, filtry kolumn i strony robi tabela. Rejestruje je sam element, gdy formularz trafia do App; bez
+// App (podgląd, samo Bind) pole działa jak bez browse.
+
+// lookupBrowser to okno przeglądania dla zapisu R.
+type lookupBrowser[R any] struct {
+	Rows           Table[R]
+	Choose, Cancel Button
+	Window
+
+	caption, choose, cancel string
+}
+
+func (b *lookupBrowser[R]) Caption() string    { return b.caption }
+func (b *lookupBrowser[R]) ChooseText() string { return b.choose }
+func (b *lookupBrowser[R]) CancelText() string { return b.cancel }
+func (b *lookupBrowser[R]) Picked() bool       { return b.Rows.Current() != nil }
+
+// RowsOpen: dwuklik albo Enter w wierszu wybiera go od razu.
+func (b *lookupBrowser[R]) RowsOpen(row int) {
+	b.Rows.Selected = row
+	b.Window.CloseWith("ok")
+}
+
+func (l *Lookup[R]) registerBrowser(a *App, form *Form) error {
+	return RegisterDialog[lookupBrowser[R]](a, form)
+}
+
+func (l *Lookup[R]) browser(rows reflect.Value, caption string, loc locale) any {
+	found, _ := rows.Interface().([]R)
+	return &lookupBrowser[R]{Rows: Table[R]{Rows: found}, caption: caption, choose: loc.msg("browse-choose"), cancel: loc.msg("browse-cancel")}
+}
+
+func (l *Lookup[R]) browsed(d any) (reflect.Value, bool) {
+	cur := d.(*lookupBrowser[R]).Rows.Current()
+	if cur == nil {
+		return reflect.Value{}, false
+	}
+	return reflect.ValueOf(cur).Elem(), true
+}
+
+// browseName to nazwa okna przeglądania pola: osobna dla każdego pola, bo kolumny są jego.
+func browseName(form *Form, n *Node) string {
+	return "SformBrowse" + form.Contract.FormName + n.attrs["name"].Raw
+}
+
+// browserSource składa plik okna: tabela z kolumnami listy i dwa przyciski. Podpis kolumny w klamrach należy do
+// programu formularza, nie do okna, więc kolumna dostaje wtedy nazwę pola.
+func browserSource(form *Form, n *Node) string {
+	attr := func(s string) string {
+		var b strings.Builder
+		xml.EscapeText(&b, []byte(s))
+		return strings.ReplaceAll(b.String(), `"`, "&#34;")
+	}
+	var b strings.Builder
+	b.WriteString(`<form name="` + browseName(form, n) + `" caption="{Caption}" width="wide">` + "\n")
+	b.WriteString(`  <table name="Rows" sortable="true" filterable="true" pagesize="15" onopen="RowsOpen">` + "\n")
+	column := func(field, label string) {
+		if label == "" || strings.HasPrefix(label, "{") {
+			label = field
+		}
+		b.WriteString(`    <column field="` + attr(field) + `" label="` + attr(label) + `"/>` + "\n")
+	}
+	if len(n.Children) == 0 {
+		column(lookupDisplay(n), n.attrs["label"].Raw)
+	}
+	for _, col := range n.Children {
+		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
+	}
+	b.WriteString("  </table>\n  <buttons>\n")
+	b.WriteString(`    <button name="Cancel" caption="{CancelText}" result="cancel"/>` + "\n")
+	b.WriteString(`    <button name="Choose" caption="{ChooseText}" result="ok" enabled="{Picked}"/>` + "\n")
+	b.WriteString("  </buttons>\n</form>")
+	return b.String()
+}
+
+// lookupDialogs to zaczep dialogs elementu: pole z browse="dialog" dostaje swoje okno przeglądania.
+func lookupDialogs(a *App, form *Form, n *Node, b *binding) error {
+	if n.attrs["browse"].Raw != "dialog" || b == nil {
+		return nil
+	}
+	lb, ok := b.ext.(lookupBinding)
+	if !ok {
+		return nil
+	}
+	browse, err := Parse(strings.NewReader(browserSource(form, n)))
+	if err != nil {
+		return err
+	}
+	return lb.registerBrowser(a, browse)
+}
+
+// canBrowse mówi, czy pole może otworzyć okno przeglądania: ma browse="dialog" i stoi w oknie programu (App).
+func canBrowse(s state, n *Node) bool {
+	rt, ok := s.(*Runtime)
+	return ok && n.attrs["browse"].Raw == "dialog" && rt.app != nil && rt.app.classes[browseName(rt.form, n)] != nil
+}
+
+// browseRecords otwiera okno przeglądania ze wszystkim, co program znalazł dla tekstu; wybrany wiersz wybiera
+// zapis w polu.
+func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed func()) {
+	if len(text) > 200 || !canBrowse(rt, n) {
+		return
+	}
+	*lb.state() = lookupState{}
+	caption, _ := rt.textProp(n, "label")
+	if caption == "" {
+		caption = rt.locale().msg("browse-title")
+	}
+	d := lb.browser(findRecords(rt, n, text, lb.find), caption, rt.locale())
+	if rt.showModal(browseName(rt.form, n), []any{d}) != "ok" {
+		return
+	}
+	if row, ok := lb.browsed(d); ok {
+		lb.pick(row)
+		changed()
+	}
+}
+
+// moreRow dopisuje na końcu rozwijanej listy wiersz „Pokaż wszystkie (N)…”, gdy program znalazł więcej, niż lista
+// pokazuje, a pole umie otworzyć okno przeglądania.
+func moreRow(r *renderer, ct control, st lookupState, columns int) {
+	if ct.table != nil || !canBrowse(r.st, ct.n) || st.total <= st.found.Len() {
+		return
+	}
+	r.tag("tr", a("role", "option"), a("class", "sf-lookup-more"), a("id", ct.id+"-opt-all"), a("data-sf-pick", "all"))
+	r.tag("td", a("colspan", strconv.Itoa(max(columns, 1))))
+	r.esc(strings.Replace(r.st.loc().msg("lookup-all"), "%d", strconv.Itoa(st.total), 1))
+	r.b.WriteString("</td></tr>\n")
+}

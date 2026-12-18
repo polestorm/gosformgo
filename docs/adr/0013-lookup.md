@@ -29,7 +29,7 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    ma cały wybrany zapis, więc nie potrzeba osobnej procedury „klucz → nazwa”. Szukanie jest polem `Find`,
    a nie nazwą w pliku, tak jak `Table.Source`.
 4. **[P] `display`** nazywa pole pokazywane w polu po wyborze; domyślnie pierwsza kolumna.
-5. **[P] Najwyżej 20 zapisów naraz**; resztę zawęża dalsze pisanie. Strona może wybrać tylko zapis z listy,
+5. **[U] Najwyżej 20 zapisów naraz** (decyzja Michała z 2026-12-18, razem z pkt 9); resztę zawęża dalsze pisanie. Strona może wybrać tylko zapis z listy,
    którą program właśnie pokazał (numer na liście, nie klucz), więc nie wskaże zapisu, którego nie widziała.
 6. **[P] Zachowanie:** szukanie 200 ms po ostatnim znaku; strzałka w dół otwiera listę także przy pustym polu;
    strzałki chodzą po liście, Enter wybiera (jedyny wynik także bez wskazania), Esc zamyka i zostawia
@@ -51,6 +51,17 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    **[P]** Pole wiersza jest całym zapisem (strukturą), a komórka pokazuje wynik jego metody `String()`.
    `source` nazywa metodę programu `func(text string) []T`; jej typ i pola kolumn sprawdza start programu.
 8. **[P] `source` działa też w samodzielnym `<lookup>`**, zamiast przypisania `Find`.
+9. **[U] Przeglądanie w oknie, opt-in `browse="dialog"`** (propozycja Michała, przyjęta 2026-12-18). Rozwijana
+   lista zostaje, jak jest; gdy program znalazł więcej niż 20 zapisów, na jej końcu stoi „Pokaż wszystkie (N)…”,
+   a przycisk ze strzałką w polu otwiera okno od razu (z tym, co wpisano). Okno jest modalne: tabela przeglądowa
+   (ADR 0012) z kolumnami listy, sortowaniem, filtrami kolumn i stronami po 15 wierszy, oraz „Wybierz” i „Anuluj”;
+   dwuklik albo Enter w wierszu wybiera od razu, a wybór woła `onchange` jak wybór z listy. Okno dostaje wszystko,
+   co `Find` (albo `source`) oddał dla wpisanego tekstu; strona nadal nie dostaje całej kartoteki, tylko stronę
+   tabeli. Progu w pliku nie ma: liczbę zapisów zna program, nie formularz.
+   [P] Szczegóły: okno to formularz z `RegisterDialog` (jak `Ask`), który element rejestruje sam przy dodaniu
+   formularza do `App` (zaczep `dialogs` w rejestrze); kolumna z brakującym polem zapisu zatrzymuje `App.Add` (K3).
+   Podpis kolumny w klamrach należy do programu formularza, więc w oknie kolumna nosi nazwę pola. Bez `App`
+   (podgląd, samo `Bind`) pole działa jak bez `browse`. W komórce tabeli okna nie ma.
 
 ## Czego nie ma
 

@@ -65,7 +65,7 @@
       e.preventDefault();
       var at = marked(box);
       if (at < 0 && count === 1) at = 0;
-      if (at >= 0) { typed = null; tell(box, "pick:" + at); }
+      if (at >= 0) { typed = null; tell(box, "pick:" + options(box)[at].getAttribute("data-sf-pick")); }
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       typed = null;
@@ -81,7 +81,9 @@
       var input = boxOf(arrow).querySelector("input");
       input.focus();
       typed = null;
-      if (input.hasAttribute("data-sf-open")) tell(boxOf(arrow), "close:");
+      // browse="dialog": strzałka otwiera okno przeglądania z tym, co wpisano (ADR 0013 pkt 9).
+      if (boxOf(arrow).hasAttribute("data-sf-browse")) tell(boxOf(arrow), "browse:" + (input.value === input.defaultValue ? "" : input.value));
+      else if (input.hasAttribute("data-sf-open")) tell(boxOf(arrow), "close:");
       else show(boxOf(arrow), input);
       return;
     }

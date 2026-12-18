@@ -589,3 +589,15 @@ i regułę w arkuszu; `TestSplitAndStatusChecked` odrzuca inną wartość. Chrom
 stanu”): krótki formularz, dół paska 658,5 px przy wysokości okna 658 px, bez przewijania; z treścią o 2000 px wyższą
 i przewinięciem o 500 px pasek nadal na dole okna. Poprawka końcowych spacji w tekście (błąd z kampanii `cb9d356`,
 `docs/test-log.md`): ziarno `FuzzForm/9b49a318f46abd0d` przechodzi; `FuzzForm` lokalnie 90 s, `-parallel 2`, bez błędów.
+
+## 2026-12-18: przeglądanie listy wyboru w oknie (ADR 0013 pkt 9)
+
+`TestLookupBrowsesInDialog`: w `App` tylko pole z `browse="dialog"` dostaje okno; lista przycięta do 20 z 30 ma
+„Pokaż wszystkie (30)…”, wybór tego wiersza prowadzi do okna (karta, podpisy kolumn także z cudzysłowem, 15 wierszy na
+stronie), otwarcie wiersza wraca do formularza i wybiera zapis z jednym `onchange`; `browse:` z tekstem pokazuje to,
+co program znalazł dla tekstu, a „Anuluj” zostawia wybór; bez `App` pole nie ma okna. `TestLookupBrowseChecked`: inna
+wartość `browse` to `CodeBadValue`, kolumna bez pola w zapisie zatrzymuje `App.Add`. Chrome (8766, faktura w demo,
+kartoteka 60 nabywców): strzałka w dół otwiera listę z 21 pozycjami, ostatnia „Pokaż wszystkie (60)…”, Enter na niej
+otwiera okno „Nabywca” (1–15 z 60, 4 strony); filtr Miasto „Lublin” zostawia 8 wierszy; wskazanie wiersza włącza
+„Wybierz”, a „Wybierz” wraca z „Perła Serwis” w polu; przycisk ze strzałką otwiera okno od razu, dwuklik w wierszu
+wybiera „Mewa Handel”, kursor wraca do pola.

@@ -147,6 +147,9 @@ func (a *App) Add(form *Form, target any) (*Runtime, error) {
 	if err := a.addClass(cl); err != nil {
 		return nil, err
 	}
+	if err := a.elementDialogs(form, rt); err != nil {
+		return nil, err
+	}
 	a.adopt(rt, cl)
 	rt.path, rt.base = name+"/", "../"
 	return rt, nil
@@ -219,7 +222,22 @@ func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), cl
 	warn(form.Contract.FormName, rt)
 	cl.name, cl.form = form.Contract.FormName, form
 	cl.create = func(c *Create) (any, error) { return create(c) }
-	return a.addClass(&cl)
+	if err := a.addClass(&cl); err != nil {
+		return err
+	}
+	return a.elementDialogs(form, rt)
+}
+
+// elementDialogs rejestruje okna, które elementy formularza otwierają same (zaczep dialogs w rejestrze).
+func (a *App) elementDialogs(form *Form, rt *Runtime) error {
+	for _, n := range form.order {
+		if hook := vocabulary[n.Kind].dialogs; hook != nil {
+			if err := hook(a, form, n, rt.bound[n.Key]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // instance zwraca egzemplarz klasy dla właściciela: istniejący (formularz dodany albo jednoegzemplarzowy)
@@ -559,7 +577,10 @@ func (w *Window) app() *Runtime {
 
 // target zwraca egzemplarz formularza, który procedura chce pokazać.
 func (w *Window) target(form string, arg []any) (*Runtime, *Runtime) {
-	rt := w.app()
+	return w.app().target(form, arg)
+}
+
+func (rt *Runtime) target(form string, arg []any) (*Runtime, *Runtime) {
 	cl := rt.app.classes[form]
 	if cl == nil {
 		panic("sform: the application has no form named " + form)
@@ -594,11 +615,15 @@ func (w *Window) Open(form string, arg ...any) {
 // form gave to CloseWith or the result of the button that closed it, or "" for Close. While the modal window is open this form cannot be used. Call it
 // only from an event procedure.
 func (w *Window) ShowModal(form string, arg ...any) string {
-	rt := w.app()
+	return w.app().showModal(form, arg)
+}
+
+// showModal: ShowModal dla procedury programu i dla okien, które otwiera sama biblioteka (przeglądanie listy).
+func (rt *Runtime) showModal(form string, arg []any) string {
 	if !rt.inEvent {
 		panic("sform: ShowModal can be called only from an event procedure")
 	}
-	rt, target := w.target(form, arg)
+	rt, target := rt.target(form, arg)
 	if target == rt {
 		panic("sform: a form cannot show itself as a modal window")
 	}

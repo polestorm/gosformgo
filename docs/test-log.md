@@ -39,5 +39,11 @@ coverage` at the start of each log), Go 1.26.6; job `gosformgo/gosformgo-cb9d356
 a collapsed group with an empty caption ended its text line with a space inside the bold style, so the coloured text
 and the plain text differed (the check that colours never change the text). Fixed on 2026-12-17: trailing spaces are now
 trimmed together with style markers; the input is a seed in `sform/testdata/fuzz/FuzzForm/9b49a318f46abd0d`. The job's
-fuzz cache was removed afterwards. A second job on the same commit (`gosformgo-cb9d356-2`, `FuzzForm` only) was still
-running when this entry was written; it tests the code before the fix.
+fuzz cache was removed afterwards.
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzRoundTrip` | M5 Pro (darwin/arm64, Apple M5 Pro) | 2026-12-17 22:45 – 2026-12-18 00:45 | 2.0 h | 12 | 24 (2 h × 12) | 771.0 million | not counted | none |
+
+Commit cb9d356, job `gosformgo/gosformgo-cb9d356-2` (package `cmd/sformdemo`, the rich-text editor), same build as above.
+The fuzz cache was removed before its entries were counted.

@@ -108,6 +108,18 @@ var invoiceCustomers = []InvoiceCustomer{
 	{11, "Kormoran Meble", "7390207757", "Olsztyn"}, {12, "Łąka i Synowie", "9462068994", "Lublin"},
 }
 
+// Kartoteka ma więcej nabywców, niż rozwijana lista pokazuje naraz (20), żeby było co przeglądać w oknie
+// (browse="dialog"). Nazwy i numery są zmyślone.
+func init() {
+	cities := []string{"Warszawa", "Kraków", "Poznań", "Gdańsk", "Lublin", "Wrocław", "Szczecin"}
+	for _, first := range []string{"Mewa", "Nord", "Orzeł", "Perła", "Rondo", "Sokół", "Tęcza", "Wisła"} {
+		for _, second := range []string{"Handel", "Serwis", "Budownictwo", "Logistyka", "Media", "Rolnictwo"} {
+			id := len(invoiceCustomers) + 1
+			invoiceCustomers = append(invoiceCustomers, InvoiceCustomer{id, first + " " + second, fmt.Sprintf("%010d", 1000000000+id*7919), cities[id%len(cities)]})
+		}
+	}
+}
+
 // findCustomers szuka nabywców po fragmencie nazwy, NIP-u albo miasta.
 func findCustomers(text string) []InvoiceCustomer {
 	text = strings.ToLower(strings.TrimSpace(text))

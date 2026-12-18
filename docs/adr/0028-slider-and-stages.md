@@ -18,8 +18,10 @@ jakości przechodzi etapy, a znaczek stanu pokazuje tylko bieżący: nie widać,
    Gdy takie pozycje poda program, kontrolka jest zwykłą listą.
 5. **[P] `vertical="true"` ustawia suwak pionowo**, z początkiem skali na dole. To układ, o którym decyduje treść (poziom,
    temperatura), dlatego jest w pliku.
-6. **[P] Nietknięty suwak nie ma wartości.** Uchwyt jest pusty, obok stoi „nie wybrano”, program dostaje puste pole,
-   a `required` wymaga ruchu. Inaczej ocena „małe” mogłaby trafić do zapisu bez niczyjej decyzji. Pierwsza strzałka albo
+6. **[U] Suwak bez wartości jest pusty** (decyzja Michała z 2026-12-18, po doprecyzowaniu). Wartość początkowa od
+   programu stoi na suwaku, a nietknięty suwak ją zostawia. Pusty jest tylko suwak, któremu nikt nie dał wartości (jak
+   puste pole edycyjne): uchwyt jest pusty, obok stoi „nie wybrano”, program dostaje puste pole, a `required` wymaga
+   ruchu. Inaczej ocena „małe” mogłaby trafić do zapisu bez niczyjej decyzji. Pierwsza strzałka albo
    kliknięcie początku skali wybiera początek. Pole nieobowiązkowe czyści × albo Delete.
 7. **[P] Wartość od programu poza krokiem albo poza skalą** zostaje pokazana słowami, dopóki nikt nie ruszy suwaka.
 8. **[P] W komórce tabeli suwaka nie ma**: w wierszu nie ma na niego miejsca.

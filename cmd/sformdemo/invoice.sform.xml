@@ -4,7 +4,7 @@
     <fields columns="2">
       <edit name="Number" label="Numer" readonly="true"/>
       <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
-      <lookup name="Customer" label="Nabywca" required="true" placeholder="nazwa, NIP albo miasto" hint="Zacznij pisać albo naciśnij strzałkę w dół.">
+      <lookup name="Customer" label="Nabywca" required="true" browse="dialog" placeholder="nazwa, NIP albo miasto" hint="Zacznij pisać albo naciśnij strzałkę w dół; przycisk ze strzałką otwiera okno z całą kartoteką.">
         <column field="Name" label="Nazwa"/>
         <column field="NIP" label="NIP"/>
         <column field="City" label="Miasto"/>

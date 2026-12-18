@@ -20,7 +20,7 @@ Krok 4c (edycja w tabeli, ADR 0012 pkt 21–28) wykonany; edytor kolumny w zapis
 Krok 4d (podsumowanie i zaznaczanie wielu wierszy, pkt 29–30) wykonany; eksport CSV odłożony.
 Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); zastąpiła ją
 karta niezgodności według QMS (`cmd/sformdemo/nonconformity.*`, krok 4e, nowe K9). Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
-zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013),
+zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013; okno przeglądania `browse="dialog"` w `lookup_browse.go`, rejestrowane zaczepem `dialogs`),
 `<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Ikony przez znaczenie: `icon`,
 lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`).
 Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartością daje hak `problem` albo `empty`.

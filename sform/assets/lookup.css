@@ -19,3 +19,4 @@
 .sf-lookup-list tr[data-sf-pick] { cursor: pointer; }
 .sf-lookup-list tr[data-sf-pick]:hover, .sf-lookup-list tr.sf-lookup-at { background: var(--sf-accent); color: var(--sf-accent-text); }
 .sf-lookup-none td { color: var(--sf-muted); }
+.sf-lookup-more td { color: var(--sf-accent, inherit); font-style: italic; border-top: 1px solid var(--sf-line); }
