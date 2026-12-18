@@ -613,3 +613,22 @@ w polu nieobowiązkowym z wyborem pokazuje „Wyczyść wybór”, a bez wyboru 
 z jednym `onchange`. Chrome (8766, faktura): „…” stoi między tekstem a strzałką, oddzielony kreską; kliknięcie otwiera
 okno, w którym „Wyczyść wybór” jest ukryty (pole obowiązkowe); strzałka rozwija listę (21 pozycji); po wpisaniu „Gda”
 Ctrl+Enter otwiera okno z 9 nabywcami z Gdańska.
+
+## 2026-12-18: pytanie przed czynnością (ADR 0040)
+
+`TestConfirmAsksBeforeTheAction` (przez `App`): przycisk z `confirm` przenosi stronę do okna pytania z „Tak” i „Nie”
+(„Nie” domyślne, na końcu); „Nie” nie woła `onclick`, „Tak” woła; pozycja menu tak samo; lista plików z
+`confirmdelete` po „Nie” zostawia plik, po „Tak” usuwa właściwy; tabela pyta tekstem od programu (`{RowQuestion}`,
+nazwa wiersza) i po „Tak” usuwa wiersz; bez `App` kliknięcie idzie bez pytania. `TestConfirmChecked`: `confirmdelete`
+bez `deletable` to `CodeConflict`, `confirm` na polu edycyjnym to `CodeUnknownAttribute`. W przeglądarce nie
+sprawdzane osobno: okno to `Ask`, sprawdzone wcześniej.
+
+## 2026-12-18: czynności standardowe (ADR 0041)
+
+`TestActionRunsTheStandardAction`: formularz z `events="by-name"` i elementami z `type` ma w kontrakcie tylko metodę
+`Action`; `save` z pustym polem obowiązkowym nie dochodzi do programu, a pole pokazuje błąd; `cancel`, pozycja menu
+`new`, przycisk paska `next` i poprawny `save` wołają `Action` z właściwą czynnością, po kolei; błąd pola ustawiony
+w `Action` widać na stronie; szkielet ma `func (f *ActionForm) Action(a sform.Action) {}`. `TestActionChecked`: `type`
+z `onclick` to `CodeConflict`, `type="print"` to `CodeBadValue`, `type` na polu edycyjnym to `CodeUnknownAttribute`,
+program bez `Action` nie przechodzi `Bind`. Przykład `goslogicgo/examples/shop/ProductForm.sform.xml` przechodzi
+`sform check`. Galeria „Menu i pasek narzędzi” używa `type="new"` i `type="save"` w menu i na pasku.

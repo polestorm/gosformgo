@@ -65,6 +65,8 @@ type Handler struct {
 	// Optional is set for a procedure the form names by convention, not in an attribute (events="by-name"):
 	// the program may leave it out, the click then does nothing and Runtime.Warnings lists it.
 	Optional bool
+	// Action is set for the method that runs the standard actions (type="…"): Action(a sform.Action).
+	Action bool
 }
 
 // TableContract lists the fields of one row of a table.
@@ -172,6 +174,7 @@ type declared struct {
 	line         int
 	row          bool // procedura tabeli: dostaje numer wiersza
 	optional     bool // z events="by-name": program może jej nie mieć
+	action       bool // metoda czynności standardowych: Action(a sform.Action)
 }
 
 // tableScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
@@ -507,11 +510,12 @@ func (p *parser) finish(root *Node) {
 	}
 	walk(root)
 	p.eventsByName(root)
+	p.actions(root)
 	withRow := map[string]bool{}
 	for _, d := range p.handlers {
 		if claim(d, "event procedure") {
 			withRow[d.name] = d.row
-			p.contract.Handlers = append(p.contract.Handlers, Handler{d.name, d.detail, d.row, d.optional})
+			p.contract.Handlers = append(p.contract.Handlers, Handler{d.name, d.detail, d.row, d.optional, d.action})
 		} else if prev, ok := withRow[d.name]; ok && prev != d.row {
 			p.fail(d.line, CodeNameConflict, "%q is used both as a table's procedure and as another control's", d.name)
 		}
@@ -566,7 +570,8 @@ func (p *parser) eventsByName(root *Node) {
 		name, named := n.attrs["name"]
 		_, click := n.attrs["onclick"]
 		_, result := n.attrs["result"]
-		if named && !inRow && spec.clickable && !click && !result {
+		_, typed := n.attrs["type"]
+		if named && !inRow && spec.clickable && !click && !result && !typed {
 			if _, allowed := spec.attrs["onclick"]; allowed {
 				n.attrs["onclick"] = Value{Raw: name.Raw + "Click"}
 				p.handlers = append(p.handlers, declared{name: name.Raw + "Click", detail: "onclick", line: n.Line, optional: true})

@@ -42,7 +42,7 @@ type Files struct {
 }
 
 func init() {
-	base := attrs(valueControl, map[string]attrSpec{"accept": textLit})
+	base := attrs(valueControl, map[string]attrSpec{"accept": textLit, "confirmdelete": textRef})
 	delete(base, "update")
 	delete(base, "required") // przeglądarka nie zna listy, a program sam wie, ilu plików potrzebuje
 	register("files", &element{
@@ -121,7 +121,7 @@ func filesEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 	number, name, _ := strings.Cut(rest, ":")
 	i, err := strconv.Atoi(number)
-	if f, ok := p.at(i); err != nil || !ok || f.Name != name {
+	if f, ok := p.at(i); err != nil || !ok || f.Name != name || !rt.confirmed(n, "confirmdelete") {
 		return
 	}
 	p.Items = append(p.Items[:i:i], p.Items[i+1:]...)

@@ -45,5 +45,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0037](0037-menu.md) | menu okna `<menu>`/`<submenu>`/`<menuitem>`, skróty jak w Delphi (Ctrl to ⌘ na Macu), zakazane skróty, próba `/play/keys` | 9 |
 | [0038](0038-toolbar.md) | pasek narzędzi `<toolbar>`/`<tool>`: same ikony, zawijanie, tylko na górze, przycisk przełączany | 8 |
 | [0039](0039-split-and-status.md) | podział okna `<split>` z przesuwaną granicą i pasek stanu `<status>`/`<cell>` | 7 |
+| [0040](0040-confirm.md) | pytanie przed czynnością: `confirm` na przycisku, pozycji menu i paska, `confirmdelete` na liście plików i tabeli | 7 |
+| [0041](0041-standard-actions.md) | czynności standardowe: `type="save|delete|new|cancel|first|prior|next|last"` na przycisku, pozycji menu i paska, metoda `Action` | 3, 7 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

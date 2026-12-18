@@ -447,6 +447,9 @@ func (e tableEditor) remove(row int) {
 	} else if row != e.current() && !e.post() && !editAlways(e.n) {
 		return
 	}
+	if !e.rt.confirmed(e.n, "confirmdelete") {
+		return
+	}
 	if _, ok := e.n.attrs["ondelete"]; ok {
 		tableCall(e.rt, e.st, e.n, "ondelete", row)
 		return

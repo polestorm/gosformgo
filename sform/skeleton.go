@@ -72,6 +72,9 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		if h.Row {
 			args = "row int"
 		}
+		if h.Action {
+			args = "a sform.Action"
+		}
 		fmt.Fprintf(&b, "\n// %s handles %s.\nfunc (f *%s) %s(%s) {}\n", h.Name, h.Event, c.FormName, h.Name, args)
 	}
 	for _, v := range c.Values {

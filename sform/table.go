@@ -123,7 +123,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
-			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
+			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "confirmdelete": textRef, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
 			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
 		}),
 		children: []string{"column", "action"},
@@ -131,6 +131,9 @@ func init() {
 		check: func(p *parser, n *Node) {
 			if _, ok := n.attrs["dragselect"]; ok && n.attrs["multiselect"].Raw != "true" {
 				p.fail(n.Line, CodeConflict, `dragselect needs multiselect="true"`)
+			}
+			if _, ok := n.attrs["confirmdelete"]; ok && n.attrs["deletable"].Raw != "true" {
+				p.fail(n.Line, CodeConflict, `confirmdelete needs deletable="true"`)
 			}
 			if editAlways(n) {
 				// Pola przez cały czas: wiersze stoją w kolejności programu i wszystkie naraz.

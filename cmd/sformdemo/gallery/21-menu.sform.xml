@@ -2,8 +2,8 @@
   <!-- Menu stoi na samej górze formularza. Skrót zapisuje się jak w Delphi (Ctrl+S); na Macu działa jako Cmd+S. -->
   <menu>
     <submenu caption="Plik">
-      <menuitem name="New" caption="Nowy" icon="add" shortcut="Ctrl+Shift+E" onclick="NewClick"/>
-      <menuitem name="Save" caption="Zapisz" icon="save" shortcut="Ctrl+S" onclick="SaveClick"/>
+      <menuitem name="New" caption="Nowy" icon="add" shortcut="Ctrl+Shift+E" type="new"/>
+      <menuitem name="Save" caption="Zapisz" icon="save" shortcut="Ctrl+S" type="save"/>
       <menuitem name="Print" caption="Drukuj" icon="print" shortcut="Ctrl+P" onclick="PrintClick"/>
       <submenu caption="Eksport">
         <menuitem name="Csv" caption="Do CSV" onclick="CsvClick"/>
@@ -21,8 +21,8 @@
   <!-- Pasek narzędzi: same ikony, podpis widać w podpowiedzi. Bez akcji: to samo polecenie co w menu woła tę samą
        procedurę. Przycisk przełączany (toggle) trzyma stan w programie, w polu Down. -->
   <toolbar>
-    <tool name="ToolNew" icon="add" caption="Nowy" onclick="NewClick"/>
-    <tool name="ToolSave" icon="save" caption="Zapisz" onclick="SaveClick"/>
+    <tool name="ToolNew" icon="add" caption="Nowy" type="new"/>
+    <tool name="ToolSave" icon="save" caption="Zapisz" type="save"/>
     <tool name="ToolPrint" icon="print" caption="Drukuj" onclick="PrintClick"/>
     <separator/>
     <tool name="ToolFind" icon="search" caption="Znajdź" onclick="FindClick"/>

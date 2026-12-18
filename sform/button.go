@@ -10,8 +10,8 @@ type Button struct {
 func init() {
 	register("button", &element{
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
-			"caption": required(textRef), "enabled": lock(boolRef), "default": boolLit, "cancel": boolLit, "onclick": event, "result": textRef,
-		}),
+			"caption": required(textRef), "enabled": lock(boolRef), "default": boolLit, "cancel": boolLit, "onclick": event, "result": textRef, "confirm": textRef,
+		}, actionAttr),
 		flow: true, leaf: true, clickable: true,
 		check: func(p *parser, n *Node) {
 			p.single(n, "default", "only one button can be the default one")

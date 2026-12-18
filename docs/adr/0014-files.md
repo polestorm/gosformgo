@@ -26,8 +26,9 @@ które trzeba dokładać, otwierać i usuwać.
    listy, którą formularz właśnie pokazuje. Nie wymaga żetonu, tak jak sama strona formularza: niczego nie
    zmienia, a obca strona nie odczyta odpowiedzi.
 5. **[P] Tylko do odczytu** (`readonly`): pliki można otwierać, nie można dokładać ani usuwać.
-6. **[P] Usuwanie bez pytania.** Strona podaje numer i nazwę pliku, więc gdy program zmienił listę w międzyczasie,
-   nie zniknie inny plik.
+6. **[U] Usuwanie bez pytania** (Michał, 2026-12-18). Strona podaje numer i nazwę pliku, więc gdy program zmienił listę
+   w międzyczasie, nie zniknie inny plik. Usunięcie dotyczy listy w pamięci programu; o magazynie (dysk, baza)
+   decyduje program przy zapisie formularza. Pytanie przed usunięciem włącza `confirmdelete="…"` (ADR 0040).
 
 ## Czego nie ma
 

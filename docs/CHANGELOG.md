@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Standard actions (ADR 0041): `type="save|delete|new|cancel|first|prior|next|last"` on a button, menu item or toolbar
+  button runs the form's method `Action(a sform.Action)`; save runs only on a valid form, cancel checks no fields.
+- Confirmation (ADR 0040): `confirm="question"` on a button, menu item or toolbar button and `confirmdelete="question"`
+  on a file list or a deletable table ask Yes or No (No by default) before the action, with no code in the program.
 - Lookup browse window (ADR 0013): with `browse="dialog"` a `<lookup>` in an App offers "Show all (N)…" when the
   program found more than the list shows, and a "…" button next to its arrow (or Ctrl+Enter) opens a modal window with a browse table (the list's columns,
   sorting, column filters, pages) to choose from. The record already chosen is selected there, on its page, and

@@ -91,6 +91,10 @@ type previewer struct {
 // procedures tworzy funkcję dla każdej nazwy, której formularz wymaga od programu.
 func (p *previewer) procedures(target reflect.Value) {
 	for _, h := range p.form.Contract.Handlers {
+		if h.Action {
+			p.stubs[h.Name] = reflect.ValueOf(func(a Action) { p.Called(`type="`+string(a)+`"`, h.Name, -1) })
+			continue
+		}
 		if h.Row {
 			p.stubs[h.Name] = reflect.ValueOf(func(row int) {
 				p.Called(h.Event, h.Name, row)

@@ -219,6 +219,12 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 			rt.warns = append(rt.warns, fmt.Sprintf("no method %s: until the program has it, the click does nothing (events=\"by-name\")", h.Name))
 			continue
 		}
+		if h.Action {
+			method(h.Name, "(a sform.Action)", func(t reflect.Type) bool {
+				return t.NumIn() == 1 && t.In(0) == reflect.TypeFor[Action]() && t.NumOut() == 0
+			})
+			continue
+		}
 		if h.Row {
 			method(h.Name, "(row int)", func(t reflect.Type) bool {
 				return t.NumIn() == 1 && t.In(0).Kind() == reflect.Int && t.NumOut() == 0
@@ -575,7 +581,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		clicked = nil
 	}
 	// Przycisk anulowania działa zawsze: niczego nie sprawdza i nie zatwierdza.
-	rt.leaving = clicked != nil && clicked.attrs["cancel"].Raw == "true"
+	rt.leaving = clicked != nil && leavesForm(clicked)
 	rt.typing = ""
 	if req.Event.Kind == "change" && req.Event.Arg == "typing" {
 		rt.typing = req.Event.Name
@@ -624,12 +630,16 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	if n := clicked; n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] {
 		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian. Domyślny działa
 		// tylko wtedy, gdy wartości zgadzają się z plikiem formularza.
-		if now := rt.render(); now.clickable[n.Key] && (n.attrs["default"].Raw != "true" || rt.complete(now, func(*Node) bool { return true })) && settled {
+		if now := rt.render(); now.clickable[n.Key] && (!checksForm(n) || rt.complete(now, func(*Node) bool { return true })) && settled &&
+			rt.confirmed(n, "confirm") {
 			if press := vocabulary[n.Kind].press; press != nil && rt.bound[n.Key] != nil {
 				press(rt, n, rt.bound[n.Key])
 			}
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
+			}
+			if a, ok := n.attrs["type"]; ok {
+				rt.method(actionMethod).Call([]reflect.Value{reflect.ValueOf(Action(a.Raw))})
 			}
 			if _, ok := n.attrs["result"]; ok {
 				rt.finish(n)
@@ -680,7 +690,7 @@ func (rt *Runtime) finish(button *Node) {
 		return
 	}
 	if !rt.leaving {
-		now, checks := rt.render(), button.attrs["default"].Raw == "true"
+		now, checks := rt.render(), checksForm(button)
 		var first *Control
 		for _, n := range rt.form.order {
 			b := rt.bound[n.Key]

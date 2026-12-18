@@ -6,7 +6,6 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 
 - Typy wartości w Go dla `number` (zmiennoprzecinkowy czy dziesiętny) i `date`.
 - Czy `value="{…}"` na polu edytowalnym zapisuje zmianę z powrotem.
-- Który przycisk wymaga poprawnego formularza („Zapisz” tak, „Anuluj” nie) i jak to zapisać.
 - Reguła odbiorcy: odświeżenie widoku nie może nadpisać pola, w którym użytkownik właśnie pisze.
 - Furtka dla kontrolek spoza słownika (wstawka albo mechanizm własnych kontrolek).
 - Nieprzećwiczone w przykładach: wybór pliku, pasek postępu, drzewo, komunikaty i okna modalne, otwieranie

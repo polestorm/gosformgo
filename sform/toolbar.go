@@ -39,8 +39,8 @@ func init() {
 	register("tool", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"icon": required(enum(IconNames()...)), "caption": required(textRef), "enabled": lock(boolRef),
-			"onclick": event, "toggle": boolLit, "down": boolLit,
-		}),
+			"onclick": event, "toggle": boolLit, "down": boolLit, "confirm": textRef,
+		}, actionAttr),
 		clickable: true,
 		check: func(p *parser, n *Node) {
 			toggle := n.attrs["toggle"].Raw == "true"
