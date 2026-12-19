@@ -8,16 +8,16 @@ import (
 )
 
 const cellLookupForm = `<form name="CellForm">
-  <table name="Lines" editable="true" editing="always" onchange="LineChange" onpost="LinePost">
+  <grid name="Lines" editable="true" editing="always" onchange="LineChange" onpost="LinePost">
     <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
       <column field="Code" label="Kod"/>
       <column field="Name" label="Nazwa"/>
     </column>
     <column field="Note" label="Uwagi"/>
-  </table>
-  <table name="Items" editable="true">
+  </grid>
+  <grid name="Items" editable="true">
     <column field="Product" label="Towar" type="lookup" source="FindProducts" readonly="{Locked}"/>
-  </table>
+  </grid>
   <lookup name="Main" display="Name" source="FindProducts"/>
   <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>
 </form>`
@@ -32,7 +32,7 @@ type cellLine struct {
 }
 
 type cellTarget struct {
-	Lines, Items    Table[cellLine]
+	Lines, Items    Grid[cellLine]
 	Main            Lookup[cellProduct]
 	Save            Button
 	changed, posted []int
@@ -149,16 +149,16 @@ func TestLookupInEditedRow(t *testing.T) {
 // REQ: CTL-015
 func TestLookupColumnContract(t *testing.T) {
 	for name, src := range map[string]string{
-		"no source":            `<form name="F"><table name="T"><column field="P" type="lookup"/></table></form>`,
-		"column without type":  `<form name="F"><table name="T"><column field="P"><column field="A"/></column></table></form>`,
-		"item in a lookup":     `<form name="F"><table name="T"><column field="P" type="lookup" source="Find"><item value="a"/></column></table></form>`,
-		"table option in list": `<form name="F"><table name="T"><column field="P" type="lookup" source="Find"><column field="A" type="number"/></column></table></form>`,
+		"no source":           `<form name="F"><grid name="T"><column field="P" type="lookup"/></grid></form>`,
+		"column without type": `<form name="F"><grid name="T"><column field="P"><column field="A"/></column></grid></form>`,
+		"item in a lookup":    `<form name="F"><grid name="T"><column field="P" type="lookup" source="Find"><item value="a"/></column></grid></form>`,
+		"grid option in list": `<form name="F"><grid name="T"><column field="P" type="lookup" source="Find"><column field="A" type="number"/></column></grid></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(src)); err == nil {
 			t.Errorf("%s: expected an error", name)
 		}
 	}
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Product" type="lookup" source="FindProducts"><column field="Code"/><column field="Gone"/></column><column field="Code"/></table></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Product" type="lookup" source="FindProducts"><column field="Code"/><column field="Gone"/></column><column field="Code"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err) // pole zapisu może nazywać się jak pole wiersza
 	}
@@ -171,7 +171,7 @@ func TestLookupColumnContract(t *testing.T) {
 		Product cellProduct
 		Code    string
 	}
-	if _, err := Bind(form, &struct{ T Table[row] }{}); err == nil || !strings.Contains(err.Error(), "FindProducts(text string) []cellProduct") || !strings.Contains(err.Error(), "Gone") {
+	if _, err := Bind(form, &struct{ T Grid[row] }{}); err == nil || !strings.Contains(err.Error(), "FindProducts(text string) []cellProduct") || !strings.Contains(err.Error(), "Gone") {
 		t.Errorf("a missing procedure and a missing record field should fail at start: %v", err)
 	}
 }

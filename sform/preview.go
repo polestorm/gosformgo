@@ -11,7 +11,7 @@ import (
 // Formularz działający bez programu: prawdziwe okno z przykładowymi danymi. Procedury istnieją, ale tylko
 // zgłaszają, że ktoś je zawołał. Służy stronie do prób formatu, a w przyszłości kreatorowi (ADR 0006).
 
-// Preview runs a form without its program: tables, trees, calendars and lookups hold sample records, lists
+// Preview runs a form without its program: grids, trees, calendars and lookups hold sample records, lists
 // have sample items, and every procedure of the form exists but only reports that it was called. It is meant
 // for designing a form, not for a finished program: types made for the sample records stay in memory.
 type Preview struct {
@@ -154,7 +154,7 @@ func (p *previewer) signed(h Handler) {
 func (p *previewer) deleted(h Handler, row int) {
 	for _, n := range p.form.order {
 		if h.Event == "ondelete" && n.attrs[h.Event].Raw == h.Name {
-			p.rt.bound[n.Key].ext.(tableBinding).removeRow(row)
+			p.rt.bound[n.Key].ext.(gridBinding).removeRow(row)
 		}
 	}
 }
@@ -236,7 +236,7 @@ type rowColumn struct {
 // rowColumns zbiera kolumny elementu; bez kolumn w pliku daje kilka pól różnych typów.
 func (p *previewer) rowColumns(n *Node) []rowColumn {
 	var out []rowColumn
-	for _, t := range p.form.Contract.Tables {
+	for _, t := range p.form.Contract.Grids {
 		if t.Name != n.Key {
 			continue
 		}
@@ -320,16 +320,16 @@ func (p *previewer) fill(v reflect.Value, c rowColumn, i int) {
 	}
 }
 
-// Pola podglądu to zwykłe Table, Tree, Calendar i Lookup, którym podstawiono wiersze innego typu: typ
+// Pola podglądu to zwykłe Grid, Tree, Calendar i Lookup, którym podstawiono wiersze innego typu: typ
 // wiersza powstaje z pliku, a parametru typu nie da się podać w czasie działania.
 
-type previewTable struct {
-	Table[struct{}]
+type previewGrid struct {
+	Grid[struct{}]
 	all reflect.Value
 }
 
-func (t *previewTable) rowsValue() reflect.Value { return t.all }
-func (t *previewTable) removeRow(i int) {
+func (t *previewGrid) rowsValue() reflect.Value { return t.all }
+func (t *previewGrid) removeRow(i int) {
 	if i < 0 || i >= t.all.Len() {
 		return
 	}
@@ -338,12 +338,12 @@ func (t *previewTable) removeRow(i int) {
 	t.Remove(i)
 }
 
-func previewTableField(p *previewer, n *Node) any {
+func previewGridField(p *previewer, n *Node) any {
 	count := 5
 	if size, _ := strconv.Atoi(n.attrs["pagesize"].Raw); size > 0 {
 		count = min(2*size+size/2+1, 60)
 	}
-	return &previewTable{all: p.rows(p.rowColumns(n), count)}
+	return &previewGrid{all: p.rows(p.rowColumns(n), count)}
 }
 
 type previewTree struct {

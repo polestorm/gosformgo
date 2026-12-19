@@ -11,14 +11,14 @@ import (
 )
 
 const listForm = `<form name="ListForm">
-  <table name="Items" caption="Faktury" sortable="true" pagesize="3" enabled="{Unlocked}" onopen="ItemOpen" onselect="ItemSelect">
+  <grid name="Items" caption="Faktury" sortable="true" pagesize="3" enabled="{Unlocked}" onopen="ItemOpen" onselect="ItemSelect">
     <column field="Name" label="Nazwa" grow="true"/>
     <column field="Issued" label="Data" sorted="desc"/>
     <column field="Amount" label="Kwota" sortable="false"/>
     <column field="Paid" label="Zapłacona" visible="{ShowPaid}"/>
     <action name="Pay" caption="Zapłać" enabled="{CanPay}" onclick="PayClick"/>
-  </table>
-  <table name="All"/>
+  </grid>
+  <grid name="All"/>
 </form>`
 
 type itemRow struct {
@@ -30,8 +30,8 @@ type itemRow struct {
 }
 
 type listTarget struct {
-	Items Table[itemRow]
-	All   Table[itemRow]
+	Items Grid[itemRow]
+	All   Grid[itemRow]
 
 	locked, hidePaid bool
 	opened, selected []int
@@ -85,17 +85,17 @@ func newList(t *testing.T, setup func(*listTarget)) (*liveClient, *listTarget) {
 }
 
 // tell wysyła zdarzenie własne tabeli, tak jak skrypt strony.
-func (c *liveClient) tell(table, arg string) eventResponse {
+func (c *liveClient) tell(grid, arg string) eventResponse {
 	c.t.Helper()
 	c.arg = arg
-	return c.send("element", table, nil)
+	return c.send("element", grid, nil)
 }
 
 var rowRe = regexp.MustCompile(`<tr data-sf-row="(\d+)"[^>]*><td>([^<]*)</td>`)
 
 // shown zwraca pierwsze komórki pokazanych wierszy tabeli Items, po kolei.
 func shown(html string) []string {
-	html, _, _ = strings.Cut(html, `data-sf-table="All"`)
+	html, _, _ = strings.Cut(html, `data-sf-grid="All"`)
 	var out []string
 	for _, m := range rowRe.FindAllStringSubmatch(html, -1) {
 		out = append(out, m[2])
@@ -104,10 +104,10 @@ func shown(html string) []string {
 }
 
 // REQ: CTL-007
-func TestBrowseTableShowsRowsOfTheSource(t *testing.T) {
+func TestBrowseGridShowsRowsOfTheSource(t *testing.T) {
 	c, _ := newList(t, nil)
 	page := c.get("/")
-	items, all, _ := strings.Cut(page, `data-sf-table="All"`)
+	items, all, _ := strings.Cut(page, `data-sf-grid="All"`)
 	// Porządek początkowy z pliku (Data malejąco), strona 1 z 2; data-sf-row to numer wiersza w Rows.
 	if got := shown(page); !slices.Equal(got, []string{"alfa", "Delta", "Beta"}) {
 		t.Errorf("first page in the file's order: %v", got)
@@ -125,7 +125,7 @@ func TestBrowseTableShowsRowsOfTheSource(t *testing.T) {
 		`data-sf-page="0" aria-label="Poprzednia strona" disabled>‹</button>`,
 	} {
 		if !strings.Contains(items, want) {
-			t.Errorf("the table lacks %s", want)
+			t.Errorf("the grid lacks %s", want)
 		}
 	}
 	// Akcja jest liczona dla każdego wiersza osobno: zapłaconych nie da się zapłacić.
@@ -138,13 +138,13 @@ func TestBrowseTableShowsRowsOfTheSource(t *testing.T) {
 	// Tabela bez kolumn pokazuje wszystkie pola wiersza w ich kolejności; tu nie ma wierszy.
 	for _, want := range []string{`<th scope="col" class="sf-num">ID</th><th scope="col">Name</th><th scope="col">Issued</th>`, `class="sf-empty">Brak wierszy</td>`} {
 		if !strings.Contains(all, want) {
-			t.Errorf("the table without columns lacks %s:\n%s", want, all)
+			t.Errorf("the grid without columns lacks %s:\n%s", want, all)
 		}
 	}
 }
 
 // REQ: CTL-007
-func TestBrowseTableSortsAndPages(t *testing.T) {
+func TestBrowseGridSortsAndPages(t *testing.T) {
 	c, target := newList(t, nil)
 	c.tell("Items", "sort:Name")
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"alfa", "Beta", "Delta"}) {
@@ -166,7 +166,7 @@ func TestBrowseTableSortsAndPages(t *testing.T) {
 		c.tell("Items", arg)
 	}
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Beta", "alfa"}) {
-		t.Errorf("a request the form does not allow changed the table: %v", got)
+		t.Errorf("a request the form does not allow changed the grid: %v", got)
 	}
 	// Program steruje tym samym: porządek, strona.
 	target.Items.SetSort("Amount", false)
@@ -180,7 +180,7 @@ func TestBrowseTableSortsAndPages(t *testing.T) {
 }
 
 // REQ: CTL-007
-func TestBrowseTableRowEvents(t *testing.T) {
+func TestBrowseGridRowEvents(t *testing.T) {
 	c, target := newList(t, nil)
 	c.get("/")
 	c.send("select", "Items", map[string]any{"Items": 3})
@@ -206,23 +206,23 @@ func TestBrowseTableRowEvents(t *testing.T) {
 		t.Fatalf("the action did not run: %v", target.paid)
 	}
 	if h, ok := patch(resp, "Items"); !ok || !strings.Contains(h, `<td><span class="sf-bool" data-sf-on><span class="sf-hidden-text">tak</span></span></td><td class="sf-actions"><button type="button" class="sf-button" data-sf-action="Pay" disabled>`) {
-		t.Errorf("the table should come back with the paid row: %+v", resp.Nodes)
+		t.Errorf("the grid should come back with the paid row: %+v", resp.Nodes)
 	}
 	// Tabela wyłączona przez program nie przyjmuje zdarzeń; ukryta kolumna znika.
 	target.locked, target.hidePaid = true, true
 	page := c.get("/")
 	if strings.Contains(page, "Zapłacona") || !strings.Contains(page, `data-sf-sort="Name" disabled>`) {
-		t.Error("a hidden column is shown, or a disabled table can be sorted")
+		t.Error("a hidden column is shown, or a disabled grid can be sorted")
 	}
 	c.tell("Items", "open:2")
 	c.tell("Items", "sort:Name")
 	if len(target.opened) != 1 || target.Items.Sorting()[0].Field != "Issued" {
-		t.Errorf("a disabled table took an event: %v %v", target.opened, target.Items.Sorting())
+		t.Errorf("a disabled grid took an event: %v %v", target.opened, target.Items.Sorting())
 	}
 }
 
 // REQ: CTL-007
-func TestBrowseTableWithASource(t *testing.T) {
+func TestBrowseGridWithASource(t *testing.T) {
 	var asked []Query
 	all := items()
 	var fail error
@@ -283,13 +283,13 @@ func TestBrowseTableWithASource(t *testing.T) {
 }
 
 // REQ: CTL-007
-func TestBrowseTableContract(t *testing.T) {
+func TestBrowseGridContract(t *testing.T) {
 	form, err := Parse(strings.NewReader(listForm))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var cols []string
-	for _, col := range form.Contract.Tables[0].Columns {
+	for _, col := range form.Contract.Grids[0].Columns {
 		cols = append(cols, col.Name)
 	}
 	if !slices.Equal(cols, []string{"Name", "Issued", "Amount", "Paid"}) {
@@ -300,7 +300,7 @@ func TestBrowseTableContract(t *testing.T) {
 		rowArg[h.Name] = h.Row
 	}
 	if !rowArg["ItemOpen"] || !rowArg["ItemSelect"] || !rowArg["PayClick"] {
-		t.Errorf("table and action procedures take the row: %v", rowArg)
+		t.Errorf("grid and action procedures take the row: %v", rowArg)
 	}
 	// Kolumna, której nie ma w wierszu, albo typ, którego tabela nie umie pokazać: błąd wiązania.
 	type shortRow struct{ Name string }
@@ -311,13 +311,13 @@ func TestBrowseTableContract(t *testing.T) {
 		Paid   bool
 	}
 	type short struct {
-		Items Table[shortRow]
-		All   Table[shortRow]
+		Items Grid[shortRow]
+		All   Grid[shortRow]
 		listTarget
 	}
 	type odd struct {
-		Items Table[oddRow]
-		All   Table[oddRow]
+		Items Grid[oddRow]
+		All   Grid[oddRow]
 		listTarget
 	}
 	var bind *BindError
@@ -325,6 +325,6 @@ func TestBrowseTableContract(t *testing.T) {
 		t.Errorf("a row without a column's field should be refused: %v", err)
 	}
 	if _, err := Bind(form, &odd{}); !errors.As(err, &bind) {
-		t.Errorf("a field the table cannot show should be refused: %v", err)
+		t.Errorf("a field the grid cannot show should be refused: %v", err)
 	}
 }

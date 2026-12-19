@@ -47,7 +47,7 @@ func init() {
 		bind:   func(field any) *binding { p := field.(*Matrix); return &binding{ctl: &p.Control, ext: p} },
 		attach: func(_ *Runtime, n *Node, b *binding) {
 			b.ext.(*Matrix).level = func(row, col string) string {
-				if c, ok := readGrid(n).cell(row, col); ok {
+				if c, ok := readMatrix(n).cell(row, col); ok {
 					return c.level.value
 				}
 				return ""
@@ -57,7 +57,7 @@ func init() {
 		accept: acceptMatrix,
 		said: func(_ *Runtime, n *Node, b *binding) (SnapshotField, bool) {
 			p := b.ext.(*Matrix)
-			c, ok := readGrid(n).cell(p.Row, p.Column)
+			c, ok := readMatrix(n).cell(p.Row, p.Column)
 			if !ok {
 				return SnapshotField{}, true
 			}
@@ -76,16 +76,16 @@ func init() {
 
 type gridLevel struct{ value, label, tone string }
 
-// grid to macierz z pliku, w jego kolejności.
-type grid struct {
+// matrixCells to macierz z pliku, w jego kolejności.
+type matrixCells struct {
 	rowLabel, colLabel string
 	rows, cols         []Item
 	levels             [][]gridLevel // poziom każdego pola; puste, gdy macierz ich nie ma
 }
 
-// gridCell to jedno pole: pozycje na obu skalach i poziom.
-type gridCell struct {
-	g        *grid
+// matrixCell to jedno pole: pozycje na obu skalach i poziom.
+type matrixCell struct {
+	g        *matrixCells
 	row, col Item
 	level    gridLevel
 }
@@ -98,7 +98,7 @@ func scaleOf(n *Node, kind string) (steps []*Node, label string) {
 	return nil, ""
 }
 
-func readGrid(n *Node) *grid {
+func readMatrix(n *Node) *matrixCells {
 	named := func(c *Node) string {
 		if label := c.attrs["label"].Raw; label != "" {
 			return label
@@ -113,7 +113,7 @@ func readGrid(n *Node) *grid {
 		v := c.attrs["value"].Raw
 		byValue[v] = gridLevel{v, named(c), c.attrs["tone"].Raw}
 	}
-	g := &grid{}
+	g := &matrixCells{}
 	var rows, cols []*Node
 	rows, g.rowLabel = scaleOf(n, "rows")
 	cols, g.colLabel = scaleOf(n, "columns")
@@ -133,21 +133,23 @@ func readGrid(n *Node) *grid {
 	return g
 }
 
-func (g *grid) at(i, j int) gridCell { return gridCell{g, g.rows[i], g.cols[j], g.levels[i][j]} }
+func (g *matrixCells) at(i, j int) matrixCell {
+	return matrixCell{g, g.rows[i], g.cols[j], g.levels[i][j]}
+}
 
 // cell znajduje pole po wartościach z obu skal; false, gdy którejś nie ma w pliku.
-func (g *grid) cell(row, col string) (gridCell, bool) {
+func (g *matrixCells) cell(row, col string) (matrixCell, bool) {
 	i := slices.IndexFunc(g.rows, func(it Item) bool { return it.Value == row })
 	j := slices.IndexFunc(g.cols, func(it Item) bool { return it.Value == col })
 	if i < 0 || j < 0 {
-		return gridCell{}, false
+		return matrixCell{}, false
 	}
 	return g.at(i, j), true
 }
 
 // text to wybór słowami: pod siatką, w czytniku ekranu i w historii zmian. Nazwy skal są potrzebne, bo samo
 // „Tak, Nie” nic nie mówi.
-func (c gridCell) text() string {
+func (c matrixCell) text() string {
 	step := func(scale string, it Item) string {
 		if scale == "" {
 			return it.Label
@@ -162,7 +164,7 @@ func (c gridCell) text() string {
 }
 
 // sent to zapis pola, którym posługuje się strona.
-func (c gridCell) sent() string {
+func (c matrixCell) sent() string {
 	text, _ := json.Marshal([2]string{c.row.Value, c.col.Value})
 	return string(text)
 }
@@ -222,7 +224,7 @@ func acceptMatrix(_ *Runtime, n *Node, b *binding, values map[string]any, seen *
 		if json.Unmarshal([]byte(raw), &sent) != nil {
 			return nil
 		}
-		if _, ok := readGrid(n).cell(sent[0], sent[1]); !ok {
+		if _, ok := readMatrix(n).cell(sent[0], sent[1]); !ok {
 			return nil
 		}
 	}
@@ -236,8 +238,8 @@ func acceptMatrix(_ *Runtime, n *Node, b *binding, values map[string]any, seen *
 
 func inputMatrix(r *renderer, ct control) {
 	n := ct.n
-	g := readGrid(n)
-	var chosen gridCell
+	g := readMatrix(n)
+	var chosen matrixCell
 	var picked bool
 	if rt, ok := r.st.(*Runtime); ok {
 		p := rt.bound[n.Key].ext.(*Matrix)
@@ -324,8 +326,8 @@ func inputMatrix(r *renderer, ct control) {
 
 // textMatrix: siatka z nagłówkami obu skal; wybrane pole ma zaznaczony znacznik, pod siatką słowny opis wyboru.
 func textMatrix(t *texter, ct control, w int, c textCtx) block {
-	g := readGrid(ct.n)
-	var chosen gridCell
+	g := readMatrix(ct.n)
+	var chosen matrixCell
 	var picked bool
 	if rt, ok := t.st.(*Runtime); ok {
 		p := rt.bound[ct.n.Key].ext.(*Matrix)
@@ -345,7 +347,7 @@ func textMatrix(t *texter, ct control, w int, c textCtx) block {
 			rows[i] = append(rows[i], strings.TrimSpace(mark+" "+cell.level.label))
 		}
 	}
-	out := t.grid(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	out := t.tabulate(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
 	if g.colLabel != "" && len(out) > 0 {
 		// Skala kolumn stoi nad kolumnami: od pierwszego rozgałęzienia górnej krawędzi.
 		top := strings.TrimPrefix(out[0], t.g.tl)

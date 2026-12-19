@@ -22,7 +22,7 @@ type ElementInfo struct {
 	Text bool
 	// Control is set for a control with a value; Clickable for an element the user clicks (onclick, type).
 	Control, Clickable bool
-	// RowScope is set for an element whose names belong to a row, such as a table: the procedures of the
+	// RowScope is set for an element whose names belong to a row, such as a grid: the procedures of the
 	// controls inside it get the row number, and so do its own events marked Row.
 	RowScope bool
 	// Events lists the events the element raises, one for each attribute that names a procedure.
@@ -45,7 +45,7 @@ type AttributeInfo struct {
 	// Inherit says how a container passes the attribute to what is inside it: "down" (the nearest one that sets it
 	// wins, the control's own value first) or "lock" (a disabled or read-only container locks everything inside it).
 	Inherit string
-	// When lists the values of another attribute that allow this one, such as "type=number" on a table column
+	// When lists the values of another attribute that allow this one, such as "type=number" on a grid column
 	// for the options of the number editor; empty when the attribute is always allowed.
 	When []string
 	// Fixed is set for an attribute that never changes while the form is open (name, type, multiple): it

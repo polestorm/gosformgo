@@ -41,7 +41,7 @@ type Runtime struct {
 
 	// Lang is the language of the form's texts, for example "pl".
 	Lang string
-	// DateFormat is how dates are written in tables and lists; see App.DateFormat.
+	// DateFormat is how dates are written in grids and lists; see App.DateFormat.
 	DateFormat string
 	// DatePicker turns on the library's own window for dates and times; see App.DatePicker.
 	DatePicker bool

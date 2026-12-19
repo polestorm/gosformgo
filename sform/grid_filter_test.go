@@ -8,16 +8,16 @@ import (
 )
 
 const filterForm = `<form name="FilterForm">
-  <table name="Items" filterable="true" pagesize="3">
+  <grid name="Items" filterable="true" pagesize="3">
     <column field="Name" label="Nazwa"/>
     <column field="Issued" label="Data"/>
     <column field="Amount" label="Kwota"/>
     <column field="Paid" label="Zapłacona"/>
     <column field="ID" label="Nr" filterable="false"/>
-  </table>
+  </grid>
 </form>`
 
-type filterTarget struct{ Items Table[itemRow] }
+type filterTarget struct{ Items Grid[itemRow] }
 
 func newFilter(t *testing.T, setup func(*filterTarget)) (*liveClient, *filterTarget) {
 	t.Helper()
@@ -48,7 +48,7 @@ func (c *liveClient) filter(field, op, value, to string) {
 }
 
 // REQ: CTL-008
-func TestTableFilterByFieldType(t *testing.T) {
+func TestGridFilterByFieldType(t *testing.T) {
 	c, target := newFilter(t, nil)
 	page := c.get("/")
 	for _, want := range []string{
@@ -131,7 +131,7 @@ func TestTableFilterByFieldType(t *testing.T) {
 }
 
 // REQ: CTL-008
-func TestTableFilterGoesToTheSource(t *testing.T) {
+func TestGridFilterGoesToTheSource(t *testing.T) {
 	var asked []Query
 	c, target := newFilter(t, func(f *filterTarget) {
 		f.Items.Rows = nil
@@ -150,14 +150,14 @@ func TestTableFilterGoesToTheSource(t *testing.T) {
 		t.Errorf("the source should get the condition with a typed value: %+v", last)
 	}
 	if len(target.Items.Rows) != 1 {
-		t.Error("the table should not filter what the source returned")
+		t.Error("the grid should not filter what the source returned")
 	}
 }
 
-func TestTableFilterErrors(t *testing.T) {
+func TestGridFilterErrors(t *testing.T) {
 	for _, src := range []string{
-		`<table name="T" filterable="true"><column><edit name="B"/></column></table>`,
-		`<table name="T"><column filterable="true"><edit name="B"/></column></table>`,
+		`<grid name="T" filterable="true"><column><edit name="B"/></column></grid>`,
+		`<grid name="T"><column filterable="true"><edit name="B"/></column></grid>`,
 	} {
 		if _, err := Parse(strings.NewReader(`<form name="F">` + src + `</form>`)); err == nil {
 			t.Errorf("a filter on a column of controls should be refused: %s", src)

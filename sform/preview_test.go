@@ -17,13 +17,13 @@ const previewXML = `<form name="AllForm" oncreate="FormCreate">
   <tree name="Units"><column field="Title"/></tree>
   <tree name="Bare"/>
   <calendar name="Plan" ondayopen="DayOpen"><column field="Title"/></calendar>
-  <table name="Any" sortable="true" pagesize="3"/>
-  <table name="Items" editable="true" insertable="true" deletable="true" editing="always" ondelete="ItemDelete" onchange="ItemChange">
+  <grid name="Any" sortable="true" pagesize="3"/>
+  <grid name="Items" editable="true" insertable="true" deletable="true" editing="always" ondelete="ItemDelete" onchange="ItemChange">
     <column field="Product" label="Towar" type="lookup" source="FindProducts"><column field="Code"/><column field="Name"/></column>
     <column field="Count" label="Ile" type="number" summary="sum"/>
     <column field="Unit" label="J.m." type="choice"><item value="szt."/><item value="kg"/></column>
     <column field="Value" label="Razem" summary="sum"/>
-  </table>
+  </grid>
   <button name="Save" caption="Zapisz" onclick="SaveClick"/>
 </form>`
 

@@ -95,7 +95,7 @@ func TestSliderInTheFile(t *testing.T) {
 		`<choice name="A" as="slider"><item value="a"/></choice>`:                                  CodeConflict,
 		`<choice name="A" as="slider"><item value="a"/><item value="b" enabled="false"/></choice>`: CodeConflict,
 		`<choice name="A" as="radio" vertical="true"><item value="a"/></choice>`:                   CodeConflict,
-		`<table name="A"><column field="B" type="number" as="slider"/></table>`:                    CodeBadValue,
+		`<grid name="A"><column field="B" type="number" as="slider"/></grid>`:                      CodeBadValue,
 		`<stages name="A"><item value="a"/><item value="a"/></stages>`:                             CodeConflict,
 		`<stages name="A" value="b"><item value="a"/></stages>`:                                    CodeBadValue,
 		`<stages name="A" tone="red"><item value="a"/></stages>`:                                   CodeBadValue,

@@ -145,7 +145,7 @@ func TestLookupWithoutColumnsAndLocked(t *testing.T) {
 func TestLookupContract(t *testing.T) {
 	for name, src := range map[string]string{
 		"no display and no columns": `<form name="F"><lookup name="L"/></form>`,
-		"table attribute":           `<form name="F"><lookup name="L"><column field="A" sortable="true"/></lookup></form>`,
+		"grid attribute":            `<form name="F"><lookup name="L"><column field="A" sortable="true"/></lookup></form>`,
 		"bad display":               `<form name="F"><lookup name="L" display="first name"/></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(src)); err == nil {

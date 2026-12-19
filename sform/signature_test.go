@@ -20,7 +20,7 @@ const signedForm = `<form name="CardForm">
     <files name="Scans" label="Skany"/>
     <transfer name="Team" label="Zespół" ordered="true"><item value="a" label="Anna"/><item value="e" label="Ewa"/></transfer>
     <checklist name="Audit" label="Audyt"><item value="q" label="Czysto?"/></checklist>
-    <table name="Rows" caption="Pozycje" editable="true"><column field="Name"/><column field="Kind" type="choice"><item value="k" label="Korekta"/></column></table>
+    <grid name="Rows" caption="Pozycje" editable="true"><column field="Name"/><column field="Kind" type="choice"><item value="k" label="Korekta"/></column></grid>
     <edit name="Secret" label="Hasło" secret="true"/>
   </group>
   <edit name="Outside" label="Poza podpisem"/>
@@ -43,7 +43,7 @@ type cardTarget struct {
 	Scans            Files
 	Team             Transfer
 	Audit            Checklist
-	Rows             Table[cardRow]
+	Rows             Grid[cardRow]
 	Approval, Second Signature
 	History          History
 	Done             Button
@@ -146,13 +146,13 @@ func TestSignature(t *testing.T) {
 	}
 }
 
-func TestSignatureNeedsTheWholeTable(t *testing.T) {
+func TestSignatureNeedsTheWholeGrid(t *testing.T) {
 	f := &cardTarget{}
 	bindLive(t, signedForm, f)
 	f.Rows.Source = func(Query) ([]cardRow, int, error) { return nil, 0, nil }
 	defer func() {
 		if recover() == nil || f.Approval.Valid() && f.Approval.Content != nil {
-			t.Error("a table the form has only a page of was signed")
+			t.Error("a grid the form has only a page of was signed")
 		}
 	}()
 	f.Approval.Sign("Anna Wilk", "")

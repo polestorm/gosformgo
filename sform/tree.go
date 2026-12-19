@@ -185,7 +185,7 @@ func init() {
 		bindField: bindTree,
 		preview:   previewTreeField,
 		fieldType: func(c Contract, name string) string {
-			if !hasTable(c, name) {
+			if !hasGrid(c, name) {
 				return "sform.Tree[sform.TreeNode]"
 			}
 			return "sform.Tree[" + c.FormName + name + "Row]"
@@ -234,15 +234,15 @@ func checkTree(p *parser, n *Node) {
 	}
 	walk(nodes)
 	name := n.attrs["name"].Raw
-	p.contract.Tables = slices.DeleteFunc(p.contract.Tables, func(t TableContract) bool { return t.Name == name })
+	p.contract.Grids = slices.DeleteFunc(p.contract.Grids, func(t GridContract) bool { return t.Name == name })
 }
 
 func treeColumns(n *Node) []*Node { return childrenOf(n, "column") }
 func treeNodes(n *Node) []*Node   { return childrenOf(n, "node") }
 
-// hasTable mówi, czy kontrakt ma strukturę wiersza elementu; drzewo z węzłami w pliku jej nie ma.
-func hasTable(c Contract, name string) bool {
-	return slices.ContainsFunc(c.Tables, func(t TableContract) bool { return t.Name == name })
+// hasGrid mówi, czy kontrakt ma strukturę wiersza elementu; drzewo z węzłami w pliku jej nie ma.
+func hasGrid(c Contract, name string) bool {
+	return slices.ContainsFunc(c.Grids, func(t GridContract) bool { return t.Name == name })
 }
 
 // fillTree wpisuje węzły z pliku jako zapisy, w kolejności pliku, i zwija albo rozwija te, które to mówią.
@@ -268,7 +268,7 @@ func fillTree(t treeBinding, nodes []*Node) {
 }
 
 func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
-	if !hasTable(c, name) { // węzły w pliku: zapisem jest TreeNode
+	if !hasGrid(c, name) { // węzły w pliku: zapisem jest TreeNode
 		missing := "missing field: " + name + " sform.Tree[sform.TreeNode], for the nodes the form file lists"
 		if !field.IsValid() || !field.CanAddr() {
 			return nil, missing
@@ -352,11 +352,11 @@ func renderTree(r *renderer, n *Node, c ctx) {
 	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
 	r.snap.clickable[n.Key] = c.shown && visible && enabled
 	_, opens := n.attrs["onopen"]
-	r.tag("div", a("class", "sf-table-wrap sf-browse sf-tree"), a("data-sf-node", n.Key), a("data-sf-tree", n.Key),
+	r.tag("div", a("class", "sf-grid-wrap sf-browse sf-tree"), a("data-sf-node", n.Key), a("data-sf-tree", n.Key),
 		on("data-sf-opens", opens), on("inert", !enabled), on("hidden", !visible))
 	r.scrollArea(n, func() {
 		caption := r.text(n, "caption")
-		r.tag("table", a("class", "sf-table"), a("role", "treegrid"), when(caption == "", a("aria-label", c.fallback)))
+		r.tag("table", a("class", "sf-grid"), a("role", "treegrid"), when(caption == "", a("aria-label", c.fallback)))
 		if caption != "" {
 			r.tag("caption")
 			r.esc(caption)
@@ -533,6 +533,6 @@ func textTree(t *texter, n *Node, w int, c textCtx) block {
 	if len(head) == 0 && len(rows) == 0 {
 		head = []string{t.text(n, "caption")}
 	}
-	out := t.grid(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	out := t.tabulate(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
 	return t.partLabel(n, "caption", w, out)
 }

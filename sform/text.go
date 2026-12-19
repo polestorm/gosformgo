@@ -695,11 +695,11 @@ func (t *texter) footnotes(w int) block {
 	return out
 }
 
-// grid rysuje tabelę: nagłówek (może go nie być) i wiersze. Kolumny mają szerokość treści, a gdy całość się
+// tabulate rysuje tabelę: nagłówek (może go nie być) i wiersze. Kolumny mają szerokość treści, a gdy całość się
 // nie mieści, najszersze zwężają się do najwyżej kilku znaków; kolumn, które nie zmieszczą się nawet wtedy,
 // nie ma. cell rysuje komórkę wiersza w danej szerokości (np. z przypisem); right: kolumna liczb do prawej.
 // none to napis w pustej tabeli.
-func (t *texter) grid(head []string, rows [][]string, right []bool, none string, w int, cell func(row, col int, width int) string) block {
+func (t *texter) tabulate(head []string, rows [][]string, right []bool, none string, w int, cell func(row, col int, width int) string) block {
 	cols := len(head)
 	for _, r := range rows {
 		cols = max(cols, len(r))

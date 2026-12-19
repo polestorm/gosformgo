@@ -57,9 +57,9 @@ const checkedForm = `<form name="F">
   <number name="Count" label="Ile" decimals="1" min="0" max="{Most}"/>
   <date name="Day" label="Dzień" min="2026-12-10"/>
   <check name="Agree" label="Zgoda" required="true"/>
-  <table name="Lines" editable="true" insertable="true" deletable="true" editing="always">
+  <grid name="Lines" editable="true" insertable="true" deletable="true" editing="always">
     <column field="Title" label="Nazwa" required="true"/><column field="Share" label="Udział" type="number" min="1" max="100"/>
-    <column field="Tel" label="Telefon" type="edit" format="phone"/></table>
+    <column field="Tel" label="Telefon" type="edit" format="phone"/></grid>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
   <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
 </form>`
@@ -75,7 +75,7 @@ type checkedTarget struct {
 	Count            Number
 	Day              Date
 	Agree            Check
-	Lines            Table[checkedLine]
+	Lines            Grid[checkedLine]
 	Save, Cancel     Button
 
 	person         bool
@@ -192,7 +192,7 @@ func TestDefaultButtonWaitsForCorrectValues(t *testing.T) {
 	}
 	good := map[string]any{"Name": "Ala", "NIP": "5260250274", "Agree": true}
 	if resp = c.send("click", "Save", good); f.saves != 0 || resp.Focus != "Lines" || f.Agree.Error != "" {
-		t.Errorf("the table still has errors: saves %d, focus %q, agree %q", f.saves, resp.Focus, f.Agree.Error)
+		t.Errorf("the grid still has errors: saves %d, focus %q, agree %q", f.saves, resp.Focus, f.Agree.Error)
 	}
 	if c.send("change", "Lines.1.Tel", map[string]any{"Lines.1.Tel": "12"}); f.Lines.cellError(1, "Tel") != "To nie jest numer telefonu" {
 		t.Errorf("cell format: %v", f.Lines.errors)

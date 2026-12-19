@@ -9,23 +9,23 @@ import (
 )
 
 const editForm = `<form name="EditForm">
-  <table name="Items" editable="true" insertable="true" deletable="true" readonly="{Locked}"
+  <grid name="Items" editable="true" insertable="true" deletable="true" readonly="{Locked}"
          onnewrow="ItemNew" onchange="ItemChange" onpost="ItemPost" ondelete="ItemDelete">
     <column field="Name" label="Nazwa" required="true"/>
     <column field="Amount" label="Kwota"/>
     <column field="Issued" label="Data" editable="false"/>
     <column field="Paid" label="Zapłacona" readonly="{PaidLocked}"/>
-  </table>
-  <table name="All" editable="true"/>
-  <table name="Lines" editing="always" editable="true" onpost="LinePost">
+  </grid>
+  <grid name="All" editable="true"/>
+  <grid name="Lines" editing="always" editable="true" onpost="LinePost">
     <column field="Name" label="Nazwa" required="true"/>
     <column field="Amount" label="Kwota"/>
-  </table>
+  </grid>
   <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>
 </form>`
 
 type editTarget struct {
-	Items, All, Lines Table[itemRow]
+	Items, All, Lines Grid[itemRow]
 	Save              Button
 
 	locked, keep                    bool
@@ -77,28 +77,28 @@ func newEdit(t *testing.T) (*liveClient, *editTarget) {
 	return c, target
 }
 
-// table wycina z strony HTML jednej tabeli.
-func tableHTML(page, name string) string {
-	_, rest, _ := strings.Cut(page, `data-sf-table="`+name+`"`)
+// gridHTML wycina ze strony HTML jedną siatkę.
+func gridHTML(page, name string) string {
+	_, rest, _ := strings.Cut(page, `data-sf-grid="`+name+`"`)
 	out, _, _ := strings.Cut(rest, `</table>`)
 	return out
 }
 
 // REQ: CTL-009
-func TestTableEditsOneRowAtATime(t *testing.T) {
+func TestGridEditsOneRowAtATime(t *testing.T) {
 	c, target := newEdit(t)
-	page := tableHTML(c.get("/"), "Items")
-	if strings.Contains(page, "<input") || !strings.Contains(c.get("/"), `data-sf-table="Items" data-sf-selected="-1" data-sf-enter="edit"`) {
-		t.Error("before editing the table should show text, and Enter should start editing")
+	page := gridHTML(c.get("/"), "Items")
+	if strings.Contains(page, "<input") || !strings.Contains(c.get("/"), `data-sf-grid="Items" data-sf-selected="-1" data-sf-enter="edit"`) {
+		t.Error("before editing the grid should show text, and Enter should start editing")
 	}
 	for _, want := range []string{`class="sf-actions"><span class="sf-hidden-text">Akcje</span><button type="button" id="sf-EditForm-Items-add" class="sf-button sf-icon" data-sf-insert="" title="Dodaj" aria-label="Dodaj">`, `data-sf-edit="" title="Edytuj" aria-label="Edytuj"`, `data-sf-delete="" title="Usuń"`,
 		`Nazwa <span class="sf-req" aria-hidden="true">*</span>`} {
 		if !strings.Contains(c.get("/"), want) {
-			t.Errorf("the table lacks %s", want)
+			t.Errorf("the grid lacks %s", want)
 		}
 	}
 	c.tell("Items", "edit:1")
-	page = tableHTML(c.get("/"), "Items")
+	page = gridHTML(c.get("/"), "Items")
 	for _, want := range []string{
 		`<tr data-sf-row="1" id="sf-EditForm-Items-row-1" class="sf-selected sf-editing">`,
 		`name="Items.1.Name" data-sf-value="Items.1.Name" aria-label="Nazwa" required type="text" class="sf-input" value="alfa"`, // kontrolka z kolumny
@@ -122,12 +122,12 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 	// Zatwierdzenie: pole wymagane, potem procedura; błąd zostawia wiersz w edycji.
 	c.send("change", "Items.1.Name", map[string]any{"Items": 1, "Items.1.Name": ""})
 	c.tell("Items", "post:")
-	if page = tableHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `role="alert">Wypełnij to pole</div>`) {
+	if page = gridHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `role="alert">Wypełnij to pole</div>`) {
 		t.Error("an empty required cell should keep the row in editing")
 	}
 	c.send("change", "Items.1.Name", map[string]any{"Items": 1, "Items.1.Name": "zła"})
 	c.tell("Items", "post:")
-	if page = tableHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `Taka nazwa już jest`) || strings.Contains(page, "Wypełnij") {
+	if page = gridHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `Taka nazwa już jest`) || strings.Contains(page, "Wypełnij") {
 		t.Error("the program's error should keep the row in editing")
 	}
 	// Przycisk formularza najpierw zatwierdza wiersz; z błędem nie działa.
@@ -136,7 +136,7 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 		t.Error("a form button should not work while the row has an error")
 	}
 	c.send("click", "Save", map[string]any{"Items": 1, "Items.1.Name": "dobra"})
-	if target.saved != 1 || target.Items.Editing() != -1 || target.Items.Rows[1].Name != "dobra" || strings.Contains(tableHTML(c.get("/"), "Items"), "<input") {
+	if target.saved != 1 || target.Items.Editing() != -1 || target.Items.Rows[1].Name != "dobra" || strings.Contains(gridHTML(c.get("/"), "Items"), "<input") {
 		t.Errorf("the button should post the row and then work: saved %d, editing %d", target.saved, target.Items.Editing())
 	}
 	// Anuluj przywraca wiersz; wskazanie innego wiersza zatwierdza.
@@ -160,7 +160,7 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 	c.tell("Items", "cancel:")
 	// Komórka zablokowana przez program dla tego wiersza: pole tylko do odczytu, wartość nie jest przyjmowana.
 	c.tell("Items", "edit:0")
-	if page = tableHTML(c.get("/"), "Items"); !strings.Contains(page, `aria-label="Zapłacona" type="checkbox" checked disabled>`) {
+	if page = gridHTML(c.get("/"), "Items"); !strings.Contains(page, `aria-label="Zapłacona" type="checkbox" checked disabled>`) {
 		t.Errorf("a locked cell should not be editable:\n%s", page)
 	}
 	c.send("change", "Items.0.Paid", map[string]any{"Items": 0, "Items.0.Paid": false})
@@ -173,13 +173,13 @@ func TestTableEditsOneRowAtATime(t *testing.T) {
 	c.tell("Items", "edit:1")
 	c.tell("Items", "insert:")
 	c.tell("Items", "delete:1")
-	if page = c.get("/"); target.Items.Editing() != -1 || len(target.Items.Rows) != 5 || strings.Contains(tableHTML(page, "Items"), "data-sf-edit") || strings.Contains(page, "data-sf-insert") {
-		t.Error("a read-only table should not be edited")
+	if page = c.get("/"); target.Items.Editing() != -1 || len(target.Items.Rows) != 5 || strings.Contains(gridHTML(page, "Items"), "data-sf-edit") || strings.Contains(page, "data-sf-insert") {
+		t.Error("a read-only grid should not be edited")
 	}
 }
 
 // REQ: CTL-009
-func TestTableInsertsAndDeletesRows(t *testing.T) {
+func TestGridInsertsAndDeletesRows(t *testing.T) {
 	c, target := newEdit(t)
 	c.get("/")
 	c.tell("Items", "insert:")
@@ -233,20 +233,20 @@ func TestTableInsertsAndDeletesRows(t *testing.T) {
 }
 
 // REQ: CTL-009
-func TestTableEditsWithoutColumnsAndInPlace(t *testing.T) {
+func TestGridEditsWithoutColumnsAndInPlace(t *testing.T) {
 	c, target := newEdit(t)
 	// Tabela bez kolumn: edytory z typów pól; klucza rekordu nie da się zmienić.
 	c.tell("All", "edit:0")
-	page := tableHTML(c.get("/"), "All")
+	page := gridHTML(c.get("/"), "All")
 	if strings.Contains(page, `name="All.0.ID"`) || !strings.Contains(page, `name="All.0.Name"`) || !strings.Contains(page, `name="All.0.Issued"`) || !strings.Contains(page, `type="date"`) {
 		t.Errorf("editors from field types:\n%s", page)
 	}
 	c.tell("All", "cancel:")
 	// editing="always": pola przez cały czas, bez przycisków wiersza; wiersz jest zatwierdzany, gdy użytkownik
 	// z niego wychodzi albo naciska przycisk formularza.
-	page = tableHTML(c.get("/"), "Lines")
+	page = gridHTML(c.get("/"), "Lines")
 	if strings.Count(page, "<input") != 4 || strings.Contains(page, "data-sf-edit") || strings.Contains(page, "data-sf-post") {
-		t.Errorf("a table edited in place:\n%s", page)
+		t.Errorf("a grid edited in place:\n%s", page)
 	}
 	c.send("change", "Lines.0.Amount", map[string]any{"Lines": 0, "Lines.0.Amount": "7"})
 	if len(target.lines) != 0 {
@@ -258,7 +258,7 @@ func TestTableEditsWithoutColumnsAndInPlace(t *testing.T) {
 	}
 	c.send("change", "Lines.1.Name", map[string]any{"Lines": 1, "Lines.1.Name": ""})
 	c.send("click", "Save", map[string]any{"Lines": 1})
-	if target.saved != 0 || !strings.Contains(tableHTML(c.get("/"), "Lines"), "Wypełnij to pole") {
+	if target.saved != 0 || !strings.Contains(gridHTML(c.get("/"), "Lines"), "Wypełnij to pole") {
 		t.Error("a form button should first post the changed row, and not work when it has an error")
 	}
 	c.send("click", "Save", map[string]any{"Lines": 1, "Lines.1.Name": "ok"})
@@ -270,11 +270,11 @@ func TestTableEditsWithoutColumnsAndInPlace(t *testing.T) {
 // Komórka bez edytora i podsumowanie mają tyle miejsc po przecinku, ile mówi kolumna.
 // REQ: CTL-011
 func TestDecimalsOutsideTheEditor(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Net" type="number" decimals="2" summary="sum"/></table></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Net" type="number" decimals="2" summary="sum"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	target := &struct{ T Table[struct{ Net Decimal }] }{}
+	target := &struct{ T Grid[struct{ Net Decimal }] }{}
 	target.T.Rows = []struct{ Net Decimal }{{NewDecimal(5, 0)}, {NewDecimal(15, 1)}}
 	rt, err := Bind(form, target)
 	if err != nil {
@@ -283,7 +283,7 @@ func TestDecimalsOutsideTheEditor(t *testing.T) {
 	html := rt.render().html
 	for _, want := range []string{">5.00<", ">1.50<", ">6.50<"} {
 		if !strings.Contains(html, want) {
-			t.Errorf("the table lacks %s\n%s", want, html)
+			t.Errorf("the grid lacks %s\n%s", want, html)
 		}
 	}
 }
@@ -294,7 +294,7 @@ type labelledRow struct {
 	At           time.Time
 }
 
-type labelledTarget struct{ Items Table[labelledRow] }
+type labelledTarget struct{ Items Grid[labelledRow] }
 
 func (f *labelledTarget) People() []Item {
 	if f.Items.Row() == nil {
@@ -306,12 +306,12 @@ func (f *labelledTarget) People() []Item {
 // Komórka poza edycją pokazuje to, co użytkownik zna z pola: etykietę pozycji i datę bez godziny.
 // REQ: CTL-009
 func TestCellShowsWhatTheEditorShows(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="Items" editable="true">
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" editable="true">
   <column field="Kind" type="choice"><item value="fix" label="Korekcja"/></column>
   <column field="Person" type="choice" source="People"/>
   <column field="Due" type="date" summary="max"/>
   <column field="At"/>
-</table></form>`))
+</grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,9 +336,9 @@ func TestCellShowsWhatTheEditorShows(t *testing.T) {
 // Filtr i porządek kolumny z listą dotyczą etykiet, nie wartości, których użytkownik nie widzi.
 // REQ: CTL-009
 func TestChoiceColumnSearchesLabels(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="Items" sortable="true" filterable="true">
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" sortable="true" filterable="true">
   <column field="Kind" type="choice"><item value="a" label="Złomowanie"/><item value="b" label="Korekcja"/></column>
-</table></form>`))
+</grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,13 +348,13 @@ func TestChoiceColumnSearchesLabels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table := form.byKey["Items"]
+	grid := form.byKey["Items"]
 	f.Items.SetSort("Kind", false)
-	if got := rt.browse(table).rows; !slices.Equal(got, []int{1, 0}) {
+	if got := rt.browse(grid).rows; !slices.Equal(got, []int{1, 0}) {
 		t.Errorf("rows in the order of labels: %v", got)
 	}
 	f.Items.SetFilter("Kind", FilterContains, "złom")
-	if got := rt.browse(table).rows; !slices.Equal(got, []int{0}) {
+	if got := rt.browse(grid).rows; !slices.Equal(got, []int{0}) {
 		t.Errorf("rows found by a label: %v", got)
 	}
 }

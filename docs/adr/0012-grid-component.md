@@ -6,25 +6,27 @@ zaproponowane przez Claude'a, Michał potwierdził tego samego dnia po wykonaniu
 Rozwija ADR 0004 pkt 19 (tabela to osobny komponent, kolumny opt-in) i ADR 0011 pkt 15–16 (stan tabeli,
 pinezka).
 
+[U] Element nazywał się `<table>`, a typ programu `Table[R]`; od 2026-12-19 są to `<grid>` i `Grid[R]` (ADR 0044).
+
 ## Zapis w pliku
 
 ```xml
-<table name="Invoices" sortable="true" pagesize="50" onopen="InvoiceOpen" onselect="InvoiceSelect">
+<grid name="Invoices" sortable="true" pagesize="50" onopen="InvoiceOpen" onselect="InvoiceSelect">
   <column field="Number" label="Numer"/>
   <column field="Issued" label="Data" sorted="desc"/>
   <column field="Gross"  label="Brutto" sortable="false"/>
   <action name="Send" caption="Wyślij" enabled="{CanSend}" onclick="SendClick"/>
-</table>
+</grid>
 ```
 
-1. **[U] `<table name="X"/>` bez kolumn** pokazuje wszystkie kolumny źródła w jego kolejności (jak `TDBGrid`
+1. **[U] `<grid name="X"/>` bez kolumn** pokazuje wszystkie kolumny źródła w jego kolejności (jak `TDBGrid`
    bez zdefiniowanych kolumn). `<column field="…">` wybiera kolumnę źródła; formularz decyduje o prezentacji,
    źródło o danych; typu w pliku nie ma. Kolumna, której nie ma w źródle, to błąd wiązania.
 2. **[U] Tytuł kolumny to `label`**, jak przy polach (tekst opisujący wartość); `caption` zostaje dla tabeli,
    przycisków i akcji. Bez `label` tytułem jest nazwa pola.
 3. **[U] `<action>`** to akcja na wierszu, rysowana jako przycisk w wierszu.
 4. **[U] Reguła nazw: możliwość użytkownika kończy się na `-able`, stan początkowy ma osobny atrybut.** Stan
-   bez możliwości jest stały. Możliwość podana na `<table>` jest domyślna dla kolumn, a kolumna może ją
+   bez możliwości jest stały. Możliwość podana na `<grid>` jest domyślna dla kolumn, a kolumna może ją
    wyłączyć (`…="false"`). Brak atrybutu to stan domyślny; wartości `none` nie ma.
 
    | Poziom | Możliwości | Stan |
@@ -45,10 +47,10 @@ pinezka).
 
 ## Strona programu
 
-9. **[U] Rozwijamy istniejące `<table>` i `sform.Table[R]`**, zamiast pisać drugi element. W 4a tabela jest
+9. **[U] Rozwijamy istniejące `<grid>` i `sform.Grid[R]`**, zamiast pisać drugi element. W 4a tabela jest
    albo przeglądowa (kolumny z `field` albo bez kolumn), albo edytowalna po staremu (kontrolka w kolumnie);
    4c je łączy.
-10. **[U] Pliki w pakiecie `sform` z przedrostkiem `table`**, nie osobny pakiet Go; wydzielenie wymaga
+10. **[U] Pliki w pakiecie `sform` z przedrostkiem `grid`**, nie osobny pakiet Go; wydzielenie wymaga
     publicznego API rejestracji elementów i może przyjść później bez zmiany formatu.
 11. **[U] Dwa źródła:** `Rows` w pamięci (tabela sama sortuje i stronicuje) albo `Source func(Query) ([]R, int,
     error)`, które oddaje jedną stronę i liczbę wszystkich wierszy. Przy `Source` w `Rows` jest bieżąca strona.
@@ -147,7 +149,7 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
     wiersz; gdy ma błąd, przycisk nie działa, a wiersz zostaje wskazany. Tak samo inne zdarzenia tej tabeli
     (strona, porządek, filtr), poza zmianą układu kolumn.
 26. **[U] `editable` jest domyślnie wyłączone** (rekomendacja Claude'a po pytaniu Michała, potwierdzona 2026-12-15):
-    samo `<table name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
+    samo `<grid name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
     nie tabelę, w której każdy może zmieniać dane. To ta sama reguła opt-in co przy `sortable` i `filterable`.
     Z `editable="true"` reszta ma wartości domyślne: tryb `row`, edytory z typów pól.
 27. **[U] Edytor kolumny: zapis C** (decyzja Michała z 2026-12-15, po porównaniu trzech zapisów). Wszystko
@@ -183,7 +185,7 @@ wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge
 
 29. **[U] Wiersz podsumowania:** `summary="sum|count|min|max|avg"` na kolumnie. [P] Tabela z wierszami
     w pamięci liczy podsumowanie sama ze wszystkich wierszy po filtrze (nie tylko z pokazanej strony). Tabela
-    ze źródłem widzi jedną stronę, więc wartości podaje program w `Table.Totals` (pole → wartość). Suma nie ma
+    ze źródłem widzi jedną stronę, więc wartości podaje program w `Grid.Totals` (pole → wartość). Suma nie ma
     podpisu, pozostałe rodzaje mają („Liczba 5”). `min` i `max` działają też dla dat; `sum` i `avg` tylko dla
     liczb. Średnia ma tyle miejsc, ile `decimals` kolumny, a bez niego dwa.
 30. **[U] Zaznaczanie wielu wierszy:** `multiselect="true"` na tabeli dodaje kolumnę pól wyboru z polem

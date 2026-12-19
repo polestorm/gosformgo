@@ -30,7 +30,7 @@ var treeNameRe = regexp.MustCompile(`aria-level="(\d)"[^>]*><td><div class="sf-t
 // shownTree oddaje widoczne węzły drzewa w kolejności, jako poziom i nazwę.
 func shownTree(page, name string) string {
 	var out []string
-	for _, m := range treeNameRe.FindAllStringSubmatch(tableHTML(strings.ReplaceAll(page, `data-sf-tree="`, `data-sf-table="`), name), -1) {
+	for _, m := range treeNameRe.FindAllStringSubmatch(gridHTML(strings.ReplaceAll(page, `data-sf-tree="`, `data-sf-grid="`), name), -1) {
 		out = append(out, m[1]+m[2])
 	}
 	return strings.Join(out, " ")
@@ -142,7 +142,7 @@ func TestTreeBrokenData(t *testing.T) {
 // REQ: CTL-017
 func TestTreeContract(t *testing.T) {
 	if _, err := Parse(strings.NewReader(`<form name="F"><tree name="T"><column field="A" sortable="true"/></tree></form>`)); err == nil {
-		t.Error("a tree column took a table option")
+		t.Error("a tree column took a grid option")
 	}
 	form, err := Parse(strings.NewReader(`<form name="F"><tree name="T" onselect="TSelect"><column field="Name"/></tree></form>`))
 	if err != nil {
@@ -155,8 +155,8 @@ func TestTreeContract(t *testing.T) {
 	if _, err := Bind(form, &struct{ T Tree[noParent] }{}); err == nil || !strings.Contains(err.Error(), "parent") {
 		t.Errorf("a record without a parent field should fail at start: %v", err)
 	}
-	if _, err := Bind(form, &struct{ T Table[unitRow] }{}); err == nil {
-		t.Error("a table in place of a tree should fail at start")
+	if _, err := Bind(form, &struct{ T Grid[unitRow] }{}); err == nil {
+		t.Error("a grid in place of a tree should fail at start")
 	}
 	skeleton, err := form.Contract.Skeleton("x")
 	if err != nil || !strings.Contains(skeleton, "sform.Tree[FTRow]") || !strings.Contains(skeleton, "`sform:\"parent\"`") || !strings.Contains(skeleton, "TSelect(row int)") {

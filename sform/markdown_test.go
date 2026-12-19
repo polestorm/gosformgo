@@ -65,7 +65,7 @@ func TestMarkdownField(t *testing.T) {
 // REQ: CTL-027
 func TestMarkdownFieldNeedsRoom(t *testing.T) {
 	for _, bad := range []string{`<edit name="A" format="markdown"/>`, `<edit name="A" lines="1" format="markdown"/>`, `<edit name="A" lines="4" secret="true" format="markdown"/>`,
-		`<table name="T"><column field="X" type="edit" format="markdown"/></table>`} {
+		`<grid name="T"><column field="X" type="edit" format="markdown"/></grid>`} {
 		if _, err := Parse(strings.NewReader(`<form name="F">` + bad + `</form>`)); err == nil || !strings.Contains(err.Error(), "markdown") {
 			t.Errorf("%s: %v", bad, err)
 		}

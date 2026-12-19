@@ -9,7 +9,7 @@ import (
 // REQ: CTL-026
 func TestWideContentHasAFrameThatCanMarkHiddenColumns(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/>
-<table name="Rows" hideable="true" pagesize="1"><column field="Net" label="Netto" type="number"/></table></form>`))
+<grid name="Rows" hideable="true" pagesize="1"><column field="Net" label="Netto" type="number"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func TestWideContentHasAFrameThatCanMarkHiddenColumns(t *testing.T) {
 	rt.Lang = "pl"
 	html := rt.render().html
 	at := -1
-	for _, want := range []string{`class="sf-table-tools"`, `data-sf-scroll="Rows"`, "<table", "</table>",
+	for _, want := range []string{`class="sf-grid-tools"`, `data-sf-scroll="Rows"`, "<table", "</table>",
 		`data-sf-side="-1" hidden`, `aria-label="Wcześniejsze kolumny"`, `data-sf-side="1" hidden`, `aria-label="Dalsze kolumny"`, `class="sf-pager"`} {
 		next := strings.Index(html, want)
 		if next <= at {

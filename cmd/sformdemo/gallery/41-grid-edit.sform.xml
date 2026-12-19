@@ -1,5 +1,5 @@
 <form name="TableEditForm" caption="Tabela: edycja">
-  <table name="Lines" caption="Pola zawsze otwarte" editable="true" insertable="true" deletable="true" editing="always" nextonenter="true" onchange="LineChange">
+  <grid name="Lines" caption="Pola zawsze otwarte" editable="true" insertable="true" deletable="true" editing="always" nextonenter="true" onchange="LineChange">
     <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
       <column field="Code" label="Kod"/>
       <column field="Name" label="Nazwa"/>
@@ -10,10 +10,10 @@
       <item value="kg"/>
     </column>
     <column field="Due" label="Termin" type="date"/>
-  </table>
-  <table name="People" caption="Edycja wierszami (F2 albo dwuklik, Enter idzie dalej)" editable="true" insertable="true" deletable="true" nextonenter="true" onpost="PersonPost">
+  </grid>
+  <grid name="People" caption="Edycja wierszami (F2 albo dwuklik, Enter idzie dalej)" editable="true" insertable="true" deletable="true" nextonenter="true" onpost="PersonPost">
     <column field="Name" label="Osoba" required="true"/>
     <column field="Role" label="Rola"/>
     <column field="Active" label="Aktywna" type="check"/>
-  </table>
+  </grid>
 </form>

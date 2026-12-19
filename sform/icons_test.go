@@ -53,14 +53,14 @@ func TestIconDrawings(t *testing.T) {
 func TestIconsInForm(t *testing.T) {
 	const src = `<form name="F"><tabs><tab caption="Dane" icon="data"><button name="B" caption="Zapisz" icon="save"/></tab></tabs>
   <group caption="G" icon="note"/><group caption="H" collapsible="true" icon="help"/>
-  <table name="T"><column field="A"/><action name="Go" caption="Druk" icon="print"/></table></form>`
+  <grid name="T"><column field="A"/><action name="Go" caption="Druk" icon="print"/></grid></form>`
 	form, err := Parse(strings.NewReader(src))
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := &struct {
 		B Button
-		T Table[struct{ A string }]
+		T Grid[struct{ A string }]
 	}{}
 	target.T.Rows = make([]struct{ A string }, 1)
 	rt, err := Bind(form, target)

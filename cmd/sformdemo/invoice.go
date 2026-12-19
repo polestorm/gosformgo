@@ -41,7 +41,7 @@ func (f *InvoiceForm) FindProducts(text string) []InvoiceProduct {
 	return out
 }
 
-// InvoiceLine is one row of the table Lines: plain data, named like the controls in the columns.
+// InvoiceLine is one row of the grid Lines: plain data, named like the controls in the columns.
 type InvoiceLine struct {
 	Product  InvoiceProduct
 	priced   string // kod towaru, z którego wzięto cenę
@@ -60,7 +60,7 @@ type InvoiceForm struct {
 	DueDate           sform.Date
 	Currency          sform.Choice
 	Rate              sform.Number
-	Lines             sform.Table[InvoiceLine]
+	Lines             sform.Grid[InvoiceLine]
 	NetTotal          sform.Number
 	VatTotal          sform.Number
 	GrossTotal        sform.Number

@@ -29,6 +29,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | przed v0.1.0 | schemat XSD z rejestru `sform schema` i opis słownika ze zdarzeniami (ADR 0042) | wykonane 2026-12-18 |
 | przed v0.1.0 | okno powodu `AskReason` (ADR 0022 pkt 6) | wykonane 2026-12-18 |
 | przed v0.1.0 | jedna reguła dla atrybutów: `var`, `Set`/`Get` (ADR 0043) | wykonane 2026-12-18 |
+| przed v0.1.0 | `<grid>` zamiast `<table>`, `Grid[R]` zamiast `Table[R]` (ADR 0044, prośba SLOGIC) | wykonane 2026-12-19 |
 | po v0.1.0 | wstępny sform ze struktury Go, jednorazowo, i funkcje kopiujące między modelem a formularzem (ADR 0003 pkt 11–12), jedno narzędzie | — |
 | później | fuzzing i v0.1.0; po wydaniu kreator jako tryb projektowania w odbiorcy HTML, z zachowaniem komentarzy i formatowania pliku (ADR 0006 pkt 29); procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
 
@@ -55,17 +56,17 @@ Pakiet `sform`. Rdzeń nie wymienia żadnego elementu z nazwy; czyta rejestr.
   (odbiorca HTML: szkielet strony, etykieta, błąd, opakowanie kontrolki), `runtime.go` (wiązanie, zdarzenia,
   serwer lokalny), `skeleton.go`, `controls.go` (`Control`, `Panel`), `errors.go`, `assets/sform.css`, `assets/sform.js`;
 - element w swoim pliku: `edit.go`, `number.go`, `date.go`, `check.go`, `choice.go`, `button.go`, `note.go`,
-  kontenery `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, oraz `table.go`
+  kontenery `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, oraz `grid.go`
   (tabela tymczasowa) i `file.go`; fragmenty arkusza i skryptu w `assets/` pod nazwą elementu.
 
 Nowy element to nowy plik z `register(...)`; plików rdzenia i innych elementów się nie zmienia. Skrypt
-elementu (`assets/table.js`, `assets/file.js`) korzysta z `window.sform`, które wystawia rdzeń.
+elementu (`assets/grid.js`, `assets/file.js`) korzysta z `window.sform`, które wystawia rdzeń.
 
 ## Co zawiera prototyp
 
 - `vocabulary.go`: słownik elementów i atrybutów w tabeli Go (zamiast XSD z pkt 22). Obejmuje `form`, `tabs`,
   `tab`, `fields`, `group`, `row`, `buttons`, `note`, `button`, `edit`, `number`, `date`, `check`, `choice`, `item`,
-  `table`, `column`. Akcje, menu, pasek narzędzi, pasek stanu i rozdzielacz są poza słownikiem, więc formularz
+  `grid`, `column`. Akcje, menu, pasek narzędzi, pasek stanu i rozdzielacz są poza słownikiem, więc formularz
   9.3 jest nadal odrzucany; formularz faktury 9.2 przechodzi.
 - `sform.go`: `Parse` zwraca drzewo i kontrakt (pola, procedury zdarzeń, wartości i źródła wymagane od programu);
   błędy mają stały kod i numer wiersza.

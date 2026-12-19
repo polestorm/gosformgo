@@ -11,20 +11,20 @@ import (
 )
 
 // Tabela przeglądowa (ADR 0012, etap 4a): wiersze ze źródła, kolumny wybrane przez formularz, wskazanie,
-// akcje na wierszu, strony i sortowanie. Dzieli element <table> i typ Table[R] z tabelą edytowalną.
+// akcje na wierszu, strony i sortowanie. Dzieli element <grid> i typ Grid[R] z tabelą edytowalną.
 
-// SortKey is one key of a table's order: a field of the row and the direction.
+// SortKey is one key of a grid's order: a field of the row and the direction.
 type SortKey struct {
 	Field string
 	Desc  bool
 }
 
-// Query is what a table asks its Source for: one page of rows in the given order. Limit 0 means all rows.
+// Query is what a grid asks its Source for: one page of rows in the given order. Limit 0 means all rows.
 type Query struct {
 	Offset int
 	Limit  int
 	Sort   []SortKey
-	// Filters are the conditions of the table, one for a field at most; a source applies all of them.
+	// Filters are the conditions of the grid, one for a field at most; a source applies all of them.
 	Filters []Filter
 }
 
@@ -44,7 +44,7 @@ type browseState struct {
 	checked map[int]bool      // wiersze zaznaczone przez użytkownika (multiselect)
 	look    cellLookup        // lista podpowiedzi otwarta w komórce (lookup.go)
 
-	// Układ ustawiony przez użytkownika (table_layout.go).
+	// Układ ustawiony przez użytkownika (grid_layout.go).
 	order  []string
 	hidden map[string]bool
 	width  map[string]int
@@ -57,42 +57,42 @@ type browseState struct {
 
 // Row returns the row an action is being drawn or carried out for; outside of that it is the selected row.
 // A value such as {CanSend}, used by an <action>, reads it to answer for each row separately.
-func (t *Table[R]) Row() *R {
+func (t *Grid[R]) Row() *R {
 	if t.b.at >= 0 && t.b.at < len(t.Rows) {
 		return &t.Rows[t.b.at]
 	}
 	return t.Current()
 }
 
-// Refresh tells the table that the rows of its Source have changed: the page is fetched again.
-func (t *Table[R]) Refresh() { t.b.loaded = false }
+// Refresh tells the grid that the rows of its Source have changed: the page is fetched again.
+func (t *Grid[R]) Refresh() { t.b.loaded = false }
 
-// SetSort orders the table by one field of the row and goes back to the first page.
-func (t *Table[R]) SetSort(field string, desc bool) {
+// SetSort orders the grid by one field of the row and goes back to the first page.
+func (t *Grid[R]) SetSort(field string, desc bool) {
 	t.b.sort, t.b.page, t.b.loaded = []SortKey{{field, desc}}, 1, false
 }
 
-// Sorting returns the order of the table.
-func (t *Table[R]) Sorting() []SortKey { return slices.Clone(t.b.sort) }
+// Sorting returns the order of the grid.
+func (t *Grid[R]) Sorting() []SortKey { return slices.Clone(t.b.sort) }
 
 // GoTo shows the given page, counted from 1.
-func (t *Table[R]) GoTo(page int) { t.b.page, t.b.loaded = max(page, 1), false }
+func (t *Grid[R]) GoTo(page int) { t.b.page, t.b.loaded = max(page, 1), false }
 
 // Page returns the number of the page shown, counted from 1.
-func (t *Table[R]) Page() int { return max(t.b.page, 1) }
+func (t *Grid[R]) Page() int { return max(t.b.page, 1) }
 
 // Total returns the number of rows in all pages.
-func (t *Table[R]) Total() int {
+func (t *Grid[R]) Total() int {
 	if t.Source == nil {
 		return len(t.Rows)
 	}
 	return t.b.total
 }
 
-func (t *Table[R]) state() *browseState { return &t.b }
+func (t *Grid[R]) state() *browseState { return &t.b }
 
 // load pobiera stronę ze źródła; false znaczy, że tabela nie ma źródła i pokazuje Rows.
-func (t *Table[R]) load(q Query) bool {
+func (t *Grid[R]) load(q Query) bool {
 	if t.Source == nil {
 		return false
 	}
@@ -210,12 +210,12 @@ func btoi(b bool) int {
 
 // isBrowse: tabela przeglądowa nie ma kolumn albo ma kolumny wskazujące pola źródła.
 func isBrowse(n *Node) bool {
-	cols := tableColumns(n)
+	cols := gridColumns(n)
 	return len(cols) == 0 || cols[0].attrs["field"].Raw != ""
 }
 
-func tableColumns(n *Node) []*Node { return childrenOf(n, "column") }
-func tableActions(n *Node) []*Node { return childrenOf(n, "action") }
+func gridColumns(n *Node) []*Node { return childrenOf(n, "column") }
+func gridActions(n *Node) []*Node { return childrenOf(n, "action") }
 
 func childrenOf(n *Node, kind string) []*Node {
 	var out []*Node
@@ -228,14 +228,14 @@ func childrenOf(n *Node, kind string) []*Node {
 }
 
 // columnSortable: możliwość z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
-func columnSortable(table, col *Node) bool { return columnAllows(table, col, "sortable") }
+func columnSortable(grid, col *Node) bool { return columnAllows(grid, col, "sortable") }
 
 // columnAllows: możliwość (sortable, filterable…) z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
-func columnAllows(table, col *Node, able string) bool {
+func columnAllows(grid, col *Node, able string) bool {
 	if v, ok := col.attrs[able]; ok {
 		return v.Raw == "true"
 	}
-	return table.attrs[able].Raw == "true"
+	return grid.attrs[able].Raw == "true"
 }
 
 // browseInfo to wszystko, co rysowanie musi wiedzieć o stanie tabeli przeglądowej.
@@ -264,24 +264,24 @@ type browseInfo struct {
 }
 
 // Podgląd bez programu: nagłówki z pliku, bez wierszy.
-func (s staticState) browse(table *Node) browseInfo {
+func (s staticState) browse(grid *Node) browseInfo {
 	// Podgląd zna tylko edytory wpisane w kolumny; te z typu pola pojawiają się dopiero z programem.
 	editors := map[string]*Node{}
-	for _, col := range tableColumns(table) {
-		if len(col.Children) == 1 && columnAllows(table, col, "editable") {
+	for _, col := range gridColumns(grid) {
+		if len(col.Children) == 1 && columnAllows(grid, col, "editable") {
 			editors[col.attrs["field"].Raw] = col.Children[0]
 		}
 	}
-	return browseInfo{page: 1, pages: 1, sort: fileSort(table), editing: -1, editors: editors,
+	return browseInfo{page: 1, pages: 1, sort: fileSort(grid), editing: -1, editors: editors,
 		filter: func(string) filterCell { return filterCell{kind: kindOfText, op: FilterContains} }}
 }
 func (s staticState) browseCell(*Node, int, string) string             { return "" }
 func (s staticState) actionState(*Node, *Node, int) (visible, on bool) { return true, true }
 
 // fileSort to porządek początkowy z pliku: kolumny z sorted, w kolejności zapisu.
-func fileSort(table *Node) []SortKey {
+func fileSort(grid *Node) []SortKey {
 	var keys []SortKey
-	for _, col := range tableColumns(table) {
+	for _, col := range gridColumns(grid) {
 		if dir := col.attrs["sorted"].Raw; dir != "" {
 			keys = append(keys, SortKey{col.attrs["field"].Raw, dir == "desc"})
 		}
@@ -289,15 +289,15 @@ func fileSort(table *Node) []SortKey {
 	return keys
 }
 
-func (rt *Runtime) browse(table *Node) browseInfo {
-	tb := rt.bound[table.Key].ext.(tableBinding)
+func (rt *Runtime) browse(grid *Node) browseInfo {
+	tb := rt.bound[grid.Key].ext.(gridBinding)
 	st := tb.state()
 	st.page = max(st.page, 1)
 	info := browseInfo{num: map[string]bool{}, kind: map[string]string{}, active: len(st.filters)}
 	info.order, info.hidden, info.width = st.order, st.hidden, st.width
-	info.editors, info.editing, info.undo, info.checked = tableEditors(rt, table), st.editing, st.undoable, st.checked
+	info.editors, info.editing, info.undo, info.checked = gridEditors(rt, grid), st.editing, st.undoable, st.checked
 	info.filter = func(field string) filterCell {
-		return filterCellOf(st, info.kind[field], field, columnOf(table, field), rt.locale())
+		return filterCellOf(st, info.kind[field], field, columnOf(grid, field), rt.locale())
 	}
 	rowType := tb.rowsValue().Type().Elem()
 	for i := range rowType.NumField() {
@@ -325,10 +325,10 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 	}
 	if tb.hasSource() {
 		info.total, info.first = st.total, (st.page-1)*st.pageSize+1
-		info.summary = sourceSummary(rt, table, tb.totals())
+		info.summary = sourceSummary(rt, grid, tb.totals())
 	} else {
 		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
-		value := rt.shownValues(table, rows)
+		value := rt.shownValues(grid, rows)
 		if len(st.filters) > 0 {
 			info.rows = slices.DeleteFunc(info.rows, func(i int) bool {
 				for _, f := range st.filters {
@@ -354,7 +354,7 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 			})
 		}
 		info.total, info.first = len(info.rows), 1
-		info.summary = summarize(rt, table, rows, info.rows)
+		info.summary = summarize(rt, grid, rows, info.rows)
 		if st.pageSize > 0 {
 			st.page = min(st.page, max((info.total+st.pageSize-1)/st.pageSize, 1))
 			from := (st.page - 1) * st.pageSize
@@ -373,11 +373,11 @@ func (rt *Runtime) browse(table *Node) browseInfo {
 
 // shownValues daje wartość pola do filtra i porządku. Kolumna z listą szuka i porządkuje według etykiet, czyli
 // tego, co widać; etykiety liczy się raz na wiersz, bo pozycje może podawać program.
-func (rt *Runtime) shownValues(table *Node, rows reflect.Value) func(field string, row int) reflect.Value {
+func (rt *Runtime) shownValues(grid *Node, rows reflect.Value) func(field string, row int) reflect.Value {
 	labels := map[string][]reflect.Value{}
 	return func(field string, row int) reflect.Value {
 		v := rows.Index(row).FieldByName(field)
-		col := columnOf(table, field)
+		col := columnOf(grid, field)
 		if !v.IsValid() || v.Kind() != reflect.String || col == nil || len(col.Children) != 1 || vocabulary[col.Children[0].Kind].title == nil {
 			return v
 		}
@@ -387,18 +387,18 @@ func (rt *Runtime) shownValues(table *Node, rows reflect.Value) func(field strin
 		if l := labels[field][row]; l.IsValid() {
 			return l
 		}
-		labels[field][row] = reflect.ValueOf(rt.browseCell(table, row, field))
+		labels[field][row] = reflect.ValueOf(rt.browseCell(grid, row, field))
 		return labels[field][row]
 	}
 }
 
-func (rt *Runtime) browseCell(table *Node, row int, field string) string {
-	tb := rt.bound[table.Key].ext.(tableBinding)
+func (rt *Runtime) browseCell(grid *Node, row int, field string) string {
+	tb := rt.bound[grid.Key].ext.(gridBinding)
 	rows, st := tb.rowsValue(), tb.state()
 	was := st.at
 	st.at = row // pozycje listy mogą zależeć od wiersza
 	defer func() { st.at = was }()
-	return rt.columnText(columnOf(table, field), rows.Index(row).FieldByName(field))
+	return rt.columnText(columnOf(grid, field), rows.Index(row).FieldByName(field))
 }
 
 // columnText zamienia wartość na tekst według rodzaju kolumny: liczba ma tyle miejsc po przecinku, ile mówi
@@ -425,17 +425,17 @@ func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 }
 
 // actionState liczy widoczność i dostępność akcji osobno dla wiersza: wartości w klamrach czytają Row().
-func (rt *Runtime) actionState(table, action *Node, row int) (visible, enabled bool) {
-	st := rt.bound[table.Key].ext.(tableBinding).state()
+func (rt *Runtime) actionState(grid, action *Node, row int) (visible, enabled bool) {
+	st := rt.bound[grid.Key].ext.(gridBinding).state()
 	st.at = row
 	defer func() { st.at = -1 }()
 	return rt.boolProp(action, "visible", true), rt.boolProp(action, "enabled", true)
 }
 
-// tableEvent przyjmuje zdarzenia tabeli przeglądowej: zmianę porządku i strony, otwarcie wiersza i akcję.
+// gridEvent przyjmuje zdarzenia tabeli przeglądowej: zmianę porządku i strony, otwarcie wiersza i akcję.
 // Numer wiersza i nazwy przychodzą ze strony, więc każdą rzecz sprawdza się od nowa.
-func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
-	tb := b.ext.(tableBinding)
+func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
+	tb := b.ext.(gridBinding)
 	st := tb.state()
 	verb, rest, _ := strings.Cut(arg, ":")
 	if cellLookupEvent(rt, n, tb, verb, rest) {
@@ -455,7 +455,7 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		i, err := strconv.Atoi(s)
 		return i, err == nil && i >= 0 && i < tb.rowsValue().Len()
 	}
-	callRow := func(attr *Node, key string, row int) { tableCall(rt, st, attr, key, row) }
+	callRow := func(attr *Node, key string, row int) { gridCall(rt, st, attr, key, row) }
 	if layoutEvent(rt, n, st, verb, rest) {
 		return
 	}
@@ -468,14 +468,14 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	case "nofilter":
 		st.filters, st.filterOp, st.filterErr, st.filterText, st.page, st.loaded = nil, nil, nil, nil, 1, false
 	case "sort":
-		for _, col := range tableColumns(n) {
+		for _, col := range gridColumns(n) {
 			if col.attrs["field"].Raw != rest || !columnSortable(n, col) || !rt.boolProp(col, "visible", true) {
 				continue
 			}
 			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
 			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
 		}
-		if len(tableColumns(n)) == 0 && n.attrs["sortable"].Raw == "true" && slices.Contains(rt.browse(n).fields, rest) {
+		if len(gridColumns(n)) == 0 && n.attrs["sortable"].Raw == "true" && slices.Contains(rt.browse(n).fields, rest) {
 			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
 			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
 		}
@@ -494,7 +494,7 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	case "action":
 		name, at, _ := strings.Cut(rest, ":")
 		row, ok := rowOf(at)
-		for _, action := range tableActions(n) {
+		for _, action := range gridActions(n) {
 			if !ok || action.attrs["name"].Raw != name {
 				continue
 			}
@@ -509,7 +509,7 @@ func tableEvent(rt *Runtime, n *Node, b *binding, arg string) {
 // renderBrowse rysuje tabelę przeglądową jako jedną jednostkę: nagłówki (z sortowaniem), wiersze z akcjami
 // i pasek stron.
 func renderBrowse(r *renderer, n *Node, c ctx) {
-	st := r.st.(tableState)
+	st := r.st.(gridState)
 	visible := r.st.boolProp(n, "visible", true)
 	enabled := r.st.boolProp(n, "enabled", true)
 	r.snap.clickable[n.Key] = c.shown && visible && enabled
@@ -555,7 +555,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		cols = append(cols, co)
 	}
-	declared := tableColumns(n)
+	declared := gridColumns(n)
 	for _, col := range declared {
 		if !r.st.boolProp(col, "visible", true) {
 			continue
@@ -574,7 +574,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			add(field, field, "", func(able string) bool { return n.attrs[able].Raw == "true" })
 		}
 	}
-	actions := tableActions(n)
+	actions := gridActions(n)
 
 	// Układ użytkownika: kolejność, potem ukryte kolumny; lista kolumn pokazuje wszystkie.
 	var fields []string
@@ -615,20 +615,20 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 	}
 
-	wrapClass := "sf-table-wrap sf-browse"
+	wrapClass := "sf-grid-wrap sf-browse"
 	if editable && !always {
 		wrapClass += " sf-row-edit"
 	}
-	r.tag("div", a("class", wrapClass), a("data-sf-node", n.Key), a("data-sf-table", n.Key),
+	r.tag("div", a("class", wrapClass), a("data-sf-node", n.Key), a("data-sf-grid", n.Key),
 		a("data-sf-selected", strconv.Itoa(selected)), opt("data-sf-enter", enter),
 		on("data-sf-next", n.attrs["nextonenter"].Raw == "true"), on("data-sf-drag", enabled && n.attrs["dragselect"].Raw == "true"), on("hidden", !visible))
 	if menu {
-		r.tag("div", a("class", "sf-table-tools"))
+		r.tag("div", a("class", "sf-grid-tools"))
 		renderColumnsMenu(r, n, fields, labels, canHide, canMove, info.hidden, enabled)
 		r.b.WriteString("</div>\n")
 	}
 	r.scrollArea(n, func() {
-		r.tag("table", a("class", "sf-table"), a("id", r.id(n)))
+		r.tag("table", a("class", "sf-grid"), a("id", r.id(n)))
 		r.b.WriteString("\n")
 		if caption := r.text(n, "caption"); caption != "" {
 			r.tag("caption")
@@ -754,7 +754,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 						value:   st.cellText(n, i, co.editor),
 						checked: st.cellBool(n, i, co.editor),
 						enabled: true, readonly: locked,
-						err: st.cellError(n, i, co.editor), table: n, row: i,
+						err: st.cellError(n, i, co.editor), grid: n, row: i,
 					}
 					r.tag("td", a("class", "sf-cell-edit"))
 					if (!always || co.num) && co.editor.Kind != "check" {

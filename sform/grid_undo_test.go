@@ -8,11 +8,11 @@ import (
 )
 
 const undoForm = `<form name="UndoForm">
-  <table name="Lines" editable="true" insertable="true" deletable="true" editing="always" oncancel="LinesCancel">
+  <grid name="Lines" editable="true" insertable="true" deletable="true" editing="always" oncancel="LinesCancel">
     <column field="Product" required="true" type="lookup" source="FindProducts"><column field="Code"/></column>
     <column field="Note"/>
-  </table>
-  <table name="Plain" editable="true" insertable="true" editing="always"><column field="Note" required="true"/></table>
+  </grid>
+  <grid name="Plain" editable="true" insertable="true" editing="always"><column field="Note" required="true"/></grid>
   <button name="Save" caption="Zapisz" onclick="SaveClick"/>
 </form>`
 
@@ -26,8 +26,8 @@ type undoLine struct {
 }
 
 type undoTarget struct {
-	Lines          Table[undoLine]
-	Plain          Table[struct{ Note string }]
+	Lines          Grid[undoLine]
+	Plain          Grid[struct{ Note string }]
 	Save           Button
 	cancels, saved int
 }
@@ -66,12 +66,12 @@ func newUndo(t *testing.T) (*liveClient, *undoTarget) {
 
 // Nowy wiersz z pustym polem wymaganym da się cofnąć; przycisk „Anuluj” stoi wtedy zamiast „Usuń”.
 // REQ: CTL-009
-func TestUndoNewRowInAlwaysEditedTable(t *testing.T) {
+func TestUndoNewRowInAlwaysEditedGrid(t *testing.T) {
 	for _, undo := range []string{"cancel:2", "delete:2", "cancel:"} {
 		c, target := newUndo(t)
 		c.tell("Lines", "insert:")
 		c.send("click", "Save", map[string]any{"Lines": 2})
-		page := tableHTML(c.get("/"), "Lines")
+		page := gridHTML(c.get("/"), "Lines")
 		if target.saved != 0 || !strings.Contains(page, "Wypełnij to pole") {
 			t.Fatal("the empty required cell should hold the button back")
 		}
@@ -90,7 +90,7 @@ func TestUndoNewRowInAlwaysEditedTable(t *testing.T) {
 	// Bez deletable nowy wiersz też ma czym się cofnąć.
 	c, target := newUndo(t)
 	c.tell("Plain", "insert:")
-	if page := tableHTML(c.get("/"), "Plain"); !strings.Contains(page, "data-sf-undo") {
+	if page := gridHTML(c.get("/"), "Plain"); !strings.Contains(page, "data-sf-undo") {
 		t.Errorf("no way back from a new row:\n%s", page)
 	}
 	c.tell("Plain", "cancel:0")
@@ -100,7 +100,7 @@ func TestUndoNewRowInAlwaysEditedTable(t *testing.T) {
 }
 
 // REQ: CTL-009
-func TestUndoChangedRowInAlwaysEditedTable(t *testing.T) {
+func TestUndoChangedRowInAlwaysEditedGrid(t *testing.T) {
 	c, target := newUndo(t)
 	c.send("change", "Lines.0.Note", map[string]any{"Lines": 0, "Lines.0.Note": "x"})
 	c.send("change", "Lines.0.Note", map[string]any{"Lines": 0, "Lines.0.Note": "xy"})
@@ -153,7 +153,7 @@ func TestLeavingLookupKeepsUnambiguousText(t *testing.T) {
 	}
 	// Lista otwarta strzałką pokazuje wszystko, nie tylko wybrany zapis.
 	c.tell("Lines", "look-open:2.Product:")
-	if page := tableHTML(c.get("/"), "Lines"); strings.Count(page, "data-sf-pick=") != 3 || !strings.Contains(page, `value="Kod 10"`) {
+	if page := gridHTML(c.get("/"), "Lines"); strings.Count(page, "data-sf-pick=") != 3 || !strings.Contains(page, `value="Kod 10"`) {
 		t.Errorf("the opened list:\n%s", page)
 	}
 

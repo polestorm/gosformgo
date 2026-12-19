@@ -27,7 +27,7 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
 3. **[P] Po stronie programu `sform.Lookup[R]`**, gdzie `R` to zapis (struktura z polem dla każdej kolumny):
    `Row` (wybrany zapis), `Chosen` (czy coś wybrano), `Find func(text string) []R`, `Set`, `Clear`. Program
    ma cały wybrany zapis, więc nie potrzeba osobnej procedury „klucz → nazwa”. Szukanie jest polem `Find`,
-   a nie nazwą w pliku, tak jak `Table.Source`.
+   a nie nazwą w pliku, tak jak `Grid.Source`.
 4. **[P] `display`** nazywa pole pokazywane w polu po wyborze; domyślnie pierwsza kolumna.
 5. **[U] Najwyżej 20 zapisów naraz** (decyzja Michała z 2026-12-18, razem z pkt 9); resztę zawęża dalsze pisanie. Strona może wybrać tylko zapis z listy,
    którą program właśnie pokazał (numer na liście, nie klucz), więc nie wskaże zapisu, którego nie widziała.

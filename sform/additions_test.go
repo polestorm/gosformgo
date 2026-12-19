@@ -147,13 +147,13 @@ func TestSpinner(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F">
   <number name="A" as="spinner" step="0.5" min="0" max="10" decimals="1" value="2.5"/>
   <number name="B" as="spinner" readonly="true"/><number name="C"/>
-  <table name="T" editable="true" editing="always"><column field="H" type="number" as="spinner" step="0.25"/></table></form>`))
+  <grid name="T" editable="true" editing="always"><column field="H" type="number" as="spinner" step="0.25"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := &struct {
 		A, B, C Number
-		T       Table[struct{ H Decimal }]
+		T       Grid[struct{ H Decimal }]
 	}{}
 	target.T.Rows = make([]struct{ H Decimal }, 1)
 	rt, err := Bind(form, target)

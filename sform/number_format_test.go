@@ -57,17 +57,17 @@ type moneyRow struct {
 
 type moneyTarget struct {
 	Total Number
-	Rows  Table[moneyRow]
+	Rows  Grid[moneyRow]
 }
 
 // Ten sam zapis w polu, komórce, sumie, średniej, filtrze i komunikacie.
 // REQ: CTL-025
 func TestMoneyLooksTheSameEverywhere(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total" format="money" max="5000"/>
-<table name="Rows" filterable="true">
+<grid name="Rows" filterable="true">
   <column field="Net" type="number" format="money" summary="sum"/>
   <column field="Count" type="number" format="quantity" summary="avg"/>
-</table></form>`))
+</grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestMoneyLooksTheSameEverywhere(t *testing.T) {
 // Zapamiętany filtr nie zależy od języka, w którym go wpisano.
 // REQ: CTL-025
 func TestStoredFilterSurvivesALanguageChange(t *testing.T) {
-	form, _ := Parse(strings.NewReader(`<form name="F"><number name="Total"/><table name="Rows" filterable="true"><column field="Net" type="number" format="money"/></table></form>`))
+	form, _ := Parse(strings.NewReader(`<form name="F"><number name="Total"/><grid name="Rows" filterable="true"><column field="Net" type="number" format="money"/></grid></form>`))
 	f := &moneyTarget{}
 	rt, err := Bind(form, f)
 	if err != nil {
@@ -109,11 +109,11 @@ func TestStoredFilterSurvivesALanguageChange(t *testing.T) {
 	for _, lang := range []string{"pl", "en", "de"} {
 		rt.Lang = "de"
 		f.Rows.SetFilter("Net", FilterGreaterEq, NewDecimal(1234, 3))
-		_, view := keepTable(rt, n, b)
+		_, view := keepGrid(rt, n, b)
 		data, _ := json.Marshal(view)
 		f.Rows.ClearFilter("Net")
 		rt.Lang = lang
-		restoreTable(rt, n, b, nil, data)
+		restoreGrid(rt, n, b, nil, data)
 		if got := f.Rows.Filters(); len(got) != 1 || got[0].Value.(Decimal).String() != "1.234" {
 			t.Errorf("%s: %+v", lang, got)
 		}
@@ -122,8 +122,8 @@ func TestStoredFilterSurvivesALanguageChange(t *testing.T) {
 
 // Kolumna liczbowa mieści całą kwotę także wtedy, gdy pola są widoczne stale.
 // REQ: CTL-025
-func TestAmountIsNotCutInAnAlwaysEditedTable(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/><table name="Rows" editable="true" editing="always"><column field="Net" type="number" format="money"/></table></form>`))
+func TestAmountIsNotCutInAnAlwaysEditedGrid(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/><grid name="Rows" editable="true" editing="always"><column field="Net" type="number" format="money"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

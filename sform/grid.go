@@ -10,23 +10,23 @@ import (
 	"strings"
 )
 
-// Element <table> (ADR 0012). Ten plik trzyma część wspólną; przeglądanie jest w table_browse.go, filtr
-// w table_filter.go, układ w table_layout.go, a edycja w table_edit.go.
+// Element <grid> (ADR 0012). Ten plik trzyma część wspólną; przeglądanie jest w grid_browse.go, filtr
+// w grid_filter.go, układ w grid_layout.go, a edycja w grid_edit.go.
 // Wiersze należą do pola o nazwie tabeli; pola kolumn to pola wiersza.
 
-//go:embed assets/table.css
-var tableCSS string
+//go:embed assets/grid.css
+var gridCSS string
 
-//go:embed assets/table.js
-var tableJS string
+//go:embed assets/grid.js
+var gridJS string
 
-// Table is the program side of <table>. R is the row: a struct with a field for every column, named like the
-// column's field (or like the control in the column of an editable table). Rows are plain data, so a new row
+// Grid is the program side of <grid>. R is the row: a struct with a field for every column, named like the
+// column's field (or like the control in the column of an editable grid). Rows are plain data, so a new row
 // is just a value.
 //
-// A table shows Rows, or, when Source is set, the page of rows that Source returns; Rows then holds that
+// A grid shows Rows, or, when Source is set, the page of rows that Source returns; Rows then holds that
 // page. A field of R tagged `sform:"key"` identifies the record, so the selection survives a new fetch.
-type Table[R any] struct {
+type Grid[R any] struct {
 	Rows     []R
 	Selected int // index in Rows of the row the user is in, -1 when none
 	Control
@@ -34,8 +34,8 @@ type Table[R any] struct {
 	// Source returns one page of rows in the asked order and the number of all rows. Call Refresh when
 	// its rows change.
 	Source func(q Query) (rows []R, total int, err error)
-	// Totals holds the summary row of a table with a Source, by field: the table sees one page only, so
-	// the program supplies them. A table without a Source computes its summaries itself.
+	// Totals holds the summary row of a grid with a Source, by field: the grid sees one page only, so
+	// the program supplies them. A grid without a Source computes its summaries itself.
 	Totals map[string]any
 
 	errors map[string]string
@@ -43,7 +43,7 @@ type Table[R any] struct {
 }
 
 // Current returns the selected row, or nil when none is selected.
-func (t *Table[R]) Current() *R {
+func (t *Grid[R]) Current() *R {
 	if t.Selected < 0 || t.Selected >= len(t.Rows) {
 		return nil
 	}
@@ -51,7 +51,7 @@ func (t *Table[R]) Current() *R {
 }
 
 // Remove deletes row i and keeps the selection on a row that still exists.
-func (t *Table[R]) Remove(i int) {
+func (t *Grid[R]) Remove(i int) {
 	if i < 0 || i >= len(t.Rows) {
 		return
 	}
@@ -64,7 +64,7 @@ func (t *Table[R]) Remove(i int) {
 }
 
 // SetError shows message next to the cell of the given row and column; an empty message removes it.
-func (t *Table[R]) SetError(row int, column, message string) {
+func (t *Grid[R]) SetError(row int, column, message string) {
 	key := fmt.Sprintf("%d.%s", row, column)
 	if message == "" {
 		delete(t.errors, key)
@@ -77,20 +77,20 @@ func (t *Table[R]) SetError(row int, column, message string) {
 }
 
 // ClearErrors removes every cell error.
-func (t *Table[R]) ClearErrors() { t.errors = nil }
+func (t *Grid[R]) ClearErrors() { t.errors = nil }
 
-func (t *Table[R]) hasErrors() bool { return len(t.errors) > 0 }
+func (t *Grid[R]) hasErrors() bool { return len(t.errors) > 0 }
 
-func (t *Table[R]) rowsValue() reflect.Value { return reflect.ValueOf(&t.Rows).Elem() }
-func (t *Table[R]) selected() *int           { return &t.Selected }
-func (t *Table[R]) control() *Control        { return &t.Control }
-func (t *Table[R]) hasSource() bool          { return t.Source != nil }
-func (t *Table[R]) cellError(row int, column string) string {
+func (t *Grid[R]) rowsValue() reflect.Value { return reflect.ValueOf(&t.Rows).Elem() }
+func (t *Grid[R]) selected() *int           { return &t.Selected }
+func (t *Grid[R]) control() *Control        { return &t.Control }
+func (t *Grid[R]) hasSource() bool          { return t.Source != nil }
+func (t *Grid[R]) cellError(row int, column string) string {
 	return t.errors[fmt.Sprintf("%d.%s", row, column)]
 }
 
-// tableBinding to to, co wiązanie musi wiedzieć o Table[R] bez znajomości R.
-type tableBinding interface {
+// gridBinding to to, co wiązanie musi wiedzieć o Grid[R] bez znajomości R.
+type gridBinding interface {
 	rowsValue() reflect.Value
 	selected() *int
 	control() *Control
@@ -105,21 +105,21 @@ type tableBinding interface {
 	totals() map[string]any
 }
 
-// tableState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
-type tableState interface {
-	rows(table *Node) int
-	selected(table *Node) int
-	cellText(table *Node, row int, cell *Node) string
-	cellBool(table *Node, row int, cell *Node) bool
-	cellError(table *Node, row int, cell *Node) string
-	browse(table *Node) browseInfo
-	browseCell(table *Node, row int, field string) string
-	actionState(table, action *Node, row int) (visible, enabled bool)
-	cellLocked(table *Node, row int, field string) bool
+// gridState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
+type gridState interface {
+	rows(grid *Node) int
+	selected(grid *Node) int
+	cellText(grid *Node, row int, cell *Node) string
+	cellBool(grid *Node, row int, cell *Node) bool
+	cellError(grid *Node, row int, cell *Node) string
+	browse(grid *Node) browseInfo
+	browseCell(grid *Node, row int, field string) string
+	actionState(grid, action *Node, row int) (visible, enabled bool)
+	cellLocked(grid *Node, row int, field string) bool
 }
 
 func init() {
-	register("table", &element{
+	register("grid", &element{
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
@@ -144,27 +144,27 @@ func init() {
 				}
 			}
 		},
-		bindField: bindTable,
-		complete:  completeTable,
-		said:      saidTable,
-		preview:   previewTableField,
-		fieldType: func(c Contract, name string) string { return "sform.Table[" + c.FormName + name + "Row]" },
+		bindField: bindGrid,
+		complete:  completeGrid,
+		said:      saidGrid,
+		preview:   previewGridField,
+		fieldType: func(c Contract, name string) string { return "sform.Grid[" + c.FormName + name + "Row]" },
 		init: func(b *binding, n *Node, s staticState) {
-			tb := b.ext.(tableBinding)
+			tb := b.ext.(gridBinding)
 			*tb.selected() = -1
 			st := tb.state()
 			st.at, st.page, st.sort = -1, 1, fileSort(n)
 			st.editing, st.pending = -1, -1
 			st.pageSize, _ = strconv.Atoi(n.attrs["pagesize"].Raw)
 		},
-		accept: acceptTable,
-		event:  tableEvent,
-		attach: attachTable,
-		after:  afterTable,
-		keep:   keepTable, restore: restoreTable, settable: tableSettable,
-		render: renderTable, drawText: textTable,
-		css: scrollCSS + tableCSS,
-		js:  scrollJS + tableJS,
+		accept: acceptGrid,
+		event:  gridEvent,
+		attach: attachGrid,
+		after:  afterGrid,
+		keep:   keepGrid, restore: restoreGrid, settable: gridSettable,
+		render: renderGrid, drawText: textGrid,
+		css: scrollCSS + gridCSS,
+		js:  scrollJS + gridJS,
 	})
 	register("column", &element{
 		attrs:    columnAttrs,
@@ -314,20 +314,20 @@ func (s staticState) cellText(*Node, int, *Node) string  { return "" }
 func (s staticState) cellBool(*Node, int, *Node) bool    { return false }
 func (s staticState) cellError(*Node, int, *Node) string { return "" }
 
-func (rt *Runtime) rows(table *Node) int {
-	return rt.bound[table.Key].ext.(tableBinding).rowsValue().Len()
+func (rt *Runtime) rows(grid *Node) int {
+	return rt.bound[grid.Key].ext.(gridBinding).rowsValue().Len()
 }
 
-func (rt *Runtime) selected(table *Node) int {
-	return *rt.bound[table.Key].ext.(tableBinding).selected()
+func (rt *Runtime) selected(grid *Node) int {
+	return *rt.bound[grid.Key].ext.(gridBinding).selected()
 }
 
-func (rt *Runtime) cell(table *Node, row int, cell *Node) reflect.Value {
-	return rt.bound[table.Key].ext.(tableBinding).rowsValue().Index(row).FieldByName(cell.attrs["name"].Raw)
+func (rt *Runtime) cell(grid *Node, row int, cell *Node) reflect.Value {
+	return rt.bound[grid.Key].ext.(gridBinding).rowsValue().Index(row).FieldByName(cell.attrs["name"].Raw)
 }
 
-func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
-	f := rt.cell(table, row, cell)
+func (rt *Runtime) cellText(grid *Node, row int, cell *Node) string {
+	f := rt.cell(grid, row, cell)
 	if codec := vocabulary[cell.Kind].cell; codec != nil {
 		return codec.show(f, cell, rt.locale())
 	}
@@ -341,19 +341,19 @@ func (rt *Runtime) cellText(table *Node, row int, cell *Node) string {
 	return text
 }
 
-func (rt *Runtime) cellBool(table *Node, row int, cell *Node) bool {
-	f := rt.cell(table, row, cell)
+func (rt *Runtime) cellBool(grid *Node, row int, cell *Node) bool {
+	f := rt.cell(grid, row, cell)
 	return f.Kind() == reflect.Bool && f.Bool()
 }
 
-func (rt *Runtime) cellError(table *Node, row int, cell *Node) string {
-	return rt.bound[table.Key].ext.(tableBinding).cellError(row, cell.attrs["name"].Raw)
+func (rt *Runtime) cellError(grid *Node, row int, cell *Node) string {
+	return rt.bound[grid.Key].ext.(gridBinding).cellError(row, cell.attrs["name"].Raw)
 }
 
-// bindTable sprawdza pole tabeli: Table[R], gdzie R ma pole dla każdej kontrolki w kolumnach.
-func bindTable(field reflect.Value, name string, c Contract) (*binding, string) {
+// bindGrid sprawdza pole tabeli: Grid[R], gdzie R ma pole dla każdej kontrolki w kolumnach.
+func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 	var columns []Field
-	for _, t := range c.Tables {
+	for _, t := range c.Grids {
 		if t.Name == name {
 			columns = t.Columns
 		}
@@ -366,11 +366,11 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 		}
 		want = append(want, col.Name+" "+cellType(col.Element))
 	}
-	missing := fmt.Sprintf("missing field: %s sform.Table[R], where the row struct R has: %s", name, strings.Join(want, "; "))
+	missing := fmt.Sprintf("missing field: %s sform.Grid[R], where the row struct R has: %s", name, strings.Join(want, "; "))
 	if !field.IsValid() || !field.CanAddr() {
 		return nil, missing
 	}
-	tb, ok := field.Addr().Interface().(tableBinding)
+	tb, ok := field.Addr().Interface().(gridBinding)
 	if !ok {
 		return nil, missing
 	}
@@ -399,9 +399,9 @@ func bindTable(field reflect.Value, name string, c Contract) (*binding, string) 
 	return &binding{ctl: tb.control(), ext: tb}, ""
 }
 
-// acceptTable przyjmuje wskazany wiersz i wartości komórek; zwraca zmiany, po jednej na zmieniony wiersz.
-func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
-	tb := b.ext.(tableBinding)
+// acceptGrid przyjmuje wskazany wiersz i wartości komórek; zwraca zmiany, po jednej na zmieniony wiersz.
+func acceptGrid(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
+	tb := b.ext.(gridBinding)
 	rows := tb.rowsValue()
 	var changed []change
 	if sel, ok := values[n.Key].(float64); ok && seen.clickable[n.Key] {
@@ -419,18 +419,18 @@ func acceptTable(rt *Runtime, n *Node, b *binding, values map[string]any, seen *
 	return append(acceptCells(rt, n, tb, values, seen), changed...)
 }
 
-func renderTable(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }
+func renderGrid(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }
 
-// textTable: kolumny w kolejności użytkownika, bez ukrytych; widoczna strona wierszy, liczby do prawej, tak
+// textGrid: kolumny w kolejności użytkownika, bez ukrytych; widoczna strona wierszy, liczby do prawej, tak
 // albo nie jako znacznik pola zaznaczenia. Wartość, która się nie mieści, ma przypis z numerem wiersza.
-func textTable(t *texter, n *Node, w int, c textCtx) block {
-	st := t.st.(tableState)
+func textGrid(t *texter, n *Node, w int, c textCtx) block {
+	st := t.st.(gridState)
 	info := st.browse(n)
 	loc := t.st.loc()
 	var fields []string
 	labels := map[string]string{}
 	hideable := map[string]bool{}
-	for _, col := range tableColumns(n) {
+	for _, col := range gridColumns(n) {
 		if !t.st.boolProp(col, "visible", true) {
 			continue
 		}
@@ -441,7 +441,7 @@ func textTable(t *texter, n *Node, w int, c textCtx) block {
 		}
 		fields, labels[f], hideable[f] = append(fields, f), label, columnAllows(n, col, "hideable")
 	}
-	if len(tableColumns(n)) == 0 {
+	if len(gridColumns(n)) == 0 {
 		for _, f := range info.fields {
 			fields, labels[f], hideable[f] = append(fields, f), f, n.attrs["hideable"].Raw == "true"
 		}
@@ -471,7 +471,7 @@ func textTable(t *texter, n *Node, w int, c textCtx) block {
 			rows[at] = append(rows[at], text)
 		}
 	}
-	out := t.grid(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string {
+	out := t.tabulate(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string {
 		return t.fitAt(n, strconv.Itoa(info.first+i)+t.g.path+labels[fields[j]], rows[i][j], width)
 	})
 	if info.pages > 1 {

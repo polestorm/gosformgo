@@ -345,19 +345,19 @@ func TestSkeletonBinds(t *testing.T) {
 	}
 }
 
-const tableForm = `<form name="TableForm">
-  <table name="Lines" onchange="LineChange" editable="true" editing="always">
+const gridForm = `<form name="GridForm">
+  <grid name="Lines" onchange="LineChange" editable="true" editing="always">
     <column field="Name" label="Nazwa"/>
     <column field="Quantity" label="Ilość" type="number"/>
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     <column field="Total" label="Razem" type="number" readonly="true"/>
     <column field="Done" label="Gotowe" type="check"/>
-  </table>
+  </grid>
   <button name="Add" caption="Dodaj" onclick="AddClick"/>
   <button name="Remove" caption="Usuń" enabled="{HasLine}" onclick="RemoveClick"/>
 </form>`
 
-type tableRow struct {
+type gridRow struct {
 	Name     string
 	Quantity Decimal
 	Unit     string
@@ -365,33 +365,33 @@ type tableRow struct {
 	Done     bool
 }
 
-type tableTarget struct {
-	Lines  Table[tableRow]
+type gridTarget struct {
+	Lines  Grid[gridRow]
 	Add    Button
 	Remove Button
 
 	changedRows []int
 }
 
-func (f *tableTarget) Units() []Item {
+func (f *gridTarget) Units() []Item {
 	return []Item{{Value: "szt", Label: "szt."}, {Value: "kg", Label: "kg"}}
 }
-func (f *tableTarget) HasLine() bool { return f.Lines.Current() != nil }
-func (f *tableTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, tableRow{Unit: "szt"}) }
-func (f *tableTarget) RemoveClick()  { f.Lines.Remove(f.Lines.Selected) }
-func (f *tableTarget) LineChange(row int) {
+func (f *gridTarget) HasLine() bool { return f.Lines.Current() != nil }
+func (f *gridTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, gridRow{Unit: "szt"}) }
+func (f *gridTarget) RemoveClick()  { f.Lines.Remove(f.Lines.Selected) }
+func (f *gridTarget) LineChange(row int) {
 	f.changedRows = append(f.changedRows, row)
 	f.Lines.Rows[row].Total = f.Lines.Rows[row].Quantity.Mul(NewDecimal(2, 0))
 }
 
-func newTable(t *testing.T) (*liveClient, *tableTarget) {
+func newGrid(t *testing.T) (*liveClient, *gridTarget) {
 	t.Helper()
-	form, err := Parse(strings.NewReader(tableForm))
+	form, err := Parse(strings.NewReader(gridForm))
 	if err != nil {
 		t.Fatal(err)
 	}
-	target := &tableTarget{}
-	target.Lines.Rows = []tableRow{{Name: "a", Unit: "szt"}, {Name: "b", Unit: "kg"}}
+	target := &gridTarget{}
+	target.Lines.Rows = []gridRow{{Name: "a", Unit: "szt"}, {Name: "b", Unit: "kg"}}
 	rt, err := Bind(form, target)
 	if err != nil {
 		t.Fatal(err)
@@ -401,7 +401,7 @@ func newTable(t *testing.T) (*liveClient, *tableTarget) {
 	c := &liveClient{t: t, srv: srv}
 	page := c.get("/")
 	c.token = regexp.MustCompile(`data-token="([0-9a-f]+)"`).FindStringSubmatch(page)[1]
-	if !strings.Contains(page, `id="sf-TableForm-Lines-1-Name" name="Lines.1.Name" data-sf-value="Lines.1.Name"`) {
+	if !strings.Contains(page, `id="sf-GridForm-Lines-1-Name" name="Lines.1.Name" data-sf-value="Lines.1.Name"`) {
 		t.Fatalf("page lacks the cell of the second row:\n%s", page)
 	}
 	if target.Lines.Selected != -1 {
@@ -411,14 +411,14 @@ func newTable(t *testing.T) (*liveClient, *tableTarget) {
 }
 
 // REQ: RUN-001
-func TestTableBindReportsRowFields(t *testing.T) {
-	form, err := Parse(strings.NewReader(tableForm))
+func TestGridBindReportsRowFields(t *testing.T) {
+	form, err := Parse(strings.NewReader(gridForm))
 	if err != nil {
 		t.Fatal(err)
 	}
 	type badRow struct{ Name string }
 	type bad struct {
-		Lines  Table[badRow]
+		Lines  Grid[badRow]
 		Add    Button
 		Remove Button
 	}
@@ -428,7 +428,7 @@ func TestTableBindReportsRowFields(t *testing.T) {
 		t.Fatalf("expected *BindError, got %v", err)
 	}
 	all := strings.Join(be.Problems, "\n")
-	for _, want := range []string{"Lines sform.Table[R]", "Quantity sform.Decimal", "Done bool", "func LineChange(row int)", "func Units() []sform.Item"} {
+	for _, want := range []string{"Lines sform.Grid[R]", "Quantity sform.Decimal", "Done bool", "func LineChange(row int)", "func Units() []sform.Item"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("problems do not mention %q:\n%s", want, all)
 		}
@@ -436,8 +436,8 @@ func TestTableBindReportsRowFields(t *testing.T) {
 }
 
 // REQ: RUN-009
-func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
-	c, target := newTable(t)
+func TestGridCellChangeCallsProcedureWithRow(t *testing.T) {
+	c, target := newGrid(t)
 	resp := c.send("change", "Lines.1.Quantity", map[string]any{"Lines": 1, "Lines.1.Quantity": "3"})
 	if len(target.changedRows) != 1 || target.changedRows[0] != 1 {
 		t.Fatalf("procedure rows = %v, want [1]", target.changedRows)
@@ -446,8 +446,8 @@ func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
 		t.Errorf("selected row = %d, want 1", target.Lines.Selected)
 	}
 	h, ok := patch(resp, "Lines")
-	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" id="sf-TableForm-Lines-row-1" class="sf-selected sf-pending">`) {
-		t.Errorf("expected the table with the computed total and the selected row, got %+v", resp.Nodes)
+	if !ok || !strings.Contains(h, `value="6"`) || !strings.Contains(h, `<tr data-sf-row="1" id="sf-GridForm-Lines-row-1" class="sf-selected sf-pending">`) {
+		t.Errorf("expected the grid with the computed total and the selected row, got %+v", resp.Nodes)
 	}
 	if hh, ok := patch(resp, "Remove"); !ok || strings.Contains(hh, " disabled") {
 		t.Errorf("Remove should become enabled once a row is selected, got %+v", resp.Nodes)
@@ -455,14 +455,14 @@ func TestTableCellChangeCallsProcedureWithRow(t *testing.T) {
 }
 
 // REQ: RUN-009
-func TestTableSelectionAloneIsAnEcho(t *testing.T) {
-	c, target := newTable(t)
+func TestGridSelectionAloneIsAnEcho(t *testing.T) {
+	c, target := newGrid(t)
 	resp := c.send("select", "Lines", map[string]any{"Lines": 0})
 	if target.Lines.Selected != 0 {
 		t.Fatalf("selected row = %d, want 0", target.Lines.Selected)
 	}
 	if _, ok := patch(resp, "Lines"); ok {
-		t.Error("the table came back although only the page's own selection changed")
+		t.Error("the grid came back although only the page's own selection changed")
 	}
 	if _, ok := patch(resp, "Remove"); !ok {
 		t.Error("Remove should be patched: its availability follows the selection")
@@ -470,8 +470,8 @@ func TestTableSelectionAloneIsAnEcho(t *testing.T) {
 }
 
 // REQ: RUN-005
-func TestTableRejectsForbiddenCells(t *testing.T) {
-	c, target := newTable(t)
+func TestGridRejectsForbiddenCells(t *testing.T) {
+	c, target := newGrid(t)
 	c.send("change", "", map[string]any{"Lines": 7, "Lines.0.Total": "999", "Lines.0.Unit": "tona", "Lines.5.Name": "x", "Lines.0.Done": true})
 	row := target.Lines.Rows[0]
 	// Total ustawia procedura LineChange (wywołana przez dozwoloną zmianę Done), nie wartość ze strony.
@@ -484,8 +484,8 @@ func TestTableRejectsForbiddenCells(t *testing.T) {
 }
 
 // REQ: RUN-009
-func TestTableAddAndRemoveRows(t *testing.T) {
-	c, target := newTable(t)
+func TestGridAddAndRemoveRows(t *testing.T) {
+	c, target := newGrid(t)
 	resp := c.send("click", "Add", map[string]any{"Lines": -1})
 	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, `data-sf-row="2"`) || len(target.Lines.Rows) != 3 {
 		t.Fatalf("a row was not added: %d rows", len(target.Lines.Rows))
@@ -502,11 +502,11 @@ func TestTableAddAndRemoveRows(t *testing.T) {
 }
 
 // REQ: RUN-009
-func TestTableCellError(t *testing.T) {
-	c, target := newTable(t)
+func TestGridCellError(t *testing.T) {
+	c, target := newGrid(t)
 	target.Lines.SetError(1, "Name", "Podaj nazwę")
 	page := c.get("/")
-	if !strings.Contains(page, `id="sf-TableForm-Lines-1-Name-err" role="alert">Podaj nazwę`) {
+	if !strings.Contains(page, `id="sf-GridForm-Lines-1-Name-err" role="alert">Podaj nazwę`) {
 		t.Error("the cell error is not shown")
 	}
 }
@@ -516,10 +516,10 @@ const typedForm = `<form name="TypedForm">
   <number name="Rate" label="Kurs" value="4.25"/>
   <date name="Day" label="Dzień" value="2026-01-31"/>
   <date name="Month" label="Miesiąc" precision="month"/>
-  <table name="Lines" onchange="LineChange" editable="true" editing="always">
+  <grid name="Lines" onchange="LineChange" editable="true" editing="always">
     <column field="Net" label="Cena" type="number" decimals="2"/>
     <column field="Due" label="Dzień" type="date"/>
-  </table>
+  </grid>
 </form>`
 
 type typedRow struct {
@@ -530,7 +530,7 @@ type typedRow struct {
 type typedTarget struct {
 	Price, Rate Number
 	Day, Month  Date
-	Lines       Table[typedRow]
+	Lines       Grid[typedRow]
 
 	prices, lines int
 }
@@ -657,7 +657,7 @@ func TestTypedCells(t *testing.T) {
 		t.Fatalf("row = %+v, procedure ran %d times", row, target.lines)
 	}
 	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, `value="20000,00"`) {
-		t.Errorf("the table should come back with the normalised number: %+v", resp.Nodes)
+		t.Errorf("the grid should come back with the normalised number: %+v", resp.Nodes)
 	}
 	resp = c.send("change", "Lines.0.Net", map[string]any{"Lines": 0, "Lines.0.Net": "dużo"})
 	if h, ok := patch(resp, "Lines"); !ok || !strings.Contains(h, "Wpisz liczbę") || !strings.Contains(h, `value="20000,00"`) || target.lines != 1 {

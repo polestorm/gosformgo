@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking:** the browse and edit table is now `<grid>` (ADR 0044), so that `table` keeps meaning a database
+  table. `<table>` is an unknown element, with no alias. In Go, `Table[R]` is `Grid[R]`, `TableContract` is
+  `GridContract`, `Contract.Tables` is `Contract.Grids` and `Finder.Table` is `Finder.Grid`; on the page, `sf-table*`
+  classes are `sf-grid*` and `data-sf-table` is `data-sf-grid`. Behaviour and attributes are unchanged.
 - One rule for attributes (ADR 0043): an attribute in the file is fixed unless the file names it in
   `var="…"` (on the element or a container above it) or gives it in braces; only `name`, `type` and `multiple`
   never change. Programs change variable attributes with `Control.Set` and read them with `Control.Get`; a

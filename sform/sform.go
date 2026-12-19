@@ -46,19 +46,19 @@ func (n *Node) Attr(name string) (Value, bool) {
 type Field struct {
 	Name    string
 	Element string
-	Columns []Field // fields of the record, when the field of a table row is itself a record
+	Columns []Field // fields of the record, when the field of a grid row is itself a record
 }
 
 // Finder is a procedure that finds the records matching a text. Its records are the ones the named control,
-// or the named field of a table's row, holds.
+// or the named field of a grid's row, holds.
 type Finder struct {
 	Name    string
-	Table   string // empty for a control of the form
+	Grid    string // empty for a control of the form
 	Field   string
 	Columns []string // fields every record has to have
 }
 
-// Handler is an event procedure the program has to provide. A table's procedure receives the row index.
+// Handler is an event procedure the program has to provide. A grid's procedure receives the row index.
 type Handler struct {
 	Name  string
 	Event string
@@ -77,8 +77,8 @@ type Variable struct {
 	Attributes    []string
 }
 
-// TableContract lists the fields of one row of a table.
-type TableContract struct {
+// GridContract lists the fields of one row of a grid.
+type GridContract struct {
 	Name    string
 	Columns []Field
 }
@@ -97,7 +97,7 @@ type Contract struct {
 	Values   []Supplied
 	Sources  []string
 	Finders  []Finder
-	Tables   []TableContract
+	Grids    []GridContract
 	// Variables lists, for each named control, the attributes the program may change (ADR 0043).
 	Variables []Variable
 }
@@ -195,9 +195,9 @@ type declared struct {
 	action       bool // metoda czynności standardowych: Action(a sform.Action)
 }
 
-// tableScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
-type tableScope struct {
-	table   string // nazwa tabeli; pusta, gdy nazwy należą do zapisu w kolumnie
+// gridScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
+type gridScope struct {
+	grid    string // nazwa tabeli; pusta, gdy nazwy należą do zapisu w kolumnie
 	columns []Field
 	seen    map[string]bool
 }
@@ -215,7 +215,7 @@ type parser struct {
 	fields, handlers, refs, sources []declared
 	finders                         []finder
 	singles                         map[string]bool // reguły „najwyżej jeden w formularzu”, które już zajęto
-	scope                           *tableScope     // niepuste wewnątrz elementu z własnymi wierszami
+	scope                           *gridScope      // niepuste wewnątrz elementu z własnymi wierszami
 }
 
 func (p *parser) fail(line int, code, format string, args ...any) {
@@ -330,7 +330,7 @@ func (p *parser) element(n *Node) {
 
 	outer := p.scope
 	if spec.rowScope || spec.innerNames {
-		p.scope = &tableScope{table: n.attrs["name"].Raw, seen: map[string]bool{}}
+		p.scope = &gridScope{grid: n.attrs["name"].Raw, seen: map[string]bool{}}
 	}
 	var kept []*Node
 	for _, ch := range n.Children {
@@ -363,7 +363,7 @@ func (p *parser) element(n *Node) {
 	}
 	n.Children = kept
 	if spec.rowScope {
-		p.contract.Tables = append(p.contract.Tables, TableContract{Name: n.attrs["name"].Raw, Columns: p.scope.columns})
+		p.contract.Grids = append(p.contract.Grids, GridContract{Name: n.attrs["name"].Raw, Columns: p.scope.columns})
 	}
 	p.scope = outer
 	p.check(n)
@@ -423,7 +423,7 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 			p.contract.FormName = raw
 		case p.scope != nil:
 			if p.scope.seen[raw] {
-				p.fail(n.Line, CodeDuplicateName, "name %q is declared more than once in this table", raw)
+				p.fail(n.Line, CodeDuplicateName, "name %q is declared more than once in this grid", raw)
 			}
 			p.scope.seen[raw] = true
 			if !vocabulary[n.Kind].aside {
@@ -542,7 +542,7 @@ func (p *parser) finish(root *Node) {
 			withRow[d.name] = d.row
 			p.contract.Handlers = append(p.contract.Handlers, Handler{d.name, d.detail, d.row, d.optional, d.action})
 		} else if prev, ok := withRow[d.name]; ok && prev != d.row {
-			p.fail(d.line, CodeNameConflict, "%q is used both as a table's procedure and as another control's", d.name)
+			p.fail(d.line, CodeNameConflict, "%q is used both as a grid's procedure and as another control's", d.name)
 		}
 	}
 	for _, d := range p.sources {

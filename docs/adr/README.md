@@ -17,7 +17,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0009](0009-secret-file-document.md) | hasło, wybór pliku, dłuższy tekst; fragmenty skryptu | — |
 | [0010](0010-app-windows-progress-themes.md) | program z wieloma formularzami, okna modalne, postęp, motywy | — |
 | [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników, `Ask`, „od nowa” | — |
-| [0012](0012-table-component.md) | komponent tabeli: zapis, nazwy atrybutów, kontrakt, etapy | 19 |
+| [0012](0012-grid-component.md) | komponent tabeli: zapis, nazwy atrybutów, kontrakt, etapy | 19 |
 | [0013](0013-lookup.md) | wybór zapisu `<lookup>`: kolumny listy w pliku, `Lookup[R]`, zachowanie | 6 |
 | [0014](0014-files.md) | załączniki `<files>`: lista plików, otwieranie, usuwanie | 6 |
 | [0015](0015-tree.md) | drzewo `<tree>`: klucz i rodzic, `Tree[R]`, błędne dane | 6 |
@@ -49,5 +49,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0041](0041-standard-actions.md) | czynności standardowe: `type="save|delete|new|cancel|first|prior|next|last"` na przycisku, pozycji menu i paska, metoda `Action` | 3, 7 |
 | [0042](0042-vocabulary-and-schema.md) | publiczny opis słownika `Vocabulary` (zdarzenia, warunki atrybutów) i schemat XSD `schema/sform.xsd` | 1, 8 |
 | [0043](0043-var.md) | jedna reguła dla atrybutów: stałe, chyba że `var="…"` albo klamra | 1, 3, 4 |
+| [0044](0044-grid.md) | `<grid>` zamiast `<table>`: jedno słowo dla tabeli na ekranie, `table` zostaje dla bazy | 19 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

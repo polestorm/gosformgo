@@ -59,10 +59,10 @@ func TestVocabularyDescribesEvents(t *testing.T) {
 	if !b.Clickable || !slices.Contains(b.Events, EventInfo{Attr: "onclick", Name: "click"}) {
 		t.Errorf("a button is clicked and raises click: %+v", b.Events)
 	}
-	tbl := byName["table"]
+	tbl := byName["grid"]
 	if !tbl.RowScope || !slices.Contains(tbl.Events, EventInfo{Attr: "onselect", Name: "select", Row: true}) ||
 		!slices.Contains(tbl.Events, EventInfo{Attr: "oncancel", Name: "cancel"}) {
-		t.Errorf("table events and their row numbers: %+v", tbl.Events)
+		t.Errorf("grid events and their row numbers: %+v", tbl.Events)
 	}
 	if !byName["note"].Text || !byName["edit"].Control {
 		t.Error("a note holds text, an edit field has a value")

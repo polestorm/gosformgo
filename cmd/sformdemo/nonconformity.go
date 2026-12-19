@@ -85,7 +85,7 @@ type NonconformityForm struct {
 	Decision     sform.Choice
 	Reason       sform.Edit
 	Approver     sform.Choice
-	Actions      sform.Table[NCAction]
+	Actions      sform.Grid[NCAction]
 	NeedsCAPA    sform.Check
 	History      sform.History
 	Status       sform.Note

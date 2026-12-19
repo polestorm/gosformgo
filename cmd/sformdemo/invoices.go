@@ -14,12 +14,12 @@ var invoicesForm []byte
 // InvoicesForm is the program side of the form InvoicesForm: a register of invoices to browse.
 type InvoicesForm struct {
 	Window      sform.Window
-	Invoices    sform.Table[InvoicesFormInvoicesRow]
+	Invoices    sform.Grid[InvoicesFormInvoicesRow]
 	SendChecked sform.Button
 	CloseForm   sform.Button
 }
 
-// InvoicesFormInvoicesRow is one row of the table Invoices.
+// InvoicesFormInvoicesRow is one row of the grid Invoices.
 type InvoicesFormInvoicesRow struct {
 	ID     int `sform:"key"`
 	Number string

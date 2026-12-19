@@ -159,7 +159,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 	for _, f := range c.Fields {
 		resp.Contract = append(resp.Contract, "pole "+f.Name+" ("+f.Element+")")
 	}
-	for _, t := range c.Tables {
+	for _, t := range c.Grids {
 		var cols []string
 		for _, col := range t.Columns {
 			cols = append(cols, col.Name)

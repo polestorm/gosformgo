@@ -283,7 +283,7 @@ func renderCalendar(r *renderer, n *Node, c ctx) {
 
 	_, opens := n.attrs["onopen"]
 	_, dayOpens := n.attrs["ondayopen"]
-	r.tag("div", a("class", "sf-table-wrap sf-calendar"), a("data-sf-node", n.Key), a("data-sf-calendar", n.Key), a("data-sf-month", month.Format("2006-01")),
+	r.tag("div", a("class", "sf-grid-wrap sf-calendar"), a("data-sf-node", n.Key), a("data-sf-calendar", n.Key), a("data-sf-month", month.Format("2006-01")),
 		on("data-sf-opens", opens), on("data-sf-dayopens", dayOpens), on("inert", !enabled), on("hidden", !visible))
 	title := loc.msg("month-"+strconv.Itoa(int(month.Month()))) + " " + strconv.Itoa(month.Year())
 	r.tag("div", a("class", "sf-calendar-head"))
@@ -439,6 +439,6 @@ func textCalendar(t *texter, n *Node, w int, c textCtx) block {
 			}
 		}
 	}
-	out := t.grid(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	out := t.tabulate(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
 	return append(block{t.cut(title, w)}, out...)
 }

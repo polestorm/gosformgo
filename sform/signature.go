@@ -39,7 +39,7 @@ type Signature struct {
 }
 
 // Sign signs now, with the statement and the covered content as the form shows them. It panics when the
-// covered part has a table with a Source: the form holds one page of it, so the rest could change unnoticed.
+// covered part has a grid with a Source: the form holds one page of it, so the rest could change unnoticed.
 func (s *Signature) Sign(by, role string) {
 	s.By, s.Role, s.At = by, role, clock()
 	if s.rt != nil {
@@ -47,8 +47,8 @@ func (s *Signature) Sign(by, role string) {
 		if s.parts != nil {
 			for _, n := range s.rt.compared(s.parts) {
 				if b := s.rt.bound[n.Key]; b != nil {
-					if t, ok := b.ext.(tableBinding); ok && t.hasSource() {
-						panic("sform: a signature cannot cover the table " + n.Key + ", because it has a Source")
+					if t, ok := b.ext.(gridBinding); ok && t.hasSource() {
+						panic("sform: a signature cannot cover the grid " + n.Key + ", because it has a Source")
 					}
 				}
 			}

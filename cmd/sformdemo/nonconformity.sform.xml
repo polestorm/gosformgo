@@ -42,13 +42,13 @@
       </fields>
     </tab>
     <tab caption="Działania" icon="task" visible="{IsHeld}">
-      <table name="Actions" caption="Korekcje i działania korygujące" readonly="{IsClosed}" editable="true" insertable="true" deletable="true" onnewrow="ActionNew" ondelete="ActionDelete">
+      <grid name="Actions" caption="Korekcje i działania korygujące" readonly="{IsClosed}" editable="true" insertable="true" deletable="true" onnewrow="ActionNew" ondelete="ActionDelete">
         <column field="What" label="Działanie" grow="true" required="true"/>
         <column field="Kind" label="Rodzaj" type="choice" source="ActionKinds" required="true"/>
         <column field="Person" label="Odpowiada" type="choice" source="People" required="true"/>
         <column field="Due" label="Termin" type="date" required="true" min="{DetectedDay}"/>
         <column field="Done" label="Wykonane"/>
-      </table>
+      </grid>
       <check name="NeedsCAPA" label="Przyczyna wymaga osobnego postępowania CAPA" readonly="{IsClosed}"/>
     </tab>
     <tab caption="Historia" icon="history">

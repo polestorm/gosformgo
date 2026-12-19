@@ -13,7 +13,7 @@ import (
 
 const minColumnWidth, maxColumnWidth = 40, 1200
 
-type tableLayout struct {
+type gridLayout struct {
 	Order  []string       `json:"order,omitempty"`
 	Hidden []string       `json:"hidden,omitempty"`
 	Width  map[string]int `json:"width,omitempty"`
@@ -26,23 +26,23 @@ type storedFilter struct {
 	To    string `json:"to,omitempty"`
 }
 
-type tableView struct {
+type gridView struct {
 	Sort    []SortKey      `json:"sort,omitempty"`
 	Filters []storedFilter `json:"filters,omitempty"`
 }
 
-var tableAbilities = []string{"sortable", "filterable", "resizable", "hideable", "movable"}
+var gridAbilities = []string{"sortable", "filterable", "resizable", "hideable", "movable"}
 
-// tableSettable: w tabeli przeglądowej jest co ustawić, gdy formularz pozwala na cokolwiek z listy.
-func tableSettable(n *Node) bool {
+// gridSettable: w tabeli przeglądowej jest co ustawić, gdy formularz pozwala na cokolwiek z listy.
+func gridSettable(n *Node) bool {
 	if !isBrowse(n) {
 		return false
 	}
-	for _, able := range tableAbilities {
+	for _, able := range gridAbilities {
 		if n.attrs[able].Raw == "true" {
 			return true
 		}
-		for _, col := range tableColumns(n) {
+		for _, col := range gridColumns(n) {
 			if col.attrs[able].Raw == "true" {
 				return true
 			}
@@ -52,25 +52,25 @@ func tableSettable(n *Node) bool {
 }
 
 // fieldAllows: kolumna pola jest widoczna (według programu) i formularz daje jej tę możliwość.
-func fieldAllows(rt *Runtime, table *Node, field, able string) bool {
-	cols := tableColumns(table)
+func fieldAllows(rt *Runtime, grid *Node, field, able string) bool {
+	cols := gridColumns(grid)
 	for _, col := range cols {
 		if col.attrs["field"].Raw == field {
-			return columnAllows(table, col, able) && rt.boolProp(col, "visible", true)
+			return columnAllows(grid, col, able) && rt.boolProp(col, "visible", true)
 		}
 	}
-	return len(cols) == 0 && table.attrs[able].Raw == "true" && slices.Contains(tableFields(rt, table), field)
+	return len(cols) == 0 && grid.attrs[able].Raw == "true" && slices.Contains(gridFields(rt, grid), field)
 }
 
-// tableFields to pola kolumn tabeli w kolejności z pliku (albo wszystkie pola wiersza, gdy kolumn nie ma).
-func tableFields(rt *Runtime, table *Node) []string {
+// gridFields to pola kolumn tabeli w kolejności z pliku (albo wszystkie pola wiersza, gdy kolumn nie ma).
+func gridFields(rt *Runtime, grid *Node) []string {
 	var out []string
-	cols := tableColumns(table)
+	cols := gridColumns(grid)
 	for _, col := range cols {
 		out = append(out, col.attrs["field"].Raw)
 	}
 	if len(cols) == 0 {
-		rowType := rt.bound[table.Key].ext.(tableBinding).rowsValue().Type().Elem()
+		rowType := rt.bound[grid.Key].ext.(gridBinding).rowsValue().Type().Elem()
 		for i := range rowType.NumField() {
 			if f := rowType.Field(i); f.IsExported() {
 				if ok, _ := showable(f.Type); ok {
@@ -101,7 +101,7 @@ func arrange(order, fields []string) []string {
 // layoutEvent przyjmuje ze strony zmianę układu; zwraca false, gdy to nie jest zdarzenie układu.
 func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool {
 	field, arg, _ := strings.Cut(rest, ":")
-	fields := tableFields(rt, n)
+	fields := gridFields(rt, n)
 	switch verb {
 	case "width":
 		if px, err := strconv.Atoi(arg); err == nil && fieldAllows(rt, n, field, "resizable") {
@@ -150,13 +150,13 @@ func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool 
 	return true
 }
 
-// keepTable oddaje to, co tabela chce zapamiętać: układ i stan widoku.
-func keepTable(rt *Runtime, n *Node, b *binding) (layout, view any) {
-	if !tableSettable(n) {
+// keepGrid oddaje to, co tabela chce zapamiętać: układ i stan widoku.
+func keepGrid(rt *Runtime, n *Node, b *binding) (layout, view any) {
+	if !gridSettable(n) {
 		return nil, nil
 	}
-	st := b.ext.(tableBinding).state()
-	lay := tableLayout{Order: st.order, Width: st.width}
+	st := b.ext.(gridBinding).state()
+	lay := gridLayout{Order: st.order, Width: st.width}
 	for f := range st.hidden {
 		lay.Hidden = append(lay.Hidden, f)
 	}
@@ -164,7 +164,7 @@ func keepTable(rt *Runtime, n *Node, b *binding) (layout, view any) {
 	if len(lay.Order)+len(lay.Hidden)+len(lay.Width) > 0 {
 		layout = lay
 	}
-	v := tableView{Sort: st.sort}
+	v := gridView{Sort: st.sort}
 	loc := locale{} // zapis nie zależy od języka, bo użytkownik może go zmienić
 	for _, f := range st.filters {
 		v.Filters = append(v.Filters, storedFilter{f.Field, string(f.Op), showFilterValue(f.Value, nil, loc), showFilterValue(f.To, nil, loc)})
@@ -172,17 +172,17 @@ func keepTable(rt *Runtime, n *Node, b *binding) (layout, view any) {
 	return layout, v
 }
 
-// restoreTable przywraca układ i stan widoku; bez układu wraca do tego z pliku. Zapis mógł powstać dla
+// restoreGrid przywraca układ i stan widoku; bez układu wraca do tego z pliku. Zapis mógł powstać dla
 // innej wersji formularza, więc wszystko przechodzi te same sprawdzenia co zdarzenia ze strony.
-func restoreTable(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage) {
-	if !tableSettable(n) {
+func restoreGrid(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage) {
+	if !gridSettable(n) {
 		return
 	}
-	tb := b.ext.(tableBinding)
+	tb := b.ext.(gridBinding)
 	st := tb.state()
-	var lay tableLayout
+	var lay gridLayout
 	json.Unmarshal(layout, &lay)
-	fields := tableFields(rt, n)
+	fields := gridFields(rt, n)
 	st.order, st.hidden, st.width = nil, nil, nil
 	for _, f := range lay.Order {
 		if slices.Contains(fields, f) {
@@ -198,7 +198,7 @@ func restoreTable(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage
 	if view == nil {
 		return
 	}
-	var v tableView
+	var v gridView
 	if json.Unmarshal(view, &v) != nil {
 		return
 	}

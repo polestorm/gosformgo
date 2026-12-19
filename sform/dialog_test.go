@@ -17,7 +17,7 @@ const reasonForm = `<form name="ReasonForm" caption="{Title}">
   <edit name="Place" value="Biuro"/>
   <edit name="Password" secret="true" required="true" visible="{Signed}"/>
   <number name="Count"/>
-  <table name="Items"><column field="Name"/></table>
+  <grid name="Items"><column field="Name"/></grid>
   <buttons>
     <button name="OK" caption="Dalej" default="true" result="ok" onclick="OKClick"/>
     <button name="Later" caption="Odłóż" result="{LaterResult}"/>
@@ -29,7 +29,7 @@ type reasonTarget struct {
 	Subject                 Note
 	Reason, Place, Password Edit
 	Count                   Number
-	Items                   Table[struct{ Name string }]
+	Items                   Grid[struct{ Name string }]
 	OK, Later, Back         Button
 
 	signed bool

@@ -94,7 +94,7 @@ func init() {
 				}
 				f := finder{Finder{Name: src.Raw, Field: n.attrs["name"].Raw}, n.Line}
 				if p.scope != nil {
-					f.Table = p.scope.table
+					f.Grid = p.scope.grid
 				}
 				for _, col := range n.Children {
 					f.Columns = append(f.Columns, col.attrs["field"].Raw)
@@ -170,7 +170,7 @@ func lookupDisplay(n *Node) string {
 
 func bindLookup(field reflect.Value, name string, c Contract) (*binding, string) {
 	var want []string
-	for _, t := range c.Tables {
+	for _, t := range c.Grids {
 		if t.Name == name {
 			for _, col := range t.Columns {
 				want = append(want, col.Name)
@@ -311,8 +311,8 @@ func limited(rows reflect.Value) reflect.Value {
 // recordType zwraca typ zapisu, który trzyma pole wymienione w kontrakcie; nil, gdy program takiego nie ma.
 func recordType(target reflect.Value, f Finder) reflect.Type {
 	name := f.Field
-	if f.Table != "" {
-		name = f.Table
+	if f.Grid != "" {
+		name = f.Grid
 	}
 	field := target.FieldByName(name)
 	if !field.IsValid() || !field.CanAddr() {
@@ -321,7 +321,7 @@ func recordType(target reflect.Value, f Finder) reflect.Type {
 	switch b := field.Addr().Interface().(type) {
 	case lookupBinding:
 		return b.rowType()
-	case tableBinding:
+	case gridBinding:
 		row := b.rowsValue().Type().Elem()
 		if row.Kind() != reflect.Struct {
 			return nil
@@ -342,7 +342,7 @@ type cellLookup struct {
 
 // cellLookupEvent przyjmuje zdarzenia pola wyboru zapisu w komórce: look-<co>:<wiersz>.<pole>:<reszta>.
 // Zwraca false, gdy to nie jest takie zdarzenie.
-func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) bool {
+func cellLookupEvent(rt *Runtime, n *Node, tb gridBinding, verb, rest string) bool {
 	verb, ok := strings.CutPrefix(verb, "look-")
 	if !ok {
 		return false
@@ -351,7 +351,7 @@ func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) b
 	cell, rest, _ := strings.Cut(rest, ":")
 	number, field, _ := strings.Cut(cell, ".")
 	row, err := strconv.Atoi(number)
-	ed := tableEditors(rt, n)[field]
+	ed := gridEditors(rt, n)[field]
 	if err != nil || row < 0 || row >= tb.rowsValue().Len() || ed == nil || !vocabulary[ed.Kind].record ||
 		(!editAlways(n) && row != st.editing) || rt.cellLocked(n, row, field) {
 		return true
@@ -364,7 +364,7 @@ func cellLookupEvent(rt *Runtime, n *Node, tb tableBinding, verb, rest string) b
 		editorOf(rt, n).changing(row, editorOf(rt, n).copyRow(row))
 		f.Set(v)
 		tb.SetError(row, field, "")
-		tableCall(rt, st, n, "onchange", row)
+		gridCall(rt, st, n, "onchange", row)
 	}
 	switch verb {
 	case "find":
@@ -400,8 +400,8 @@ func inputLookup(r *renderer, ct control) {
 	n := ct.n
 	text, st := lookupShown(r.st, ct)
 	at := []attr{a("class", "sf-lookup")}
-	if ct.table != nil {
-		at = append(at, a("data-sf-lookup", ct.table.Key), a("data-sf-cell", strconv.Itoa(ct.row)+"."+n.attrs["name"].Raw))
+	if ct.grid != nil {
+		at = append(at, a("data-sf-lookup", ct.grid.Key), a("data-sf-cell", strconv.Itoa(ct.row)+"."+n.attrs["name"].Raw))
 	} else {
 		at = append(at, a("data-sf-lookup", n.Key), on("data-sf-browse", canBrowse(r.st, n)))
 		r.snap.clickable[n.Key] = ct.enabled && !ct.readonly
@@ -417,7 +417,7 @@ func inputLookup(r *renderer, ct control) {
 		r.tag("span", a("class", "sf-lookup-arrow"), a("data-sf-lookup-arrow", ""), a("aria-hidden", "true"))
 		r.end("span")
 		// browse="dialog": obok strzałki przycisk „…”, jak w Delphi; z klawiatury Ctrl+Enter (ADR 0013 pkt 9).
-		if ct.table == nil && canBrowse(r.st, n) {
+		if ct.grid == nil && canBrowse(r.st, n) {
 			r.tag("span", a("class", "sf-lookup-browse"), a("data-sf-lookup-browse", ""), a("title", r.st.loc().msg("browse-open")), a("aria-hidden", "true"))
 			r.end("span")
 		}
@@ -452,7 +452,7 @@ func lookupList(r *renderer, ct control, st lookupState) {
 	}
 	// Lista otwarta bez pisania wskazuje zapis, który już stoi w polu (strona przewija do niego).
 	at := -1
-	if rt, ok := r.st.(*Runtime); ok && ct.table == nil && st.open {
+	if rt, ok := r.st.(*Runtime); ok && ct.grid == nil && st.open {
 		if b, ok := rt.bound[ct.n.Key].ext.(lookupBinding); ok {
 			if row, chosen := b.chosen(); chosen && st.text == lookupField(row, lookupDisplay(ct.n), loc) {
 				at = chosenIndex(found, row, true)
@@ -467,7 +467,7 @@ func lookupList(r *renderer, ct control, st lookupState) {
 			for _, col := range cols {
 				cell(lookupField(found.Index(i), col.attrs["field"].Raw, loc))
 			}
-		case ct.table != nil:
+		case ct.grid != nil:
 			cell(showField(found.Index(i), loc))
 		default:
 			cell(lookupField(found.Index(i), lookupDisplay(ct.n), loc))
@@ -492,8 +492,8 @@ func lookupShown(s state, ct control) (string, lookupState) {
 	var st lookupState
 	text := ct.value
 	if rt, ok := s.(*Runtime); ok {
-		if ct.table != nil {
-			if look := rt.bound[ct.table.Key].ext.(tableBinding).state().look; look.row == ct.row && look.field == n.attrs["name"].Raw {
+		if ct.grid != nil {
+			if look := rt.bound[ct.grid.Key].ext.(gridBinding).state().look; look.row == ct.row && look.field == n.attrs["name"].Raw {
 				st = look.lookupState
 			}
 		} else if lb, ok := rt.bound[n.Key].ext.(lookupBinding); ok {

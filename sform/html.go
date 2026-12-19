@@ -294,7 +294,7 @@ func (r *renderer) sizing(n *Node) string {
 
 // control opisuje bieżący stan kontrolki z wartością, zebrany raz przed jej narysowaniem.
 type control struct {
-	table    *Node // tabela, gdy kontrolka jest edytorem komórki wiersza row
+	grid     *Node // tabela, gdy kontrolka jest edytorem komórki wiersza row
 	row      int
 	hint     bool // kontrolka ma podpowiedź pod polem
 	unit     bool // za polem stoi jednostka

@@ -13,7 +13,7 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 	var b strings.Builder
 	imports := "\"github.com/polestorm/gosformgo/sform\""
 	needsTime := slices.ContainsFunc(c.Fields, func(f Field) bool { return strings.Contains(vocabulary[f.Element].rowFields, "time.") })
-	for _, t := range c.Tables {
+	for _, t := range c.Grids {
 		for _, col := range t.Columns {
 			needsTime = needsTime || strings.HasPrefix(cellType(col.Element), "time.")
 		}
@@ -37,8 +37,8 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		b.WriteString("\n\tWindow sform.Window // Open, ShowModal, Close; works when the form is part of an App\n")
 	}
 	b.WriteString("}\n")
-	for _, t := range c.Tables {
-		fmt.Fprintf(&b, "\n// %s%sRow is one row of the table %s.\ntype %s%sRow struct {\n", c.FormName, t.Name, t.Name, c.FormName, t.Name)
+	for _, t := range c.Grids {
+		fmt.Fprintf(&b, "\n// %s%sRow is one row of the grid %s.\ntype %s%sRow struct {\n", c.FormName, t.Name, t.Name, c.FormName, t.Name)
 		for _, f := range c.Fields {
 			if f.Name == t.Name {
 				b.WriteString(vocabulary[f.Element].rowFields)
@@ -97,8 +97,8 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		}
 		written[s.Name] = true
 		typ := c.FormName + s.Field + "Row"
-		if s.Table != "" {
-			typ = c.FormName + s.Table + s.Field
+		if s.Grid != "" {
+			typ = c.FormName + s.Grid + s.Field
 		}
 		fmt.Fprintf(&b, "\n// %s finds the records that match what the user typed, best first.\nfunc (f *%s) %s(text string) []%s { return nil }\n", s.Name, c.FormName, s.Name, typ)
 	}

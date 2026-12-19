@@ -134,11 +134,11 @@ func TestInvoiceContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := form.Contract
-	if len(c.Tables) != 1 || c.Tables[0].Name != "Lines" {
-		t.Fatalf("tables = %+v", c.Tables)
+	if len(c.Grids) != 1 || c.Grids[0].Name != "Lines" {
+		t.Fatalf("grids = %+v", c.Grids)
 	}
 	var cols []string
-	for _, f := range c.Tables[0].Columns {
+	for _, f := range c.Grids[0].Columns {
 		cols = append(cols, f.Name+":"+f.Element)
 	}
 	if got, want := strings.Join(cols, " "), "Name:column Quantity:number Unit:choice NetPrice:number VatRate:choice NetValue:number"; got != want {
@@ -219,21 +219,22 @@ func TestErrors(t *testing.T) {
 		{"choice value not listed", wrap(`<choice name="A" value="z"><item value="x"/></choice>`), CodeBadValue},
 		{"following a control that is not a check", wrap(`<edit name="A"/><edit name="B" visible="{A}"/>`), CodeBadReference},
 		{"element outside the vocabulary", wrap(`<marquee/>`), CodeUnknownElement},
-		{"column without a field", wrap(`<table name="T"><column label="A"/></table>`), CodeMissingAttribute},
-		{"bad sort direction", wrap(`<table name="T"><column field="A" sorted="up"/></table>`), CodeBadValue},
-		{"field named twice", wrap(`<table name="T"><column field="A"/><column field="A"/></table>`), CodeDuplicateName},
-		{"table without name", wrap(`<table><column field="A"/></table>`), CodeMissingAttribute},
-		{"control in a column", wrap(`<table name="T"><column field="A"><edit/></column></table>`), CodeMisplacedElement},
-		{"editor option without a type", wrap(`<table name="T"><column field="A" decimals="2"/></table>`), CodeUnknownAttribute},
-		{"option of another editor", wrap(`<table name="T"><column field="A" type="date" decimals="2"/></table>`), CodeUnknownAttribute},
-		{"bad value of an editor option", wrap(`<table name="T"><column field="A" type="date" min="5"/></table>`), CodeBadValue},
-		{"unknown editor", wrap(`<table name="T"><column field="A" type="file"/></table>`), CodeBadValue},
-		{"items without a choice", wrap(`<table name="T"><column field="A"><item value="a"/></column></table>`), CodeConflict},
-		{"choice without items in a column", wrap(`<table name="T"><column field="A" type="choice"/></table>`), CodeMissingAttribute},
-		{"procedure with and without a row", wrap(`<table name="T" onchange="X"><column field="A"/></table><edit name="B" onchange="X"/>`), CodeNameConflict},
-		{"sorting a table edited in place", wrap(`<table name="T" editing="always" sortable="true"><column field="A"/></table>`), CodeConflict},
-		{"pages in a table edited in place", wrap(`<table name="T" editing="always" pagesize="5"><column field="A"/></table>`), CodeConflict},
-		{"bad editing mode", wrap(`<table name="T" editing="cells"><column field="A"/></table>`), CodeBadValue},
+		{"column without a field", wrap(`<grid name="T"><column label="A"/></grid>`), CodeMissingAttribute},
+		{"bad sort direction", wrap(`<grid name="T"><column field="A" sorted="up"/></grid>`), CodeBadValue},
+		{"field named twice", wrap(`<grid name="T"><column field="A"/><column field="A"/></grid>`), CodeDuplicateName},
+		{"grid without name", wrap(`<grid><column field="A"/></grid>`), CodeMissingAttribute},
+		{"table is not an element any more (ADR 0044)", wrap(`<table name="T"><column field="A"/></table>`), CodeUnknownElement},
+		{"control in a column", wrap(`<grid name="T"><column field="A"><edit/></column></grid>`), CodeMisplacedElement},
+		{"editor option without a type", wrap(`<grid name="T"><column field="A" decimals="2"/></grid>`), CodeUnknownAttribute},
+		{"option of another editor", wrap(`<grid name="T"><column field="A" type="date" decimals="2"/></grid>`), CodeUnknownAttribute},
+		{"bad value of an editor option", wrap(`<grid name="T"><column field="A" type="date" min="5"/></grid>`), CodeBadValue},
+		{"unknown editor", wrap(`<grid name="T"><column field="A" type="file"/></grid>`), CodeBadValue},
+		{"items without a choice", wrap(`<grid name="T"><column field="A"><item value="a"/></column></grid>`), CodeConflict},
+		{"choice without items in a column", wrap(`<grid name="T"><column field="A" type="choice"/></grid>`), CodeMissingAttribute},
+		{"procedure with and without a row", wrap(`<grid name="T" onchange="X"><column field="A"/></grid><edit name="B" onchange="X"/>`), CodeNameConflict},
+		{"sorting a grid edited in place", wrap(`<grid name="T" editing="always" sortable="true"><column field="A"/></grid>`), CodeConflict},
+		{"pages in a grid edited in place", wrap(`<grid name="T" editing="always" pagesize="5"><column field="A"/></grid>`), CodeConflict},
+		{"bad editing mode", wrap(`<grid name="T" editing="cells"><column field="A"/></grid>`), CodeBadValue},
 		{"file with an update mode", wrap(`<file name="F" update="typing"/>`), CodeUnknownAttribute},
 		{"note of an unknown kind", wrap(`<note as="html">x</note>`), CodeBadValue},
 		{"two default buttons", wrap(`<button caption="a" default="true"/><button caption="b" default="true"/>`), CodeConflict},

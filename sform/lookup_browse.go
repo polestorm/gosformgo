@@ -18,7 +18,7 @@ const browsePage = 15
 
 // lookupBrowser to okno przeglądania dla zapisu R.
 type lookupBrowser[R any] struct {
-	Rows                  Table[R]
+	Rows                  Grid[R]
 	Choose, Cancel, Clear Button
 	Window
 
@@ -53,7 +53,7 @@ func (l *Lookup[R]) registerBrowser(a *App, form *Form) error {
 
 func (l *Lookup[R]) browser(rows reflect.Value, caption string, required bool, loc locale) any {
 	found, _ := rows.Interface().([]R)
-	d := &lookupBrowser[R]{Rows: Table[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"),
+	d := &lookupBrowser[R]{Rows: Grid[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"),
 		cancel: loc.msg("browse-cancel"), clear: loc.msg("browse-clear"), clearable: l.Chosen && !required}
 	// Wybrany już zapis jest wskazany, a tabela otwiera się na jego stronie.
 	d.Rows.Selected = chosenIndex(rows, reflect.ValueOf(&l.Row).Elem(), l.Chosen)
@@ -83,7 +83,7 @@ func browserSource(form *Form, n *Node) string {
 	}
 	var b strings.Builder
 	b.WriteString(`<form name="` + browseName(form, n) + `" caption="{Caption}" width="wide" onshow="Show">` + "\n")
-	b.WriteString(`  <table name="Rows" sortable="true" filterable="true" pagesize="` + strconv.Itoa(browsePage) + `" onopen="RowsOpen">` + "\n")
+	b.WriteString(`  <grid name="Rows" sortable="true" filterable="true" pagesize="` + strconv.Itoa(browsePage) + `" onopen="RowsOpen">` + "\n")
 	column := func(field, label string) {
 		if label == "" || strings.HasPrefix(label, "{") {
 			label = field
@@ -96,7 +96,7 @@ func browserSource(form *Form, n *Node) string {
 	for _, col := range n.Children {
 		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
 	}
-	b.WriteString("  </table>\n  <buttons>\n")
+	b.WriteString("  </grid>\n  <buttons>\n")
 	b.WriteString(`    <button name="Clear" caption="{ClearText}" icon="clear" result="clear" visible="{Clearable}"/>` + "\n")
 	b.WriteString(`    <button name="Cancel" caption="{CancelText}" icon="cancel" result="cancel"/>` + "\n")
 	b.WriteString(`    <button name="Choose" caption="{ChooseText}" icon="confirm" result="ok" enabled="{Picked}"/>` + "\n")
@@ -172,7 +172,7 @@ func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed 
 // moreRow dopisuje na końcu rozwijanej listy wiersz „Pokaż wszystkie (N)…”, gdy program znalazł więcej, niż lista
 // pokazuje, a pole umie otworzyć okno przeglądania.
 func moreRow(r *renderer, ct control, st lookupState, columns int) {
-	if ct.table != nil || !canBrowse(r.st, ct.n) || st.total <= st.found.Len() {
+	if ct.grid != nil || !canBrowse(r.st, ct.n) || st.total <= st.found.Len() {
 		return
 	}
 	r.tag("tr", a("role", "option"), a("class", "sf-lookup-more"), a("id", ct.id+"-opt-all"), a("data-sf-pick", "all"))

@@ -11,7 +11,7 @@ import (
 // columnNames to pola, których kolumny elementu o tej nazwie wymagają od zapisu.
 func columnNames(c Contract, name string) []string {
 	var out []string
-	for _, t := range c.Tables {
+	for _, t := range c.Grids {
 		if t.Name == name {
 			for _, col := range t.Columns {
 				out = append(out, col.Name)

@@ -9,22 +9,22 @@ import (
 )
 
 const summaryForm = `<form name="SumForm">
-  <table name="Items" multiselect="true" filterable="true" deletable="true">
+  <grid name="Items" multiselect="true" filterable="true" deletable="true">
     <column field="Name" label="Nazwa" summary="count"/>
     <column field="Issued" label="Data" summary="max"/>
     <column field="Amount" label="Kwota" summary="sum"/>
     <column field="Paid" label="Zapłacona"/>
-  </table>
-  <table name="Paged" pagesize="2">
+  </grid>
+  <grid name="Paged" pagesize="2">
     <column field="Name" label="Nazwa"/>
     <column field="Amount" label="Kwota" type="number" decimals="1" summary="avg"/>
-  </table>
-  <table name="Plain"><column field="Name" label="Nazwa"/></table>
+  </grid>
+  <grid name="Plain"><column field="Name" label="Nazwa"/></grid>
   <buttons><button name="Go" caption="Dalej" enabled="{HasChecked}" onclick="GoClick"/></buttons>
 </form>`
 
 type summaryTarget struct {
-	Items, Paged, Plain Table[itemRow]
+	Items, Paged, Plain Grid[itemRow]
 	Go                  Button
 	seen                []int
 }
@@ -55,8 +55,8 @@ func newSummary(t *testing.T, prepare func(*summaryTarget)) (*liveClient, *summa
 	return c, target
 }
 
-func summaryRow(page, table string) string {
-	_, rest, ok := strings.Cut(tableHTML(page, table), `<tfoot>`)
+func summaryRow(page, grid string) string {
+	_, rest, ok := strings.Cut(gridHTML(page, grid), `<tfoot>`)
 	if !ok {
 		return ""
 	}
@@ -64,7 +64,7 @@ func summaryRow(page, table string) string {
 }
 
 // REQ: CTL-011
-func TestTableSummaryRow(t *testing.T) {
+func TestGridSummaryRow(t *testing.T) {
 	c, _ := newSummary(t, nil)
 	page := c.get("/")
 	foot := summaryRow(page, "Items")
@@ -83,7 +83,7 @@ func TestTableSummaryRow(t *testing.T) {
 		t.Errorf("average over all pages:\n%s", foot)
 	}
 	if summaryRow(page, "Plain") != "" {
-		t.Error("a table without summary columns has no summary row")
+		t.Error("a grid without summary columns has no summary row")
 	}
 	// Filtr zawęża podsumowanie do pokazanych wierszy.
 	c.filter("Paid", "eq", "true", "")
@@ -93,7 +93,7 @@ func TestTableSummaryRow(t *testing.T) {
 }
 
 // REQ: CTL-011
-func TestTableSummaryFromSource(t *testing.T) {
+func TestGridSummaryFromSource(t *testing.T) {
 	c, _ := newSummary(t, func(f *summaryTarget) {
 		f.Paged.Source = func(q Query) ([]itemRow, int, error) {
 			f.Paged.Totals = map[string]any{"Amount": NewDecimal(12345, 1), "Name": "pominięte"}
@@ -101,16 +101,16 @@ func TestTableSummaryFromSource(t *testing.T) {
 		}
 	})
 	if foot := summaryRow(c.get("/"), "Paged"); !strings.Contains(foot, `</span> 1234,5</td>`) || strings.Contains(foot, "pominięte") {
-		t.Errorf("a table with a source shows the totals the program gave:\n%s", foot)
+		t.Errorf("a grid with a source shows the totals the program gave:\n%s", foot)
 	}
 }
 
 // REQ: CTL-012
-func TestTableMultiselect(t *testing.T) {
+func TestGridMultiselect(t *testing.T) {
 	c, target := newSummary(t, nil)
 	page := c.get("/")
-	if !strings.Contains(page, `data-sf-checkall="" aria-label="Zaznacz wszystkie wiersze"`) || strings.Count(tableHTML(page, "Items"), `data-sf-check="`) != 5 ||
-		strings.Contains(tableHTML(page, "Plain"), "data-sf-check") {
+	if !strings.Contains(page, `data-sf-checkall="" aria-label="Zaznacz wszystkie wiersze"`) || strings.Count(gridHTML(page, "Items"), `data-sf-check="`) != 5 ||
+		strings.Contains(gridHTML(page, "Plain"), "data-sf-check") {
 		t.Fatal("multiselect adds a tick column, and only where asked")
 	}
 	// Zaznaczenie idzie z każdym zdarzeniem; numery spoza tabeli są pomijane.
@@ -121,13 +121,13 @@ func TestTableMultiselect(t *testing.T) {
 	if len(resp.Nodes) == 0 {
 		t.Error("ticking should let the program react (the button depends on it)")
 	}
-	if page = tableHTML(c.get("/"), "Items"); !strings.Contains(page, `data-sf-check="1" aria-label="Zaznacz ten wiersz" checked`) || strings.Count(page, " checked") != 2 {
+	if page = gridHTML(c.get("/"), "Items"); !strings.Contains(page, `data-sf-check="1" aria-label="Zaznacz ten wiersz" checked`) || strings.Count(page, " checked") != 2 {
 		t.Errorf("ticks are drawn from the program's state:\n%s", page)
 	}
 	// Tabela bez multiselect nie przyjmuje zaznaczeń.
 	c.send("select", "Plain", map[string]any{"Plain": -1, "Plain#checked": []any{0}})
 	if len(target.Plain.Checked()) != 0 {
-		t.Error("a table without multiselect took ticks")
+		t.Error("a grid without multiselect took ticks")
 	}
 	// Usunięcie wiersza przesuwa zaznaczenia.
 	c.send("click", "Go", map[string]any{"Items": -1, "Items#checked": []any{1, 3}})
@@ -147,12 +147,12 @@ func TestTableMultiselect(t *testing.T) {
 // Zapis daty w komórkach wybiera program, a gdy milczy, język.
 // REQ: CTL-014
 func TestDateFormatInCells(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="T"><column field="Day"/><column field="Start"/><column field="None"/></table></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Day"/><column field="Start"/><column field="None"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	type row struct{ Day, Start, None time.Time }
-	target := &struct{ T Table[row] }{}
+	target := &struct{ T Grid[row] }{}
 	day := time.Date(2026, 12, 5, 0, 0, 0, 0, time.Local)
 	target.T.Rows = []row{{Day: day, Start: day.Add(9 * time.Hour)}}
 	rt, err := Bind(form, target)
@@ -179,11 +179,11 @@ func TestDateFormatInCells(t *testing.T) {
 // REQ: CTL-009 CTL-012
 func TestDragSelectAndNextOnEnterAreOptIn(t *testing.T) {
 	page := func(attrs string) (string, error) {
-		form, err := Parse(strings.NewReader(`<form name="F"><table name="T" ` + attrs + `><column field="A"/></table></form>`))
+		form, err := Parse(strings.NewReader(`<form name="F"><grid name="T" ` + attrs + `><column field="A"/></grid></form>`))
 		if err != nil {
 			return "", err
 		}
-		rt, err := Bind(form, &struct{ T Table[struct{ A string }] }{})
+		rt, err := Bind(form, &struct{ T Grid[struct{ A string }] }{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -202,14 +202,14 @@ func TestDragSelectAndNextOnEnterAreOptIn(t *testing.T) {
 
 // Wartość wpisana od razu w docelowym zapisie też odświeża to, co z niej wynika: sumę i ikonę cofania.
 // REQ: CTL-009 CTL-011
-func TestChangedCellRefreshesTable(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><table name="T" editable="true" deletable="true" editing="always">
-  <column field="Amount" type="number" decimals="1" summary="sum"/></table></form>`))
+func TestChangedCellRefreshesGrid(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T" editable="true" deletable="true" editing="always">
+  <column field="Amount" type="number" decimals="1" summary="sum"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := &struct {
-		T Table[struct{ Amount Decimal }]
+		T Grid[struct{ Amount Decimal }]
 	}{}
 	target.T.Rows = append(make([]struct{ Amount Decimal }, 1), struct{ Amount Decimal }{NewDecimal(2, 0)})
 	rt, err := Bind(form, target)

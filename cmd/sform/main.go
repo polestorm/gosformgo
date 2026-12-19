@@ -128,8 +128,8 @@ func printContract(out io.Writer, c sform.Contract) {
 	for _, f := range c.Fields {
 		fmt.Fprintf(out, "  %-16s %s\n", f.Name, f.Element)
 	}
-	for _, t := range c.Tables {
-		fmt.Fprintf(out, "\nrow of table %s:\n", t.Name)
+	for _, t := range c.Grids {
+		fmt.Fprintf(out, "\nrow of grid %s:\n", t.Name)
 		for _, col := range t.Columns {
 			fmt.Fprintf(out, "  %-16s %s\n", col.Name, col.Element)
 		}

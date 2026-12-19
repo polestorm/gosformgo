@@ -20,7 +20,7 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     Wybrana pozycja to `value` na kontrolce, nie `default` na pozycji. Pozycje z programu: `source="Countries"`.
 16. **[U] Atrybuty logiczne z wartością:** `required="true"` (sam atrybut bez wartości nie jest poprawnym XML).
 17. **Słownik użyty w przykładach:** `form`, `tabs`/`tab`, `fields`, `group`, `row`, `split`, `buttons`,
-    `edit`, `number`, `date`, `check`, `choice`, `button`, `note`, `output`, `table`/`column`,
+    `edit`, `number`, `date`, `check`, `choice`, `button`, `note`, `output`, `grid`/`column`,
     `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
     Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
     Rozstrzygnięcia Michała z 2026-12-17: **[U] menu tak, przed v0.1.0** (`menu`/`submenu`/`menuitem`, `separator`;
@@ -46,10 +46,10 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
 19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
     trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
     osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Komponent edytuje
-    i przegląda (ADR 0012); GoGridGo zostaje osobnym projektem, bez `<grid>` w sform (ADR 0007).
+    i przegląda (ADR 0012); GoGridGo zostaje osobnym projektem, a przeglądanie robi `<grid>` (ADR 0007; do 2026-12-19 `<table>`, ADR 0044).
 
     **[U] Kolumny są opt-in, jak w TDBGrid** (decyzja z 2026-12-15):
-    - bez kolumn (`<table name="Salaries"/>`) tabela pokazuje wszystko, co daje źródło, w jego kolejności
+    - bez kolumn (`<grid name="Salaries"/>`) tabela pokazuje wszystko, co daje źródło, w jego kolejności
       i z jego tytułami;
     - z kolumnami formularz wymienia je po nazwie i podaje tylko prezentację: kolejność, tytuł, szerokość,
       widoczność (`<column name="Id" label="Nr" width="narrow"/>`);

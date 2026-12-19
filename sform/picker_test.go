@@ -7,12 +7,12 @@ import (
 )
 
 const pickerForm = `<form name="F"><date name="Day"/><date name="Hour" as="time" step="15"/><date name="Fixed" readonly="true"/>
-<table name="Rows" editable="true" editing="always"><column field="Due" type="date"/></table>
-<table name="Seen" filterable="true"><column field="Due"/></table></form>`
+<grid name="Rows" editable="true" editing="always"><column field="Due" type="date"/></grid>
+<grid name="Seen" filterable="true"><column field="Due"/></grid></form>`
 
 type pickerTarget struct {
 	Day, Hour, Fixed Date
-	Rows, Seen       Table[struct{ Due time.Time }]
+	Rows, Seen       Grid[struct{ Due time.Time }]
 }
 
 // Okienko biblioteki włącza program; bez tego pole jest takie, jak dotąd.

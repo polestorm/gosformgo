@@ -22,7 +22,7 @@ type SnapshotField struct {
 }
 
 // Change is one difference between two states of a form, in the words the user knows: the label of the control
-// and its value before and after. For a text of many lines, a table or a list of files, From and To hold only
+// and its value before and after. For a text of many lines, a grid or a list of files, From and To hold only
 // the lines that differ.
 type Change struct {
 	Field    string
@@ -30,7 +30,7 @@ type Change struct {
 }
 
 // Snapshot returns the current values of the form's controls, also of those that are hidden now. It leaves out
-// secret fields, tables with a Source (the form has only one page of them), trees and calendars. Of a file it
+// secret fields, grids with a Source (the form has only one page of them), trees and calendars. Of a file it
 // keeps the name and the size, not the content.
 func (w *Window) Snapshot() Snapshot { return w.bound().take(nil) }
 
@@ -187,14 +187,14 @@ func plainField(v reflect.Value) string {
 	return fmt.Sprint(v.Interface())
 }
 
-// saidTable: wiersz tabeli to jeden wiersz tekstu, z komórkami po kolei.
-func saidTable(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
-	tb := b.ext.(tableBinding)
+// saidGrid: wiersz tabeli to jeden wiersz tekstu, z komórkami po kolei.
+func saidGrid(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
+	tb := b.ext.(gridBinding)
 	if tb.hasSource() {
 		return SnapshotField{}, false
 	}
 	var fields []string
-	for _, col := range tableColumns(n) {
+	for _, col := range gridColumns(n) {
 		fields = append(fields, col.attrs["field"].Raw)
 	}
 	if fields == nil {

@@ -14,10 +14,10 @@ import (
 var summaryOps = []string{"sum", "count", "min", "max", "avg"}
 
 // summarize liczy podsumowania kolumn dla wierszy w pamięci (po filtrze, przed podziałem na strony).
-func summarize(rt *Runtime, table *Node, rows reflect.Value, shown []int) map[string]string {
+func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[string]string {
 	out := map[string]string{}
 	loc := rt.locale()
-	for _, col := range tableColumns(table) {
+	for _, col := range gridColumns(grid) {
 		op, field := col.attrs["summary"].Raw, col.attrs["field"].Raw
 		if op == "" {
 			continue
@@ -84,9 +84,9 @@ func summarize(rt *Runtime, table *Node, rows reflect.Value, shown []int) map[st
 
 // sourceSummary pokazuje podsumowania, które program podał dla tabeli ze źródłem: tabela widzi tylko
 // jedną stronę, więc sama ich nie policzy.
-func sourceSummary(rt *Runtime, table *Node, totals map[string]any) map[string]string {
+func sourceSummary(rt *Runtime, grid *Node, totals map[string]any) map[string]string {
 	out := map[string]string{}
-	for _, col := range tableColumns(table) {
+	for _, col := range gridColumns(grid) {
 		field := col.attrs["field"].Raw
 		if v, ok := totals[field]; ok && col.attrs["summary"].Raw != "" && v != nil {
 			if can, _ := showable(reflect.TypeOf(v)); can {
@@ -97,8 +97,8 @@ func sourceSummary(rt *Runtime, table *Node, totals map[string]any) map[string]s
 	return out
 }
 
-// Checked returns the rows the user ticked in a table with multiselect, in ascending order.
-func (t *Table[R]) Checked() []int {
+// Checked returns the rows the user ticked in a grid with multiselect, in ascending order.
+func (t *Grid[R]) Checked() []int {
 	var out []int
 	for row := range t.b.checked {
 		if row >= 0 && row < len(t.Rows) {
@@ -110,17 +110,17 @@ func (t *Table[R]) Checked() []int {
 }
 
 // SetChecked ticks exactly the given rows; with no rows it clears the ticks.
-func (t *Table[R]) SetChecked(rows ...int) {
+func (t *Grid[R]) SetChecked(rows ...int) {
 	t.b.checked = map[int]bool{}
 	for _, row := range rows {
 		t.b.checked[row] = true
 	}
 }
 
-func (t *Table[R]) totals() map[string]any { return t.Totals }
+func (t *Grid[R]) totals() map[string]any { return t.Totals }
 
 // acceptChecked przyjmuje ze strony zaznaczone wiersze.
-func acceptChecked(n *Node, tb tableBinding, values map[string]any, touched map[string]bool) {
+func acceptChecked(n *Node, tb gridBinding, values map[string]any, touched map[string]bool) {
 	list, ok := values[n.Key+"#checked"].([]any)
 	if !ok || n.attrs["multiselect"].Raw != "true" {
 		return

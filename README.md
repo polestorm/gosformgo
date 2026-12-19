@@ -83,7 +83,7 @@ Where it is weaker, by design or for now:
   element lives in its own file and registers itself; the core names none of them. The elements: `form`, `fields`,
   `row`, `columns`, `panels`, `group`, `tabs`, `buttons`; `edit` (also multi-line, password and formatted text),
   `number` (also money, quantity and a slider), `date`, `check`, `choice`, `lookup`, `file`, `files`, `note`,
-  `progress`, `button`; `table` (browse, filter, sort, edit, totals), `tree`, `calendar`, `matrix`, `checklist`,
+  `progress`, `button`; `grid` (browse, filter, sort, edit, totals), `tree`, `calendar`, `matrix`, `checklist`,
   `stages`, `sortlist`, `transfer`, `viewer`, `history`, `signature`;
 - `cmd/sform`: `check`, `contract`, `skeleton`, `render` (HTML) and `text` (ASCII or Unicode, optionally with
   terminal colours) for a form file;

@@ -14,15 +14,15 @@ import (
 )
 
 const layoutForm = `<form name="LayoutForm"%s>
-  <table name="Items" sortable="true" filterable="true" resizable="true" hideable="true" movable="true">
+  <grid name="Items" sortable="true" filterable="true" resizable="true" hideable="true" movable="true">
     <column field="Name" label="Nazwa" hideable="false"/>
     <column field="Issued" label="Data"/>
     <column field="Amount" label="Kwota" resizable="false" movable="false"/>
     <column field="Paid" label="Zapłacona"/>
-  </table>
+  </grid>
 </form>`
 
-type layoutTarget struct{ Items Table[itemRow] }
+type layoutTarget struct{ Items Grid[itemRow] }
 
 // newLayout buduje program z jednym formularzem; każde open to nowy egzemplarz tego samego właściciela.
 func newLayout(t *testing.T, formAttrs string, store Settings) (open func() (*liveClient, *layoutTarget)) {
@@ -72,7 +72,7 @@ func heads(page string) []string {
 }
 
 // REQ: CTL-010
-func TestTableLayoutIsTheUsers(t *testing.T) {
+func TestGridLayoutIsTheUsers(t *testing.T) {
 	dir := t.TempDir()
 	open := newLayout(t, "", FileSettings(dir))
 	c, _ := open()
@@ -159,7 +159,7 @@ func TestTableLayoutIsTheUsers(t *testing.T) {
 }
 
 // REQ: CTL-010
-func TestTableLayoutWithoutAStore(t *testing.T) {
+func TestGridLayoutWithoutAStore(t *testing.T) {
 	// Bez magazynu układ żyje w egzemplarzu, a pinezki i ustawień domyślnych nie ma.
 	open := newLayout(t, "", nil)
 	c, _ := open()

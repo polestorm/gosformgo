@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 )
 
-// Settings keeps what a user has set up in a form: the layout of its tables and, when the user pinned the
+// Settings keeps what a user has set up in a form: the layout of its grids and, when the user pinned the
 // form, the state of its view (ADR 0011, points 15 and 16). A program gives one to App.Settings; without it
 // such settings live only as long as the instance of the form.
 //

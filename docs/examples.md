@@ -59,14 +59,14 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
     </fields>
   </group>
 
-  <table name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
+  <grid name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
     <column field="Name" label="Nazwa" grow="true" required="true"/>
     <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
     <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
     <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
-  </table>
+  </grid>
   <row>
     <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
     <button name="RemoveLine" caption="Usuń pozycję" enabled="{HasSelectedLine}" onclick="RemoveLineClick"/>
@@ -127,13 +127,13 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
   </toolbar>
 
   <split>
-    <table name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
+    <grid name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
       <column field="Name" label="Nazwa" grow="true"/>
       <column field="NIP" label="NIP"/>
       <column field="City" label="Miejscowość"/>
       <column field="Since" label="Klient od" type="date"/>
       <column field="Active" label="Aktywny" type="check"/>
-    </table>
+    </grid>
     <group caption="Szczegóły" visible="{HasSelection}">
       <fields>
         <edit label="Adres" value="{Selected.Address}" readonly="true"/>

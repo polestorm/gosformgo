@@ -310,7 +310,7 @@ func checkValue(as attrSpec, raw string) error {
 	return nil
 }
 
-// Set changes an attribute of the control while the form is open, such as Set("deletable", false) on a table
+// Set changes an attribute of the control while the form is open, such as Set("deletable", false) on a grid
 // or Set("caption", "Save draft") on a button. The form file must allow it: the attribute is named in var on
 // the control or on a container above it (ADR 0043). An attribute whose value is a name in braces comes from
 // the program's method and cannot be set; name, type and multiple never change. The value is a string, bool,

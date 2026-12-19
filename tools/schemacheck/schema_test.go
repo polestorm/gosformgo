@@ -78,7 +78,7 @@ func TestSchemaRejectsWhatTheVocabularyLacks(t *testing.T) {
 	}
 	// To samo słowo type znaczy co innego na kolumnie i na przycisku.
 	ok := `<form name="F" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="sform.xsd">
-  <table name="T"><column field="A" label="A" type="number" decimals="2"/></table>
+  <grid name="T"><column field="A" label="A" type="number" decimals="2"/></grid>
   <buttons><button name="B" caption="B" type="save" visible="{CanSave}"/></buttons>
 </form>`
 	if _, err := sform.Parse(strings.NewReader(ok)); err != nil {

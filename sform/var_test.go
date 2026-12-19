@@ -28,8 +28,8 @@ func TestVarChecked(t *testing.T) {
 	}
 	for _, ok := range []string{
 		`<form name="F" var="all"><fields><edit name="A" label="A"/></fields></form>`,
-		`<form name="F" var="deletable"><table name="T" deletable="true"><column field="A" label="A"/></table></form>`, // w środku jest tabela
-		`<form name="F"><table name="T" deletable="{CanDelete}" editable="{CanEdit}"><column field="A" label="A"/></table></form>`,
+		`<form name="F" var="deletable"><grid name="T" deletable="true"><column field="A" label="A"/></grid></form>`, // w środku jest tabela
+		`<form name="F"><grid name="T" deletable="{CanDelete}" editable="{CanEdit}"><column field="A" label="A"/></grid></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(ok)); err != nil {
 			t.Errorf("%s: %v", ok, err)
@@ -44,9 +44,9 @@ const varForm = `<form name="VarForm">
       <edit name="Fixed" label="Stałe"/>
     </fields>
   </group>
-  <table name="Rows" editable="true" deletable="false" var="deletable" insertable="{CanInsert}">
+  <grid name="Rows" editable="true" deletable="false" var="deletable" insertable="{CanInsert}">
     <column field="Name" label="Nazwa"/>
-  </table>
+  </grid>
   <buttons><button name="Go" caption="Dalej" onclick="GoClick"/></buttons>
 </form>`
 
@@ -55,7 +55,7 @@ type varRow struct{ Name string }
 type varTarget struct {
 	Box          Panel
 	Title, Fixed Edit
-	Rows         Table[varRow]
+	Rows         Grid[varRow]
 	Go           Button
 	insert       bool
 	errs         []error

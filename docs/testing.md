@@ -656,3 +656,11 @@ formularza ma swoje wartości (ten sam tekst co przed zmianą); formularz bez `v
 `Fixed`, `Default`, `var` z listą nazw w opisie słownika, zmienne atrybuty w kontrakcie. Schemat odtworzony
 (`var` jako `xs:list`), `tools/schemacheck` przechodzi. Demo: pięć notatek stanu dostało `var="visible"`;
 testy formularzy, które przestawiają stan (`InheritForm`, `MenuForm`, `LiveForm`), dostały `var`.
+
+## 2026-12-19: `<grid>` zamiast `<table>` (ADR 0044)
+
+Zmiana nazwy bez zmiany zachowania. Wszystkie testy (moduł główny, `cmd/sformdemo`, `tools/schemacheck`,
+`internal/project`) przechodzą po przemianowaniu; wzorzec `testdata/invoice.golden.html` różni się tylko klasą
+`sf-grid*` i atrybutem `data-sf-grid`, wzorce tekstowe galerii są te same (zmieniły się tylko nazwy plików
+`40-grid-browse`, `41-grid-edit`). Schemat odtworzony (`grid.type`), wszystkie pliki formularzy repozytorium
+przechodzą walidację. Nowy przypadek w `TestErrors`: `<table>` daje `sform.unknown-element`.

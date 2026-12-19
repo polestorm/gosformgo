@@ -13,9 +13,9 @@ const askBeforeForm = `<form name="AskBeforeForm">
     </submenu>
   </menu>
   <files name="Docs" label="Pliki" confirmdelete="Usunąć ten plik?"/>
-  <table name="Rows" editable="true" deletable="true" confirmdelete="{RowQuestion}">
+  <grid name="Rows" editable="true" deletable="true" confirmdelete="{RowQuestion}">
     <column field="Name" label="Nazwa"/>
-  </table>
+  </grid>
   <buttons>
     <button name="Drop" caption="Usuń" confirm="Na pewno usunąć?" onclick="DropClick"/>
   </buttons>
@@ -27,7 +27,7 @@ type askBeforeTarget struct {
 	Wipe    MenuItem
 	Drop    Button
 	Docs    Files
-	Rows    Table[askBeforeRow]
+	Rows    Grid[askBeforeRow]
 	wiped   int
 	dropped int
 }
@@ -127,8 +127,8 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 // REQ: CTL-049
 func TestConfirmChecked(t *testing.T) {
 	for source, code := range map[string]string{
-		`<table name="T" confirmdelete="Usunąć?"><column field="A" label="A"/></table>`: CodeConflict,
-		`<fields><edit name="E" label="E" confirm="Na pewno?"/></fields>`:               CodeUnknownAttribute,
+		`<grid name="T" confirmdelete="Usunąć?"><column field="A" label="A"/></grid>`: CodeConflict,
+		`<fields><edit name="E" label="E" confirm="Na pewno?"/></fields>`:             CodeUnknownAttribute,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
