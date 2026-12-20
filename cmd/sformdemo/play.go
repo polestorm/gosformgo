@@ -273,7 +273,7 @@ func playPage(theme string) []byte {
 	group("Formularze programu", len(gallerySamples), demoSamples, true)
 	group("Próby", len(gallerySamples)+len(demoSamples), trialSamples, false)
 	page, _ := playFiles.ReadFile("play/play.html")
-	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", themeOptions(theme), "{{fonts}}", fontOptions(), "{{theme}}", theme).Replace(string(page)))
+	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", themeOptions(theme), "{{fonts}}", fontOptions(), "{{theme}}", theme, "{{version}}", html.EscapeString(sform.BuildCommit())).Replace(string(page)))
 }
 
 // colorsCSS to kolory składni dla motywów strony: ciemne motywy mają ciemne, pozostałe jasne, a motyw domyślny

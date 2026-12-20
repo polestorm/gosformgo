@@ -85,3 +85,6 @@ body.play-fonts { height: auto; min-height: 100vh; }
 .play-font table { width: 100%; border-collapse: collapse; }
 .play-font td { padding: 0.25rem 0; border-top: 1px solid var(--sf-line); }
 .play-font td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Commit, z którego zbudowano demo (jak w pasku aplikacji); przy go run pusty. */
+.play-version { color: var(--sf-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }

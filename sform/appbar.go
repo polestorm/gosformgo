@@ -67,6 +67,11 @@ var buildCommit = sync.OnceValue(func() string {
 	return rev + dirty
 })
 
+// BuildCommit returns what the app bar shows after the version: the first four characters of the commit the
+// program was built from, in brackets, with "+" when the tree had changes outside it, such as "[af35+]". It is
+// empty when the build recorded no commit, as with go run.
+func BuildCommit() string { return versionText("", buildCommit()) }
+
 // appIdentity: nazwa i wersja do pokazania; bez programu (podgląd) słowo „Aplikacja”.
 func appIdentity(st state) (name, version string) {
 	rt, ok := st.(*Runtime)

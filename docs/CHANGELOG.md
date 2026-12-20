@@ -29,6 +29,7 @@
   (choosing a look) and `<close>` (closing the application, `App.Quit`). The built-in looks (light, dark, coffee,
   rainy day, storm, graphite, laboratory) are part of the library; `Themes` lists them and `App.Themes` limits the
   choice. A user's choice holds in all their windows and, with `App.Settings`, next time too.
+  `BuildCommit` gives the commit as the bar shows it, for a page of the program's own.
 - Number and date cells of a grid take their font from `--sf-figures` when a look sets it (the demonstration uses
   Encode Sans Condensed, as xml.pro does), so dates and amounts need less width.
 - Digits in number and date cells of a grid have one width in every built-in look: the coffee look, whose font
