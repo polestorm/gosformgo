@@ -338,6 +338,12 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
+  <xs:complexType name="debug.type">
+    <xs:attribute name="lines" type="integer.ref"/>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="lines"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
   <xs:complexType name="edit.type">
     <xs:attribute name="name" type="name"/>
     <xs:attribute name="caption" type="text"/>
@@ -437,6 +443,7 @@
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
       <xs:element name="date" type="date.type"/>
+      <xs:element name="debug" type="debug.type"/>
       <xs:element name="edit" type="edit.type"/>
       <xs:element name="file" type="file.type"/>
       <xs:element name="files" type="files.type"/>
@@ -545,6 +552,7 @@
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
       <xs:element name="date" type="date.type"/>
+      <xs:element name="debug" type="debug.type"/>
       <xs:element name="edit" type="edit.type"/>
       <xs:element name="file" type="file.type"/>
       <xs:element name="files" type="files.type"/>
@@ -930,6 +938,7 @@
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
       <xs:element name="date" type="date.type"/>
+      <xs:element name="debug" type="debug.type"/>
       <xs:element name="edit" type="edit.type"/>
       <xs:element name="file" type="file.type"/>
       <xs:element name="files" type="files.type"/>

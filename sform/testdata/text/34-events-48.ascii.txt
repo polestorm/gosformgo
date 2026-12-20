@@ -12,4 +12,6 @@ Zdarzenia wspólne
 
 Kliknij albo zatrzymaj tu mysz.
 
+- Debug log -
+
                                         [[ OK ]]

@@ -60,6 +60,7 @@ type Runtime struct {
 	value       reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
 	acting      string                          // klucz przycisku, którego czynność standardowa właśnie trwa
 	userChanged func(n *Node)                   // użytkownik zmienił kontrolkę: program bez struktury zdejmuje swój komunikat
+	debug       debugLog                        // dziennik debugowania okna (debug.go)
 	dropped     func()                          // okno znika: zdarzenie destroy programu bez struktury (program.go)
 	failure     error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
 	absent      map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi

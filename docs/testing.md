@@ -778,3 +778,9 @@ sumą (2,00); edytor `number` dla `*Decimal`; wyczyszczenie daje `nil`, „3,5�
 `TestProgramEmptyCells`: program podaje `nil` w `Rows`, komórka bez tekstu; wymagana pusta cena nie przechodzi `post`
 (komunikat przy komórce), po wpisaniu 2,5 zdarzenie `post` niesie `Decimal` 2.5, a pusta wartość `nil`.
 `-race` (testy programu i siatek) bez wyścigów.
+
+## 2026-12-20: dziennik debugowania (ADR 0051)
+
+`TestDebugLog`: bez `App.Debug` strony nie ma `sf-debug`; z nim `create` dopisuje 505 wierszy i tekst z dwoma
+wierszami, strona ma `role="log"`, `data-sf-lines="3"` i ostatnie wiersze, okno trzyma 500; dwa `<debug>` to błąd
+pliku. Wzorce tekstowe `34-events` dostały nagłówek dziennika (podgląd ma debugowanie włączone).

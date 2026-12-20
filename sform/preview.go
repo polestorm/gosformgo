@@ -46,8 +46,20 @@ func (Preview) Defaults(form *Form) map[string]bool {
 // Run starts the form. It fails with a *BindError for a form that uses something a program cannot supply yet.
 func (p Preview) Run(form *Form) (*Runtime, error) {
 	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: clock()}
-	if pr.Called == nil {
-		pr.Called = func(string, string, int) {}
+	called := pr.Called
+	if called == nil {
+		called = func(string, string, int) {}
+	}
+	// Podgląd to narzędzie autora formularza: dziennik debugowania jest włączony i zapisuje wywołania procedur.
+	pr.Called = func(event, procedure string, row int) {
+		called(event, procedure, row)
+		if pr.rt != nil {
+			line := event + ": " + procedure
+			if row >= 0 {
+				line += fmt.Sprintf(" (row %d)", row)
+			}
+			pr.rt.debug.add(line)
+		}
 	}
 	// Struktura programu powstaje z kontraktu; pola tabel i drzew mają własne typy bez parametru.
 	var fields []reflect.StructField
@@ -73,6 +85,7 @@ func (p Preview) Run(form *Form) (*Runtime, error) {
 		return nil, err
 	}
 	pr.rt = rt
+	rt.debug.on = true
 	rt.close = func(result string) { pr.Called("result", result, -1) } // okna, które można by zamknąć, tu nie ma
 	rt.created()
 	return rt, nil

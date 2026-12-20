@@ -57,6 +57,7 @@ Status: przyjęte
 | CTL-051 | Narzędzia pola (ADR 0048): `tools` z listą `copy`, `clear` (słowa rozdzielone spacjami, każde najwyżej raz, pusta lista wyłącza) na `<edit>`, dziedziczone w dół przez kontenery i `<form>`. W żywym oknie pole dostaje przyciski, które nie są przystankami Tab: `copy` kopiuje całą wartość, `clear` opróżnia pole jak użytkownik (zwykła zmiana dla programu). Pole wyłączone i hasło nie dostają narzędzi, pole tylko do odczytu tylko `copy`; przy pustej wartości narzędzi nie widać. |
 | CTL-052 | Liczba w kolumnie bez `type` (ADR 0049): `format="money\|quantity"` i `decimals` na `<column>` pokazują liczbę jak `<number>` (kwota zawsze z dwoma miejscami po przecinku i separatorem tysięcy, według języka), także w podsumowaniu; inna wartość `format` to błąd pliku; pole wiersza, które nie jest liczbą, to błąd przy starcie programu w Go i programu bez struktury Go. |
 | CTL-053 | Puste komórki liczby i daty (ADR 0050): pole wiersza `*Decimal`, `*int64`, `*time.Time` itd. z `nil` to pusta komórka: bez tekstu, po wypełnionych w porządku rosnącym, poza sumą; wyczyszczony edytor daje `nil`, a pusta komórka wymaganej kolumny nie przechodzi zatwierdzenia. Program bez struktury Go dostaje i podaje `nil` dla pustej liczby i daty. |
+| CTL-054 | Dziennik debugowania (ADR 0051): `<debug lines="N">`, najwyżej jeden w formularzu, istnieje na stronie tylko przy `App.Debug` (w podglądzie zawsze); `Window.Debug` dopisuje wiersze, okno trzyma 500 ostatnich. |
 
 Status: szkic
 

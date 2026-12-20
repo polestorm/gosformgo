@@ -61,6 +61,9 @@ type App struct {
 	MaxPerOwner int
 	// MaxInstances limits the instances of the whole program; 0 means no limit.
 	MaxInstances int
+	// Debug turns on the debugging log of a development build: forms show their <debug> element, and
+	// Window.Debug adds lines to it. Off, <debug> takes no room on the page.
+	Debug bool
 	// Settings keeps what users set up in forms: the layout of tables and, for a pinned form, the state
 	// of its view. Without it forms show neither the pin nor the button that restores the defaults.
 	Settings Settings
@@ -159,6 +162,7 @@ func (a *App) Add(form *Form, target any) (*Runtime, error) {
 
 func (a *App) adopt(rt *Runtime, cl *formClass) {
 	rt.app, rt.class = a, cl
+	rt.debug.on = a.Debug
 	if a.Lang != "" {
 		rt.Lang = a.Lang
 	}

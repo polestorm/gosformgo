@@ -7,5 +7,7 @@
   </group>
   <check name="Agree" caption="Zgoda" onclick="AgreeClick" onchange="AgreeChange"/>
   <note name="Help" onclick="HelpClick" onhover="HelpHover">Kliknij albo zatrzymaj tu mysz.</note>
+  <!-- Dziennik debugowania: widać go tylko przy włączonym debugowaniu (App.Debug, podgląd); tu zapisuje wywołania. -->
+  <debug lines="6"/>
   <buttons><button name="Ok" caption="OK" default="true" onclick="OkClick" onenter="OkEnter"/></buttons>
 </form>
