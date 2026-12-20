@@ -92,6 +92,9 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 	}
 	written := map[string]bool{}
 	for _, s := range c.Finders {
+		if s.Name == "" {
+			continue // bez source: program w Go i tak dostanie błąd przy starcie
+		}
 		if written[s.Name] {
 			continue
 		}

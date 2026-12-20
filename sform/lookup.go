@@ -88,14 +88,18 @@ func init() {
 		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: []string{"onchange"}, record: true,
 		check: func(p *parser, n *Node) {
 			listColumns(p, n)
-			if src, ok := n.attrs["source"]; ok {
-				if !nameRe.MatchString(src.Raw) {
-					p.fail(n.Line, CodeBadValue, "source=%q: expected the name of a procedure such as FindCustomers", src.Raw)
-				}
+			src, hasSource := n.attrs["source"]
+			if hasSource && !nameRe.MatchString(src.Raw) {
+				p.fail(n.Line, CodeBadValue, "source=%q: expected the name of a procedure such as FindCustomers", src.Raw)
+			}
+			// Kolumna siatki bez source też trafia do kontraktu, z pustą nazwą: findera poda program spoza Go
+			// (slogic bierze go z klucza obcego), a programowi w Go brak zgłasza start (ADR 0013 pkt 10).
+			if hasSource || p.scope != nil {
 				f := finder{Finder{Name: src.Raw, Field: n.attrs["name"].Raw}, n.Line}
 				if p.scope != nil {
 					f.Grid = p.scope.grid
 				}
+				n.finder = finderKey(f.Finder)
 				for _, col := range n.Children {
 					f.Columns = append(f.Columns, col.attrs["field"].Raw)
 				}
@@ -106,9 +110,6 @@ func init() {
 			}
 			if p.scope != nil {
 				// Edytor kolumny tabeli: zapis leży w polu wiersza i sam mówi, jak się nazywa (String).
-				if _, ok := n.attrs["source"]; !ok {
-					p.fail(n.Line, CodeMissingAttribute, "a column with type=\"lookup\" needs \"source\", the procedure that finds the records")
-				}
 				return
 			}
 			display, ok := n.attrs["display"]
@@ -292,12 +293,21 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	rt.force[n.Key] = true
 }
 
-// findRecords szuka procedurą nazwaną w pliku, a bez niej tym, co program podał w Find.
+// findRecords szuka procedurą nazwaną w pliku, bez niej tym, co program podał w Find, a w kolumnie siatki bez
+// source finderem podanym pod kluczem kolumny (program spoza Go, podgląd).
 func findRecords(rt *Runtime, n *Node, text string, find func(string) reflect.Value) reflect.Value {
-	if src, ok := n.attrs["source"]; ok {
-		return rt.method(src.Raw).Call([]reflect.Value{reflect.ValueOf(text)})[0]
+	if _, ok := n.attrs["source"]; !ok && find != nil {
+		return find(text)
 	}
-	return find(text)
+	return rt.method(n.finder).Call([]reflect.Value{reflect.ValueOf(text)})[0]
+}
+
+// finderKey: nazwa procedury szukającej, a gdy plik jej nie podaje, klucz grid.pole.
+func finderKey(f Finder) string {
+	if f.Name != "" {
+		return f.Name
+	}
+	return f.Grid + "." + f.Field
 }
 
 // limited przycina listę do tylu zapisów, ile strona pokazuje naraz.

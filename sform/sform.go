@@ -31,9 +31,10 @@ type Node struct {
 	Children []*Node
 	Text     string
 
-	attrs map[string]Value
-	raw   []xml.Attr
-	vars  []string // var: atrybuty, które program może zmieniać (ADR 0043)
+	attrs  map[string]Value
+	raw    []xml.Attr
+	vars   []string // var: atrybuty, które program może zmieniać (ADR 0043)
+	finder string   // procedura szukająca wyboru zapisu: source albo klucz kolumny bez niego (finderKey)
 }
 
 // Attr returns the attribute value and whether the attribute is present.
@@ -55,6 +56,8 @@ type Field struct {
 // Finder is a procedure that finds the records matching a text. Its records are the ones the named control,
 // or the named field of a grid's row, holds.
 type Finder struct {
+	// Name is empty for a column of a grid with type="lookup" and no source: a program outside Go supplies that
+	// finder for the grid and field; a Go program gets an error when it starts (ADR 0013).
 	Name    string
 	Grid    string // empty for a control of the form
 	Field   string
@@ -564,7 +567,9 @@ func (p *parser) finish(root *Node) {
 	}
 	for _, f := range p.finders {
 		// Ta sama procedura może służyć kilku polom; zgodność typów sprawdza wiązanie, dla każdego osobno.
-		claim(declared{name: f.Name, line: f.line}, "finder of records")
+		if f.Name != "" {
+			claim(declared{name: f.Name, line: f.line}, "finder of records")
+		}
 		p.contract.Finders = append(p.contract.Finders, f.Finder)
 	}
 	typ := map[string]string{}

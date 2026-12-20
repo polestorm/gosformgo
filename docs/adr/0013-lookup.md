@@ -71,6 +71,12 @@ ma sensu. W Delphi robi to `TDBLookupComboBox` (`ListSource`, `KeyField`, `ListF
    zamyka okno i woła `onchange`, jak skasowanie tekstu w polu. Obowiązkowość pole sprawdza w chwili otwarcia okna.
    Przycisk ma ikonę nowego znaczenia `clear` (gumka z Lucide 1.92.0; kosz znaczyłby usunięcie zapisu, a krzyżyk ma
    „Anuluj”).
+10. **[U] Kolumna siatki `type="lookup"` może nie mieć `source`** (Michał, 2026-12-20, na prośbę SLOGIC po slogic ADR 0001
+    pkt 117: listę daje klucz obcy ze schematu bazy). Plik przechodzi `sform check`; kontrakt wymienia takiego findera
+    z pustą nazwą, z siatką, polem i kolumnami. Program w Go nie ma innej drogi niż `source`, więc brak zgłasza start
+    (K3, „missing source”) zamiast sprawdzenia pliku (K1). Program spoza Go poda findera wejściem, którego jeszcze nie
+    ma (to samo, które poda słuchane zdarzenia z ADR 0045); podgląd podstawia przykładowe zapisy. `source` zawsze
+    nazywa findera, a nie tabelę: co za nim stoi, decyduje program (slogic buduje go z tabeli).
 
 ## Czego nie ma
 

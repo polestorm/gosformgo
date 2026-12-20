@@ -149,7 +149,6 @@ func TestLookupInEditedRow(t *testing.T) {
 // REQ: CTL-015
 func TestLookupColumnContract(t *testing.T) {
 	for name, src := range map[string]string{
-		"no source":           `<form name="F"><grid name="T"><column field="P" type="lookup"/></grid></form>`,
 		"column without type": `<form name="F"><grid name="T"><column field="P"><column field="A"/></column></grid></form>`,
 		"item in a lookup":    `<form name="F"><grid name="T"><column field="P" type="lookup" source="Find"><item value="a"/></column></grid></form>`,
 		"grid option in list": `<form name="F"><grid name="T"><column field="P" type="lookup" source="Find"><column field="A" type="number"/></column></grid></form>`,
@@ -173,5 +172,33 @@ func TestLookupColumnContract(t *testing.T) {
 	}
 	if _, err := Bind(form, &struct{ T Grid[row] }{}); err == nil || !strings.Contains(err.Error(), "FindProducts(text string) []cellProduct") || !strings.Contains(err.Error(), "Gone") {
 		t.Errorf("a missing procedure and a missing record field should fail at start: %v", err)
+	}
+}
+
+// Kolumna bez source przechodzi sprawdzenie pliku i trafia do kontraktu z pustą nazwą; program w Go dostaje
+// błąd przy starcie, a podgląd bez programu podstawia findera sam (ADR 0013 pkt 10).
+// REQ: CTL-015
+func TestLookupColumnWithoutSource(t *testing.T) {
+	src := `<form name="F"><grid name="T" editable="true" editing="always"><column field="Product" type="lookup"><column field="Code"/></column></grid></form>`
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := form.Contract.Finders; len(got) != 1 || got[0].Name != "" || got[0].Grid != "T" || got[0].Field != "Product" || len(got[0].Columns) != 1 {
+		t.Errorf("finders %+v", got)
+	}
+	if skeleton, err := form.Contract.Skeleton("x"); err != nil || strings.Contains(skeleton, "(text string)") {
+		t.Errorf("skeleton should not name a finder: %v\n%s", err, skeleton)
+	}
+	type row struct {
+		Product cellProduct
+	}
+	if _, err := Bind(form, &struct{ T Grid[row] }{}); err == nil || !strings.Contains(err.Error(), `missing source: the column Product of the grid T`) {
+		t.Errorf("a Go program should fail at start: %v", err)
+	}
+	c := startPreview(t, Preview{}, src)
+	c.tell("T", "look-find:0.Product:")
+	if page := c.get("/"); !strings.Contains(page, "sf-lookup-list") {
+		t.Errorf("the preview should find records for a column without source:\n%s", page)
 	}
 }

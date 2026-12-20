@@ -267,6 +267,11 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		})
 	}
 	for _, s := range c.Finders {
+		if s.Name == "" && !find(finderKey(s)).IsValid() {
+			// Kolumnę bez source obsługuje finder programu spoza Go albo podglądu; program w Go nie ma jak go podać.
+			problems = append(problems, fmt.Sprintf("missing source: the column %s of the grid %s with type=\"lookup\" needs \"source\", the procedure that finds the records", s.Field, s.Grid))
+			continue
+		}
 		rec := recordType(v.Elem(), s)
 		if rec == nil {
 			continue // brak pola zgłosiło już wiązanie tego pola
@@ -275,7 +280,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		if name == "" {
 			name = rec.String()
 		}
-		method(s.Name, "(text string) []"+name, func(t reflect.Type) bool {
+		method(finderKey(s), "(text string) []"+name, func(t reflect.Type) bool {
 			return t.NumIn() == 1 && t.In(0).Kind() == reflect.String && t.NumOut() == 1 && t.Out(0) == reflect.SliceOf(rec)
 		})
 		for _, col := range s.Columns {

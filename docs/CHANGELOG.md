@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
+  lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`
   (default `auto`: controls under each other with captions in one column, consecutive groups side by side when they
   fit), `fixed="true"` (inherited: nothing rearranges in a narrow window, the page scrolls sideways instead) and

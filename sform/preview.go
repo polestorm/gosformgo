@@ -136,7 +136,7 @@ func (p *previewer) procedures(target reflect.Value) {
 			continue
 		}
 		all := p.records(rec, f.Columns, 30)
-		p.stubs[f.Name] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
+		p.stubs[finderKey(f)] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
 			func(in []reflect.Value) []reflect.Value { return []reflect.Value{previewFind(all, in[0].String())} })
 	}
 }

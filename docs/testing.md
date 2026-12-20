@@ -696,3 +696,10 @@ i `layout` na kontrolce są odrzucane. Wszystkie formularze repozytorium, testy,
 z tytułami nad nimi, karta otwarta przez `focus`, karta z samym polem „Uwagi”; przy podglądzie szerokim na 420 px
 zwykłe grupy stanęły pod sobą, a tytuły nad polami, kolumny z `fixed="true"` zostały obok siebie i strona przewija się
 w bok (604 px treści). Krótki `FuzzEvent` lokalnie (60 s, `-parallel 2`): 30 974 wykonania, 11 nowych wejść, bez błędu.
+
+## 2026-12-20: kolumna wyboru zapisu bez `source` (ADR 0013 pkt 10)
+
+`TestLookupColumnWithoutSource`: plik przechodzi sprawdzenie; kontrakt ma jednego findera z pustą nazwą, siatką `T`,
+polem `Product` i kolumną; szkielet nie pisze dla niego metody; `Bind` programu w Go zwraca „missing source: the column
+Product of the grid T”; podgląd bez programu otwiera listę zapisów w komórce. `TestLookupColumnContract` nie oczekuje
+już błędu pliku bez `source`.
