@@ -697,9 +697,18 @@ func (t *texter) footnotes(w int) block {
 
 // tabulate rysuje tabelę: nagłówek (może go nie być) i wiersze. Kolumny mają szerokość treści, a gdy całość się
 // nie mieści, najszersze zwężają się do najwyżej kilku znaków; kolumn, które nie zmieszczą się nawet wtedy,
-// nie ma. cell rysuje komórkę wiersza w danej szerokości (np. z przypisem); right: kolumna liczb do prawej.
-// none to napis w pustej tabeli.
-func (t *texter) tabulate(head []string, rows [][]string, right []bool, none string, w int, cell func(row, col int, width int) string) block {
+// nie ma. cell rysuje komórkę wiersza w danej szerokości (np. z przypisem); align: kolumna liczb do prawej, tak/nie
+// na środku. none to napis w pustej tabeli.
+// cellAlign to wyrównanie kolumny tabeli w tekście.
+type cellAlign int
+
+const (
+	alignLeft cellAlign = iota
+	alignRight
+	alignCenter
+)
+
+func (t *texter) tabulate(head []string, rows [][]string, align []cellAlign, none string, w int, cell func(row, col int, width int) string) block {
 	cols := len(head)
 	for _, r := range rows {
 		cols = max(cols, len(r))
@@ -750,10 +759,14 @@ func (t *texter) tabulate(head []string, rows [][]string, right []bool, none str
 			if j < len(texts) {
 				s = texts[j]
 			}
-			if j < len(right) && right[j] {
-				parts[j] = " " + spaces(cw-cells(s)) + s + " "
-			} else {
-				parts[j] = " " + s + spaces(cw-cells(s)) + " "
+			gap := cw - cells(s)
+			switch {
+			case j < len(align) && align[j] == alignRight:
+				parts[j] = " " + spaces(gap) + s + " "
+			case j < len(align) && align[j] == alignCenter:
+				parts[j] = " " + spaces(gap/2) + s + spaces(gap-gap/2) + " "
+			default:
+				parts[j] = " " + s + spaces(gap) + " "
 			}
 		}
 		return t.g.v + strings.Join(parts, t.g.v) + t.g.v

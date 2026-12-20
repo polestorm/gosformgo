@@ -163,7 +163,7 @@ func TestDateFormatInCells(t *testing.T) {
 		{"en", "", "2026-12-05"}, {"pl", "", "05.12.2026"}, {"fr", "", "05/12/2026"}, {"pl", "2 Jan 2006", "5 Dec 2026"},
 	} {
 		rt.Lang, rt.DateFormat = c.lang, c.format
-		if html := rt.render().html; !strings.Contains(html, "<td>"+c.want+"</td><td>"+c.want+" 09:00</td><td></td>") {
+		if html := rt.render().html; !strings.Contains(html, `<td class="sf-date">`+c.want+`</td><td class="sf-date">`+c.want+` 09:00</td><td class="sf-date"></td>`) {
 			t.Errorf("%s %q: want %s in\n%s", c.lang, c.format, c.want, html)
 		}
 	}

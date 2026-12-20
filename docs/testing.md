@@ -754,3 +754,11 @@ z `tools="copy"` je zmieniają; pole tylko do odczytu tylko `copy`, wyłączone 
 z narzędziami ukrytymi (`data-sf-empty`); przyciski mają `tabindex="-1"`; wyczyszczenie to zwykła zmiana; słowo
 spoza listy, powtórzone słowo i `tools` na `<note>` to błąd pliku; słownik podaje typ `names` i dziedziczenie `down`.
 Wzorce tekstowe `10-edit` dostały nowe pole z galerii (bez rysowania narzędzi).
+
+## 2026-12-20: tak/nie na środku kolumny, daty cyframi równej szerokości
+
+Siatka: kolumna `bool` ma klasę `sf-mark` w nagłówku, w komórkach i w polu zaznaczenia w edycji (`text-align:
+center`), a w odbiorcy tekstowym znaczek stoi na środku kolumny (`cellAlign`, wzorce `00-overview` i `41-grid-edit`
+zmienione tylko w tej kolumnie). Kolumna daty ma klasę `sf-date` (`font-variant-numeric: tabular-nums`). Chrome,
+galeria „Tabela: edycja”, motyw ciemny: środek znaczka 504,16 px, środek nagłówka „Aktywna” 504,17 px, tak samo
+w edycji wiersza; „Lista faktur”: komórki dat z `tabular-nums`. Oczekiwania testów siatki dostały nowe klasy.

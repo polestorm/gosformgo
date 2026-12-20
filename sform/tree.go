@@ -485,14 +485,15 @@ func textTree(t *texter, n *Node, w int, c textCtx) block {
 		}
 	}
 	var rows [][]string
-	var right []bool
+	var align []cellAlign
 	if tb != nil && tb.rowsValue().Len() > 0 {
 		loc, values, items, st := t.st.loc(), tb.rowsValue(), treeItems(tb), tb.state()
-		right = make([]bool, len(fields))
+		align = make([]cellAlign, len(fields))
 		for i, f := range fields {
 			sf, _ := values.Type().Elem().FieldByName(f)
-			_, right[i] = showable(sf.Type)
-			right[i] = right[i] && i > 0
+			if _, num := showable(sf.Type); num && i > 0 {
+				align[i] = alignRight
+			}
 		}
 		var walk func(row int, lead string, last, root bool)
 		walk = func(row int, lead string, last, root bool) {
@@ -533,6 +534,6 @@ func textTree(t *texter, n *Node, w int, c textCtx) block {
 	if len(head) == 0 && len(rows) == 0 {
 		head = []string{t.text(n, "caption")}
 	}
-	out := t.tabulate(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
+	out := t.tabulate(head, rows, align, t.msg("no-rows"), w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
 	return t.partLabel(n, "caption", w, out)
 }

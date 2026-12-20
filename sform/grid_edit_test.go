@@ -104,7 +104,7 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 		`name="Items.1.Name" data-sf-value="Items.1.Name" aria-label="Nazwa" required type="text" class="sf-input" value="alfa"`, // kontrolka z kolumny
 		`name="Items.1.Amount"`, `sf-number`, // edytor z typu pola: liczba
 		`name="Items.1.Paid"`, `type="checkbox"`, // i pole wyboru
-		`<td>05.12.2026</td>`, // editable="false": tekst także w edycji
+		`<td class="sf-date">05.12.2026</td>`, // editable="false": tekst także w edycji
 		`data-sf-post="" title="Zatwierdź" aria-label="Zatwierdź"`, `data-sf-undo="" title="Anuluj"`,
 	} {
 		if !strings.Contains(page, want) {
@@ -323,7 +323,7 @@ func TestCellShowsWhatTheEditorShows(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := rt.render().html
-	for _, want := range []string{"<td>Korekcja</td>", "<td>Jan (fix)</td>", "<td>2026-12-29</td>", "<td>2026-12-29 23:11</td>", "<td>old</td>"} {
+	for _, want := range []string{"<td>Korekcja</td>", "<td>Jan (fix)</td>", `<td class="sf-date">2026-12-29</td>`, `<td class="sf-date">2026-12-29 23:11</td>`, "<td>old</td>"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("no %s in:\n%s", want, html)
 		}

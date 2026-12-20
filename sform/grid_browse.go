@@ -519,6 +519,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 
 	type column struct {
 		field, label, class, order string
+		cell                       string // klasa komórek: sf-num, sf-mark (tak/nie na środku), sf-date
 		num, filter                bool
 		resize, hide, move         bool
 		editor                     *Node
@@ -542,9 +543,8 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		if able("editable") {
 			co.editor = info.editors[field]
 		}
-		if co.num {
-			co.class = strings.TrimSpace(class + " sf-num")
-		}
+		co.cell = cellClass(info.num[field], info.kind[field])
+		co.class = strings.TrimSpace(class + " " + co.cell)
 		if sortable {
 			co.order = "none"
 			if s := sortOf(field); s != "" {
@@ -756,7 +756,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 						enabled: true, readonly: locked,
 						err: st.cellError(n, i, co.editor), grid: n, row: i,
 					}
-					r.tag("td", a("class", "sf-cell-edit"))
+					edit := "sf-cell-edit"
+					if co.cell == "sf-mark" {
+						edit += " sf-mark" // pole zaznaczenia w edycji stoi tam, gdzie znaczek poza nią
+					}
+					r.tag("td", a("class", edit))
 					if (!always || co.num) && co.editor.Kind != "check" {
 						// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją. Gdy pola są widoczne
 						// stale, robi to tylko dla liczb: ucięta kwota wygląda jak inna kwota, a długi tekst rozpychałby tabelę.
@@ -777,7 +781,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					r.b.WriteString("</td>")
 					continue
 				}
-				r.tag("td", when(co.num, a("class", "sf-num")))
+				r.tag("td", opt("class", co.cell))
 				if text := st.browseCell(n, i, co.field); info.kind[co.field] == kindOfBool {
 					// Tak albo nie wygląda tak samo jak pole zaznaczenia w edycji; słowo zostaje dla czytnika ekranu.
 					r.tag("span", a("class", "sf-bool"), on("data-sf-on", text == loc.msg("cell-yes")))
@@ -831,7 +835,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				r.b.WriteString("<td></td>")
 			}
 			for _, co := range cols {
-				r.tag("td", when(co.num, a("class", "sf-num")), when(co.summary != "", a("aria-label", loc.msg("summary-"+co.summary)+": "+co.label)))
+				r.tag("td", opt("class", co.cell), when(co.summary != "", a("aria-label", loc.msg("summary-"+co.summary)+": "+co.label)))
 				if text := info.summary[co.field]; co.summary != "" && text != "" {
 					if co.summary != "sum" {
 						r.tag("span", a("class", "sf-summary-kind"))
@@ -883,4 +887,18 @@ func rowIcon(r *renderer, id, verb, icon, name string, enabled bool) {
 	r.tag("button", a("type", "button"), a("id", id), a("class", "sf-button sf-icon"), a("data-sf-"+verb, ""), a("title", name), a("aria-label", name), on("disabled", !enabled))
 	r.icon(icon)
 	r.b.WriteString("</button>")
+}
+
+// cellClass to klasa komórek kolumny według rodzaju wartości: liczby do prawej, tak/nie na środku (pod środkiem
+// tytułu), daty z cyframi równej szerokości, żeby dni i miesiące stały w kolumnie jedne pod drugimi.
+func cellClass(num bool, kind string) string {
+	switch {
+	case num:
+		return "sf-num"
+	case kind == kindOfBool:
+		return "sf-mark"
+	case kind == kindOfDate:
+		return "sf-date"
+	}
+	return ""
 }

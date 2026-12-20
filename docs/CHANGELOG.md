@@ -18,6 +18,8 @@
   its whole value or clear it; the library does both, and clearing is a plain change for the program. Attributes can
   now hold a list of words (`names` in the vocabulary, `xs:list` in the schema).
 - A placeholder in an empty field is lighter than typed text, so the field no longer looks filled in.
+- In a grid, a yes/no column stands in the middle, under the middle of its caption, also while a row is edited
+  and in the text view; dates have digits of equal width, like numbers.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`

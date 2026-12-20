@@ -20,11 +20,11 @@ Działania
 +-------------+---------+----------+
 | Działanie   | Godziny | Wykonane |
 +-------------+---------+----------+
-| Działanie 1 |     1.0 | [x]      |
-| Działanie 2 |     8.0 | [ ]      |
-| Działanie 3 |     5.0 | [x]      |
-| Działanie 4 |     2.0 | [ ]      |
-| Działanie 5 |     9.0 | [x]      |
+| Działanie 1 |     1.0 |   [x]    |
+| Działanie 2 |     8.0 |   [ ]    |
+| Działanie 3 |     5.0 |   [x]    |
+| Działanie 4 |     2.0 |   [ ]    |
+| Działanie 5 |     9.0 |   [x]    |
 +-------------+---------+----------+
 
                                                         [[ Zapisz ]]  [ Anuluj ]

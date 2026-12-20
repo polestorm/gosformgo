@@ -17,9 +17,9 @@ dalej)
 ┌─────────┬────────┬─────────┐
 │ Osoba   │ Rola   │ Aktywna │
 ├─────────┼────────┼─────────┤
-│ Osoba 1 │ Rola 1 │ ☑       │
-│ Osoba 2 │ Rola 2 │ ☐       │
-│ Osoba 3 │ Rola 3 │ ☑       │
-│ Osoba 4 │ Rola 4 │ ☐       │
-│ Osoba 5 │ Rola 5 │ ☑       │
+│ Osoba 1 │ Rola 1 │    ☑    │
+│ Osoba 2 │ Rola 2 │    ☐    │
+│ Osoba 3 │ Rola 3 │    ☑    │
+│ Osoba 4 │ Rola 4 │    ☐    │
+│ Osoba 5 │ Rola 5 │    ☑    │
 └─────────┴────────┴─────────┘

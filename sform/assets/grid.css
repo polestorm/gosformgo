@@ -18,6 +18,9 @@
 .sf-browse tbody tr { cursor: default; }
 .sf-browse tbody tr:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: -2px; }
 .sf-grid .sf-num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Tak/nie stoi na środku kolumny, pod środkiem tytułu; daty mają cyfry równej szerokości jak liczby. */
+.sf-grid .sf-mark { text-align: center; }
+.sf-grid .sf-date { font-variant-numeric: tabular-nums; }
 .sf-grid th.sf-w-narrow { width: 1%; }
 .sf-grid .sf-actions { text-align: right; white-space: nowrap; }
 /* Kolumna przycisków stoi przy prawej krawędzi, także gdy szeroką tabelę trzeba przewijać w bok. W bardzo wąskim

@@ -458,9 +458,15 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 		fields = all[:1]
 	}
 	head := make([]string, len(fields))
-	right := make([]bool, len(fields))
+	align := make([]cellAlign, len(fields))
 	for j, f := range fields {
-		head[j], right[j] = labels[f], info.num[f]
+		head[j] = labels[f]
+		switch cellClass(info.num[f], info.kind[f]) {
+		case "sf-num":
+			align[j] = alignRight
+		case "sf-mark":
+			align[j] = alignCenter
+		}
 	}
 	rows := make([][]string, len(info.rows))
 	for at, i := range info.rows {
@@ -472,7 +478,7 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 			rows[at] = append(rows[at], text)
 		}
 	}
-	out := t.tabulate(head, rows, right, t.msg("no-rows"), w, func(i, j, width int) string {
+	out := t.tabulate(head, rows, align, t.msg("no-rows"), w, func(i, j, width int) string {
 		return t.fitAt(n, strconv.Itoa(info.first+i)+t.g.path+labels[fields[j]], rows[i][j], width)
 	})
 	if info.pages > 1 {
