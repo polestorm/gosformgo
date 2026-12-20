@@ -37,6 +37,7 @@ func main() {
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes+fontsCSS()
+	app.Name = "StormForm" // wersję pokazuje commit, z którego zbudowano program (go build)
 	app.Markdown = markdown.Render
 	app.DatePicker = true  // własne okienko daty; bez tego okienko daje przeglądarka
 	app.MaxPerOwner = 1000 // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy

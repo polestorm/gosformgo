@@ -58,6 +58,7 @@ Status: przyjęte
 | CTL-052 | Liczba w kolumnie bez `type` (ADR 0049): `format="money\|quantity"` i `decimals` na `<column>` pokazują liczbę jak `<number>` (kwota zawsze z dwoma miejscami po przecinku i separatorem tysięcy, według języka), także w podsumowaniu; inna wartość `format` to błąd pliku; pole wiersza, które nie jest liczbą, to błąd przy starcie programu w Go i programu bez struktury Go. |
 | CTL-053 | Puste komórki liczby i daty (ADR 0050): pole wiersza `*Decimal`, `*int64`, `*time.Time` itd. z `nil` to pusta komórka: bez tekstu, po wypełnionych w porządku rosnącym, poza sumą; wyczyszczony edytor daje `nil`, a pusta komórka wymaganej kolumny nie przechodzi zatwierdzenia. Program bez struktury Go dostaje i podaje `nil` dla pustej liczby i daty. |
 | CTL-054 | Dziennik debugowania (ADR 0051): `<debug lines="N">`, najwyżej jeden w formularzu, istnieje na stronie tylko przy `App.Debug` (w podglądzie zawsze); `Window.Debug` dopisuje wiersze, okno trzyma 500 ostatnich. |
+| CTL-055 | Pasek aplikacji (ADR 0052): `<appbar>` z nazwą i wersją od programu; `<user>` tylko przy `App.User`; `<themes>` ze stylami z `App.Themes`, wybór obowiązuje w następnych oknach i trafia do magazynu ustawień; `<close>` zamyka okna użytkownika, woła `App.Quit` i prowadzi na stronę zamknięcia. |
 
 Status: szkic
 

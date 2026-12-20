@@ -62,8 +62,8 @@ var demoSamples = []playSample{
 // trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
 var trialSamples = []playSample{{"Próba skrótów", keysForm}}
 
-// playThemes to motywy do wyboru; pierwszy idzie za ustawieniem systemu.
-var playThemes = [][2]string{{"", "Jak w systemie"}, {"light", "Jasny"}, {"dark", "Ciemny"}, {"coffee", "Kawowy"}, {"rainy-day", "Deszczowy"}, {"storm", "Burza"}, {"graphite", "Grafit"}, {"laboratory", "Laboratorium"}}
+// playThemes to style do wyboru: wbudowane w bibliotekę; pierwszy idzie za ustawieniem systemu.
+var playThemes = sform.Themes("pl")
 
 type playRequest struct {
 	XML   string            `json:"xml"`
@@ -249,10 +249,10 @@ func themeOptions(theme string) string {
 	var options strings.Builder
 	for _, t := range playThemes {
 		selected := ""
-		if t[0] == theme {
+		if t.Value == theme {
 			selected = " selected"
 		}
-		fmt.Fprintf(&options, "<option value=\"%s\"%s>%s</option>", t[0], selected, t[1])
+		fmt.Fprintf(&options, "<option value=\"%s\"%s>%s</option>", t.Value, selected, t.Caption)
 	}
 	return options.String()
 }

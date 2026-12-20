@@ -450,12 +450,13 @@ func (t *texter) framed(lines block, w int, caption, tag string, dashed bool) bl
 // --- formularz i elementy ---
 
 func (t *texter) form(n *Node, w int) block {
+	top, body := splitMasthead(n)
 	var head block
 	if title, _ := t.st.textProp(n, "caption"); title != "" {
 		head = wrap(title, w)
 		head = t.paintAll(styleStrong, append(head, strings.Repeat(t.g.title, width(head))))
 	}
-	return stack(head, t.arrange(n, w))
+	return stack(t.flow(top, w), head, t.arrange(body, w))
 }
 
 // flow rysuje elementy jeden pod drugim, jak strona.

@@ -1,3 +1,6 @@
+Application                    Look: As in the system  ⟨ Close the application ⟩
+────────────────────────────────────────────────────────────────────────────────
+
 Menu i pasek narzędzi
 ═════════════════════
 

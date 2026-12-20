@@ -1,4 +1,11 @@
 <form name="MenuForm" caption="Menu i pasek narzędzi">
+  <!-- Pasek aplikacji stoi pierwszy: nazwę i wersję daje program, po prawej to, co wpisze autor. Osoby nie widać,
+       dopóki program jej nie poda (App.User). -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <!-- Menu stoi na samej górze formularza. Skrót zapisuje się jak w Delphi (Ctrl+S); na Macu działa jako Cmd+S. -->
   <menu>
     <submenu caption="Plik">

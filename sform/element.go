@@ -72,6 +72,8 @@ type element struct {
 	ownsState bool
 	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
 	top bool
+	// masthead: element stoi nad tytułem formularza, jako pierwszy na stronie (pasek aplikacji).
+	masthead bool
 	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).
 	bottom   bool
 	text     bool // element ma treść tekstową
@@ -282,4 +284,18 @@ func init() {
 		},
 		children: []string{"@top", "@flow", "@bottom"}, container: true, root: true,
 	})
+}
+
+// splitMasthead oddziela elementy znad tytułu od reszty dzieci formularza; reszta to płytka kopia węzła.
+func splitMasthead(n *Node) (head []*Node, rest *Node) {
+	cp := *n
+	cp.Children = nil
+	for _, ch := range n.Children {
+		if vocabulary[ch.Kind].masthead {
+			head = append(head, ch)
+		} else {
+			cp.Children = append(cp.Children, ch)
+		}
+	}
+	return head, &cp
 }

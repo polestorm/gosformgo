@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="MenuForm" caption="StormForm: przykłady">
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <group caption="Formularze">
     <buttons>
       <button name="Customer" caption="Kontrahent" icon="company" onclick="CustomerClick"/>

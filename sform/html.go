@@ -14,7 +14,7 @@ var stylesheet string
 
 // Stylesheet returns the one stylesheet shared by every form rendered to HTML: the common part followed by
 // the fragments of the elements.
-func Stylesheet() string { return stylesheet + elementCSS() }
+func Stylesheet() string { return stylesheet + themesCSS + elementCSS() }
 
 // Item is one position of a choice.
 type Item struct {
@@ -249,6 +249,10 @@ func (r *renderer) formElement(n *Node) {
 	}
 	r.tag("form", at...)
 	r.b.WriteString("\n")
+	head, body := splitMasthead(n)
+	for _, ch := range head {
+		r.node(ch, ctx{shown: true})
+	}
 	r.snap.title = r.text(n, "caption")
 	r.copyButton(n, r.snap.title)
 	if r.snap.title != "" {
@@ -256,7 +260,7 @@ func (r *renderer) formElement(n *Node) {
 		r.esc(r.snap.title)
 		r.end("h1")
 	}
-	r.arrange(n, ctx{shown: true})
+	r.arrange(body, ctx{shown: true})
 	r.end("form")
 }
 

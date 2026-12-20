@@ -42,6 +42,20 @@ type App struct {
 	// button away, instead of writing the source with a preview. The program gets Markdown either way. What the
 	// editor cannot change, such as a table, stays in the text untouched. Experimental.
 	RichText bool
+	// Name and Version are shown in the <appbar> of a form, with the commit the program was built from, when the
+	// build recorded it (go build does, go run does not).
+	Name, Version string
+	// User gives the name of the signed-in person shown by <user> in the <appbar>; owner is the value App.Owner
+	// returned. Without it, or when it returns "", nothing is shown.
+	User func(owner any) string
+	// Quit is called when the user closes the application with <close> in the <appbar>, after all the user's
+	// windows were closed; a program on the user's own machine may, for example, stop its server. It runs in
+	// its own goroutine.
+	Quit func(owner any)
+	// Themes are the looks a user may choose with <themes> in the <appbar>: names from Themes or of the program's
+	// own looks in CSS. Empty means all the built-in ones. The choice holds in all the user's windows and, with
+	// Settings, the next time too.
+	Themes []string
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -72,6 +86,7 @@ type App struct {
 	classes   map[string]*formClass
 	main      string
 	instances map[string]*Runtime
+	chosen    map[string]string // styl wybrany przez właściciela (theme.go)
 	gone      map[string]string // zamknięte przez Close: dokąd prowadziło zamknięcie
 	goneOrder []string
 	now       func() time.Time
@@ -451,6 +466,10 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 
 	if r.URL.Path == "/" {
 		relativeRedirect(w, a.main+"/")
+		return
+	}
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/"+closedPath); ok {
+		a.serveClosed(w, rest)
 		return
 	}
 	name, rest, slash := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")

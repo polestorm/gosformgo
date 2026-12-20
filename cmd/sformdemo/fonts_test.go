@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/polestorm/gosformgo/sform"
 )
 
 // Każdy krój z listy ma pliki, licencję i zapisane pochodzenie, a arkusz nie odsyła nigdzie na zewnątrz.
@@ -47,7 +49,7 @@ func TestFonts(t *testing.T) {
 	}
 	// Krój nazwany przez styl albo jest wbudowany, albo pochodzi z systemu; nowe style mają wbudowany.
 	for _, theme := range []string{"storm", "graphite", "laboratory"} {
-		m := regexp.MustCompile(`(?s)"` + theme + `"\] \{.*?--sf-font: "([^"]+)"`).FindStringSubmatch(themes)
+		m := regexp.MustCompile(`(?s)"` + theme + `"\] \{.*?--sf-font: "([^"]+)"`).FindStringSubmatch(sform.Stylesheet())
 		if m == nil || !strings.Contains(css, `"`+m[1]+`"`) {
 			t.Errorf("%s: its font is not in the program", theme)
 		}

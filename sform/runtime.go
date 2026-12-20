@@ -589,6 +589,18 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	case "spelling":
 		rt.spellingEvent(req.Event.Name, req.Event.Arg)
 		rt.saveSettings()
+	case "theme":
+		if rt.app != nil {
+			rt.app.chooseTheme(rt.settingsOwner(), req.Event.Arg)
+		}
+		return eventResponse{Version: rt.version} // strona już pokazuje wybrany styl
+	case "quit":
+		if to := rt.quit(); to != "" {
+			rt.st.Lock()
+			rt.nav = to // odpowiedź dostaje adres z rt.nav (defer wyżej)
+			rt.st.Unlock()
+		}
+		return eventResponse{Version: rt.version}
 	}
 	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
 	if rt.snap == nil || req.Version != rt.version || req.Event.Kind == "sync" {
@@ -1017,8 +1029,10 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	}
 	rt.st.Unlock()
 	attrs := fmt.Sprintf(` data-sf-view="%d"`, rt.view.Add(1))
-	if rt.app != nil && rt.app.Theme != "" {
-		attrs += ` data-sf-theme="` + esc(rt.app.Theme) + `"`
+	if rt.app != nil {
+		if theme := rt.app.themeOf(rt.settingsOwner()); theme != "" {
+			attrs += ` data-sf-theme="` + esc(theme) + `"`
+		}
 	}
 	if rt.id != "" {
 		attrs += fmt.Sprintf(` data-sf-idle="%d"`, int(rt.app.idleTimeout().Seconds()))

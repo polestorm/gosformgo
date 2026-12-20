@@ -793,3 +793,10 @@ Chrome, demo na 127.0.0.1:8766: komórki dat listy faktur mają `"Encode Sans Co
 Esc po kliknięciu w tło zamyka listę faktur; komórki `<row>` mają `overflow: visible` i bez linii (wcześniej
 reguła `.sf-cell` paska stanu obcinała obwódkę fokusu); pasek stanu w galerii bez zmian; `<debug>` z odstępem
 `--sf-gap`. `TestFonts` sprawdza nowe pliki, sumy i licencję.
+
+## 2026-12-20: pasek aplikacji i style (ADR 0052)
+
+`TestAppbar`: nazwa i wersja od programu, bez `App.User` bez osoby, lista stylów tylko z `App.Themes`; wybór
+„burza” trafia do magazynu ustawień (`~app`), styl spoza listy jest pomijany, następne okno po „ponownym
+uruchomieniu” ma `data-sf-theme="storm"`; zamknięcie prowadzi na `~closed/`, zamyka okna i woła `App.Quit`; dwa
+`<close>` to błąd pliku. Wzorce tekstowe `21-menu` dostały pasek.

@@ -1,0 +1,21 @@
+/* Pasek aplikacji (ADR 0052): nazwa i wersja po lewej, narzędzia po prawej; pas na całą szerokość formularza. */
+.sf-appbar {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 2.4rem; padding: 0.2rem 0 0.4rem;
+  border-bottom: 1px solid var(--sf-line); color: var(--sf-text);
+}
+.sf-appbar-name { font-weight: 600; }
+.sf-appbar-version { color: var(--sf-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.sf-appbar-tools { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.sf-appbar-user { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--sf-muted); font-size: 0.9rem; }
+.sf-appbar-user .sf-svg { width: 1rem; height: 1rem; }
+.sf-appbar-themes {
+  font: inherit; font-size: 0.85rem; color: var(--sf-text); background: var(--sf-surface);
+  border: 1px solid var(--sf-line); border-radius: var(--sf-radius); padding: 0.15rem 0.3rem;
+}
+.sf-appbar-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; padding: 0;
+  color: var(--sf-muted); background: none; border: 1px solid transparent; border-radius: var(--sf-radius); cursor: pointer;
+}
+.sf-appbar-close:hover { color: var(--sf-err); border-color: var(--sf-line); }
+.sf-appbar-close .sf-svg { width: 1.1rem; height: 1.1rem; }
+.sf-appbar :is(select, button):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }

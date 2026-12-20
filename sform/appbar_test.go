@@ -1,0 +1,77 @@
+package sform
+
+import (
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// REQ: CTL-055
+// TestAppbar: pasek aplikacji pokazuje nazwę i wersję od programu, osobę tylko wtedy, gdy program ją podaje, style
+// z App.Themes; wybór stylu obowiązuje w następnych oknach i trafia do magazynu ustawień, a zamknięcie zamyka okna
+// użytkownika, woła App.Quit i prowadzi na stronę „aplikacja zamknięta”.
+func TestAppbar(t *testing.T) {
+	const src = `<form name="Main"><appbar><user/><themes/><close/></appbar><edit name="A" caption="A"/></form>`
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := FileSettings(t.TempDir())
+	var quit atomic.Int32
+	app := NewApp("pl")
+	app.Name, app.Version, app.Themes, app.Settings = "Produkty", "0.3.1", []string{"storm", "laboratory"}, store
+	app.Quit = func(any) { quit.Add(1) }
+	if err := app.AddProgram(&scripted{}, form); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	c, _, page := wb.open("/")
+	for _, want := range []string{`<span class="sf-appbar-name">Produkty</span>`, "0.3.1", `<option value="" selected>Jak w systemie</option>`,
+		`<option value="storm">Burza</option>`, `data-sf-quit`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the bar lacks %s", want)
+		}
+	}
+	if strings.Contains(page, "sf-appbar-user") || strings.Contains(page, `value="coffee"`) {
+		t.Error("no user without App.User, and only the looks of App.Themes")
+	}
+
+	c.arg = "storm"
+	c.send("theme", "", nil)
+	c.arg = "coffee" // spoza listy: nic się nie zmienia
+	c.send("theme", "", nil)
+	if data, _ := store.Load("local", appSettings); !strings.Contains(string(data), `"storm"`) {
+		t.Errorf("the store keeps %s", data)
+	}
+	app.chosen = nil // jak po ponownym uruchomieniu: wybór wraca z magazynu
+	if _, _, again := wb.open("/"); !strings.Contains(again, `data-sf-theme="storm"`) || !strings.Contains(again, `<option value="storm" selected>`) {
+		t.Error("the next window should have the chosen look")
+	}
+
+	if resp := c.send("quit", "", nil); resp.Go != "../../"+closedPath {
+		t.Errorf("after quit the page goes to %q", resp.Go)
+	}
+	if n := len(app.instances); n != 0 {
+		t.Errorf("%d windows still open", n)
+	}
+	if _, _, body := wb.do("GET", "/"+closedPath); !strings.Contains(body, "Aplikacja została zamknięta") || !strings.Contains(body, "Produkty") {
+		t.Errorf("the closed page:\n%s", body)
+	}
+	for i := 0; quit.Load() == 0 && i < 500; i++ {
+		time.Sleep(time.Millisecond) // App.Quit biegnie we własnej gorutynie
+	}
+	if quit.Load() != 1 {
+		t.Error("App.Quit was not called")
+	}
+
+	app.User = func(any) string { return "Anna Nowak" }
+	if _, _, page := wb.open("/"); !strings.Contains(page, "Anna Nowak") {
+		t.Error("the bar should show the user given by App.User")
+	}
+	if _, err := Parse(strings.NewReader(`<form name="F"><appbar><close/><close/></appbar></form>`)); err == nil {
+		t.Error("two <close> in one bar should be an error")
+	}
+}

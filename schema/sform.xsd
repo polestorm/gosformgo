@@ -54,6 +54,28 @@
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="comment"/><xs:enumeration value="tone"/><xs:enumeration value="value"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
+  <xs:complexType name="appbar.type">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="close" type="close.type"/>
+      <xs:element name="themes" type="themes.type"/>
+      <xs:element name="user" type="user.type"/>
+    </xs:choice>
+    <xs:attribute name="captions">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"/><xs:enumeration value="above"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="enabled" type="bool.ref"/>
+    <xs:attribute name="fixed" type="bool.ref"/>
+    <xs:attribute name="readonly" type="bool.ref"/>
+    <xs:attribute name="tools">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="copy"/><xs:enumeration value="clear"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="update">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="captions"/><xs:enumeration value="enabled"/><xs:enumeration value="fixed"/><xs:enumeration value="readonly"/><xs:enumeration value="tools"/><xs:enumeration value="update"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
   <xs:complexType name="button.type">
     <xs:attribute name="name" type="name"/>
     <xs:attribute name="cancel" type="bool.ref"/>
@@ -229,6 +251,11 @@
     <xs:attribute name="visible" type="bool.ref"/>
     <xs:attribute name="width">
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="close.type">
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="column.type">
@@ -436,6 +463,7 @@
   </xs:complexType>
   <xs:complexType name="form.type">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="appbar" type="appbar.type"/>
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
       <xs:element name="calendar" type="calendar.type"/>
@@ -1059,6 +1087,11 @@
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
   </xs:complexType>
+  <xs:complexType name="themes.type">
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
   <xs:complexType name="tool.type">
     <xs:attribute name="name" type="name"/>
     <xs:attribute name="caption" type="text" use="required"/>
@@ -1149,6 +1182,11 @@
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="decimals"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="format"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onopen"/><xs:enumeration value="onselect"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="tools"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
+  </xs:complexType>
+  <xs:complexType name="user.type">
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
   <xs:complexType name="viewer.type">
     <xs:attribute name="name" type="name" use="required"/>
