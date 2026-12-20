@@ -6,5 +6,6 @@
   <edit name="Pass" caption="Hasło" secret="true"/>
   <edit name="Fixed" caption="Tylko do odczytu" value="nie zmienisz" readonly="true"/>
   <edit name="Off" caption="Wyłączone" value="nieaktywne" enabled="false"/>
+  <edit name="Tools" caption="Z kopiowaniem i czyszczeniem" value="kopiuj mnie" tools="copy clear"/>
   <edit name="Long" caption="Kilka wierszy" lines="4"/>
 </form>

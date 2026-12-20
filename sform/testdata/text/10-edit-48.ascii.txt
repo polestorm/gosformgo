@@ -16,6 +16,8 @@ Tylko do odczytu
 nie zmienisz
 Wyłączone
 [nieaktywne....................................]
+Z kopiowaniem i czyszczeniem
+[kopiuj mnie___________________________________]
 Kilka wierszy
 +----------------------------------------------+
 |                                              |

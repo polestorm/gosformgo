@@ -34,10 +34,10 @@ type ElementInfo struct {
 // AttributeInfo describes one attribute of an element.
 type AttributeInfo struct {
 	Name string
-	// Type is "text", "bool", "integer", "number", "date", "name", "event", "source", "enum" or "names" (the
-	// attribute var: attribute names separated by spaces, from Values).
+	// Type is "text", "bool", "integer", "number", "date", "name", "event", "source", "enum" or "names" (values
+	// from Values separated by spaces, each at most once, such as the attribute var and tools="copy clear").
 	Type     string
-	Values   []string // the allowed values of an "enum"
+	Values   []string // the allowed values of an "enum" or "names"
 	Required bool
 	// Program is set when the value may be a name in braces, {IsDraft}: the program's method gives the value
 	// whenever the form is drawn, which makes the attribute variable (ADR 0043).
@@ -64,7 +64,7 @@ type EventInfo struct {
 }
 
 var kindNames = map[kind]string{kindText: "text", kindBool: "bool", kindInt: "integer", kindNumber: "number", kindDate: "date",
-	kindEnum: "enum", kindName: "name", kindEvent: "event", kindSource: "source"}
+	kindEnum: "enum", kindName: "name", kindEvent: "event", kindSource: "source", kindList: "names"}
 
 // Vocabulary returns every element of the format in alphabetical order. A <column> also lists the options
 // of the editors it can hold, each with When naming the type that allows it.

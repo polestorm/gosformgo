@@ -14,6 +14,9 @@
 - Lookups, values in braces and lists for a program without a Go struct (ADR 0047, step 4): `FinderProgram`,
   `ValueProgram`, `ItemProgram`; the value of a lookup is a `Row`. `UserError.Element` puts a message next to a
   field or a cell, and the event `destroy` tells the program that a window is gone.
+- Field tools (ADR 0048): `tools="copy clear"` on `<edit>`, a container or the form gives a field buttons that copy
+  its whole value or clear it; the library does both, and clearing is a plain change for the program. Attributes can
+  now hold a list of words (`names` in the vocabulary, `xs:list` in the schema).
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`

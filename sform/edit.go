@@ -22,6 +22,7 @@ func init() {
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": textRef, "placeholder": textRef, "maxlength": intLit, "lines": intLit,
 			"format": enum(append(slices.Sorted(maps.Keys(formats)), "markdown")...), "mask": textLit, "secret": boolLit, "spelling": boolLit,
+			"tools": toolsAttr,
 		}),
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
@@ -31,7 +32,7 @@ func init() {
 				p.fail(n.Line, CodeConflict, `format="markdown" needs a field with "lines" greater than 1, and not a secret one`)
 			}
 		},
-		css: markdownCSS + richCSS, js: markdownJS + richPasteJS + richJS,
+		css: markdownCSS + richCSS + toolsCSS, js: markdownJS + richPasteJS + richJS + toolsJS,
 		// Podgląd tekstu markdown włącza użytkownik; pamięta go egzemplarz, jak otwartą zakładkę.
 		opens: func(n *Node, value string) bool {
 			return isMarkdown(n) && (value == "preview" || value == "source" || value == "write")
@@ -104,10 +105,10 @@ func inputEdit(r *renderer, ct control) {
 			r.end("textarea")
 		}
 		if isMarkdown(n) {
-			inputMarkdown(r, ct, textarea)
+			inputMarkdown(r, ct, textarea) // pole z formatowaniem ma własny pasek; narzędzi nie dostaje
 			return
 		}
-		textarea()
+		r.withTools(ct, func() { textarea() })
 		return
 	}
 	f := formats[r.lit(n, "format")]
@@ -123,9 +124,12 @@ func inputEdit(r *renderer, ct control) {
 		r.b.WriteString("\n")
 		return
 	}
-	r.tag("input", with(at, a("type", f.typ), a("class", "sf-input"), opt("value", ct.value),
-		opt("inputmode", f.mode))...)
-	r.b.WriteString("\n")
+	input := func() {
+		r.tag("input", with(at, a("type", f.typ), a("class", "sf-input"), opt("value", ct.value), opt("inputmode", f.mode))...)
+	}
+	if !r.withTools(ct, input) {
+		r.b.WriteString("\n")
+	}
 }
 
 // textEdit: pole w ramce; kilka wierszy to ramka na tyle wierszy; hasło pokazuje tylko, że jest.

@@ -1,0 +1,14 @@
+/* Narzędzia pola (ADR 0048): ikony wewnątrz pola przy prawej krawędzi, widoczne przy wskazaniu myszą albo
+   fokusie; pole ma na nie miejsce od początku, więc tekst się nie przesuwa. Pusta wartość nie ma czego kopiować ani
+   czyścić. */
+.sf-tools-box { position: relative; display: block; width: 100%; }
+.sf-tools-box > .sf-input { padding-right: 3.6rem; }
+.sf-tools { position: absolute; top: 0.25rem; right: 0.3rem; display: inline-flex; gap: 0.1rem; visibility: hidden; }
+.sf-tools-box:is(:hover, :focus-within):not([data-sf-empty]) > .sf-tools { visibility: visible; }
+.sf-tool {
+  display: inline-flex; padding: 0.2rem; color: var(--sf-muted); background: transparent; border: 0;
+  border-radius: var(--sf-radius); cursor: pointer;
+}
+.sf-tool .sf-svg { margin: 0; }
+.sf-tool:hover { color: var(--sf-text); background: var(--sf-bg); }
+.sf-tool.sf-copied { color: var(--sf-accent); }

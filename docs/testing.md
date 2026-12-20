@@ -746,3 +746,11 @@ wartościach wiersza jako `Row` z kluczem.
 `TestProgramFieldMessagesAndDestroy`: `UserError{Element: "Qty"}` nie jest komunikatem okna, stawia komunikat przy
 polu i kursor; zmiana pola go zdejmuje; `CloseOwner` daje `destroy`; `UserError{Element: "Items.Price"}` w `post`
 zostawia wiersz w edycji z komunikatem przy komórce. `-race -count=3` (testy programu, okien, `Ask`) bez wyścigów.
+
+## 2026-12-20: narzędzia pola (ADR 0048)
+
+`TestFieldTools`: `tools="copy clear"` na `<form>` daje narzędzia każdemu `<edit>`; grupa z `tools=""` i pole
+z `tools="copy"` je zmieniają; pole tylko do odczytu tylko `copy`, wyłączone i hasło nic; pusta wartość zaczyna
+z narzędziami ukrytymi (`data-sf-empty`); przyciski mają `tabindex="-1"`; wyczyszczenie to zwykła zmiana; słowo
+spoza listy, powtórzone słowo i `tools` na `<note>` to błąd pliku; słownik podaje typ `names` i dziedziczenie `down`.
+Wzorce tekstowe `10-edit` dostały nowe pole z galerii (bez rysowania narzędzi).

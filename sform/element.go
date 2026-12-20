@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"reflect"
+	"slices"
 	"sort"
+	"strings"
 )
 
 // Rejestr elementów formatu. Każdy element (kontrolka albo kontener) opisuje się sam w swoim pliku i wpisuje
@@ -23,6 +25,7 @@ const (
 	kindName               // nazwa deklarowana przez formularz (pole)
 	kindEvent              // nazwa procedury zdarzenia
 	kindSource             // nazwa źródła pozycji
+	kindList               // lista nazwanych wartości rozdzielonych spacjami, każda najwyżej raz; pusta też
 )
 
 // refType to typ wartości, którą program podaje pod nazwą w klamrach.
@@ -216,6 +219,21 @@ var (
 )
 
 func enum(values ...string) attrSpec { return attrSpec{kind: kindEnum, enum: values} }
+
+// names to atrybut z listą wartości z values, np. tools="copy clear".
+func names(values ...string) attrSpec { return attrSpec{kind: kindList, enum: values} }
+
+// badNames sprawdza listę wartości atrybutu names; pusty wynik znaczy, że lista jest dobra.
+func badNames(as attrSpec, raw string) string {
+	seen := map[string]bool{}
+	for _, w := range strings.Fields(raw) {
+		if !slices.Contains(as.enum, w) || seen[w] {
+			return "values from: " + strings.Join(as.enum, ", ") + ", separated by spaces, each at most once"
+		}
+		seen[w] = true
+	}
+	return ""
+}
 
 func required(a attrSpec) attrSpec { a.required = true; return a }
 

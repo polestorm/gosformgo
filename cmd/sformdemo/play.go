@@ -194,7 +194,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 }
 
 var typeNames = map[string]string{"text": "tekst", "bool": "true | false", "integer": "liczba całkowita", "number": "liczba", "date": "data",
-	"name": "nazwa", "event": "nazwa procedury", "source": "nazwa listy z programu"}
+	"name": "nazwa", "event": "nazwa procedury", "source": "nazwa listy z programu", "names": "lista"}
 
 func describe(e sform.ElementInfo) playElement {
 	out := playElement{Name: e.Name}

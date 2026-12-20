@@ -425,6 +425,10 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		if !slices.Contains(as.enum, raw) {
 			return bad("one of: " + strings.Join(as.enum, ", "))
 		}
+	case kindList:
+		if why := badNames(as, raw); why != "" {
+			return bad(why)
+		}
 	case kindName, kindEvent, kindSource:
 		if !nameRe.MatchString(raw) {
 			return bad("a name such as IssueDate (letters and digits, starting with a capital letter)")

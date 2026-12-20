@@ -1,14 +1,15 @@
 Pole tekstowe
 ═════════════
 
-Zwykłe                    ▕tekst                                               ▏
-                          Podpowiedź pod polem.
-Wymagane, do 10 znaków *  ▕                                                    ▏
-Z podpowiedzią w polu     ▕                                                    ▏
-Wysyłane podczas pisania  ▕                                                    ▏
-Hasło                     ▕                                                    ▏
-Tylko do odczytu          nie zmienisz
-Wyłączone                 ┆nieaktywne                                          ┆
+Zwykłe                        ▕tekst                                           ▏
+                              Podpowiedź pod polem.
+Wymagane, do 10 znaków *      ▕                                                ▏
+Z podpowiedzią w polu         ▕                                                ▏
+Wysyłane podczas pisania      ▕                                                ▏
+Hasło                         ▕                                                ▏
+Tylko do odczytu              nie zmienisz
+Wyłączone                     ┆nieaktywne                                      ┆
+Z kopiowaniem i czyszczeniem  ▕kopiuj mnie                                     ▏
 Kilka wierszy
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                                                                              │
