@@ -1,8 +1,15 @@
-/* Pasek aplikacji (ADR 0052): nazwa i wersja po lewej, narzędzia po prawej; pas na całą szerokość formularza. */
-.sf-appbar {
-  display: flex; align-items: center; gap: 0.6rem; min-height: 2.4rem; padding: 0.2rem 0 0.4rem;
-  border-bottom: 1px solid var(--sf-line); color: var(--sf-text);
+/* Pasek aplikacji (ADR 0052): przyklejony do samej góry strony, na całą jej szerokość, także w oknie modalnym (nad
+   szarym tłem, nie w okienku). Strona robi mu miejsce u góry; nazwa i wersja po lewej, narzędzia po prawej. */
+.sf-page:has(.sf-appbar) { --sf-appbar-height: 2.6rem; padding-top: var(--sf-appbar-height); }
+.sf-modal:has(.sf-appbar) { min-height: calc(100vh - var(--sf-appbar-height)); } /* szare tło bez przewijania */
+.sf-form > .sf-appbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20; margin: 0; box-sizing: border-box;
+  display: flex; align-items: center; gap: 0.6rem; height: var(--sf-appbar-height); padding: 0 1rem;
+  background: var(--sf-surface); border-bottom: 1px solid var(--sf-line); color: var(--sf-text);
+  font-size: 1rem; text-align: left;
 }
+/* Pierwszy po pasku element formularza nie dostaje odstępu od niego (pasek nie zajmuje miejsca w formularzu). */
+.sf-form > .sf-appbar + * { margin-top: 0; }
 .sf-appbar-name { font-weight: 600; }
 .sf-appbar-version { color: var(--sf-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .sf-appbar-tools { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }

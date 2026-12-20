@@ -807,3 +807,9 @@ Chrome na macOS, demo `02bcb42`, szerokość „1111111111” / „8888888888”
 systemowy, jasny, ciemny 97,7 / 97,7; burza 92,5 / 92,5; grafit 96,0 / 96,0; laboratorium 84,6 / 84,6; deszczowy
 (Optima) 89,0 / 89,0; kawowy (Georgia) 68,8 / 95,4. Kawowy i deszczowy dostały `--sf-figures` (ADR 0052 pkt 6a).
 Candary i Segoe UI na Windows nie zmierzono (brak Windows w tej sesji).
+
+## 2026-12-20: pasek aplikacji u góry strony
+
+Chrome, demo na 127.0.0.1:8766: pasek przy górnej krawędzi na całą szerokość, formularz pod nim bez nakładania;
+z klasą `sf-modal` (wygląd okna modalnego) pasek stoi nad szarym tłem, okienko pod nim; wysokość dokumentu równa
+wysokości okna (836 px), bez przewijania.

@@ -37,6 +37,9 @@ wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały
    laboratorium i deszczowym (Optima); nierówne w kawowym (Georgia: 68,8 i 95,4 px, cyfry nautyczne). Kawowy
    dostaje więc cyfry kroju systemu, a deszczowy po Optimie Segoe UI zamiast Candary, której cyfr nie da się
    sprawdzić na Macu. Tekst w tabelach zostaje w kroju stylu.
+6b. **[U] Pasek przyklejony do samej góry strony, na całą jej szerokość** (Michał przez SLOGIC, 2026-12-20),
+   także w oknie modalnym: tam stoi nad szarym tłem, a nie w okienku. Strona robi mu miejsce u góry
+   (`position: fixed`, `--sf-appbar-height`).
 7. **[P] Zamknięcie** zamyka wszystkie okna użytkownika (`CloseOwner`), woła `App.Quit(owner)` we własnej
    gorutynie (program na maszynie użytkownika może np. zatrzymać serwer) i prowadzi na stronę `~closed/`
    z komunikatem i przyciskiem, który otwiera aplikację od nowa. Bez pytania o niezapisane dane (na później).
