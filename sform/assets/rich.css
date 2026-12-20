@@ -14,7 +14,7 @@
 .sf-rich .sf-rich-raw > :last-child { margin-bottom: 0; }
 .sf-rich .sf-rich-raw.sf-rich-picked { border: 1px solid var(--sf-accent); box-shadow: 0 0 0 1px var(--sf-accent); }
 .sf-rich a { text-decoration: underline; }
-.sf-rich[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--sf-muted); pointer-events: none; }
+.sf-rich[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--sf-placeholder); pointer-events: none; }
 .sf-rich code { padding: 0.1em 0.3em; background: var(--sf-bg); border-radius: 3px; }
 .sf-markdown-bar [data-sf-source] { margin-left: auto; }
 .sf-rich .sf-rich-code { white-space: pre; }

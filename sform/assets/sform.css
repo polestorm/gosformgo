@@ -18,6 +18,9 @@
   /* Wyłączone: blade, ale jeszcze czytelne. Liczy się z kolorów motywu, więc motyw nie musi go podawać. */
   --sf-off: color-mix(in srgb, var(--sf-muted) 50%, var(--sf-bg));
   --sf-off-line: color-mix(in srgb, var(--sf-line) 55%, var(--sf-bg));
+  /* Podpowiedź w pustym polu (placeholder): wyraźnie jaśniejsza od wpisanego tekstu, żeby pole nie wyglądało na
+     wypełnione; jak --sf-off liczy się z kolorów motywu. */
+  --sf-placeholder: color-mix(in srgb, var(--sf-muted) 65%, var(--sf-surface));
   --sf-font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -167,7 +170,7 @@
 a.sf-button { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* Podpowiedź w pustym polu idzie za motywem; domyślna szarość przeglądarki ginie na ciemnym tle. */
-.sf-form ::placeholder { color: var(--sf-muted); opacity: 1; }
+.sf-form ::placeholder { color: var(--sf-placeholder); opacity: 1; }
 /* Układ dzieci kontenera (ADR 0046). Rząd: bez grow dzieci dzielą szerokość po równo i zawijają się poniżej
    najmniejszej szerokości kolumny; z grow pozostałe biorą tyle, ile potrzebują. Stały układ (sf-fixed) się nie
    zawija: gdy brakuje miejsca, przeglądarka przewija stronę w bok. */
