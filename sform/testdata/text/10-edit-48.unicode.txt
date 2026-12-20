@@ -16,8 +16,8 @@ Tylko do odczytu
 nie zmienisz
 Wyłączone
 ┆nieaktywne                                    ┆
-Z kopiowaniem i czyszczeniem
-▕kopiuj mnie                                   ▏
+Bez narzędzi
+▕bez kopiowania i czyszczenia                  ▏
 Kilka wierszy
 ┌──────────────────────────────────────────────┐
 │                                              │

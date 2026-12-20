@@ -1,4 +1,4 @@
-<form name="EditForm" caption="Pole tekstowe" focus="Short">
+<form name="EditForm" caption="Pole tekstowe" focus="Short" tools="copy clear">
   <edit name="Short" caption="Zwykłe" value="tekst" hint="Podpowiedź pod polem."/>
   <edit name="Limited" caption="Wymagane, do 10 znaków" required="true" maxlength="10"/>
   <edit name="Hint" caption="Z podpowiedzią w polu" placeholder="wpisz coś"/>
@@ -6,6 +6,6 @@
   <edit name="Pass" caption="Hasło" secret="true"/>
   <edit name="Fixed" caption="Tylko do odczytu" value="nie zmienisz" readonly="true"/>
   <edit name="Off" caption="Wyłączone" value="nieaktywne" enabled="false"/>
-  <edit name="Tools" caption="Z kopiowaniem i czyszczeniem" value="kopiuj mnie" tools="copy clear"/>
+  <edit name="NoTools" caption="Bez narzędzi" value="bez kopiowania i czyszczenia" tools=""/>
   <edit name="Long" caption="Kilka wierszy" lines="4"/>
 </form>

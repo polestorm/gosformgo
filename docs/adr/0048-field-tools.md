@@ -31,7 +31,7 @@ formularza. `buttons` nazywa wygląd, a `actions` zderza się z czynnościami st
    potrzebne.
 5. **[P] Wygląd w odbiorcy HTML** (plik o nim nie mówi): ikony wewnątrz pola przy prawej krawędzi, widoczne przy
    wskazaniu myszą albo fokusie (na ekranie dotykowym przy fokusie); pole ma na nie miejsce od początku, więc tekst
-   się nie przesuwa; przy pustej wartości ich nie widać. Ikony ze znaczeń `copy` i `cancel` (ADR 0018). Ikony są o ok. 1,5 px mniejsze od zwykłych i stoją ciasno obok siebie; przy polu jednowierszowym na środku wysokości. Klasy CSS mają przedrostek `sf-field-tool`, bo `sf-tool` należy do paska narzędzi (ADR 0038).
+   się nie przesuwa; przy pustej wartości ich nie widać. Ikony ze znaczeń `copy` i `delete` (kosz; ADR 0018): krzyżyk `cancel` kojarzy się z zamykaniem (Michał, 2026-12-20). Ikony są o ok. 1,5 px mniejsze od zwykłych i stoją ciasno obok siebie; przy polu jednowierszowym na środku wysokości. Klasy CSS mają przedrostek `sf-field-tool`, bo `sf-tool` należy do paska narzędzi (ADR 0038).
    Odbiorca tekstowy ich nie rysuje.
 6. **[P] Przyciski nie są przystankami klawisza Tab**: przechodzenie między polami zostaje takie samo, a z
    klawiatury to samo daje zaznaczenie i skrót. Czytnik ekranu dochodzi do nich swoją nawigacją (mają

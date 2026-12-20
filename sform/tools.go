@@ -60,7 +60,7 @@ func (r *renderer) withTools(ct control, draw func()) bool {
 		tool("copy", r.message("copy-value"), "copy")
 	}
 	if canClear {
-		tool("clear", r.message("clear"), "cancel")
+		tool("clear", r.message("clear"), "delete")
 	}
 	r.end("span")
 	r.end("span")
