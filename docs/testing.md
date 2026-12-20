@@ -800,3 +800,10 @@ reguła `.sf-cell` paska stanu obcinała obwódkę fokusu); pasek stanu w galeri
 „burza” trafia do magazynu ustawień (`~app`), styl spoza listy jest pomijany, następne okno po „ponownym
 uruchomieniu” ma `data-sf-theme="storm"`; zamknięcie prowadzi na `~closed/`, zamyka okna i woła `App.Quit`; dwa
 `<close>` to błąd pliku. Wzorce tekstowe `21-menu` dostały pasek.
+
+## 2026-12-20: cyfry w tabelach w każdym stylu
+
+Chrome na macOS, demo `02bcb42`, szerokość „1111111111” / „8888888888” przy 16 px z `tabular-nums` w kroju stylu:
+systemowy, jasny, ciemny 97,7 / 97,7; burza 92,5 / 92,5; grafit 96,0 / 96,0; laboratorium 84,6 / 84,6; deszczowy
+(Optima) 89,0 / 89,0; kawowy (Georgia) 68,8 / 95,4. Kawowy i deszczowy dostały `--sf-figures` (ADR 0052 pkt 6a).
+Candary i Segoe UI na Windows nie zmierzono (brak Windows w tej sesji).

@@ -15,6 +15,8 @@ wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały
    (grupa `@top`, jak `<menu>` i `<toolbar>`), najwyżej raz, zwykle w oknie głównym.
 2. **[U] Nazwa i wersja zawsze, po lewej, bez zapisu w pliku:** `App.Name`, `App.Version` i skrót commitu, który
    `go build` zapisuje w binarce (z `+`, gdy drzewo miało zmiany poza commitem; `go run` go nie zapisuje).
+   Zapis „Faktury 1.0 [af35]”: commit w nawiasie kwadratowym, 4 znaki, `+` wewnątrz nawiasu (Michał przez SLOGIC,
+   2026-12-20; wcześniej 7 znaków po kropce). Commity wychodzą częściej niż wersje, stąd skrót przy wersji.
    Odrzucone: osobne elementy `<appname/>`, `<appversion/>` (pasek bez nazwy nie ma sensu).
 3. **[U] Po prawej elementy wpisane przez autora**, w jego kolejności, każdy najwyżej raz:
    - `<user/>`: osoba według `App.User(owner)`; bez niej element niczego nie pokazuje;
@@ -29,6 +31,12 @@ wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały
 6. **[P] Wybór obowiązuje we wszystkich oknach użytkownika:** strona przełącza się od razu, program tylko go
    zapamiętuje (`App` w pamięci, a przy `App.Settings` pod kluczem `~app`, więc także po ponownym uruchomieniu).
    Styl spoza listy jest pomijany.
+6a. **[U] Cyfry równej szerokości w tabelach w każdym stylu** (Michał, 2026-12-20): komórki liczb i dat mają
+   `tabular-nums` i krój z `--sf-figures` (domyślnie krój stylu). Pomiar w Chrome na macOS (szerokość
+   „1111111111” i „8888888888” przy 16 px): równe w stylach systemowym, jasnym, ciemnym, burzy, grafit,
+   laboratorium i deszczowym (Optima); nierówne w kawowym (Georgia: 68,8 i 95,4 px, cyfry nautyczne). Kawowy
+   dostaje więc cyfry kroju systemu, a deszczowy po Optimie Segoe UI zamiast Candary, której cyfr nie da się
+   sprawdzić na Macu. Tekst w tabelach zostaje w kroju stylu.
 7. **[P] Zamknięcie** zamyka wszystkie okna użytkownika (`CloseOwner`), woła `App.Quit(owner)` we własnej
    gorutynie (program na maszynie użytkownika może np. zatrzymać serwer) i prowadzi na stronę `~closed/`
    z komunikatem i przyciskiem, który otwiera aplikację od nowa. Bez pytania o niezapisane dane (na później).

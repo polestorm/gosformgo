@@ -71,6 +71,11 @@ func TestAppbar(t *testing.T) {
 	if _, _, page := wb.open("/"); !strings.Contains(page, "Anna Nowak") {
 		t.Error("the bar should show the user given by App.User")
 	}
+	for _, c := range [][3]string{{"1.0", "af35", "1.0 [af35]"}, {"", "af35+", "[af35+]"}, {"1.0", "", "1.0"}, {"", "", ""}} {
+		if got := versionText(c[0], c[1]); got != c[2] {
+			t.Errorf("versionText(%q, %q) = %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
 	if _, err := Parse(strings.NewReader(`<form name="F"><appbar><close/><close/></appbar></form>`)); err == nil {
 		t.Error("two <close> in one bar should be an error")
 	}

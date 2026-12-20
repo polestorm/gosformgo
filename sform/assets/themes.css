@@ -4,12 +4,16 @@
   --sf-bg: #efe6da; --sf-surface: #fbf6ee; --sf-text: #3b2a1e; --sf-muted: #7a6351; --sf-line: #c9b39b;
   --sf-accent: #8a4b1f; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #cf7004; --sf-info: #8a4b1f; color-scheme: light; --sf-radius: 0.75rem;
   --sf-font: Georgia, "Times New Roman", serif;
+  /* Georgia ma cyfry różnej szerokości (także z tabular-nums), więc liczby i daty w tabelach biorą krój systemu. */
+  --sf-figures: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 [data-sf-theme="rainy-day"] {
   --sf-bg: #dfe5ea; --sf-surface: #eef2f5; --sf-text: #24313c; --sf-muted: #5c6b78; --sf-line: #a9b6c2;
   --sf-accent: #3d6480; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #cf7004; --sf-info: #3d6480; color-scheme: light; --sf-radius: 0;
   /* Pisma z systemu, bez pobierania z sieci: Optima na macOS, Candara na Windows. */
   --sf-font: Optima, Candara, "Gill Sans", "Noto Sans", sans-serif;
+  /* Liczby i daty w tabelach: Optima ma cyfry równej szerokości, Candara nie na pewno, więc po niej Segoe UI. */
+  --sf-figures: Optima, "Segoe UI", system-ui, sans-serif;
 }
 /* Burza: szarości bez błękitu, ciemniejsza od deszczu.  */
 [data-sf-theme="storm"] {

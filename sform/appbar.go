@@ -40,8 +40,8 @@ func init() {
 	}
 }
 
-// buildCommit: skrót commitu, z którego zbudowano program, z plusem przy zmianach poza commitem. go run go nie
-// zapisuje, więc wtedy jest pusty.
+// buildCommit: skrót commitu (4 znaki), z którego zbudowano program, z plusem przy zmianach poza commitem. go run
+// go nie zapisuje, więc wtedy jest pusty.
 var buildCommit = sync.OnceValue(func() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
@@ -58,8 +58,8 @@ var buildCommit = sync.OnceValue(func() string {
 			}
 		}
 	}
-	if len(rev) > 7 {
-		rev = rev[:7]
+	if len(rev) > 4 {
+		rev = rev[:4]
 	}
 	if rev == "" {
 		return ""
@@ -77,14 +77,15 @@ func appIdentity(st state) (name, version string) {
 	if name == "" {
 		name = st.loc().msg("app-name")
 	}
-	var parts []string
-	if rt.app.Version != "" {
-		parts = append(parts, rt.app.Version)
+	return name, versionText(rt.app.Version, buildCommit())
+}
+
+// versionText: wersja i skrót commitu w nawiasie, np. „1.0 [af35]” (Michał, 2026-12-20, przez SLOGIC).
+func versionText(version, commit string) string {
+	if commit != "" {
+		commit = "[" + commit + "]"
 	}
-	if c := buildCommit(); c != "" {
-		parts = append(parts, c)
-	}
-	return name, strings.Join(parts, " · ")
+	return strings.TrimSpace(version + " " + commit)
 }
 
 // appUser: zalogowana osoba według App.User; pusta, gdy program jej nie podaje.

@@ -25,12 +25,14 @@
 - A grid row may hold a pointer to a number or a date (`*sform.Decimal`, `*int64`, `*time.Time`): `nil` is an empty
   cell, not 0 (ADR 0050). A program without a Go struct gets and gives `nil` for an empty number or date.
 - `<appbar>` is the bar of the application at the top of a window (ADR 0052): the name and version from
-  `App.Name` and `App.Version` with the commit of the build, and on the right `<user>` (`App.User`), `<themes>`
+  `App.Name` and `App.Version` with the commit of the build in brackets ("Invoices 1.0 [af35]"), and on the right `<user>` (`App.User`), `<themes>`
   (choosing a look) and `<close>` (closing the application, `App.Quit`). The built-in looks (light, dark, coffee,
   rainy day, storm, graphite, laboratory) are part of the library; `Themes` lists them and `App.Themes` limits the
   choice. A user's choice holds in all their windows and, with `App.Settings`, next time too.
 - Number and date cells of a grid take their font from `--sf-figures` when a look sets it (the demonstration uses
   Encode Sans Condensed, as xml.pro does), so dates and amounts need less width.
+- Digits in number and date cells of a grid have one width in every built-in look: the coffee look, whose font
+  has digits of different widths, takes the system font for them.
 - Esc presses the cancel button also when nothing in the form has the focus.
 - Fixed: the cells of `<row>` had the style of the status bar (`overflow: hidden`, a line between them), which cut
   the focus ring of their fields; the status bar's cells are now `sf-status-cell`.
