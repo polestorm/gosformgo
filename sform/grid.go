@@ -236,6 +236,7 @@ func init() {
 	})
 	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
 	register("action", &element{
+		ownEventsOnly: true,
 		attrs: attrs(iconAttr, map[string]attrSpec{
 			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": lock(boolRef), "onclick": event,
 		}),
@@ -263,7 +264,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 			continue
 		}
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "multiple", "unit", "display", "vertical", "ticks":
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "onclick", "onenter", "onexit", "onhover", "multiple", "unit", "display", "vertical", "ticks":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {

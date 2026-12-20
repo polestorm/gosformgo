@@ -36,7 +36,8 @@ func init() {
 		render: renderStatus, drawText: textStatus, css: statusCSS,
 	})
 	register("cell", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"text": textLit, "tone": enum(tones...)}),
+		ownEventsOnly: true,
+		attrs:         attrs(stateAttrs, map[string]attrSpec{"text": textLit, "tone": enum(tones...)}),
 		check: func(p *parser, n *Node) {
 			_, named := n.attrs["name"]
 			if _, text := n.attrs["text"]; !named && !text {

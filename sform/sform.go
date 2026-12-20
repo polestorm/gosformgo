@@ -47,6 +47,9 @@ type Field struct {
 	Name    string
 	Element string
 	Columns []Field // fields of the record, when the field of a grid row is itself a record
+	// Parent is the nearest named element the control stands in (a group, a tab, a row of fields); empty when
+	// only the form holds it.
+	Parent string
 }
 
 // Finder is a procedure that finds the records matching a text. Its records are the ones the named control,
@@ -181,6 +184,15 @@ func Parse(r io.Reader) (*Form, error) {
 		if name, ok := n.attrs["name"]; ok && n.Kind != "form" {
 			if attrs := f.variableAttrs(n); len(attrs) > 0 {
 				f.Contract.Variables = append(f.Contract.Variables, Variable{Name: name.Raw, Element: n.Kind, Attributes: attrs})
+			}
+		}
+	}
+	// Kontener każdej nazwanej kontrolki: najbliższy nazwany element nad nią (ADR 0045, dla zapisu [Kontener].*).
+	for i, fd := range f.Contract.Fields {
+		for m := f.parent[f.byKey[fd.Name]]; m != nil && m != root; m = f.parent[m] {
+			if name, ok := m.attrs["name"]; ok {
+				f.Contract.Fields[i].Parent = name.Raw
+				break
 			}
 		}
 	}
@@ -511,7 +523,7 @@ func (p *parser) finish(root *Node) {
 	// Kursor po otwarciu: kontrolka tego formularza, która może go dostać.
 	if v, ok := root.attrs["focus"]; ok {
 		kind, named := element[v.Raw]
-		if spec := vocabulary[kind]; !named || !(spec.control || spec.clickable || spec.event != nil) {
+		if spec := vocabulary[kind]; !named || !spec.focusable() {
 			p.fail(root.Line, CodeBadReference, "focus=%q: expected the name of a control of this form that can have the cursor", v.Raw)
 		}
 	}

@@ -1,0 +1,15 @@
+<form name="EventsForm" caption="Zdarzenia wspólne">
+  <!-- Kliknięcie, wejście kursora, wyjście i najechanie (pół sekundy) ma prawie każda kontrolka, jak OnClick,
+       OnEnter i OnExit w Delphi. Strona wysyła tylko te, których program słucha; kontener ma wejście i wyjście. -->
+  <group name="Address" caption="Adres" onenter="AddressEnter" onexit="AddressExit">
+    <fields>
+      <edit name="Street" label="Ulica" onenter="StreetEnter" onexit="StreetExit" onchange="StreetChange"/>
+      <edit name="City" label="Miasto" onclick="CityClick" onhover="CityHover"/>
+    </fields>
+  </group>
+  <fields>
+    <check name="Agree" label="Zgoda" onclick="AgreeClick" onchange="AgreeChange"/>
+  </fields>
+  <note name="Help" onclick="HelpClick" onhover="HelpHover">Kliknij albo zatrzymaj tu mysz.</note>
+  <buttons><button name="Ok" caption="OK" default="true" onclick="OkClick" onenter="OkEnter"/></buttons>
+</form>

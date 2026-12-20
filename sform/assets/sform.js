@@ -286,6 +286,62 @@
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
+  // Zdarzenia wspólne (ADR 0045): kliknięcie, wejście, wyjście i najechanie idą tylko do elementów, których
+  // program słucha; ich listę formularz niesie w data-sf-on (klucz → zdarzenia).
+  var listenText = null, listenMap = {};
+  function listening(key, kind) {
+    var text = form.getAttribute("data-sf-on") || "";
+    if (text !== listenText) {
+      listenText = text;
+      try { listenMap = text ? JSON.parse(text) : {}; } catch (err) { listenMap = {}; }
+    }
+    return !!(listenMap[key] && listenMap[key].indexOf(kind) >= 0);
+  }
+  // keysOf podaje klucze elementów, w których stoi el, od najbliższego.
+  function keysOf(el) {
+    var keys = [];
+    for (var up = el && el.closest && el.closest("[data-sf-node],[data-sf-vis]"); up && form.contains(up);
+         up = up.parentElement && up.parentElement.closest("[data-sf-node],[data-sf-vis]")) {
+      var key = up.getAttribute("data-sf-node") || up.getAttribute("data-sf-vis");
+      if (keys.indexOf(key) < 0) keys.push(key);
+    }
+    return keys;
+  }
+  function nearest(el, kind) {
+    return keysOf(el).filter(function (key) { return listening(key, kind); })[0] || null;
+  }
+
+  // Wejście i wyjście liczą się względem ostatniej kontrolki z kursorem w formularzu, jak w Delphi: przejście do
+  // innego okna albo kliknięcie w tło nie jest wyjściem, a podmiana elementu po odpowiedzi programu nie jest
+  // ani wyjściem, ani wejściem. Najpierw wyjścia od najbliższego, potem wejścia od najdalszego.
+  var focusKeys = [];
+  document.addEventListener("focusin", function (e) {
+    if (!form.contains(e.target)) return;
+    var now = keysOf(e.target);
+    focusKeys.filter(function (key) { return now.indexOf(key) < 0 && listening(key, "exit"); })
+      .forEach(function (key) { send({ kind: "exit", name: key }); });
+    now.filter(function (key) { return focusKeys.indexOf(key) < 0 && listening(key, "enter"); }).reverse()
+      .forEach(function (key) { send({ kind: "enter", name: key }); });
+    focusKeys = now;
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!form.contains(e.target) || (e.target.closest && e.target.closest("button[data-sf-button]"))) return;
+    if (e.target.tagName === "LABEL" && e.target.control) return; // kliknięcie przejdzie zaraz do pola
+    var key = nearest(e.target, "click");
+    if (key) send({ kind: "click", name: key });
+  });
+
+  // Najechanie: mysz zatrzymana na elemencie przez pół sekundy, raz na każde wejście myszy.
+  var hoverKey = null, hoverTimer = null;
+  document.addEventListener("mouseover", function (e) {
+    var key = form.contains(e.target) ? nearest(e.target, "hover") : null;
+    if (key === hoverKey) return;
+    clearTimeout(hoverTimer);
+    hoverKey = key;
+    if (key) hoverTimer = setTimeout(function () { send({ kind: "hover", name: key }); }, 500);
+  });
+
   // Enter w polu uruchamia przycisk domyślny, Esc przycisk anulowania, jak w oknie programu.
   document.addEventListener("keydown", function (e) {
     // Element, który sam obsłużył klawisz (lista podpowiedzi, wiersz w edycji), zgłasza to przez preventDefault.

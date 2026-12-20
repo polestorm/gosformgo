@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Shared events (ADR 0045): `onclick`, `onenter`, `onexit` and `onhover` on every named control that takes the
+  cursor; `onclick` and `onhover` on notes and other elements without a cursor; `onenter` and `onexit` on containers.
+  `onhover` fires once when the mouse rests for half a second. The page sends only the events the program listens
+  to (an attribute, or `{Name}Enter` and the like with `events="by-name"`); a changed value arrives before `onexit`.
+  `Vocabulary` lists the new events and `Field.Parent` names the container of each control.
 - **Breaking:** the browse and edit table is now `<grid>` (ADR 0044), so that `table` keeps meaning a database
   table. `<table>` is an unknown element, with no alias. In Go, `Table[R]` is `Grid[R]`, `TableContract` is
   `GridContract`, `Contract.Tables` is `Contract.Grids` and `Finder.Table` is `Finder.Grid`; on the page, `sf-table*`

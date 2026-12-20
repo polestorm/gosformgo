@@ -126,7 +126,11 @@ func printContract(out io.Writer, c sform.Contract) {
 	fmt.Fprintf(out, "form %s\n", c.FormName)
 	fmt.Fprintln(out, "\nfields (declared by the form):")
 	for _, f := range c.Fields {
-		fmt.Fprintf(out, "  %-16s %s\n", f.Name, f.Element)
+		in := ""
+		if f.Parent != "" {
+			in = " in " + f.Parent
+		}
+		fmt.Fprintf(out, "  %-16s %s%s\n", f.Name, f.Element, in)
 	}
 	for _, t := range c.Grids {
 		fmt.Fprintf(out, "\nrow of grid %s:\n", t.Name)

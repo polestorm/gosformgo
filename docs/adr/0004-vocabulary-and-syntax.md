@@ -43,6 +43,8 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     wpisał tę nazwę w plik, więc to pomyłka. Użytkownik końcowy nie widzi komunikatu o braku. Wyjątki: przycisk z samym `result`
     i elementy w wierszu tabeli (tam procedura dostaje numer wiersza). Inne zdarzenia (`onchange` → `{Name}Change`)
     później, osobną decyzją.
+    [U] Od 2026-12-19 (ADR 0045) `events="by-name"` obejmuje też zdarzenia wspólne: `{Name}Click` pola czy notatki,
+    `{Name}Enter`, `{Name}Exit`, `{Name}Hover`; ich brak nie trafia do ostrzeżeń, bo program słucha tylko tego, co ma.
 19. **[U] Tabela to osobny komponent i osobny projekt** (decyzja właściciela z 2026-12-15): jest o rząd wielkości
     trudniejsza niż każda inna kontrolka i nie traktujemy jej jak kolejnego pola edycji. Formularz tylko ją
     osadza (nazwa, ewentualnie kolumny), resztą zajmuje się wyspecjalizowany komponent. Komponent edytuje

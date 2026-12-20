@@ -60,8 +60,9 @@ type Runtime struct {
 	absent map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
 	warns  []string
 	bound  map[string]*binding
-	late   []lateRef          // klamry na atrybutach czytanych wprost z drzewa (var.go)
-	state  map[string][3]bool // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
+	late   []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
+	listen map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
+	state  map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
 	token  string
 
 	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
@@ -288,6 +289,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 			problems = append(problems, fmt.Sprintf("missing field: %s in the record %s found by %s (text, number, date or bool)", col, name, s.Name))
 		}
 	}
+	problems = append(problems, rt.listens(find)...)
 	if len(problems) > 0 {
 		return nil, &BindError{problems}
 	}
@@ -422,7 +424,7 @@ func (rt *Runtime) errorText(n *Node) string {
 
 func (rt *Runtime) render() *snapshot {
 	rt.settle()
-	return rt.form.render(rt, &live{rt.token, rt.version})
+	return rt.form.render(rt, &live{rt.token, rt.version, rt.listenJSON()})
 }
 
 // --- zdarzenia ---
@@ -587,8 +589,8 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	prev := rt.snap
 
 	clicked := rt.form.byKey[req.Event.Name]
-	if req.Event.Kind != "click" {
-		clicked = nil
+	if req.Event.Kind != "click" || clicked == nil || !vocabulary[clicked.Kind].clickable {
+		clicked = nil // kliknięcie pola albo notatki to zdarzenie wspólne (events.go), nie naciśnięcie przycisku
 	}
 	// Przycisk anulowania działa zawsze: niczego nie sprawdza i nie zatwierdza.
 	rt.leaving = clicked != nil && leavesForm(clicked)
@@ -634,7 +636,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	settled := true
 	for _, n := range rt.form.order {
 		if after := vocabulary[n.Kind].after; !rt.leaving && after != nil && rt.bound[n.Key] != nil {
-			settled = after(rt, n, rt.bound[n.Key], req.Event.Kind == "click") && settled
+			settled = after(rt, n, rt.bound[n.Key], clicked != nil) && settled
 		}
 	}
 	if n := clicked; n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] {
@@ -654,6 +656,14 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			if _, ok := n.attrs["result"]; ok {
 				rt.finish(n)
 			}
+		}
+	}
+
+	switch req.Event.Kind {
+	case "enter", "exit", "hover", "click":
+		// Zdarzenie wspólne (ADR 0045) przychodzi po zmianach wartości, więc procedura wyjścia widzi już nową wartość.
+		if clicked == nil {
+			rt.sharedEvent(req.Event.Kind, req.Event.Name)
 		}
 	}
 

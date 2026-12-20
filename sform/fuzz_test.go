@@ -210,6 +210,8 @@ func (s *session) step(line string) string {
 			values[key] = len(rest) - 1
 		case 'b':
 			event["kind"] = "click"
+		case 'h': // zdarzenie wspólne (ADR 0045): wejście, wyjście albo najechanie
+			event["kind"] = []string{"enter", "exit", "hover"}[len(rest)%3]
 		case 'e', 'o':
 			event["kind"], event["arg"] = map[byte]string{'e': "element", 'o': "open"}[line[0]], rest
 		case 'w':
@@ -382,8 +384,10 @@ func randomScript(r *rand.Rand, form *Form, steps int) string {
 			line = "v" + at + pick(r, []string{"", "1"})
 		case 6:
 			line = "n" + at + strings.Repeat("1", r.IntN(6))
-		case 7, 8:
+		case 7:
 			line = "b" + at
+		case 8:
+			line = "h" + at + word()
 		case 9, 10:
 			line = "e" + at + pick(r, eventVerbs) + ":" + pick(r, []string{word(), strconv.Itoa(r.IntN(5)), strconv.Itoa(r.IntN(5)) + "." + word() + ":" + word(), word() + ":" + word()})
 		case 11:

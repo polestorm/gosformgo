@@ -30,6 +30,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | przed v0.1.0 | okno powodu `AskReason` (ADR 0022 pkt 6) | wykonane 2026-12-18 |
 | przed v0.1.0 | jedna reguła dla atrybutów: `var`, `Set`/`Get` (ADR 0043) | wykonane 2026-12-18 |
 | przed v0.1.0 | `<grid>` zamiast `<table>`, `Grid[R]` zamiast `Table[R]` (ADR 0044, prośba SLOGIC) | wykonane 2026-12-19 |
+| przed v0.1.0 | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover` i kontener w kontrakcie (ADR 0045, prośba Michała przez SLOGIC) | wykonane 2026-12-19 |
 | po v0.1.0 | wstępny sform ze struktury Go, jednorazowo, i funkcje kopiujące między modelem a formularzem (ADR 0003 pkt 11–12), jedno narzędzie | — |
 | później | fuzzing i v0.1.0; po wydaniu kreator jako tryb projektowania w odbiorcy HTML, z zachowaniem komentarzy i formatowania pliku (ADR 0006 pkt 29); procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
 

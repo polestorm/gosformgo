@@ -32,13 +32,15 @@ func init() {
 		css: menuCSS, js: menuJS,
 	})
 	register("submenu", &element{
-		attrs:     attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef), "enabled": lock(boolRef)}),
-		children:  []string{"submenu", "menuitem", "separator"},
-		container: true,
-		goType:    reflect.TypeFor[Panel](),
-		bind:      func(field any) *binding { return &binding{ctl: &field.(*Panel).Control} },
+		ownEventsOnly: true,
+		attrs:         attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef), "enabled": lock(boolRef)}),
+		children:      []string{"submenu", "menuitem", "separator"},
+		container:     true,
+		goType:        reflect.TypeFor[Panel](),
+		bind:          func(field any) *binding { return &binding{ctl: &field.(*Panel).Control} },
 	})
 	register("menuitem", &element{
+		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": lock(boolRef), "onclick": event, "shortcut": textLit, "confirm": textRef,
 		}, actionAttr),

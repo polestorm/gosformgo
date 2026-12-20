@@ -132,6 +132,8 @@ type element struct {
 	after     func(rt *Runtime, n *Node, b *binding, click bool) bool
 	aside     bool // nazwany element w tabeli, który nie jest polem wiersza
 	clickable bool // kliknięcie woła onclick
+	// ownEventsOnly: element ma tylko własne zdarzenia, bez wspólnych z ADR 0045 (menu, pasek narzędzi i stanu, akcja wiersza).
+	ownEventsOnly bool
 	// press działa po kliknięciu dostępnego elementu, przed onclick (np. przycisk przełączany zmienia stan).
 	press  func(rt *Runtime, n *Node, b *binding)
 	noCell bool // kontrolka nie może stać w kolumnie tabeli
@@ -163,6 +165,7 @@ func register(name string, e *element) {
 	if _, dup := vocabulary[name]; dup {
 		panic("sform: element registered twice: " + name)
 	}
+	addSharedEvents(e)
 	vocabulary[name] = e
 }
 

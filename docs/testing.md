@@ -664,3 +664,19 @@ Zmiana nazwy bez zmiany zachowania. Wszystkie testy (moduł główny, `cmd/sform
 `sf-grid*` i atrybutem `data-sf-grid`, wzorce tekstowe galerii są te same (zmieniły się tylko nazwy plików
 `40-grid-browse`, `41-grid-edit`). Schemat odtworzony (`grid.type`), wszystkie pliki formularzy repozytorium
 przechodzą walidację. Nowy przypadek w `TestErrors`: `<table>` daje `sform.unknown-element`.
+
+## 2026-12-19: zdarzenia wspólne (ADR 0045)
+
+`TestSharedEventsInTheVocabulary`: pole i przycisk mają cztery zdarzenia, grupa i zakładka wejście i wyjście,
+notatka kliknięcie i najechanie, pozycja menu i przycisk paska tylko `onclick`, formularz nic nowego; zdarzenia
+siatki bez numeru wiersza; `onclick` na grupie, `onenter` w kolumnie siatki i `onhover` na pozycji menu są
+odrzucane. `TestSharedEventsCallTheProgram`: strona dostaje w `data-sf-on` tylko słuchane zdarzenia; kolejność
+wejście, kliknięcie, zmiana, wyjście (z nową wartością), wyjście z grupy, najechanie, wejście z `events="by-name"`,
+kliknięcie przycisku; wyłączone pole kliknięcia nie zgłasza, niesłuchane najechanie nic nie woła, brak metod
+z `by-name` nie daje ostrzeżeń. `TestSharedEventByNameWithAWrongSignature`: `PlainExit(int)` to błąd wiązania.
+`TestContractNamesTheContainer`: `Field.Parent`. Losowe zdarzenia (`TestRandomEvents`, `FuzzEvent`) dostały krok
+`h` (wejście, wyjście, najechanie); przebieg znalazł od razu błąd (kliknięcie akcji wiersza szło nową drogą bez numeru
+wiersza), poprawiony przed commitem. Przykład galerii `34-events`; w Chrome (podgląd `/play/`) dziennik wywołań
+pokazał: wejście do grupy, wejście do pola, zmiana, wyjście z pola, kliknięcie drugiego pola (bez wyjścia z grupy),
+najechanie notatki, wyjście z grupy przy przejściu do pola zgody, zmiana i kliknięcie zgody, wejście i kliknięcie OK.
+Krótki `FuzzEvent` lokalnie (60 s, `-parallel 2`): 13 967 wykonań, 11 nowych wejść, bez błędu.

@@ -37,6 +37,7 @@ func init() {
 		css: toolbarCSS, js: toolbarJS,
 	})
 	register("tool", &element{
+		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"icon": required(enum(IconNames()...)), "caption": required(textRef), "enabled": lock(boolRef),
 			"onclick": event, "toggle": boolLit, "down": boolLit, "confirm": textRef,

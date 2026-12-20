@@ -50,5 +50,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0042](0042-vocabulary-and-schema.md) | publiczny opis słownika `Vocabulary` (zdarzenia, warunki atrybutów) i schemat XSD `schema/sform.xsd` | 1, 8 |
 | [0043](0043-var.md) | jedna reguła dla atrybutów: stałe, chyba że `var="…"` albo klamra | 1, 3, 4 |
 | [0044](0044-grid.md) | `<grid>` zamiast `<table>`: jedno słowo dla tabeli na ekranie, `table` zostaje dla bazy | 19 |
+| [0045](0045-shared-events.md) | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover`; strona wysyła tylko słuchane, kontener w kontrakcie | 18 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

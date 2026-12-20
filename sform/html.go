@@ -140,6 +140,7 @@ func (f *Form) static(v *Values) *snapshot {
 type live struct {
 	token   string
 	version int64
+	listen  string // zdarzenia wspólne, których słucha program (events.go), jako JSON
 }
 
 // snapshot to wynik jednego renderowania: cały HTML oraz to, co serwer zdarzeń porównuje i sprawdza.
@@ -244,7 +245,7 @@ func (r *renderer) formElement(n *Node) {
 	at := []attr{a("class", class), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true),
 		a("spellcheck", strconv.FormatBool(formSpelling(r.st, n)))}
 	if r.live != nil {
-		at = append(at, a("data-token", r.live.token), a("data-version", strconv.FormatInt(r.live.version, 10)))
+		at = append(at, a("data-token", r.live.token), a("data-version", strconv.FormatInt(r.live.version, 10)), opt("data-sf-on", r.live.listen))
 	}
 	r.tag("form", at...)
 	r.b.WriteString("\n")
