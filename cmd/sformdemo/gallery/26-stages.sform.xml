@@ -1,15 +1,15 @@
 <form name="StagesForm" caption="Przebieg etapów">
-  <stages name="Card" label="Karta niezgodności" value="held" tone="danger">
-    <item value="reported" label="Zgłoszona" hint="12.12, Anna Wilk"/>
-    <item value="held" label="Wstrzymana" hint="od 13.12"/>
-    <item value="decided" label="Po decyzji"/>
-    <item value="closed" label="Zamknięta"/>
+  <stages name="Card" caption="Karta niezgodności" value="held" tone="danger">
+    <item value="reported" caption="Zgłoszona" hint="12.12, Anna Wilk"/>
+    <item value="held" caption="Wstrzymana" hint="od 13.12"/>
+    <item value="decided" caption="Po decyzji"/>
+    <item value="closed" caption="Zamknięta"/>
   </stages>
-  <stages name="Document" label="Dokument, z pominiętym etapem" value="approved" tone="success">
-    <item value="draft" label="Projekt"/>
-    <item value="review" label="Sprawdzenie"/>
-    <item value="translation" label="Tłumaczenie" enabled="false" hint="nie dotyczy"/>
-    <item value="approved" label="Zatwierdzony"/>
+  <stages name="Document" caption="Dokument, z pominiętym etapem" value="approved" tone="success">
+    <item value="draft" caption="Projekt"/>
+    <item value="review" caption="Sprawdzenie"/>
+    <item value="translation" caption="Tłumaczenie" enabled="false" hint="nie dotyczy"/>
+    <item value="approved" caption="Zatwierdzony"/>
   </stages>
-  <stages name="Order" label="Etapy od programu" source="OrderStages"/>
+  <stages name="Order" caption="Etapy od programu" source="OrderStages"/>
 </form>

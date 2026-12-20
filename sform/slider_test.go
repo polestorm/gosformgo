@@ -7,12 +7,12 @@ import (
 )
 
 const sliderForm = `<form name="SliderForm">
-  <number name="Humidity" label="Wilgotność" as="slider" min="0" max="100" step="2.5" unit="%" ticks="25" onchange="Moved"/>
-  <choice name="Risk" label="Ryzyko" as="slider" required="true">
-    <item value="low" label="Małe"/>
-    <item value="high" label="Duże"/>
+  <number name="Humidity" caption="Wilgotność" as="slider" min="0" max="100" step="2.5" unit="%" ticks="25" onchange="Moved"/>
+  <choice name="Risk" caption="Ryzyko" as="slider" required="true">
+    <item value="low" caption="Małe"/>
+    <item value="high" caption="Duże"/>
   </choice>
-  <choice name="Free" label="Od programu" as="slider" source="Items"/>
+  <choice name="Free" caption="Od programu" as="slider" source="Items"/>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
 </form>`
 
@@ -49,7 +49,7 @@ func bindLive(t *testing.T, source string, target any) *liveClient {
 // Nietknięty suwak nie ma wartości: program widzi pustą liczbę i pusty wybór, a required zatrzymuje zapis.
 // REQ: CTL-033
 func TestSlider(t *testing.T) {
-	f := &sliderTarget{items: []Item{{Value: "1", Label: "Jeden"}, {Value: "2", Label: "Dwa"}, {Value: "3", Label: "Trzy"}}}
+	f := &sliderTarget{items: []Item{{Value: "1", Caption: "Jeden"}, {Value: "2", Caption: "Dwa"}, {Value: "3", Caption: "Trzy"}}}
 	c := bindLive(t, sliderForm, f)
 	page := c.get("/")
 	for _, want := range []string{`type="range" class="sf-range" data-sf-text="" min="0" max="100" step="2.5" value="0" aria-valuetext="nie wybrano"`,
@@ -130,7 +130,7 @@ type stagesTarget struct {
 
 func (f *stagesTarget) Tone() string { return f.tone }
 func (f *stagesTarget) Steps() []Item {
-	return []Item{{Value: "a", Label: "Zgłoszona", Hint: "12.12"}, {Value: "b", Label: "Badana", Disabled: f.skip}, {Value: "c", Label: "Zamknięta"}}
+	return []Item{{Value: "a", Caption: "Zgłoszona", Hint: "12.12"}, {Value: "b", Caption: "Badana", Disabled: f.skip}, {Value: "c", Caption: "Zamknięta"}}
 }
 
 // REQ: CTL-034

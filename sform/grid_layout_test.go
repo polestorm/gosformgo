@@ -15,10 +15,10 @@ import (
 
 const layoutForm = `<form name="LayoutForm"%s>
   <grid name="Items" sortable="true" filterable="true" resizable="true" hideable="true" movable="true">
-    <column field="Name" label="Nazwa" hideable="false"/>
-    <column field="Issued" label="Data"/>
-    <column field="Amount" label="Kwota" resizable="false" movable="false"/>
-    <column field="Paid" label="Zapłacona"/>
+    <column field="Name" caption="Nazwa" hideable="false"/>
+    <column field="Issued" caption="Data"/>
+    <column field="Amount" caption="Kwota" resizable="false" movable="false"/>
+    <column field="Paid" caption="Zapłacona"/>
   </grid>
 </form>`
 

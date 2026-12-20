@@ -49,9 +49,6 @@
 /* Siatka pól: etykieta, kontrolka. Etykieta stoi na linii pisma pola, więc podpowiedź i błąd pod nim jej nie
    przesuwają. */
 .sf-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sf-gap) 1rem; align-items: first baseline; }
-.sf-cols-2 { grid-template-columns: repeat(2, max-content minmax(0, 1fr)); }
-.sf-cols-3 { grid-template-columns: repeat(3, max-content minmax(0, 1fr)); }
-.sf-cols-4 { grid-template-columns: repeat(4, max-content minmax(0, 1fr)); }
 .sf-field { display: contents; }
 .sf-label-top { align-self: start; padding-top: 0.4rem; }
 .sf-req { color: var(--sf-err); }
@@ -124,9 +121,9 @@
 
 /* Wąskie okno: etykieta nad kontrolką. */
 @media (max-width: 34rem) {
-  .sf-fields, .sf-cols-2, .sf-cols-3, .sf-cols-4 { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-  .sf-field > .sf-control, .sf-field > .sf-row { margin-bottom: 0.5rem; }
-  .sf-label-top { padding-top: 0; }
+  .sf-fields:not(.sf-fixed) { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .sf-fields:not(.sf-fixed) > .sf-field > .sf-control, .sf-fields:not(.sf-fixed) > .sf-field > .sf-row { margin-bottom: 0.5rem; }
+  .sf-fields:not(.sf-fixed) .sf-label-top { padding-top: 0; }
 }
 
 /* Błąd przy kontrolce i stan połączenia z programem. */
@@ -171,3 +168,24 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 
 /* Podpowiedź w pustym polu idzie za motywem; domyślna szarość przeglądarki ginie na ciemnym tle. */
 .sf-form ::placeholder { color: var(--sf-muted); opacity: 1; }
+/* Układ dzieci kontenera (ADR 0046). Rząd: bez grow dzieci dzielą szerokość po równo i zawijają się poniżej
+   najmniejszej szerokości kolumny; z grow pozostałe biorą tyle, ile potrzebują. Stały układ (sf-fixed) się nie
+   zawija: gdy brakuje miejsca, przeglądarka przewija stronę w bok. */
+.sf-hz { display: flex; flex-wrap: wrap; gap: var(--sf-gap); align-items: flex-start; }
+.sf-hz > .sf-hz-item { flex: 1 1 18rem; min-width: 0; }
+.sf-hz.sf-hz-grow > .sf-hz-item { flex: 0 1 auto; }
+.sf-hz.sf-hz-grow > .sf-hz-item.sf-grow { flex: 1 1 0; }
+.sf-hz > .sf-hz-item.sf-w-narrow { flex: 0 0 8rem; }
+.sf-hz.sf-fixed { flex-wrap: nowrap; }
+.sf-hz.sf-fixed > .sf-hz-item { flex-shrink: 0; }
+.sf-hz-item:has(> [hidden]) { display: none; }
+.sf-hz-item > .sf-group, .sf-hz-item > .sf-area { margin: 0; }
+.sf-hz-item > .sf-cell { display: flex; }
+.sf-form:has(.sf-hz) { max-width: 72rem; }
+/* Obszar: bez ramki, tytuł nad treścią. */
+.sf-area > * + * { margin-top: var(--sf-gap); }
+.sf-area-caption, .sf-area.sf-collapsible > summary { font-weight: 600; }
+/* Tytuł nad polem w kolumnie tytułów (captions="above" albo pole szerokie z natury): pole bierze cały wiersz. */
+.sf-field.sf-above { display: block; grid-column: 1 / -1; }
+.sf-field.sf-above > .sf-label { display: block; margin-bottom: 0.25rem; }
+.sf-cell.sf-above { flex-direction: column; align-items: stretch; gap: 0.25rem; }

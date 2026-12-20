@@ -9,15 +9,15 @@ import (
 
 const copyForm = `<form name="Order" caption="Zamówienie" copyable="true">
   <group caption="Klient" copyable="true">
-    <edit name="Customer" label="Nazwa"/>
+    <edit name="Customer" caption="Nazwa"/>
   </group>
   <group caption="Bez kopiowania">
-    <edit name="Other" label="Inne"/>
+    <edit name="Other" caption="Inne"/>
   </group>
-  <tabs>
-    <tab caption="Dostawa" copyable="true"><edit name="Street" label="Ulica"/></tab>
-    <tab caption="Płatność"><edit name="Account" label="Konto"/></tab>
-  </tabs>
+  <group as="area" layout="tabbed">
+    <group caption="Dostawa" copyable="true"><edit name="Street" caption="Ulica"/></group>
+    <group caption="Płatność"><edit name="Account" caption="Konto"/></group>
+  </group>
 </form>`
 
 // REQ: TXT-010
@@ -94,11 +94,11 @@ func TestCopyShowsOpenTab(t *testing.T) {
 // przełączy stan w trakcie), a w tekście znacznik [off] w pasku zakładek.
 func TestDisabledContainerCaption(t *testing.T) {
 	src := `<form name="Tabs">
-  <check name="Allow" label="Kontakt dostępny" value="true"/>
-  <tabs>
-    <tab caption="Dane"><edit name="Name" label="Nazwa"/></tab>
-    <tab caption="Kontakt" enabled="{Allow}"><edit name="Phone" label="Telefon"/></tab>
-  </tabs>
+  <check name="Allow" caption="Kontakt dostępny" value="true"/>
+  <group as="area" layout="tabbed">
+    <group caption="Dane"><edit name="Name" caption="Nazwa"/></group>
+    <group caption="Kontakt" enabled="{Allow}"><edit name="Phone" caption="Telefon"/></group>
+  </group>
 </form>`
 	c := startPreview(t, Preview{}, src)
 	label := regexp.MustCompile(`<label data-sf-vis="([^"]+)"[^>]*class="sf-tab-label"[^>]*>Kontakt`)

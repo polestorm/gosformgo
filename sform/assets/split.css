@@ -13,7 +13,9 @@
 .sf-split:has(> .sf-split-part > [hidden]) { display: block; }
 .sf-split:has(> .sf-split-part > [hidden]) > .sf-split-bar { display: none; }
 @media (max-width: 48rem) {
-  .sf-split { display: block; }
-  .sf-split > .sf-split-bar { display: none; }
-  .sf-split-part + .sf-split-bar + .sf-split-part { margin-top: var(--sf-gap); }
+  .sf-split:not(.sf-fixed) { display: block; }
+  .sf-split:not(.sf-fixed) > .sf-split-bar { display: none; }
+  .sf-split:not(.sf-fixed) > .sf-split-part + .sf-split-bar + .sf-split-part { margin-top: var(--sf-gap); }
 }
+/* Stały układ (ADR 0046): podział zostaje także w wąskim oknie; części nie schodzą poniżej kolumny paneli. */
+.sf-split.sf-fixed > .sf-split-part { min-width: 18rem; }

@@ -2,13 +2,14 @@ Podgląd pliku
 =============
 
 +- Z listy załączników ---------------+  +- Plik od programu ------------------+
-| Dowody  - sample.pdf (912 B)        |  | +- sample.png (5 kB) -------------+ |
-|         - sample.png (5 kB)         |  | | This file cannot be shown here. | |
-|         - sample.txt (6 B)          |  | +---------------------------------+ |
-|         [ Add files ]               |  +-------------------------------------+
-| Uwagi   [_________________________] |
-|         Pisanie nie przeładowuje    |
-|         podglądu.                   |
+| Dowody                              |  | +- sample.png (5 kB) -------------+ |
+| - sample.pdf (912 B)                |  | | This file cannot be shown here. | |
+| - sample.png (5 kB)                 |  | +---------------------------------+ |
+| - sample.txt (6 B)                  |  +-------------------------------------+
+| [ Add files ]                       |
+| Uwagi  [__________________________] |
+|        Pisanie nie przeładowuje     |
+|        podglądu.                    |
 |                                     |
 | Podgląd                             |
 | +- sample.pdf (912 B) ------------+ |

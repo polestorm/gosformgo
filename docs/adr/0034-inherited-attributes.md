@@ -13,6 +13,8 @@ co w nim stoi. To samo dotyczy opcji, które dziś są na formularzu i na kontro
 
 1. **[U] Jeden mechanizm w słowniku elementów** (`inherit.go`), a nie obsługa wybranych atrybutów. Atrybut w opisie elementu
    ma tryb dziedziczenia; każdy kontener (`form`, `group`, `tabs`, `tab`, `panels`, `fields`, `row`, `buttons`) przyjmuje wtedy
+   *(Od ADR 0046, 2026-12-20, kontenery to `form`, `group`, `row`, `buttons` i `split`; dochodzą dziedziczone `fixed`
+   i `captions`.)*
    ten atrybut sam, z tymi samymi regułami wartości. Ten sam atrybut musi mieć wszędzie te same reguły (sprawdza to biblioteka).
    Element, który atrybutu nie ma, nie przyjmuje go i niczego nie dziedziczy (np. `update` na `<note>` to nadal błąd).
 2. **[U] Tryb „down” (opcje): wygrywa najbliższa zadeklarowana wartość** – własna kontrolki, potem najbliższego kontenera, na końcu

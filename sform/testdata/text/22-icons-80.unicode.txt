@@ -1,25 +1,20 @@
 Ikony
 ═════
 
-┌─ Czynności ──────────────────────────────────────────────────────────────────┐
-│  ⟨ add ⟩  ⟨ edit ⟩  ⟨ delete ⟩  ⟨ save ⟩  ⟨ confirm ⟩  ⟨ cancel ⟩  ⟨ clear ⟩ │
-│ ⟨ close ⟩  ⟨ undo ⟩  ⟨ refresh ⟩  ⟨ copy ⟩  ⟨ search ⟩  ⟨ filter ⟩  ⟨ open ⟩ │
-│                                ⟨ send ⟩  ⟨ print ⟩  ⟨ download ⟩  ⟨ upload ⟩ │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Czynności ─────────────────────────┐  ┌─ Dane i dokumenty ──────────────────┐
+│       ⟨ add ⟩  ⟨ edit ⟩  ⟨ delete ⟩ │  │ ⟨ data ⟩  ⟨ document ⟩  ⟨ invoice ⟩ │
+│   ⟨ save ⟩  ⟨ confirm ⟩  ⟨ cancel ⟩ │  │     ⟨ certificate ⟩  ⟨ attachment ⟩ │
+│      ⟨ clear ⟩  ⟨ close ⟩  ⟨ undo ⟩ │  │     ⟨ image ⟩  ⟨ folder ⟩  ⟨ note ⟩ │
+│   ⟨ refresh ⟩  ⟨ copy ⟩  ⟨ search ⟩ │  │     ⟨ comment ⟩  ⟨ list ⟩  ⟨ task ⟩ │
+│      ⟨ filter ⟩  ⟨ open ⟩  ⟨ send ⟩ │  │  ⟨ chart ⟩  ⟨ structure ⟩  ⟨ link ⟩ │
+│ ⟨ print ⟩  ⟨ download ⟩  ⟨ upload ⟩ │  └─────────────────────────────────────┘
+└─────────────────────────────────────┘
 
-┌─ Dane i dokumenty ───────────────────────────────────────────────────────────┐
-│         ⟨ data ⟩  ⟨ document ⟩  ⟨ invoice ⟩  ⟨ certificate ⟩  ⟨ attachment ⟩ │
-│  ⟨ image ⟩  ⟨ folder ⟩  ⟨ note ⟩  ⟨ comment ⟩  ⟨ list ⟩  ⟨ task ⟩  ⟨ chart ⟩ │
-│                                                      ⟨ structure ⟩  ⟨ link ⟩ │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-┌─ Osoby, firmy, sprawy ───────────────────────────────────────────────────────┐
-│     ⟨ person ⟩  ⟨ people ⟩  ⟨ company ⟩  ⟨ contact ⟩  ⟨ email ⟩  ⟨ address ⟩ │
-│            ⟨ money ⟩  ⟨ product ⟩  ⟨ date ⟩  ⟨ time ⟩  ⟨ history ⟩  ⟨ home ⟩ │
-│                            ⟨ settings ⟩  ⟨ security ⟩  ⟨ key ⟩  ⟨ favorite ⟩ │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-┌─ Stany i kierunki ───────────────────────────────────────────────────────────┐
-│ ⟨ info ⟩  ⟨ help ⟩  ⟨ success ⟩  ⟨ warning ⟩  ⟨ error ⟩  ⟨ neutral ⟩  ⟨ up ⟩ │
-│                                                ⟨ down ⟩  ⟨ left ⟩  ⟨ right ⟩ │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Osoby, firmy, sprawy ──────────────┐  ┌─ Stany i kierunki ──────────────────┐
+│ ⟨ person ⟩  ⟨ people ⟩  ⟨ company ⟩ │  │     ⟨ info ⟩  ⟨ help ⟩  ⟨ success ⟩ │
+│ ⟨ contact ⟩  ⟨ email ⟩  ⟨ address ⟩ │  │ ⟨ warning ⟩  ⟨ error ⟩  ⟨ neutral ⟩ │
+│    ⟨ money ⟩  ⟨ product ⟩  ⟨ date ⟩ │  │          ⟨ up ⟩  ⟨ down ⟩  ⟨ left ⟩ │
+│     ⟨ time ⟩  ⟨ history ⟩  ⟨ home ⟩ │  │                           ⟨ right ⟩ │
+│ ⟨ settings ⟩  ⟨ security ⟩  ⟨ key ⟩ │  └─────────────────────────────────────┘
+│                        ⟨ favorite ⟩ │
+└─────────────────────────────────────┘

@@ -40,7 +40,7 @@ func TestSchemaLocationOnTheRootOnly(t *testing.T) {
 	if _, err := Parse(bytes.NewReader([]byte(head + `</form>`))); err != nil {
 		t.Errorf("the root may point to the schema: %v", err)
 	}
-	inner := `<form name="F" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><fields><edit name="A" xsi:noNamespaceSchemaLocation="x.xsd"/></fields></form>`
+	inner := `<form name="F" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><edit name="A" xsi:noNamespaceSchemaLocation="x.xsd"/></form>`
 	if _, err := Parse(bytes.NewReader([]byte(inner))); err == nil {
 		t.Error("only the root may carry the schema location")
 	}

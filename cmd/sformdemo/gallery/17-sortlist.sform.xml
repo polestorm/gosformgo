@@ -1,14 +1,12 @@
 <form name="SortListForm" caption="Lista do ułożenia">
   <!-- Przeciągnij myszą albo zaznacz i użyj Alt ze strzałką. Ctrl (Cmd) i Shift zaznaczają kilka pozycji. -->
-  <fields>
-    <sortlist name="Columns" label="Kolumny wydruku" hint="Pierwsza kolumna jest stała." onchange="ColumnsChange">
-      <item value="no" label="Lp." enabled="false"/>
-      <item value="product" label="Towar"/>
-      <item value="quantity" label="Ilość"/>
-      <item value="price" label="Cena netto" hint="w złotych"/>
-      <item value="vat" label="Stawka VAT"/>
-      <item value="value" label="Wartość"/>
-    </sortlist>
-    <sortlist name="FromProgram" label="Od programu"/>
-  </fields>
+  <sortlist name="Columns" caption="Kolumny wydruku" hint="Pierwsza kolumna jest stała." onchange="ColumnsChange">
+    <item value="no" caption="Lp." enabled="false"/>
+    <item value="product" caption="Towar"/>
+    <item value="quantity" caption="Ilość"/>
+    <item value="price" caption="Cena netto" hint="w złotych"/>
+    <item value="vat" caption="Stawka VAT"/>
+    <item value="value" caption="Wartość"/>
+  </sortlist>
+  <sortlist name="FromProgram" caption="Od programu"/>
 </form>

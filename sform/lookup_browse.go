@@ -88,13 +88,13 @@ func browserSource(form *Form, n *Node) string {
 		if label == "" || strings.HasPrefix(label, "{") {
 			label = field
 		}
-		b.WriteString(`    <column field="` + attr(field) + `" label="` + attr(label) + `"/>` + "\n")
+		b.WriteString(`    <column field="` + attr(field) + `" caption="` + attr(label) + `"/>` + "\n")
 	}
 	if len(n.Children) == 0 {
-		column(lookupDisplay(n), n.attrs["label"].Raw)
+		column(lookupDisplay(n), n.attrs["caption"].Raw)
 	}
 	for _, col := range n.Children {
-		column(col.attrs["field"].Raw, col.attrs["label"].Raw)
+		column(col.attrs["field"].Raw, col.attrs["caption"].Raw)
 	}
 	b.WriteString("  </grid>\n  <buttons>\n")
 	b.WriteString(`    <button name="Clear" caption="{ClearText}" icon="clear" result="clear" visible="{Clearable}"/>` + "\n")
@@ -146,7 +146,7 @@ func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed 
 		return
 	}
 	*lb.state() = lookupState{}
-	caption, _ := rt.textProp(n, "label")
+	caption, _ := rt.textProp(n, "caption")
 	if caption == "" {
 		caption = rt.locale().msg("browse-title")
 	}

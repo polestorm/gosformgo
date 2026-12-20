@@ -1,19 +1,17 @@
 <form name="ChoiceForm" caption="Wybór z listy">
-  <fields>
-    <choice name="Drop" label="Lista rozwijana">
-      <item value="low" label="Niski"/>
-      <item value="mid" label="Średni"/>
-      <item value="high" label="Wysoki" enabled="false" hint="niedostępny"/>
-    </choice>
-    <choice name="Radio" label="Przyciski opcji" as="radio" value="mail">
-      <item value="mail" label="E-mail"/>
-      <item value="phone" label="Telefon"/>
-    </choice>
-    <choice name="Open" label="Lista otwarta" as="list" source="Countries"/>
-    <choice name="Many" label="Kilka pozycji" multiple="true" onchange="ManyChange">
-      <item value="q" label="Jakość"/>
-      <item value="s" label="Bezpieczeństwo"/>
-      <item value="e" label="Środowisko"/>
-    </choice>
-  </fields>
+  <choice name="Drop" caption="Lista rozwijana">
+    <item value="low" caption="Niski"/>
+    <item value="mid" caption="Średni"/>
+    <item value="high" caption="Wysoki" enabled="false" hint="niedostępny"/>
+  </choice>
+  <choice name="Radio" caption="Przyciski opcji" as="radio" value="mail">
+    <item value="mail" caption="E-mail"/>
+    <item value="phone" caption="Telefon"/>
+  </choice>
+  <choice name="Open" caption="Lista otwarta" as="list" source="Countries"/>
+  <choice name="Many" caption="Kilka pozycji" multiple="true" onchange="ManyChange">
+    <item value="q" caption="Jakość"/>
+    <item value="s" caption="Bezpieczeństwo"/>
+    <item value="e" caption="Środowisko"/>
+  </choice>
 </form>

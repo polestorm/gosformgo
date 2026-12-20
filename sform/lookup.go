@@ -153,7 +153,7 @@ func init() {
 func listColumns(p *parser, n *Node) {
 	for _, col := range n.Children {
 		for key := range col.attrs {
-			if key != "field" && key != "label" {
+			if key != "field" && key != "caption" {
 				p.fail(col.Line, CodeUnknownAttribute, "a <column> of <%s> has only \"field\" and \"label\", not %q", n.Kind, key)
 			}
 		}
@@ -439,7 +439,7 @@ func lookupList(r *renderer, ct control, st lookupState) {
 		r.b.WriteString("<thead><tr>")
 		for _, col := range cols {
 			r.tag("th", a("scope", "col"))
-			r.esc(r.text(col, "label"))
+			r.esc(r.text(col, "caption"))
 			r.b.WriteString("</th>")
 		}
 		r.b.WriteString("</tr></thead>")

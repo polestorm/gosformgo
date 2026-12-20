@@ -51,7 +51,7 @@ func TestIconDrawings(t *testing.T) {
 
 // REQ: CTL-019
 func TestIconsInForm(t *testing.T) {
-	const src = `<form name="F"><tabs><tab caption="Dane" icon="data"><button name="B" caption="Zapisz" icon="save"/></tab></tabs>
+	const src = `<form name="F"><group as="area" layout="tabbed"><group caption="Dane" icon="data"><button name="B" caption="Zapisz" icon="save"/></group></group>
   <group caption="G" icon="note"/><group caption="H" collapsible="true" icon="help"/>
   <grid name="T"><column field="A"/><action name="Go" caption="Druk" icon="print"/></grid></form>`
 	form, err := Parse(strings.NewReader(src))

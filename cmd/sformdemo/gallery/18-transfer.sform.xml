@@ -1,25 +1,23 @@
 <form name="TransferForm" caption="Dwa panele">
   <!-- Przenosi przeciągnięcie, dwuklik, Enter i przyciski. ordered: kolejność wybranych układa użytkownik. -->
-  <fields>
-    <transfer name="Auditors" label="Audytorzy" ordered="true" required="true" onchange="AuditorsChange">
-      <item value="anna" label="Anna Wilk"/>
-      <item value="ewa" label="Ewa Sowa"/>
-      <item value="igor" label="Igor Buk" enabled="false" hint="urlop"/>
-      <item value="jan" label="Jan Kos"/>
-      <item value="marek" label="Marek Dąb"/>
-      <item value="ola" label="Ola Brzoza"/>
-    </transfer>
-    <transfer name="Rights" label="Uprawnienia" filterable="true">
-      <item value="read" label="Odczyt dokumentów"/>
-      <item value="write" label="Zmiana dokumentów"/>
-      <item value="approve" label="Zatwierdzanie dokumentów"/>
-      <item value="audit" label="Planowanie audytów"/>
-      <item value="people" label="Użytkownicy i role"/>
-      <item value="lodz" label="Oddział Łódź"/>
-      <item value="settings" label="Ustawienia programu"/>
-    </transfer>
-    <transfer name="FromProgram" label="Od programu" source="Units"/>
-  </fields>
+  <transfer name="Auditors" caption="Audytorzy" ordered="true" required="true" onchange="AuditorsChange">
+    <item value="anna" caption="Anna Wilk"/>
+    <item value="ewa" caption="Ewa Sowa"/>
+    <item value="igor" caption="Igor Buk" enabled="false" hint="urlop"/>
+    <item value="jan" caption="Jan Kos"/>
+    <item value="marek" caption="Marek Dąb"/>
+    <item value="ola" caption="Ola Brzoza"/>
+  </transfer>
+  <transfer name="Rights" caption="Uprawnienia" filterable="true">
+    <item value="read" caption="Odczyt dokumentów"/>
+    <item value="write" caption="Zmiana dokumentów"/>
+    <item value="approve" caption="Zatwierdzanie dokumentów"/>
+    <item value="audit" caption="Planowanie audytów"/>
+    <item value="people" caption="Użytkownicy i role"/>
+    <item value="lodz" caption="Oddział Łódź"/>
+    <item value="settings" caption="Ustawienia programu"/>
+  </transfer>
+  <transfer name="FromProgram" caption="Od programu" source="Units"/>
   <buttons>
     <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
   </buttons>

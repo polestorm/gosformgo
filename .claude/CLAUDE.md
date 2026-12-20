@@ -27,6 +27,7 @@ Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartoś
 `<sortlist>` i `<transfer>` (ADR 0020). `<note format="markdown">`: konwerter daje program (ADR 0021).
 Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi na nich.
 Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
+Układ bez współrzędnych (ADR 0046): `arrange.go` dzieli dzieci kontenera na odcinki (pola w kolumnie tytułów, grupy w rzędzie, karty) tak samo dla HTML i tekstu; atrybuty `layout`, `fixed`, `captions`, `<group as="family|area">`; tekst nazywający element to zawsze `caption` (`label` nie istnieje); nie ma `fields`, `panels`, `tabs`, `tab`.
 Liczby: `format="money|quantity"` nazywa znaczenie, zapis i czytanie według języka w `controls.go` (ADR 0024).
 Pole z formatowaniem: `<edit lines format="markdown">`, `markdown.go` (ADR 0025).
 Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (ADR 0026).

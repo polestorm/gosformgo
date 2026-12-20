@@ -6,10 +6,10 @@ import (
 )
 
 const matrixForm = `<form name="RiskForm">
-  <matrix name="Risk" label="Ryzyko" required="true" readonly="{Closed}" onchange="RiskChange">
-    <level value="low" label="Małe" tone="success"/><level value="high" label="Duże" tone="danger"/>
-    <columns label="Skutek"><step value="1" label="Lekki"/><step value="2" label="Ciężki" hint="uraz"/></columns>
-    <rows label="Szansa"><step value="b" label="Często" levels="low high"/><step value="a" label="Rzadko" levels="low low"/></rows>
+  <matrix name="Risk" caption="Ryzyko" required="true" readonly="{Closed}" onchange="RiskChange">
+    <level value="low" caption="Małe" tone="success"/><level value="high" caption="Duże" tone="danger"/>
+    <columns caption="Skutek"><step value="1" caption="Lekki"/><step value="2" caption="Ciężki" hint="uraz"/></columns>
+    <rows caption="Szansa"><step value="b" caption="Często" levels="low high"/><step value="a" caption="Rzadko" levels="low low"/></rows>
   </matrix>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
 </form>`
@@ -92,7 +92,7 @@ func TestMatrixInTheFile(t *testing.T) {
 			t.Errorf("%s: %v, want %s", source, err, code)
 		}
 	}
-	if _, err := Parse(strings.NewReader(`<form name="F"><matrix name="M" label="L">` + rows + cols + `</matrix></form>`)); err != nil {
+	if _, err := Parse(strings.NewReader(`<form name="F"><matrix name="M" caption="L">` + rows + cols + `</matrix></form>`)); err != nil {
 		t.Errorf("a matrix without levels: %v", err)
 	}
 }

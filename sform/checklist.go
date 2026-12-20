@@ -75,7 +75,7 @@ func init() {
 					text += " (" + strings.Join(strings.Fields(g.Comment), " ") + ")"
 				}
 				values = append(values, fmt.Sprintf("%q", []string{it.Value, g.Value, g.Comment}))
-				texts = append(texts, it.Label+" "+text)
+				texts = append(texts, it.Caption+" "+text)
 			}
 			return SnapshotField{strings.Join(values, "\n"), strings.Join(texts, "\n")}, true
 		},
@@ -83,7 +83,7 @@ func init() {
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   checklistCSS, js: checklistJS,
 	})
-	register("answer", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit,
+	register("answer", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit,
 		"tone": enum(tones...), "comment": enum("none", "optional", "required")}})
 }
 
@@ -105,7 +105,7 @@ func answers(n *Node, loc locale) []checkAnswer {
 	var out []checkAnswer
 	for _, c := range n.Children {
 		if c.Kind == "answer" {
-			label := c.attrs["label"].Raw
+			label := c.attrs["caption"].Raw
 			if label == "" {
 				label = c.attrs["value"].Raw
 			}
@@ -249,7 +249,7 @@ func inputChecklist(r *renderer, ct control) {
 		r.tag("div", a("class", class), when(!it.Disabled, a("data-sf-question", it.Value)))
 		r.tag("div", a("class", "sf-question-text"))
 		r.tag("span", a("id", id+"-q"))
-		r.esc(it.Label)
+		r.esc(it.Caption)
 		r.end("span")
 		if it.Hint != "" {
 			r.tag("span", a("class", "sf-item-hint"), a("id", id+"-h"))
@@ -292,7 +292,7 @@ func inputChecklist(r *renderer, ct control) {
 			// Pole komentarza jest na stronie zawsze; arkusz pokazuje je, gdy odpowiedź go dopuszcza albo gdy coś w nim jest.
 			r.tag("div", a("class", "sf-comment"))
 			r.tag("textarea", a("class", "sf-input sf-text"), a("id", id+"-c"), a("rows", "2"), when(ct.named, a("data-sf-value", ct.key)),
-				a("placeholder", r.message("comment")), a("aria-label", r.message("comment")+": "+it.Label), on("disabled", !ct.enabled), on("readonly", ct.readonly),
+				a("placeholder", r.message("comment")), a("aria-label", r.message("comment")+": "+it.Caption), on("disabled", !ct.enabled), on("readonly", ct.readonly),
 				when(lack == "comment", a("aria-invalid", "true")), opt("data-update", r.lit(n, "update")))
 			r.b.WriteString("\n") // pierwszy znak końca wiersza w textarea przeglądarka pomija
 			r.esc(g.Comment)
@@ -321,7 +321,7 @@ func textChecklist(t *texter, ct control, w int, c textCtx) block {
 	asked, done := 0, 0
 	for _, it := range t.st.items(questionNode(n)) {
 		g := got[it.Value]
-		out = append(out, wrap(it.Label, w)...)
+		out = append(out, wrap(it.Caption, w)...)
 		var pieces []string
 		for _, x := range answers(n, t.st.loc()) {
 			pieces = append(pieces, t.mark(true, x.value == g.Value, usable && !it.Disabled)+" "+x.label)
@@ -337,7 +337,7 @@ func textChecklist(t *texter, ct control, w int, c textCtx) block {
 			done++
 		}
 		if g.Comment != "" {
-			out = append(out, "  "+t.fitAt(n, it.Label, t.msg("comment")+": "+g.Comment, w-2))
+			out = append(out, "  "+t.fitAt(n, it.Caption, t.msg("comment")+": "+g.Comment, w-2))
 		}
 	}
 	return append(out, t.cut(t.msg("answered")+": "+strconv.Itoa(done)+" / "+strconv.Itoa(asked), w))

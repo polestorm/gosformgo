@@ -161,7 +161,7 @@ func printContract(out io.Writer, c sform.Contract) {
 }
 
 // loadValues czyta płaski plik JSON: nazwa → wartość logiczna, tekst, liczba albo lista pozycji
-// ({"value": …, "label": …} lub sam tekst). Zastępuje program, którego prototyp jeszcze nie ma.
+// ({"value": …, "caption": …} lub sam tekst). Zastępuje program, którego prototyp jeszcze nie ma.
 func loadValues(path string) (*sform.Values, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -185,14 +185,14 @@ func loadValues(path string) (*sform.Values, error) {
 			for _, e := range t {
 				switch it := e.(type) {
 				case string:
-					items = append(items, sform.Item{Value: it, Label: it})
+					items = append(items, sform.Item{Value: it, Caption: it})
 				case map[string]any:
 					value, _ := it["value"].(string)
-					label, ok := it["label"].(string)
+					label, ok := it["caption"].(string)
 					if !ok {
 						label = value
 					}
-					items = append(items, sform.Item{Value: value, Label: label})
+					items = append(items, sform.Item{Value: value, Caption: label})
 				default:
 					return nil, fmt.Errorf("%s: %q: an item must be a text or {\"value\", \"label\"}", path, name)
 				}

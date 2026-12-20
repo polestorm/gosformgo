@@ -60,7 +60,7 @@ func (p *Progress) requestCancel() { p.cancelled.Store(true) }
 
 func init() {
 	register("progress", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
 		flow:  true, leaf: true, ownsState: true,
 		goType: reflect.TypeFor[Progress](),
 		bind:   func(field any) *binding { p := field.(*Progress); return &binding{ctl: &p.Control, ext: p} },
@@ -90,7 +90,7 @@ func renderProgress(r *renderer, n *Node, c ctx) {
 	if st, ok := r.st.(progressState); ok {
 		value, max, text, running, cancelling = st.progress(n)
 	}
-	label := r.text(n, "label")
+	label := r.text(n, "caption")
 	r.tag("div", a("class", "sf-progress"), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)))
 	r.tag("div", a("class", "sf-progress-text"), a("id", r.id(n)+"-text"), a("aria-live", "polite"))
 	if label != "" && text != "" {
@@ -120,7 +120,7 @@ func textProgress(t *texter, n *Node, w int, c textCtx) block {
 	if st, ok := t.st.(progressState); ok {
 		value, top, text, _, _ = st.progress(n)
 	}
-	label := t.text(n, "label")
+	label := t.text(n, "caption")
 	if label != "" && text != "" {
 		label += ": " + text
 	} else {

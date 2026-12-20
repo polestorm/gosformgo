@@ -10,16 +10,16 @@ import (
 // REQ: FMT-007
 func TestVarChecked(t *testing.T) {
 	for source, code := range map[string]string{
-		`<fields><edit name="A" label="A" var="deletable"/></fields>`:                              CodeUnknownAttribute, // pole nie ma deletable
-		`<fields><edit name="A" label="A" var="visibel"/></fields>`:                                CodeUnknownAttribute, // literówka
-		`<group var="deletable"><fields><edit name="A" label="A"/></fields></group>`:               CodeUnknownAttribute, // nic w grupie nie ma deletable
-		`<fields><edit name="A" label="A" var="visible visible"/></fields>`:                        CodeConflict,
-		`<fields><edit name="A" label="A" var="all visible"/></fields>`:                            CodeConflict,
-		`<fields><edit name="A" label="A" var="name"/></fields>`:                                   CodeConflict,
-		`<fields><choice name="A" label="A" var="multiple"><item value="a"/></choice></fields>`:    CodeConflict,
-		`<fields><edit name="A" label="A" var=" "/></fields>`:                                      CodeBadValue,
-		`<fields><choice name="A" label="A" multiple="{Many}"><item value="a"/></choice></fields>`: CodeBadReference, // stały zawsze
-		`<buttons><button name="B" caption="B" onclick="{Handler}"/></buttons>`:                    CodeBadReference, // nazwa procedury
+		`<edit name="A" caption="A" var="deletable"/>`:                              CodeUnknownAttribute, // pole nie ma deletable
+		`<edit name="A" caption="A" var="visibel"/>`:                                CodeUnknownAttribute, // literówka
+		`<group var="deletable"><edit name="A" caption="A"/></group>`:               CodeUnknownAttribute, // nic w grupie nie ma deletable
+		`<edit name="A" caption="A" var="visible visible"/>`:                        CodeConflict,
+		`<edit name="A" caption="A" var="all visible"/>`:                            CodeConflict,
+		`<edit name="A" caption="A" var="name"/>`:                                   CodeConflict,
+		`<choice name="A" caption="A" var="multiple"><item value="a"/></choice>`:    CodeConflict,
+		`<edit name="A" caption="A" var=" "/>`:                                      CodeBadValue,
+		`<choice name="A" caption="A" multiple="{Many}"><item value="a"/></choice>`: CodeBadReference, // stały zawsze
+		`<buttons><button name="B" caption="B" onclick="{Handler}"/></buttons>`:     CodeBadReference, // nazwa procedury
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
@@ -27,9 +27,9 @@ func TestVarChecked(t *testing.T) {
 		}
 	}
 	for _, ok := range []string{
-		`<form name="F" var="all"><fields><edit name="A" label="A"/></fields></form>`,
-		`<form name="F" var="deletable"><grid name="T" deletable="true"><column field="A" label="A"/></grid></form>`, // w środku jest tabela
-		`<form name="F"><grid name="T" deletable="{CanDelete}" editable="{CanEdit}"><column field="A" label="A"/></grid></form>`,
+		`<form name="F" var="all"><edit name="A" caption="A"/></form>`,
+		`<form name="F" var="deletable"><grid name="T" deletable="true"><column field="A" caption="A"/></grid></form>`, // w środku jest tabela
+		`<form name="F"><grid name="T" deletable="{CanDelete}" editable="{CanEdit}"><column field="A" caption="A"/></grid></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(ok)); err != nil {
 			t.Errorf("%s: %v", ok, err)
@@ -39,13 +39,11 @@ func TestVarChecked(t *testing.T) {
 
 const varForm = `<form name="VarForm">
   <group name="Box" caption="Ramka" var="visible">
-    <fields>
-      <edit name="Title" label="Tytuł" var="label"/>
-      <edit name="Fixed" label="Stałe"/>
-    </fields>
+      <edit name="Title" caption="Tytuł" var="caption"/>
+      <edit name="Fixed" caption="Stałe"/>
   </group>
   <grid name="Rows" editable="true" deletable="false" var="deletable" insertable="{CanInsert}">
-    <column field="Name" label="Nazwa"/>
+    <column field="Name" caption="Nazwa"/>
   </grid>
   <buttons><button name="Go" caption="Dalej" onclick="GoClick"/></buttons>
 </form>`
@@ -64,12 +62,12 @@ type varTarget struct {
 func (f *varTarget) CanInsert() bool { return f.insert }
 func (f *varTarget) GoClick() {
 	f.errs = append(f.errs[:0],
-		f.Title.Set("label", "Nowy tytuł"),
+		f.Title.Set("caption", "Nowy tytuł"),
 		f.Rows.Set("deletable", true),
-		f.Fixed.Set("label", "x"),        // spoza var
+		f.Fixed.Set("caption", "x"),      // spoza var
 		f.Rows.Set("insertable", true),   // z klamry: tylko metoda
 		f.Rows.Set("name", "Other"),      // stały zawsze
-		f.Title.Set("label", 7),          // liczba zapisana jako tekst jest dobra
+		f.Title.Set("caption", 7),        // liczba zapisana jako tekst jest dobra
 		f.Rows.Set("deletable", "maybe"), // zła wartość
 	)
 	f.Fixed.Visible = false // w grupie z var="visible"
@@ -112,7 +110,7 @@ func TestVarLetsTheProgramChangeOnlyWhatTheFormNames(t *testing.T) {
 		}
 	}
 	rtA.render()
-	if v, _ := a.Title.Get("label"); v != "7" {
+	if v, _ := a.Title.Get("caption"); v != "7" {
 		t.Errorf("label = %q", v)
 	}
 	if v, _ := a.Rows.Get("deletable"); v != "true" {
@@ -131,7 +129,7 @@ func TestVarLetsTheProgramChangeOnlyWhatTheFormNames(t *testing.T) {
 		t.Errorf("warnings: %v", w)
 	}
 	// Drugie okno tego samego formularza ma własne wartości.
-	if v, _ := b.Title.Get("label"); v != "Tytuł" {
+	if v, _ := b.Title.Get("caption"); v != "Tytuł" {
 		t.Errorf("the other window changed too: %q", v)
 	}
 	if rtB.text(TextOptions{Width: 80}) != pageB {
@@ -141,13 +139,13 @@ func TestVarLetsTheProgramChangeOnlyWhatTheFormNames(t *testing.T) {
 		t.Error("the changed label should show")
 	}
 	// Formularz bez var i bez nowych klamer nie kopiuje drzewa.
-	plain, _ := Parse(strings.NewReader(`<form name="P"><fields><edit name="A" label="A"/></fields></form>`))
+	plain, _ := Parse(strings.NewReader(`<form name="P"><edit name="A" caption="A"/></form>`))
 	var p struct{ A Edit }
 	rt, err := Bind(plain, &p)
 	if err != nil || rt.form != plain {
 		t.Errorf("a form that changes nothing should share its tree: %v", err)
 	}
-	if err := p.A.Set("label", "x"); err == nil || !strings.Contains(err.Error(), CodeNotVariable) {
+	if err := p.A.Set("caption", "x"); err == nil || !strings.Contains(err.Error(), CodeNotVariable) {
 		t.Errorf("Set without var: %v", err)
 	}
 }
@@ -181,7 +179,7 @@ func TestVarInVocabularyAndContract(t *testing.T) {
 	for _, v := range form.Contract.Variables {
 		got[v.Name] = v.Attributes
 	}
-	if !slices.Equal(got["Title"], []string{"label", "visible"}) || !slices.Equal(got["Rows"], []string{"deletable", "insertable"}) || got["Go"] != nil {
+	if !slices.Equal(got["Title"], []string{"caption", "visible"}) || !slices.Equal(got["Rows"], []string{"deletable", "insertable"}) || got["Go"] != nil {
 		t.Errorf("variable attributes in the contract: %v", got)
 	}
 }

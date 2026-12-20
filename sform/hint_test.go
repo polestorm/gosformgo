@@ -8,18 +8,16 @@ import (
 
 const hintForm = `<form name="HintForm">
   <group caption="Wysyłka" hint="Dane logowania do KSeF.">
-    <fields>
-      <edit name="Dir" label="Katalog" hint="{DirHint}"/>
-      <choice name="Login" label="Logowanie" as="radio">
-        <item value="token" label="tokenem" hint="zwykle"/>
-        <item value="cert" label="certyfikatem" enabled="false" hint="wkrótce"/>
+      <edit name="Dir" caption="Katalog" hint="{DirHint}"/>
+      <choice name="Login" caption="Logowanie" as="radio">
+        <item value="token" caption="tokenem" hint="zwykle"/>
+        <item value="cert" caption="certyfikatem" enabled="false" hint="wkrótce"/>
       </choice>
-      <choice name="Format" label="Format">
-        <item value="zugferd" label="ZUGFeRD"/>
-        <item value="ubl" label="UBL" enabled="false" hint="wkrótce"/>
+      <choice name="Format" caption="Format">
+        <item value="zugferd" caption="ZUGFeRD"/>
+        <item value="ubl" caption="UBL" enabled="false" hint="wkrótce"/>
       </choice>
-      <choice name="Rate" label="Stawka" source="Rates"/>
-    </fields>
+      <choice name="Rate" caption="Stawka" source="Rates"/>
   </group>
 </form>`
 
@@ -30,7 +28,7 @@ type hintTarget struct {
 
 func (f *hintTarget) DirHint() string { return "Pełna ścieżka <C:\\Faktury>" }
 func (f *hintTarget) Rates() []Item {
-	return []Item{{Value: "zw", Label: "zw"}, {Value: "oo", Label: "oo", Disabled: true, Hint: "na zamówienie"}}
+	return []Item{{Value: "zw", Caption: "zw"}, {Value: "oo", Caption: "oo", Disabled: true, Hint: "na zamówienie"}}
 }
 
 // REQ: CTL-013

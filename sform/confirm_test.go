@@ -12,9 +12,9 @@ const askBeforeForm = `<form name="AskBeforeForm">
       <menuitem name="Wipe" caption="Wyczyść" confirm="Wyczyścić wszystko?" onclick="WipeClick"/>
     </submenu>
   </menu>
-  <files name="Docs" label="Pliki" confirmdelete="Usunąć ten plik?"/>
+  <files name="Docs" caption="Pliki" confirmdelete="Usunąć ten plik?"/>
   <grid name="Rows" editable="true" deletable="true" confirmdelete="{RowQuestion}">
-    <column field="Name" label="Nazwa"/>
+    <column field="Name" caption="Nazwa"/>
   </grid>
   <buttons>
     <button name="Drop" caption="Usuń" confirm="Na pewno usunąć?" onclick="DropClick"/>
@@ -127,8 +127,8 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 // REQ: CTL-049
 func TestConfirmChecked(t *testing.T) {
 	for source, code := range map[string]string{
-		`<grid name="T" confirmdelete="Usunąć?"><column field="A" label="A"/></grid>`: CodeConflict,
-		`<fields><edit name="E" label="E" confirm="Na pewno?"/></fields>`:             CodeUnknownAttribute,
+		`<grid name="T" confirmdelete="Usunąć?"><column field="A" caption="A"/></grid>`: CodeConflict,
+		`<edit name="E" caption="E" confirm="Na pewno?"/>`:                              CodeUnknownAttribute,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {

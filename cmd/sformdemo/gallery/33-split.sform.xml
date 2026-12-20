@@ -3,19 +3,17 @@
        pamięta okno, a z pinezką także następne otwarcia. W wąskim oknie części stoją jedna pod drugą. -->
   <split name="Main" first="narrow">
     <tree name="Sections" caption="Ustawienia">
-      <node value="General" label="Ogólne"/>
-      <node value="Data" label="Dane">
+      <node value="General" caption="Ogólne"/>
+      <node value="Data" caption="Dane">
         <node value="Import"/>
-        <node value="Export" label="Eksport"/>
+        <node value="Export" caption="Eksport"/>
       </node>
-      <node value="Print" label="Wydruk"/>
+      <node value="Print" caption="Wydruk"/>
     </tree>
     <group caption="Szczegóły">
-      <fields>
-        <edit name="Title" label="Nazwa"/>
-        <edit name="Owner" label="Właściciel"/>
-        <check name="Active" label="Aktywne" value="true"/>
-      </fields>
+      <edit name="Title" caption="Nazwa"/>
+      <edit name="Owner" caption="Właściciel"/>
+      <check name="Active" caption="Aktywne" value="true"/>
     </group>
   </split>
   <note>Pasek stanu stoi na końcu formularza i trzyma się dołu okna. Tekst i znaczenie pól ustawia program (StatusCell: Text, Tone); pierwsze pole zajmuje resztę miejsca.</note>

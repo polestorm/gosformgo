@@ -67,11 +67,11 @@ func init() {
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   matrixCSS, js: matrixJS,
 	})
-	scale := &element{attrs: map[string]attrSpec{"label": textLit}, children: []string{"step"}}
+	scale := &element{attrs: map[string]attrSpec{"caption": textLit}, children: []string{"step"}}
 	register("columns", scale)
 	register("rows", scale)
-	register("step", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "hint": textLit, "levels": textLit}})
-	register("level", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "tone": enum(tones...)}})
+	register("step", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "hint": textLit, "levels": textLit}})
+	register("level", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "tone": enum(tones...)}})
 }
 
 type gridLevel struct{ value, label, tone string }
@@ -93,20 +93,20 @@ type matrixCell struct {
 // scaleOf zwraca stopnie jednej skali i jej nazwę.
 func scaleOf(n *Node, kind string) (steps []*Node, label string) {
 	for _, c := range childrenOf(n, kind) {
-		return c.Children, c.attrs["label"].Raw
+		return c.Children, c.attrs["caption"].Raw
 	}
 	return nil, ""
 }
 
 func readMatrix(n *Node) *matrixCells {
 	named := func(c *Node) string {
-		if label := c.attrs["label"].Raw; label != "" {
+		if label := c.attrs["caption"].Raw; label != "" {
 			return label
 		}
 		return c.attrs["value"].Raw
 	}
 	item := func(c *Node) Item {
-		return Item{Value: c.attrs["value"].Raw, Label: named(c), Hint: c.attrs["hint"].Raw}
+		return Item{Value: c.attrs["value"].Raw, Caption: named(c), Hint: c.attrs["hint"].Raw}
 	}
 	byValue := map[string]gridLevel{}
 	for _, c := range childrenOf(n, "level") {
@@ -152,9 +152,9 @@ func (g *matrixCells) cell(row, col string) (matrixCell, bool) {
 func (c matrixCell) text() string {
 	step := func(scale string, it Item) string {
 		if scale == "" {
-			return it.Label
+			return it.Caption
 		}
-		return scale + ": " + it.Label
+		return scale + ": " + it.Caption
 	}
 	text := step(c.g.rowLabel, c.row) + ", " + step(c.g.colLabel, c.col)
 	if c.level.label != "" {
@@ -271,7 +271,7 @@ func inputMatrix(r *renderer, ct control) {
 	}
 	head := func(it Item) {
 		r.tag("th")
-		r.esc(it.Label)
+		r.esc(it.Caption)
 		if it.Hint != "" {
 			r.tag("span", a("class", "sf-item-hint"))
 			r.esc(it.Hint)
@@ -336,11 +336,11 @@ func textMatrix(t *texter, ct control, w int, c textCtx) block {
 	usable := ct.enabled && !ct.readonly
 	head := []string{g.rowLabel}
 	for _, it := range g.cols {
-		head = append(head, it.Label)
+		head = append(head, it.Caption)
 	}
 	rows := make([][]string, len(g.rows))
 	for i, it := range g.rows {
-		rows[i] = []string{it.Label}
+		rows[i] = []string{it.Caption}
 		for j := range g.cols {
 			cell := g.at(i, j)
 			mark := t.mark(true, picked && cell.sent() == chosen.sent(), usable)

@@ -110,7 +110,7 @@ func (rt *Runtime) changes(since Snapshot, parts []string) []Change {
 			continue
 		}
 		field := n.attrs["name"].Raw
-		for _, key := range []string{"label", "caption"} {
+		for _, key := range []string{"caption"} {
 			if text, ok := rt.textProp(n, key); ok && text != "" {
 				field = text
 				break
@@ -161,8 +161,8 @@ func saidLabels(values []string, items []Item) SnapshotField {
 	for _, v := range values {
 		label := v
 		for _, it := range items {
-			if it.Value == v && it.Label != "" {
-				label = it.Label
+			if it.Value == v && it.Caption != "" {
+				label = it.Caption
 			}
 		}
 		labels = append(labels, label)

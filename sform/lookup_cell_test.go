@@ -9,14 +9,14 @@ import (
 
 const cellLookupForm = `<form name="CellForm">
   <grid name="Lines" editable="true" editing="always" onchange="LineChange" onpost="LinePost">
-    <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
-      <column field="Code" label="Kod"/>
-      <column field="Name" label="Nazwa"/>
+    <column field="Product" caption="Towar" type="lookup" source="FindProducts" required="true">
+      <column field="Code" caption="Kod"/>
+      <column field="Name" caption="Nazwa"/>
     </column>
-    <column field="Note" label="Uwagi"/>
+    <column field="Note" caption="Uwagi"/>
   </grid>
   <grid name="Items" editable="true">
-    <column field="Product" label="Towar" type="lookup" source="FindProducts" readonly="{Locked}"/>
+    <column field="Product" caption="Towar" type="lookup" source="FindProducts" readonly="{Locked}"/>
   </grid>
   <lookup name="Main" display="Name" source="FindProducts"/>
   <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>

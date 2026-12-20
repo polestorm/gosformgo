@@ -79,11 +79,11 @@ func (f *listsTarget) AllRights() []Item { return itemsOf("read write print admi
 
 func newLists(t *testing.T) (*liveClient, *listsTarget) {
 	t.Helper()
-	form, err := Parse(strings.NewReader(`<form name="F"><fields>
-  <sortlist name="Order" label="Kolejność" readonly="{Locked}" onchange="OrderChange"><item value="a" label="&lt;A&gt;"/><item value="b"/><item value="c"/></sortlist>
-  <sortlist name="Free" label="Od programu"/>
-  <transfer name="People" label="Osoby" ordered="true" required="true" onchange="PeopleChange"><item value="x" label="Xawery"/><item value="y"/><item value="z"/></transfer>
-  <transfer name="Rights" label="Prawa" filterable="true" source="AllRights" onchange="RightsChange"/></fields>
+	form, err := Parse(strings.NewReader(`<form name="F">
+  <sortlist name="Order" caption="Kolejność" readonly="{Locked}" onchange="OrderChange"><item value="a" caption="&lt;A&gt;"/><item value="b"/><item value="c"/></sortlist>
+  <sortlist name="Free" caption="Od programu"/>
+  <transfer name="People" caption="Osoby" ordered="true" required="true" onchange="PeopleChange"><item value="x" caption="Xawery"/><item value="y"/><item value="z"/></transfer>
+  <transfer name="Rights" caption="Prawa" filterable="true" source="AllRights" onchange="RightsChange"/>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/></form>`))
 	if err != nil {
 		t.Fatal(err)

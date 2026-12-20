@@ -5,6 +5,8 @@ Wilgotność        0 |----------O-------------| 100  45
 Bez podziałki     0 |O-----------------------| 2
 Ryzyko *          Małe |O-----------------------| Duże  Małe
                   Nazwy stanów zamiast liczb; można w nie kliknąć.
-Pionowo           -20 |---------O--------------| 40  4
-Ocena             Niewystarczająca |---------------O--------| Wzorowa  Dobra
+Pionowo
+-20 |---------O--------------| 40  4
+Ocena
+Niewystarczająca |---------------O--------| Wzorowa  Dobra
 Tylko do odczytu  0 |----------------O-------| 10  7

@@ -1,9 +1,9 @@
 <form name="BrowseForm" caption="Tabela: przeglądanie">
   <grid name="Invoices" caption="Faktury" sortable="true" filterable="true" resizable="true" hideable="true" movable="true"
          pagesize="6" multiselect="true" dragselect="true" onopen="InvoiceOpen" onselect="InvoiceSelect">
-    <column field="Number" label="Numer" sorted="asc"/>
-    <column field="Customer" label="Nabywca"/>
-    <column field="Net" label="Netto" type="number" format="money" summary="sum"/>
+    <column field="Number" caption="Numer" sorted="asc"/>
+    <column field="Customer" caption="Nabywca"/>
+    <column field="Net" caption="Netto" type="number" format="money" summary="sum"/>
     <action name="Print" caption="Drukuj" onclick="PrintClick"/>
   </grid>
 </form>

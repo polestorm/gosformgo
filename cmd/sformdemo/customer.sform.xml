@@ -1,35 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomerForm" caption="Kontrahent" onshow="FormShow" focus="Name">
-  <tabs>
-    <tab caption="Dane podstawowe" icon="data">
-      <fields>
-        <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
-        <choice name="Kind" label="Rodzaj" as="radio" value="company" onchange="KindChange">
-          <item value="company" label="Firma"/>
-          <item value="person" label="Osoba fizyczna"/>
-        </choice>
-        <edit name="NIP" label="NIP" format="nip" required="true" visible="{IsCompany}"/>
-        <edit name="PESEL" label="PESEL" format="pesel" required="true" visible="{IsPerson}"/>
-        <choice name="Country" label="Kraj" source="Countries" value="PL"/>
-        <date name="Since" label="Klient od" max="{Today}"/>
-        <check name="Active" label="Aktywny" value="true"/>
-      </fields>
-    </tab>
-    <tab caption="Adres" icon="address">
-      <fields>
-        <edit name="Street" label="Ulica i numer"/>
-        <row label="Kod i miejscowość">
-          <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
-          <edit name="City" grow="true"/>
-        </row>
-        <edit name="Email" label="E-mail" format="email"/>
-        <edit name="Phone" label="Telefon" format="phone"/>
-      </fields>
-    </tab>
-    <tab caption="Uwagi" icon="note">
+  <group as="area" layout="tabbed">
+    <group caption="Dane podstawowe" icon="data">
+      <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
+      <choice name="Kind" caption="Rodzaj" as="radio" value="company" onchange="KindChange">
+        <item value="company" caption="Firma"/>
+        <item value="person" caption="Osoba fizyczna"/>
+      </choice>
+      <edit name="NIP" caption="NIP" format="nip" required="true" visible="{IsCompany}"/>
+      <edit name="PESEL" caption="PESEL" format="pesel" required="true" visible="{IsPerson}"/>
+      <choice name="Country" caption="Kraj" source="Countries" value="PL"/>
+      <date name="Since" caption="Klient od" max="{Today}"/>
+      <check name="Active" caption="Aktywny" value="true"/>
+    </group>
+    <group caption="Adres" icon="address">
+      <edit name="Street" caption="Ulica i numer"/>
+      <row caption="Kod i miejscowość">
+        <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
+        <edit name="City" grow="true"/>
+      </row>
+      <edit name="Email" caption="E-mail" format="email"/>
+      <edit name="Phone" caption="Telefon" format="phone"/>
+    </group>
+    <group caption="Uwagi" icon="note">
       <edit name="Notes" lines="8"/>
-    </tab>
-  </tabs>
+    </group>
+  </group>
   <note name="Status" visible="false" var="visible"/>
   <buttons>
     <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>

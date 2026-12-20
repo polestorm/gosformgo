@@ -7,9 +7,9 @@ import (
 )
 
 const checklistForm = `<form name="AuditForm">
-  <checklist name="Audit" label="Audyt" source="Questions" required="true" readonly="{Closed}" onchange="Answered">
-    <answer value="ok" label="Zgodne" tone="success"/>
-    <answer value="nc" label="Niezgodne" tone="danger" comment="required"/>
+  <checklist name="Audit" caption="Audyt" source="Questions" required="true" readonly="{Closed}" onchange="Answered">
+    <answer value="ok" caption="Zgodne" tone="success"/>
+    <answer value="nc" caption="Niezgodne" tone="danger" comment="required"/>
   </checklist>
   <button name="Finish" caption="Zakończ" default="true" onclick="FinishClick"/>
 </form>`
@@ -25,7 +25,7 @@ func (f *auditTarget) Closed() bool { return f.closed }
 func (f *auditTarget) Answered()    { f.answered++ }
 func (f *auditTarget) FinishClick() { f.finished++ }
 func (f *auditTarget) Questions() []Item {
-	return []Item{{Value: "a", Label: "Pierwsze?"}, {Value: "b", Label: "Drugie?", Hint: "8.3"}, {Value: "c", Label: "Trzecie?", Disabled: true}}
+	return []Item{{Value: "a", Caption: "Pierwsze?"}, {Value: "b", Caption: "Drugie?", Hint: "8.3"}, {Value: "c", Caption: "Trzecie?", Disabled: true}}
 }
 
 func audit(answers map[string][2]string) map[string]any {
@@ -102,7 +102,7 @@ func TestChecklistInTheFile(t *testing.T) {
 			t.Errorf("%s: %v, want %s", source, err, code)
 		}
 	}
-	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" label="L"><item value="x"/></checklist></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" caption="L"><item value="x"/></checklist></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestChecklistInTheFile(t *testing.T) {
 // Ikonę dobiera znaczenie odpowiedzi; odpowiedź bez znaczenia zostaje przy kółku.
 // REQ: CTL-035
 func TestChecklistIcons(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" label="L" icons="true">
+	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" caption="L" icons="true">
   <answer value="a" tone="danger"/><answer value="b"/><item value="x"/></checklist></form>`))
 	if err != nil {
 		t.Fatal(err)
@@ -134,9 +134,9 @@ func TestChecklistIcons(t *testing.T) {
 // Wyłączone i „tylko do odczytu” to dwa stany całego pola, także tam, gdzie przeglądarka zna tylko wyłączenie.
 // REQ: CTL-038
 func TestDisabledAndReadOnlyDiffer(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><fields>
-  <check name="A" label="A" readonly="true"/><check name="B" label="B" enabled="false"/><check name="C" label="C" enabled="false" readonly="true"/><check name="D" label="D"/>
-</fields></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F">
+  <check name="A" caption="A" readonly="true"/><check name="B" caption="B" enabled="false"/><check name="C" caption="C" enabled="false" readonly="true"/><check name="D" caption="D"/>
+</form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,8 +155,8 @@ func TestDisabledAndReadOnlyDiffer(t *testing.T) {
 // Pytania i odpowiedzi stoją na stronie w kolejności z pliku, także gdy są w nim przemieszane.
 // REQ: CTL-035
 func TestChecklistKeepsTheOrderOfTheFile(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" label="L">
-  <item value="2" label="Q2"/><answer value="b" label="AB"/><item value="1" label="Q1"/><answer value="a" label="AA"/></checklist></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" caption="L">
+  <item value="2" caption="Q2"/><answer value="b" caption="AB"/><item value="1" caption="Q1"/><answer value="a" caption="AA"/></checklist></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

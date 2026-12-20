@@ -159,16 +159,14 @@ func TestTextWidth(t *testing.T) {
 	}
 	// Długie słowa, szerokie znaki i znaki łączące w polu, które ledwie się mieści.
 	xml := `<form name="Wide" caption="Ｗｉｄｅ ｔｉｔｌｅ 文字文字文字文字文字文字文字文字文字文字文字文字文字文字">
-  <panels>
     <group caption="Bardzo-długie-słowo-bez-spacji-które-trzeba-podzielić-na-kawałki">
-      <fields columns="3">
-        <edit name="A" label="Ąę̃ śćź 漢字漢字漢字" value="漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字"/>
-        <edit name="B" label="B" lines="3" value="a&#10;b&#10;c&#10;d&#10;e"/>
-        <number name="C" label="C" unit="漢字漢字漢字漢字漢字漢字" value="12"/>
-      </fields>
+      <group as="area" layout="horizontal">
+        <edit name="A" caption="Ąę̃ śćź 漢字漢字漢字" value="漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字"/>
+        <edit name="B" caption="B" lines="3" value="a&#10;b&#10;c&#10;d&#10;e"/>
+        <number name="C" caption="C" unit="漢字漢字漢字漢字漢字漢字" value="12"/>
+      </group>
     </group>
     <group caption="Druga"><note>krótko</note></group>
-  </panels>
 </form>`
 	form, err := Parse(strings.NewReader(xml))
 	if err != nil {
@@ -189,10 +187,8 @@ func TestTextWidth(t *testing.T) {
 // REQ: TXT-004
 func TestTextResponsive(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="Two">
-  <panels>
-    <group caption="Lewa"><fields><edit name="A" label="Nazwa"/></fields></group>
-    <group caption="Prawa"><fields><edit name="B" label="Opis"/></fields></group>
-  </panels>
+    <group caption="Lewa"><edit name="A" caption="Nazwa"/></group>
+    <group caption="Prawa"><edit name="B" caption="Opis"/></group>
 </form>`))
 	if err != nil {
 		t.Fatal(err)
@@ -222,7 +218,7 @@ func TestTextResponsive(t *testing.T) {
 func TestLayoutMatchesStylesheet(t *testing.T) {
 	css := Stylesheet()
 	for _, want := range []string{
-		fmt.Sprintf("minmax(min(%drem, 100%%), 1fr)", panelMinRem),
+		fmt.Sprintf(".sf-hz > .sf-hz-item { flex: 1 1 %drem;", panelMinRem),
 		fmt.Sprintf("@media (max-width: %drem)", narrowPageRem),
 		fmt.Sprintf(".sf-number { width: %drem;", numberRem),
 		fmt.Sprintf(".sf-block.sf-w-narrow { max-width: %drem; }", narrowRem),
@@ -236,11 +232,9 @@ func TestLayoutMatchesStylesheet(t *testing.T) {
 // REQ: TXT-005
 func TestTextStates(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="States">
-  <fields>
-    <edit name="Read" label="Czytaj" value="widać" readonly="true"/>
-    <edit name="Off" label="Wyłączone" value="blado" enabled="false"/>
-    <edit name="Gone" label="Ukryte" value="nie widać" visible="false"/>
-  </fields>
+    <edit name="Read" caption="Czytaj" value="widać" readonly="true"/>
+    <edit name="Off" caption="Wyłączone" value="blado" enabled="false"/>
+    <edit name="Gone" caption="Ukryte" value="nie widać" visible="false"/>
   <buttons><button name="No" caption="Nie" enabled="false"/></buttons>
 </form>`))
 	if err != nil {
@@ -268,11 +262,9 @@ func TestTextStates(t *testing.T) {
 func TestTextFootnotes(t *testing.T) {
 	const tmpl = `<form name="Order%[5]s" caption="Zamówienie">
   <group caption="Dodatkowe">
-    <fields>
-      <edit name="Note" label="Uwagi" value="%[1]s"/>
-      <edit name="Long" label="Opis" lines="2" value="%[2]s"/>
-      <edit name="Short" label="Krótko" value="%[3]s"/>
-    </fields>
+      <edit name="Note" caption="Uwagi" value="%[1]s"/>
+      <edit name="Long" caption="Opis" lines="2" value="%[2]s"/>
+      <edit name="Short" caption="Krótko" value="%[3]s"/>
   </group>
   <group><edit name="Bare" value="%[4]s" readonly="true"/></group>
 </form>`
@@ -317,7 +309,7 @@ func TestTextFootnotes(t *testing.T) {
 // REQ: TXT-004
 func TestTextRowShrinks(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="RowShrink"><row>
-  <edit name="Code" label="Kod" width="narrow"/><edit name="City" label="Miasto" grow="true"/><edit name="Street" label="Ulica"/>
+  <edit name="Code" caption="Kod" width="narrow"/><edit name="City" caption="Miasto" grow="true"/><edit name="Street" caption="Ulica"/>
 </row></form>`))
 	if err != nil {
 		t.Fatal(err)
@@ -335,10 +327,10 @@ func TestTextRowShrinks(t *testing.T) {
 // REQ: TXT-005
 func TestTextGroupState(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="GroupState">
-  <group caption="Zwykła"><edit name="A" label="A"/></group>
-  <group caption="Czytana" readonly="true"><edit name="B" label="B"/></group>
+  <group caption="Zwykła"><edit name="A" caption="A"/></group>
+  <group caption="Czytana" readonly="true"><edit name="B" caption="B"/></group>
   <group caption="Zamknięta" enabled="false" readonly="true">
-    <group caption="Wewnątrz"><edit name="C" label="C"/></group>
+    <group caption="Wewnątrz"><edit name="C" caption="C"/></group>
   </group>
 </form>`))
 	if err != nil {
@@ -370,8 +362,8 @@ func TestTextColor(t *testing.T) {
 		Save Button
 	}
 	form, err := Parse(strings.NewReader(`<form name="Colors" caption="Zamówienie">
-  <group caption="Dane" enabled="false"><edit name="Off" label="Wyłączone"/></group>
-  <edit name="Name" label="Nazwa"/>
+  <group caption="Dane" enabled="false"><edit name="Off" caption="Wyłączone"/></group>
+  <edit name="Name" caption="Nazwa"/>
   <buttons><button name="Save" caption="Zapisz" default="true"/></buttons>
 </form>`))
 	if err != nil {
@@ -412,7 +404,7 @@ var sgr = regexp.MustCompile("\x1b\\[[0-9;]*m")
 // z adresu, bez kolorów; tylko dla tej maszyny, jak strona.
 func TestRuntimeServesText(t *testing.T) {
 	type textForm struct{ Name Edit }
-	form, err := Parse(strings.NewReader(`<form name="Served" caption="Okno"><edit name="Name" label="Nazwa"/></form>`))
+	form, err := Parse(strings.NewReader(`<form name="Served" caption="Okno"><edit name="Name" caption="Nazwa"/></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

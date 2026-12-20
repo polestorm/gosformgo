@@ -16,18 +16,16 @@ import (
 )
 
 const liveForm = `<form name="LiveForm" caption="Test" onshow="FormShow" var="enabled readonly visible">
-  <fields>
-    <edit name="Name" label="Nazwa" onchange="NameChange"/>
-    <choice name="Kind" label="Rodzaj" as="radio" value="company">
-      <item value="company" label="Firma"/>
-      <item value="person" label="Osoba"/>
+    <edit name="Name" caption="Nazwa" onchange="NameChange"/>
+    <choice name="Kind" caption="Rodzaj" as="radio" value="company">
+      <item value="company" caption="Firma"/>
+      <item value="person" caption="Osoba"/>
     </choice>
-    <edit name="NIP" label="NIP" visible="{IsCompany}"/>
-    <edit name="Locked" label="Zablokowane" readonly="true" value="stałe"/>
-    <check name="Extra" label="Więcej"/>
-  </fields>
+    <edit name="NIP" caption="NIP" visible="{IsCompany}"/>
+    <edit name="Locked" caption="Zablokowane" readonly="true" value="stałe"/>
+    <check name="Extra" caption="Więcej"/>
   <group name="More" caption="Więcej" visible="{Extra}">
-    <edit name="Detail" label="Szczegół"/>
+    <edit name="Detail" caption="Szczegół"/>
   </group>
   <note name="Status" visible="false"/>
   <buttons>
@@ -347,11 +345,11 @@ func TestSkeletonBinds(t *testing.T) {
 
 const gridForm = `<form name="GridForm">
   <grid name="Lines" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" label="Nazwa"/>
-    <column field="Quantity" label="Ilość" type="number"/>
-    <column field="Unit" label="J.m." type="choice" source="Units"/>
-    <column field="Total" label="Razem" type="number" readonly="true"/>
-    <column field="Done" label="Gotowe" type="check"/>
+    <column field="Name" caption="Nazwa"/>
+    <column field="Quantity" caption="Ilość" type="number"/>
+    <column field="Unit" caption="J.m." type="choice" source="Units"/>
+    <column field="Total" caption="Razem" type="number" readonly="true"/>
+    <column field="Done" caption="Gotowe" type="check"/>
   </grid>
   <button name="Add" caption="Dodaj" onclick="AddClick"/>
   <button name="Remove" caption="Usuń" enabled="{HasLine}" onclick="RemoveClick"/>
@@ -374,7 +372,7 @@ type gridTarget struct {
 }
 
 func (f *gridTarget) Units() []Item {
-	return []Item{{Value: "szt", Label: "szt."}, {Value: "kg", Label: "kg"}}
+	return []Item{{Value: "szt", Caption: "szt."}, {Value: "kg", Caption: "kg"}}
 }
 func (f *gridTarget) HasLine() bool { return f.Lines.Current() != nil }
 func (f *gridTarget) AddClick()     { f.Lines.Rows = append(f.Lines.Rows, gridRow{Unit: "szt"}) }
@@ -512,13 +510,13 @@ func TestGridCellError(t *testing.T) {
 }
 
 const typedForm = `<form name="TypedForm">
-  <number name="Price" label="Cena" decimals="2" onchange="PriceChange"/>
-  <number name="Rate" label="Kurs" value="4.25"/>
-  <date name="Day" label="Dzień" value="2026-01-31"/>
-  <date name="Month" label="Miesiąc" precision="month"/>
+  <number name="Price" caption="Cena" decimals="2" onchange="PriceChange"/>
+  <number name="Rate" caption="Kurs" value="4.25"/>
+  <date name="Day" caption="Dzień" value="2026-01-31"/>
+  <date name="Month" caption="Miesiąc" precision="month"/>
   <grid name="Lines" onchange="LineChange" editable="true" editing="always">
-    <column field="Net" label="Cena" type="number" decimals="2"/>
-    <column field="Due" label="Dzień" type="date"/>
+    <column field="Net" caption="Cena" type="number" decimals="2"/>
+    <column field="Due" caption="Dzień" type="date"/>
   </grid>
 </form>`
 
@@ -676,12 +674,10 @@ const certForm = `<form name="CertForm">
 
     Krok 2: podaj hasło.
   </note>
-  <fields>
-    <file name="Cert" label="Certyfikat" accept="crt,pem" onchange="CertChange"/>
-    <file name="Any" label="Dowolny"/>
-    <file name="Off" label="Wyłączony" enabled="false"/>
-    <edit name="Password" label="Hasło" secret="true"/>
-  </fields>
+    <file name="Cert" caption="Certyfikat" accept="crt,pem" onchange="CertChange"/>
+    <file name="Any" caption="Dowolny"/>
+    <file name="Off" caption="Wyłączony" enabled="false"/>
+    <edit name="Password" caption="Hasło" secret="true"/>
 </form>`
 
 type certTarget struct {
@@ -840,8 +836,8 @@ func TestLongTextKeepsItsLines(t *testing.T) {
 }
 
 const mainForm = `<form name="MainForm">
-  <edit name="Note" label="Notatka"/>
-  <progress name="Work" label="Praca" visible="false"/>
+  <edit name="Note" caption="Notatka"/>
+  <progress name="Work" caption="Praca" visible="false"/>
   <buttons>
     <button name="Details" caption="Szczegóły" onclick="DetailsClick"/>
     <button name="Delete" caption="Usuń" onclick="DeleteClick"/>

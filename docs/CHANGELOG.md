@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`
+  (default `auto`: controls under each other with captions in one column, consecutive groups side by side when they
+  fit), `fixed="true"` (inherited: nothing rearranges in a narrow window, the page scrolls sideways instead) and
+  `captions="beside|above"` (inherited; by default multi-line controls have the caption above). `<group as="area">`
+  has no frame; `as="family"` (the default) keeps the framed box. A tab can be any element, also a single control,
+  and `layout` may change while the form is open (`var`, braces). `<fields>`, `<panels>`, `<tabs>` and `<tab>` are
+  gone: their contents go straight into the container, into `<group as="area">` (when named) or into
+  `<group layout="tabbed">`. The attribute `label` is gone everywhere: it is `caption`, as on buttons and groups;
+  in Go, `Item.Label` and `TreeNode.Label` are `Caption`.
 - Shared events (ADR 0045): `onclick`, `onenter`, `onexit` and `onhover` on every named control that takes the
   cursor; `onclick` and `onhover` on notes and other elements without a cursor; `onenter` and `onexit` on containers.
   `onhover` fires once when the mouse rests for half a second. The page sends only the events the program listens

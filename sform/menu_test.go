@@ -19,7 +19,7 @@ const menuForm = `<form name="MenuForm" caption="Okno" var="enabled visible">
     </submenu>
     <menuitem name="Help" caption="Pomoc" shortcut="F9" onclick="HelpClick"/>
   </menu>
-  <fields><edit name="Title" label="Tytuł"/></fields>
+  <edit name="Title" caption="Tytuł"/>
 </form>`
 
 type menuTarget struct {
@@ -103,12 +103,12 @@ func TestMenuShortcuts(t *testing.T) {
 		`<menu><menuitem caption="A" shortcut="Ctrl+W"/></menu>`:                                                                         CodeBadValue,
 		`<menu><menuitem caption="A" shortcut="Ctrl+S"/><submenu caption="B"><menuitem caption="C" shortcut="Ctrl+S"/></submenu></menu>`: CodeConflict,
 		`<menu/>`: CodeMissingAttribute,
-		`<fields><edit name="A"/></fields><menu><menuitem caption="A"/></menu>`:    CodeMisplacedElement,
+		`<edit name="A"/><menu><menuitem caption="A"/></menu>`:                     CodeMisplacedElement,
 		`<menu><menuitem caption="A"/></menu><menu><menuitem caption="B"/></menu>`: CodeMisplacedElement,
-		`<menu><separator/></menu>`:                                       CodeMisplacedElement,
-		`<fields><menuitem caption="A"/></fields>`:                        CodeMisplacedElement,
-		`<group caption="G"><menu><menuitem caption="A"/></menu></group>`: CodeMisplacedElement,
-		`<menu><submenu><menuitem caption="A"/></submenu></menu>`:         CodeMissingAttribute,
+		`<menu><separator/></menu>`:                                                CodeMisplacedElement,
+		`<menuitem caption="A"/>`:                                                  CodeMisplacedElement,
+		`<group caption="G"><menu><menuitem caption="A"/></menu></group>`:          CodeMisplacedElement,
+		`<menu><submenu><menuitem caption="A"/></submenu></menu>`:                  CodeMissingAttribute,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
@@ -125,7 +125,7 @@ const toolbarForm = `<form name="ToolForm">
     <tool name="Grid" icon="list" caption="Siatka" toggle="true" down="true" onclick="GridClick"/>
     <tool name="Off" icon="print" caption="Drukuj" enabled="false" onclick="SaveClick"/>
   </toolbar>
-  <fields><edit name="Title" label="Tytuł"/></fields>
+  <edit name="Title" caption="Tytuł"/>
 </form>`
 
 type toolTarget struct {
@@ -188,9 +188,9 @@ func TestToolbarChecked(t *testing.T) {
 		`<toolbar><tool icon="save"/></toolbar>`:                                                               CodeMissingAttribute,
 		`<toolbar><tool icon="save" caption="A" toggle="true"/></toolbar>`:                                     CodeMissingAttribute,
 		`<toolbar><tool name="A" icon="save" caption="A" down="true"/></toolbar>`:                              CodeBadValue,
-		`<fields><edit name="A"/></fields><toolbar><tool icon="save" caption="A"/></toolbar>`:                  CodeMisplacedElement,
+		`<edit name="A"/><toolbar><tool icon="save" caption="A"/></toolbar>`:                                   CodeMisplacedElement,
 		`<toolbar><tool icon="save" caption="A"/></toolbar><toolbar><tool icon="save" caption="B"/></toolbar>`: CodeMisplacedElement,
-		`<fields><tool icon="save" caption="A"/></fields>`:                                                     CodeMisplacedElement,
+		`<tool icon="save" caption="A"/>`:                                                                      CodeMisplacedElement,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
@@ -202,7 +202,7 @@ func TestToolbarChecked(t *testing.T) {
 		`<menu><menuitem caption="A"/></menu><toolbar><tool icon="save" caption="A"/></toolbar>`,
 		`<toolbar><tool icon="save" caption="A"/></toolbar><menu><menuitem caption="A"/></menu>`,
 	} {
-		if _, err := Parse(strings.NewReader(`<form name="F">` + source + `<fields><edit name="T"/></fields></form>`)); err != nil {
+		if _, err := Parse(strings.NewReader(`<form name="F">` + source + `<edit name="T"/></form>`)); err != nil {
 			t.Errorf("%s: %v", source, err)
 		}
 	}

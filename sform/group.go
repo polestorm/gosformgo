@@ -5,10 +5,22 @@ import _ "embed"
 //go:embed assets/group.js
 var groupJS string
 
+//go:embed assets/tabs.css
+var tabsCSS string
+
+//go:embed assets/tabs.js
+var tabsJS string
+
+// Element <group> (ADR 0046): as="family" to elementy należące do siebie (ramka z tytułem, jak TGroupBox),
+// as="area" to sam podział miejsca, bez ramki (jak TPanel bez obramowania). Oba układają dzieci według layout;
+// layout="tabbed" robi z dzieci karty, a otwartą kartę pamięta egzemplarz (ADR 0023).
 func init() {
 	register("group", &element{
-		attrs:    attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit, "copyable": boolLit}),
-		children: []string{"@flow"}, flow: true, container: true,
+		attrs: attrs(stateAttrs, iconAttr, hints, layoutAttrs, map[string]attrSpec{
+			"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit, "copyable": boolLit,
+			"as": enum("family", "area"),
+		}),
+		children: []string{"@flow"}, flow: true, container: true, region: true,
 		check: func(p *parser, n *Node) {
 			_, collapsed := n.attrs["collapsed"]
 			if collapsed && n.attrs["collapsible"].Raw != "true" {
@@ -20,15 +32,39 @@ func init() {
 			if _, ok := n.attrs["caption"]; !ok && n.attrs["icon"].Raw != "" {
 				p.fail(n.Line, CodeMissingAttribute, "the icon of a <group> needs a caption to stand next to")
 			}
+			if l := n.attrs["layout"]; collapsible(n) && (l.Ref || l.Raw == layoutTabbed) {
+				p.fail(n.Line, CodeConflict, `a collapsible <group> cannot have layout="tabbed": a tab strip does not fold`)
+			}
 		},
-		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS, drawText: textGroup,
-		opens:  func(n *Node, value string) bool { return collapsible(n) && (value == "true" || value == "false") },
-		reveal: func(*Node) string { return "true" },
-		keep:   keepOpened, restore: restoreOpened, settable: collapsible,
+		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS + tabsJS, css: tabsCSS, drawText: textGroup,
+		tabBody: groupTabBody, tabBodyText: groupTabBodyText,
+		// Zwijana grupa pamięta, czy jest rozwinięta; każda inna, która jej dziecko jest otwartą kartą (także
+		// zanim program przełączy ją na karty: wtedy otwiera się karta z kursorem).
+		opens: func(n *Node, value string) bool {
+			if collapsible(n) {
+				return value == "true" || value == "false"
+			}
+			return hasChild(n, value)
+		},
+		reveal: func(n, child *Node) string {
+			if collapsible(n) {
+				return "true"
+			}
+			return child.Key
+		},
+		keep: keepOpened, restore: restoreOpened,
+		settable: func(n *Node) bool {
+			return collapsible(n) || n.attrs["layout"].Raw == layoutTabbed || n.attrs["layout"].Ref
+		},
 	})
 }
 
 func collapsible(n *Node) bool { return n.attrs["collapsible"].Raw == "true" }
+
+func area(st state, n *Node) bool {
+	v, _ := st.textProp(n, "as")
+	return v == "area"
+}
 
 // groupOpen mówi, czy zwijana grupa jest rozwinięta: collapsed mówi, od czego zaczyna, a potem decyduje użytkownik.
 func groupOpen(st state, n *Node) bool {
@@ -38,7 +74,76 @@ func groupOpen(st state, n *Node) bool {
 	return n.attrs["collapsed"].Raw != "true"
 }
 
-// textGroup: ramka z podpisem w górnej krawędzi; zwinięta grupa to sam podpis.
+func renderGroup(r *renderer, n *Node, c ctx) {
+	caption := r.text(n, "caption")
+	at, visible := r.container(n)
+	inner := ctx{fallback: caption, shown: c.shown && visible}
+	plain := area(r.st, n)
+	if collapsible(n) {
+		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. collapsed mówi
+		// tylko, od czego grupa zaczyna.
+		class := "sf-group sf-collapsible"
+		if plain {
+			class = "sf-area sf-collapsible"
+		}
+		r.tag("details", with(at, a("class", class), on("open", groupOpen(r.st, n)))...)
+		r.tag("summary")
+		r.icon(r.lit(n, "icon"))
+		r.esc(caption)
+		r.copyButton(n, caption)
+		r.end("summary")
+		r.groupHint(n)
+		r.arrange(n, inner)
+		r.end("details")
+		return
+	}
+	if plain {
+		// Obszar: bez ramki; tytuł, jeśli jest, stoi nad treścią i nazywa obszar dla czytników ekranu.
+		id := r.id(n) + "-caption"
+		r.tag("div", with(at, a("class", "sf-area"), when(caption != "", a("role", "group")), when(caption != "", a("aria-labelledby", id)))...)
+		r.b.WriteString("\n")
+		if caption != "" {
+			r.tag("div", a("class", "sf-area-caption"), a("id", id))
+			r.icon(r.lit(n, "icon"))
+			r.esc(caption)
+			r.end("div")
+		}
+		r.copyButton(n, caption)
+		r.groupHint(n)
+		r.arrange(n, inner)
+		r.end("div")
+		return
+	}
+	r.tag("fieldset", with(at, a("class", "sf-group"))...)
+	if caption != "" {
+		r.tag("legend")
+		r.icon(r.lit(n, "icon"))
+		r.esc(caption)
+		r.end("legend")
+	}
+	r.copyButton(n, caption)
+	r.groupHint(n)
+	r.arrange(n, inner)
+	r.end("fieldset")
+}
+
+func (r *renderer) groupHint(n *Node) {
+	if hint := r.text(n, "hint"); hint != "" {
+		r.tag("p", a("class", "sf-hint"))
+		r.esc(hint)
+		r.end("p")
+	}
+}
+
+// groupTabBody: grupa jako karta. Ramki i tytułu nie ma, bo tytuł stoi na karcie; zostaje kopiowanie i podpowiedź.
+func groupTabBody(r *renderer, n *Node, c ctx) {
+	r.copyButton(n, r.text(n, "caption"))
+	r.groupHint(n)
+	r.arrange(n, c)
+}
+
+// textGroup: ramka z podpisem w górnej krawędzi; obszar bez ramki, z podpisem nad treścią; zwinięta grupa to
+// sam podpis.
 func textGroup(t *texter, n *Node, w int, c textCtx) block {
 	caption := t.text(n, "caption")
 	if collapsible(n) {
@@ -50,50 +155,27 @@ func textGroup(t *texter, n *Node, w int, c textCtx) block {
 		}
 		caption = t.g.expanded + " " + caption
 	}
-	var hint block
-	if h := t.text(n, "hint"); h != "" {
-		hint = wrap(h, w-4)
-	}
 	tag, dashed := groupState(t, n)
-	return t.framed(stack(hint, t.flow(n.Children, w-4)), w, caption, tag, dashed)
+	if area(t.st, n) {
+		var head block
+		if caption != "" {
+			if tag != "" {
+				caption += " " + tag
+			}
+			head = t.paintAll(styleStrong, wrap(caption, w))
+		}
+		return stack(head, groupTabBodyText(t, n, w))
+	}
+	return t.framed(groupTabBodyText(t, n, w-4), w, caption, tag, dashed)
 }
 
-func renderGroup(r *renderer, n *Node, c ctx) {
-	caption := r.text(n, "caption")
-	at, visible := r.container(n)
-	if r.lit(n, "collapsible") == "true" {
-		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. collapsed mówi
-		// tylko, od czego grupa zaczyna.
-		r.tag("details", with(at, a("class", "sf-group sf-collapsible"), on("open", groupOpen(r.st, n)))...)
-		r.tag("summary")
-		r.icon(r.lit(n, "icon"))
-		r.esc(caption)
-		r.copyButton(n, caption)
-		r.end("summary")
-		if hint := r.text(n, "hint"); hint != "" {
-			r.tag("p", a("class", "sf-hint"))
-			r.esc(hint)
-			r.end("p")
-		}
-		r.flow(n.Children, ctx{fallback: caption, shown: c.shown && visible})
-		r.end("details")
-		return
+// groupTabBodyText: podpowiedź i treść grupy, bez ramki i podpisu.
+func groupTabBodyText(t *texter, n *Node, w int) block {
+	var hint block
+	if h := t.text(n, "hint"); h != "" {
+		hint = wrap(h, w)
 	}
-	r.tag("fieldset", with(at, a("class", "sf-group"))...)
-	if caption != "" {
-		r.tag("legend")
-		r.icon(r.lit(n, "icon"))
-		r.esc(caption)
-		r.end("legend")
-	}
-	r.copyButton(n, caption)
-	if hint := r.text(n, "hint"); hint != "" {
-		r.tag("p", a("class", "sf-hint"))
-		r.esc(hint)
-		r.end("p")
-	}
-	r.flow(n.Children, ctx{fallback: caption, shown: c.shown && visible})
-	r.end("fieldset")
+	return stack(hint, t.arrange(n, w))
 }
 
 // groupState: grupa wyłączona albo tylko do odczytu (własnym atrybutem albo przez kontener wyżej) ma ramkę

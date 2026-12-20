@@ -455,7 +455,7 @@ func (t *texter) form(n *Node, w int) block {
 		head = wrap(title, w)
 		head = t.paintAll(styleStrong, append(head, strings.Repeat(t.g.title, width(head))))
 	}
-	return stack(head, t.flow(n.Children, w))
+	return stack(head, t.arrange(n, w))
 }
 
 // flow rysuje elementy jeden pod drugim, jak strona.
@@ -496,14 +496,14 @@ func (t *texter) text(n *Node, key string) string {
 func (t *texter) label(n *Node) string {
 	spec := vocabulary[n.Kind]
 	if spec.render != nil { // kontener w siatce pól (wiersz): jego własny podpis
-		return t.text(n, "label")
+		return t.text(n, "caption")
 	}
 	if spec.label != nil {
 		if mode, _ := spec.label(t.html(), n); mode == labelOwn {
 			return ""
 		}
 	}
-	label := t.text(n, "label")
+	label := t.text(n, "caption")
 	if label != "" && n.attrs["required"].Raw == "true" {
 		label += " *"
 	}
@@ -670,7 +670,7 @@ func (t *texter) where(n *Node) string {
 	for x := n; x != nil; x = t.f.parent[x] {
 		key := "caption"
 		if x == n {
-			key = "label"
+			key = "caption"
 		}
 		if s := t.text(x, key); s != "" {
 			parts = append(parts, s)

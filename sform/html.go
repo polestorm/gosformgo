@@ -18,8 +18,8 @@ func Stylesheet() string { return stylesheet + elementCSS() }
 
 // Item is one position of a choice.
 type Item struct {
-	Value string
-	Label string
+	Value   string
+	Caption string
 	// Disabled shows the item but does not let the user choose it; Hint says why, or adds a word of
 	// explanation to any item.
 	Disabled bool
@@ -101,10 +101,10 @@ func staticItems(n *Node) []Item {
 	for _, it := range n.Children {
 		v := it.attrs["value"].Raw
 		label := v
-		if l, ok := it.attrs["label"]; ok {
+		if l, ok := it.attrs["caption"]; ok {
 			label = l.Raw
 		}
-		items = append(items, Item{Value: v, Label: label, Disabled: it.attrs["enabled"].Raw == "false", Hint: it.attrs["hint"].Raw})
+		items = append(items, Item{Value: v, Caption: label, Disabled: it.attrs["enabled"].Raw == "false", Hint: it.attrs["hint"].Raw})
 	}
 	return items
 }
@@ -256,7 +256,7 @@ func (r *renderer) formElement(n *Node) {
 		r.esc(r.snap.title)
 		r.end("h1")
 	}
-	r.flow(n.Children, ctx{shown: true})
+	r.arrange(n, ctx{shown: true})
 	r.end("form")
 }
 
@@ -313,7 +313,7 @@ type control struct {
 
 func (r *renderer) field(n *Node, c ctx) {
 	spec := vocabulary[n.Kind]
-	label, hasLabel := r.st.textProp(n, "label")
+	label, hasLabel := r.st.textProp(n, "caption")
 	mode, top := labelFor, false
 	if spec.label != nil {
 		mode, top = spec.label(r, n)
@@ -379,9 +379,13 @@ func (r *renderer) field(n *Node, c ctx) {
 		state = " sf-readonly"
 	}
 
+	aboveClass := ""
+	if r.above(n) {
+		aboveClass = " sf-above"
+	}
 	switch {
 	case c.row:
-		r.tag("div", with(wrapper, a("class", "sf-cell"+r.sizing(n)+state))...)
+		r.tag("div", with(wrapper, a("class", "sf-cell"+r.sizing(n)+state+aboveClass))...)
 		writeLabel("sf-label")
 		spec.input(r, ct)
 		writeHint()
@@ -389,10 +393,10 @@ func (r *renderer) field(n *Node, c ctx) {
 		r.end("div")
 	case c.fields:
 		labelClass := "sf-label"
-		if top {
+		if top && aboveClass == "" {
 			labelClass += " sf-label-top"
 		}
-		r.tag("div", with(wrapper, a("class", "sf-field"+state))...)
+		r.tag("div", with(wrapper, a("class", "sf-field"+state+aboveClass))...)
 		writeLabel(labelClass)
 		r.tag("div", a("class", "sf-control"+r.sizing(n)))
 		spec.input(r, ct)

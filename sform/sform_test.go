@@ -27,7 +27,7 @@ func customerValues() *Values {
 		Bools: map[string]bool{"IsCompany": true, "IsPerson": false},
 		Texts: map[string]string{"Today": "2026-12-14"},
 		Sources: map[string][]Item{"Countries": {
-			{Value: "PL", Label: "Polska"}, {Value: "DE", Label: "Niemcy"}, {Value: "FR", Label: "Francja"},
+			{Value: "PL", Caption: "Polska"}, {Value: "DE", Caption: "Niemcy"}, {Value: "FR", Caption: "Francja"},
 		}},
 	}
 }
@@ -200,7 +200,7 @@ func TestErrors(t *testing.T) {
 		{"unknown attribute", wrap(`<edit name="A" style="color:red"/>`), CodeUnknownAttribute},
 		{"class attribute", wrap(`<edit name="A" class="big"/>`), CodeUnknownAttribute},
 		{"missing form name", `<form/>`, CodeMissingAttribute},
-		{"missing control name", wrap(`<edit label="A"/>`), CodeMissingAttribute},
+		{"missing control name", wrap(`<edit caption="A"/>`), CodeMissingAttribute},
 		{"bad bool", wrap(`<edit name="A" required="yes"/>`), CodeBadValue},
 		{"attribute without meaning", wrap(`<edit name="A" lines="0"/>`), CodeBadValue},
 		{"bad enum", wrap(`<edit name="A" width="200px"/>`), CodeBadValue},
@@ -219,7 +219,7 @@ func TestErrors(t *testing.T) {
 		{"choice value not listed", wrap(`<choice name="A" value="z"><item value="x"/></choice>`), CodeBadValue},
 		{"following a control that is not a check", wrap(`<edit name="A"/><edit name="B" visible="{A}"/>`), CodeBadReference},
 		{"element outside the vocabulary", wrap(`<marquee/>`), CodeUnknownElement},
-		{"column without a field", wrap(`<grid name="T"><column label="A"/></grid>`), CodeMissingAttribute},
+		{"column without a field", wrap(`<grid name="T"><column caption="A"/></grid>`), CodeMissingAttribute},
 		{"bad sort direction", wrap(`<grid name="T"><column field="A" sorted="up"/></grid>`), CodeBadValue},
 		{"field named twice", wrap(`<grid name="T"><column field="A"/><column field="A"/></grid>`), CodeDuplicateName},
 		{"grid without name", wrap(`<grid><column field="A"/></grid>`), CodeMissingAttribute},
@@ -259,7 +259,7 @@ func TestErrors(t *testing.T) {
 // Odwołanie do nazwy zadeklarowanej w formularzu nie jest wymaganiem wobec programu.
 // REQ: FMT-003
 func TestReferenceToDeclaredName(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><check name="Active" label="a"/><edit name="A" visible="{Active}"/></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><check name="Active" caption="a"/><edit name="A" visible="{Active}"/></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,9 +291,9 @@ func TestEscaping(t *testing.T) {
 }
 
 // REQ: FMT-004
-func TestPanelsHoldGroupsSideBySide(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><panels name="Both" visible="{Wide}">
-<group caption="A"><edit name="X" label="X"/></group><group caption="B"><edit name="Y" label="Y"/></group></panels></form>`))
+func TestGroupsStandSideBySide(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><group as="area" name="Both" visible="{Wide}">
+<group caption="A"><edit name="X" caption="X"/></group><group caption="B"><edit name="Y" caption="Y"/></group></group></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,15 +301,15 @@ func TestPanelsHoldGroupsSideBySide(t *testing.T) {
 	if err := form.HTML(&b, &Values{Bools: map[string]bool{"Wide": false}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := b.String(); !strings.Contains(got, `<div data-sf-vis="Both" hidden class="sf-panels">`) || strings.Count(got, `class="sf-group"`) != 2 {
-		t.Errorf("panels not rendered as a hideable container of two groups:\n%s", got)
+	if got := b.String(); !strings.Contains(got, "<div data-sf-vis=\"Both\" hidden class=\"sf-area\">\n<div class=\"sf-hz\">") || strings.Count(got, `class="sf-group"`) != 2 {
+		t.Errorf("an area not rendered as a hideable row of two groups:\n%s", got)
 	}
 }
 
 // Rdzeń nie wymienia żadnego elementu z nazwy: wszystko, co wie o kontrolce, czyta z rejestru (pkt 19a, K7).
 // REQ: API-004
 func TestCoreNamesNoElement(t *testing.T) {
-	core := []string{"sform.go", "html.go", "text.go", "layout.go", "copy.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
+	core := []string{"sform.go", "html.go", "text.go", "layout.go", "arrange.go", "copy.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
 	for _, file := range core {
 		src, err := os.ReadFile(file)
 		if err != nil {
@@ -341,8 +341,8 @@ func TestCoreNamesNoElement(t *testing.T) {
 
 // REQ: RUN-001
 func TestEveryNamedContainerBinds(t *testing.T) {
-	form, err := Parse(strings.NewReader(`<form name="F"><panels name="Both"><group name="G"><fields name="Fs">
-<row name="R"><edit name="A"/></row></fields></group></panels><tabs name="Ts"><tab name="T" caption="t"/></tabs>
+	form, err := Parse(strings.NewReader(`<form name="F"><group as="area" name="Both"><group name="G"><group as="area" name="Fs">
+<row name="R"><edit name="A"/></row></group></group></group><group as="area" layout="tabbed" name="Ts"><group name="T" caption="t"/></group>
 <buttons name="Bs"><button name="B" caption="b"/></buttons></form>`))
 	if err != nil {
 		t.Fatal(err)

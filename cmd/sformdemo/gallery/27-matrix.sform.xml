@@ -1,32 +1,32 @@
 <form name="MatrixForm" caption="Macierz" width="wide">
   <!-- Wiersz podaje w levels poziom każdego pola, po kolei od lewej. Program dostaje Row, Column i Level(). -->
-  <matrix name="Risk" label="Ryzyko" required="true" onchange="RiskChange">
-    <level value="low" label="Małe" tone="success"/>
-    <level value="medium" label="Średnie" tone="warning"/>
-    <level value="high" label="Duże" tone="danger"/>
-    <columns label="Skutek">
-      <step value="1" label="Pomijalny"/>
-      <step value="2" label="Mały"/>
-      <step value="3" label="Poważny"/>
-      <step value="4" label="Krytyczny"/>
-      <step value="5" label="Katastrofalny"/>
+  <matrix name="Risk" caption="Ryzyko" required="true" onchange="RiskChange">
+    <level value="low" caption="Małe" tone="success"/>
+    <level value="medium" caption="Średnie" tone="warning"/>
+    <level value="high" caption="Duże" tone="danger"/>
+    <columns caption="Skutek">
+      <step value="1" caption="Pomijalny"/>
+      <step value="2" caption="Mały"/>
+      <step value="3" caption="Poważny"/>
+      <step value="4" caption="Krytyczny"/>
+      <step value="5" caption="Katastrofalny"/>
     </columns>
-    <rows label="Prawdopodobieństwo">
-      <step value="5" label="Częste" levels="medium medium high high high"/>
-      <step value="4" label="Prawdopodobne" levels="low medium medium high high"/>
-      <step value="3" label="Sporadyczne" levels="low low medium medium high"/>
-      <step value="2" label="Rzadkie" levels="low low low medium medium"/>
-      <step value="1" label="Nieprawdopodobne" levels="low low low low medium"/>
+    <rows caption="Prawdopodobieństwo">
+      <step value="5" caption="Częste" levels="medium medium high high high"/>
+      <step value="4" caption="Prawdopodobne" levels="low medium medium high high"/>
+      <step value="3" caption="Sporadyczne" levels="low low medium medium high"/>
+      <step value="2" caption="Rzadkie" levels="low low low medium medium"/>
+      <step value="1" caption="Nieprawdopodobne" levels="low low low low medium"/>
     </rows>
   </matrix>
-  <matrix name="Priority" label="Bez poziomów">
-    <columns label="Ważne">
-      <step value="yes" label="Tak"/>
-      <step value="no" label="Nie"/>
+  <matrix name="Priority" caption="Bez poziomów">
+    <columns caption="Ważne">
+      <step value="yes" caption="Tak"/>
+      <step value="no" caption="Nie"/>
     </columns>
-    <rows label="Pilne">
-      <step value="yes" label="Tak"/>
-      <step value="no" label="Nie"/>
+    <rows caption="Pilne">
+      <step value="yes" caption="Tak"/>
+      <step value="no" caption="Nie"/>
     </rows>
   </matrix>
   <buttons>

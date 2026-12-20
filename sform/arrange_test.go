@@ -1,0 +1,100 @@
+package sform
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+func layoutHTML(t *testing.T, src string, v *Values) string {
+	t.Helper()
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := form.HTML(&b, v); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+// Każdy tryb układu daje swój kształt strony; fixed i captions przechodzą w dół (ADR 0046).
+// REQ: FMT-008
+func TestLayoutModes(t *testing.T) {
+	two := `<group caption="A"><edit name="X" caption="X"/></group><group caption="B"><edit name="Y" caption="Y"/></group>`
+	for _, tc := range []struct {
+		name, src string
+		want, not []string
+	}{
+		{"auto: pola w kolumnie tytułów, grupy obok siebie",
+			`<form name="F"><edit name="Top" caption="T"/>` + two + `</form>`,
+			[]string{`<div class="sf-fields">`, `<div class="sf-hz">`, `<div class="sf-hz-item"><fieldset`}, nil},
+		{"vertical: grupy pod sobą",
+			`<form name="F" layout="vertical">` + two + `</form>`,
+			[]string{`class="sf-group"`}, []string{`sf-hz`}},
+		{"horizontal: pola obok siebie, każde z tytułem w swojej komórce; grow bierze resztę",
+			`<form name="F" layout="horizontal"><edit name="X" caption="X" grow="true"/><date name="D" caption="D"/></form>`,
+			[]string{`<div class="sf-hz sf-hz-grow">`, `<div class="sf-hz-item sf-grow"><div data-sf-node="X" class="sf-cell sf-grow">`}, []string{`sf-fields`}},
+		{"tabbed: karta z grupy traci ramkę, kartą może być pojedyncza kontrolka",
+			`<form name="F"><group name="T" as="area" layout="tabbed"><group caption="Dane"><edit name="X" caption="X"/></group><edit name="N" caption="Uwagi" lines="3"/></group></form>`,
+			[]string{`data-sf-tabs="T"`, `>Dane</label>`, `>Uwagi</label>`, `class="sf-tab-radio" name="sf-F-T" id="sf-F-T-0" checked>`},
+			[]string{`<fieldset`, `<legend>`}},
+		{"fixed przechodzi w dół: kolumna tytułów, rząd i podział",
+			`<form name="F" fixed="true"><edit name="W" caption="W"/>` + two + `<split><edit name="L" caption="L"/><edit name="R" caption="R"/></split></form>`,
+			[]string{`<div class="sf-fields sf-fixed">`, `<div class="sf-hz sf-fixed">`, `class="sf-split sf-fixed"`}, nil},
+		{"captions: domyślnie pole wielowierszowe ma tytuł nad sobą, atrybut zmienia oba rodzaje",
+			`<form name="F"><edit name="A" caption="A" lines="3"/><edit name="B" caption="B"/><group as="area" captions="above"><edit name="C" caption="C"/></group></form>`,
+			[]string{`data-sf-node="A" class="sf-field sf-above"`, `data-sf-node="B" class="sf-field"><label class="sf-label"`, `data-sf-node="C" class="sf-field sf-above"`}, nil},
+		{"area: bez ramki, tytuł nazywa obszar",
+			`<form name="F"><group name="G" as="area" caption="Szukaj"><edit name="Q" caption="Q"/></group></form>`,
+			[]string{`<div data-sf-vis="G" class="sf-area" role="group" aria-labelledby="sf-F-G-caption">`, `<div class="sf-area-caption" id="sf-F-G-caption">Szukaj</div>`}, []string{`<fieldset`}},
+		{"row: jedno pole z kilku kontrolek, tytuł w kolumnie tytułów",
+			`<form name="F"><edit name="S" caption="Ulica"/><row caption="Miasto"><edit name="Z" width="narrow"/><edit name="C" grow="true"/></row></form>`,
+			[]string{`<div data-sf-vis="_2" class="sf-field"><span class="sf-label" id="sf-F-_2-label">Miasto</span>`}, nil},
+	} {
+		got := layoutHTML(t, tc.src, nil)
+		for _, w := range tc.want {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s: missing %q in\n%s", tc.name, w, got)
+			}
+		}
+		for _, n := range tc.not {
+			if strings.Contains(got, n) {
+				t.Errorf("%s: unexpected %q in\n%s", tc.name, n, got)
+			}
+		}
+	}
+}
+
+// Układ w klamrach: program przełącza ten sam kontener między kartami a jedną długą stroną.
+// REQ: FMT-008
+func TestLayoutFromTheProgram(t *testing.T) {
+	src := `<form name="F"><group name="G" as="area" layout="{Mode}"><group caption="A"><edit name="X" caption="X"/></group><group caption="B"><edit name="Y" caption="Y"/></group></group></form>`
+	if got := layoutHTML(t, src, &Values{Texts: map[string]string{"Mode": "tabbed"}}); !strings.Contains(got, `data-sf-tabs="G"`) {
+		t.Errorf("layout {Mode}=tabbed: no tabs in\n%s", got)
+	}
+	if got := layoutHTML(t, src, &Values{Texts: map[string]string{"Mode": "vertical"}}); strings.Contains(got, `sf-tab`) || strings.Contains(got, `sf-hz`) {
+		t.Errorf("layout {Mode}=vertical: tabs or a row in\n%s", got)
+	}
+}
+
+// Stare kontenery i atrybut label zniknęły; zwijana grupa nie może być kartami.
+// REQ: FMT-008
+func TestLayoutErrors(t *testing.T) {
+	for src, code := range map[string]string{
+		`<fields><edit name="A"/></fields>`:                       CodeUnknownElement,
+		`<panels><group caption="A"/></panels>`:                   CodeUnknownElement,
+		`<tabs><tab caption="A"/></tabs>`:                         CodeUnknownElement,
+		`<edit name="A" label="A"/>`:                              CodeUnknownAttribute,
+		`<group caption="A" layout="columns"/>`:                   CodeBadValue,
+		`<group caption="A" as="box"/>`:                           CodeBadValue,
+		`<group caption="A" collapsible="true" layout="tabbed"/>`: CodeConflict,
+		`<edit name="A" layout="vertical"/>`:                      CodeUnknownAttribute,
+	} {
+		_, err := Parse(strings.NewReader(`<form name="F">` + src + `</form>`))
+		if err == nil || !strings.Contains(err.Error(), code) {
+			t.Errorf("%s: error %v, want %s", src, err, code)
+		}
+	}
+}

@@ -11,15 +11,15 @@ import (
 const editForm = `<form name="EditForm">
   <grid name="Items" editable="true" insertable="true" deletable="true" readonly="{Locked}"
          onnewrow="ItemNew" onchange="ItemChange" onpost="ItemPost" ondelete="ItemDelete">
-    <column field="Name" label="Nazwa" required="true"/>
-    <column field="Amount" label="Kwota"/>
-    <column field="Issued" label="Data" editable="false"/>
-    <column field="Paid" label="Zapłacona" readonly="{PaidLocked}"/>
+    <column field="Name" caption="Nazwa" required="true"/>
+    <column field="Amount" caption="Kwota"/>
+    <column field="Issued" caption="Data" editable="false"/>
+    <column field="Paid" caption="Zapłacona" readonly="{PaidLocked}"/>
   </grid>
   <grid name="All" editable="true"/>
   <grid name="Lines" editing="always" editable="true" onpost="LinePost">
-    <column field="Name" label="Nazwa" required="true"/>
-    <column field="Amount" label="Kwota"/>
+    <column field="Name" caption="Nazwa" required="true"/>
+    <column field="Amount" caption="Kwota"/>
   </grid>
   <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>
 </form>`
@@ -300,14 +300,14 @@ func (f *labelledTarget) People() []Item {
 	if f.Items.Row() == nil {
 		return nil
 	}
-	return []Item{{Value: "jan", Label: "Jan (" + f.Items.Row().Kind + ")"}}
+	return []Item{{Value: "jan", Caption: "Jan (" + f.Items.Row().Kind + ")"}}
 }
 
 // Komórka poza edycją pokazuje to, co użytkownik zna z pola: etykietę pozycji i datę bez godziny.
 // REQ: CTL-009
 func TestCellShowsWhatTheEditorShows(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" editable="true">
-  <column field="Kind" type="choice"><item value="fix" label="Korekcja"/></column>
+  <column field="Kind" type="choice"><item value="fix" caption="Korekcja"/></column>
   <column field="Person" type="choice" source="People"/>
   <column field="Due" type="date" summary="max"/>
   <column field="At"/>
@@ -337,7 +337,7 @@ func TestCellShowsWhatTheEditorShows(t *testing.T) {
 // REQ: CTL-009
 func TestChoiceColumnSearchesLabels(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" sortable="true" filterable="true">
-  <column field="Kind" type="choice"><item value="a" label="Złomowanie"/><item value="b" label="Korekcja"/></column>
+  <column field="Kind" type="choice"><item value="a" caption="Złomowanie"/><item value="b" caption="Korekcja"/></column>
 </grid></form>`))
 	if err != nil {
 		t.Fatal(err)

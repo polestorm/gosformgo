@@ -2,73 +2,65 @@
   <!-- Wyłączone (enabled) jest blade; tylko do odczytu (readonly) ma zwykły tekst, bo jest po to, żeby go czytać.
        Stan daje grupa: obejmuje wszystko, co w niej stoi, także przyciski (ADR 0034). -->
   <row>
-    <check name="On" label="Włączone" value="true"/>
-    <check name="Locked" label="Tylko do odczytu"/>
+    <check name="On" caption="Włączone" value="true"/>
+    <check name="Locked" caption="Tylko do odczytu"/>
   </row>
-  <panels>
-    <group caption="Przełączane polami wyżej" enabled="{On}" readonly="{Locked}">
-      <fields>
-        <edit name="Name" label="Nazwa" value="Kaniula 18G"/>
-        <number name="Size" label="Ilość" value="120" unit="szt."/>
-        <choice name="Type" label="Rodzaj" value="a">
-          <item value="a" label="Wyrób"/>
-          <item value="b" label="Usługa"/>
-        </choice>
-        <choice name="Weight" label="Waga" as="radio" value="a">
-          <item value="a" label="Mała"/>
-          <item value="b" label="Duża"/>
-        </choice>
-        <check name="Urgent" label="Pilne" value="true"/>
-        <number name="Level" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
-        <checklist name="Audit" label="Kontrola">
-          <item value="q" label="Czysto?"/>
-        </checklist>
-      </fields>
-      <buttons>
-        <button name="Save" caption="Zapisz" default="true"/>
-        <button name="Close" caption="Zamknij"/>
-      </buttons>
-    </group>
-    <group caption="Tylko do odczytu" readonly="true">
-      <fields>
-        <edit name="NameRead" label="Nazwa" value="Kaniula 18G"/>
-        <number name="SizeRead" label="Ilość" value="120" unit="szt."/>
-        <choice name="TypeRead" label="Rodzaj" value="a">
-          <item value="a" label="Wyrób"/>
-          <item value="b" label="Usługa"/>
-        </choice>
-        <choice name="WeightRead" label="Waga" as="radio" value="a">
-          <item value="a" label="Mała"/>
-          <item value="b" label="Duża"/>
-        </choice>
-        <check name="UrgentRead" label="Pilne" value="true"/>
-        <number name="LevelRead" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
-        <checklist name="AuditRead" label="Kontrola">
-          <item value="q" label="Czysto?"/>
-        </checklist>
-      </fields>
-    </group>
-    <group caption="Wyłączone" enabled="false">
-      <fields>
-        <edit name="NameOff" label="Nazwa" value="Kaniula 18G"/>
-        <number name="SizeOff" label="Ilość" value="120" unit="szt."/>
-        <choice name="TypeOff" label="Rodzaj" value="a">
-          <item value="a" label="Wyrób"/>
-          <item value="b" label="Usługa"/>
-        </choice>
-        <choice name="WeightOff" label="Waga" as="radio" value="a">
-          <item value="a" label="Mała"/>
-          <item value="b" label="Duża"/>
-        </choice>
-        <check name="UrgentOff" label="Pilne" value="true"/>
-        <number name="LevelOff" label="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
-        <checklist name="AuditOff" label="Kontrola">
-          <item value="q" label="Czysto?"/>
-        </checklist>
-      </fields>
-      <buttons>
-        <button name="SaveOff" caption="Zapisz"/>
-      </buttons>
-    </group>
-  </panels>
+  <group caption="Przełączane polami wyżej" enabled="{On}" readonly="{Locked}">
+    <edit name="Name" caption="Nazwa" value="Kaniula 18G"/>
+    <number name="Size" caption="Ilość" value="120" unit="szt."/>
+    <choice name="Type" caption="Rodzaj" value="a">
+      <item value="a" caption="Wyrób"/>
+      <item value="b" caption="Usługa"/>
+    </choice>
+    <choice name="Weight" caption="Waga" as="radio" value="a">
+      <item value="a" caption="Mała"/>
+      <item value="b" caption="Duża"/>
+    </choice>
+    <check name="Urgent" caption="Pilne" value="true"/>
+    <number name="Level" caption="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
+    <checklist name="Audit" caption="Kontrola">
+      <item value="q" caption="Czysto?"/>
+    </checklist>
+    <buttons>
+      <button name="Save" caption="Zapisz" default="true"/>
+      <button name="Close" caption="Zamknij"/>
+    </buttons>
+  </group>
+  <group caption="Tylko do odczytu" readonly="true">
+    <edit name="NameRead" caption="Nazwa" value="Kaniula 18G"/>
+    <number name="SizeRead" caption="Ilość" value="120" unit="szt."/>
+    <choice name="TypeRead" caption="Rodzaj" value="a">
+      <item value="a" caption="Wyrób"/>
+      <item value="b" caption="Usługa"/>
+    </choice>
+    <choice name="WeightRead" caption="Waga" as="radio" value="a">
+      <item value="a" caption="Mała"/>
+      <item value="b" caption="Duża"/>
+    </choice>
+    <check name="UrgentRead" caption="Pilne" value="true"/>
+    <number name="LevelRead" caption="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
+    <checklist name="AuditRead" caption="Kontrola">
+      <item value="q" caption="Czysto?"/>
+    </checklist>
+  </group>
+  <group caption="Wyłączone" enabled="false">
+    <edit name="NameOff" caption="Nazwa" value="Kaniula 18G"/>
+    <number name="SizeOff" caption="Ilość" value="120" unit="szt."/>
+    <choice name="TypeOff" caption="Rodzaj" value="a">
+      <item value="a" caption="Wyrób"/>
+      <item value="b" caption="Usługa"/>
+    </choice>
+    <choice name="WeightOff" caption="Waga" as="radio" value="a">
+      <item value="a" caption="Mała"/>
+      <item value="b" caption="Duża"/>
+    </choice>
+    <check name="UrgentOff" caption="Pilne" value="true"/>
+    <number name="LevelOff" caption="Poziom" as="slider" min="0" max="10" ticks="5" value="4"/>
+    <checklist name="AuditOff" caption="Kontrola">
+      <item value="q" caption="Czysto?"/>
+    </checklist>
+    <buttons>
+      <button name="SaveOff" caption="Zapisz"/>
+    </buttons>
+  </group>
 </form>

@@ -20,7 +20,7 @@ const hubForm = `<form name="HubForm" caption="Start">
 </form>`
 
 const docForm = `<form name="DocForm" caption="Dokument" startover="true" oncreate="FormCreate">
-  <edit name="Title" label="Tytuł"/>
+  <edit name="Title" caption="Tytuł"/>
   <buttons>
     <button name="Ask" caption="Zapytaj" onclick="AskClick"/>
     <button name="Done" caption="Zamknij" onclick="DoneClick"/>

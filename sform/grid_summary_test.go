@@ -10,16 +10,16 @@ import (
 
 const summaryForm = `<form name="SumForm">
   <grid name="Items" multiselect="true" filterable="true" deletable="true">
-    <column field="Name" label="Nazwa" summary="count"/>
-    <column field="Issued" label="Data" summary="max"/>
-    <column field="Amount" label="Kwota" summary="sum"/>
-    <column field="Paid" label="Zapłacona"/>
+    <column field="Name" caption="Nazwa" summary="count"/>
+    <column field="Issued" caption="Data" summary="max"/>
+    <column field="Amount" caption="Kwota" summary="sum"/>
+    <column field="Paid" caption="Zapłacona"/>
   </grid>
   <grid name="Paged" pagesize="2">
-    <column field="Name" label="Nazwa"/>
-    <column field="Amount" label="Kwota" type="number" decimals="1" summary="avg"/>
+    <column field="Name" caption="Nazwa"/>
+    <column field="Amount" caption="Kwota" type="number" decimals="1" summary="avg"/>
   </grid>
-  <grid name="Plain"><column field="Name" label="Nazwa"/></grid>
+  <grid name="Plain"><column field="Name" caption="Nazwa"/></grid>
   <buttons><button name="Go" caption="Dalej" enabled="{HasChecked}" onclick="GoClick"/></buttons>
 </form>`
 

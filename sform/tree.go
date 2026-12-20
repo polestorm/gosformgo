@@ -37,9 +37,9 @@ type Tree[R any] struct {
 // node's value attribute, Parent the value of the node it stands in (empty for a root) and Label the text the
 // tree shows. The program can read the chosen node with Current, and replace Rows like in any tree.
 type TreeNode struct {
-	Value  string `sform:"key"`
-	Parent string `sform:"parent"`
-	Label  string
+	Value   string `sform:"key"`
+	Parent  string `sform:"parent"`
+	Caption string
 }
 
 // treeState to stan widoku: co jest zwinięte. Klucze, nie numery, więc przetrwa podmianę Rows.
@@ -206,7 +206,7 @@ func init() {
 
 // node: węzeł drzewa stałego. Węzły zagnieżdżają się w sobie; value jest kluczem, label tekstem.
 func init() {
-	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "collapsed": boolLit}, children: []string{"node"}})
+	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "collapsed": boolLit}, children: []string{"node"}})
 }
 
 // checkTree: kolumny opisują zapisy programu, węzły są zapisami z pliku; jedno albo drugie. Wartości węzłów
@@ -253,10 +253,10 @@ func fillTree(t treeBinding, nodes []*Node) {
 		for _, nd := range list {
 			v := nd.attrs["value"].Raw
 			label := v
-			if l, ok := nd.attrs["label"]; ok {
+			if l, ok := nd.attrs["caption"]; ok {
 				label = l.Raw
 			}
-			rows.Set(reflect.Append(rows, reflect.ValueOf(TreeNode{Value: v, Parent: parent, Label: label})))
+			rows.Set(reflect.Append(rows, reflect.ValueOf(TreeNode{Value: v, Parent: parent, Caption: label})))
 			if c, ok := nd.attrs["collapsed"]; ok {
 				st.setOpen(v, c.Raw != "true")
 			}
@@ -376,7 +376,7 @@ func renderTree(r *renderer, n *Node, c ctx) {
 			r.b.WriteString("<thead><tr>")
 			for _, col := range cols {
 				r.tag("th", a("scope", "col"), when(num[col.attrs["field"].Raw], a("class", "sf-num")))
-				r.esc(r.text(col, "label"))
+				r.esc(r.text(col, "caption"))
 				r.b.WriteString("</th>")
 			}
 			r.b.WriteString("</tr></thead>\n")
@@ -481,7 +481,7 @@ func textTree(t *texter, n *Node, w int, c textCtx) block {
 	var head []string
 	if cols := treeColumns(n); len(cols) > 1 {
 		for _, col := range cols {
-			head = append(head, t.text(col, "label"))
+			head = append(head, t.text(col, "caption"))
 		}
 	}
 	var rows [][]string

@@ -11,7 +11,7 @@ import (
 // TestTextCommand: polecenie text rysuje plik w podanej szerokości i zestawie znaków; kolory tylko na życzenie.
 func TestTextCommand(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "order.sform.xml")
-	if err := os.WriteFile(path, []byte(`<form name="Order" caption="Zamówienie"><edit label="Uwagi" value="{Note}"/></form>`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`<form name="Order" caption="Zamówienie"><edit caption="Uwagi" value="{Note}"/></form>`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	data := filepath.Join(t.TempDir(), "values.json")

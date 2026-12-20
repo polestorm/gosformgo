@@ -2,21 +2,28 @@ package sform
 
 func init() {
 	register("row", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"label": textRef}), container: true,
+		attrs: attrs(stateAttrs, map[string]attrSpec{"caption": textRef}), container: true, compound: true,
 		children: []string{"button", "@control"}, flow: true,
 		goType: panelType, bind: bindPanel, render: renderRow, drawText: textRow,
 	})
 }
 
 func renderRow(r *renderer, n *Node, c ctx) {
-	label := r.text(n, "label")
+	label := r.text(n, "caption")
 	at, visible := r.container(n)
 	inner := ctx{row: true, fallback: label, shown: c.shown && visible}
 	if inner.fallback == "" {
 		inner.fallback = c.fallback
 	}
-	if c.fields {
-		r.tag("div", with(at, a("class", "sf-field"))...)
+	if c.fields || c.row {
+		class := "sf-field"
+		if c.row {
+			class = "sf-cell"
+		}
+		if r.above(n) {
+			class += " sf-above"
+		}
+		r.tag("div", with(at, a("class", class))...)
 		r.tag("span", a("class", "sf-label"), a("id", r.id(n)+"-label"))
 		r.esc(label)
 		r.end("span")

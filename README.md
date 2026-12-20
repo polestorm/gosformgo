@@ -33,10 +33,8 @@ is ordinary Go:
 
 ```xml
 <form name="CustomerForm" caption="Customer" onshow="FormShow">
-  <fields>
-    <edit name="Name" label="Name" required="true"/>
-    <edit name="NIP" label="Tax number" format="nip"/>
-  </fields>
+  <edit name="Name" caption="Name" required="true"/>
+  <edit name="NIP" caption="Tax number" format="nip"/>
   <buttons>
     <button name="Save" caption="Save" default="true" onclick="SaveClick"/>
   </buttons>
@@ -80,8 +78,9 @@ Where it is weaker, by design or for now:
 ## Contents
 
 - `sform/`: the library: parser and contract, HTML and plain-text renderers, binding and the event server. Each
-  element lives in its own file and registers itself; the core names none of them. The elements: `form`, `fields`,
-  `row`, `columns`, `panels`, `group`, `tabs`, `buttons`; `edit` (also multi-line, password and formatted text),
+  element lives in its own file and registers itself; the core names none of them. The elements: `form`,
+  `group` (a framed family or a plain area; its children stand under each other, side by side or on tabs), `row`,
+  `columns`, `buttons`, `split`; `edit` (also multi-line, password and formatted text),
   `number` (also money, quantity and a slider), `date`, `check`, `choice`, `lookup`, `file`, `files`, `note`,
   `progress`, `button`; `grid` (browse, filter, sort, edit, totals), `tree`, `calendar`, `matrix`, `checklist`,
   `stages`, `sortlist`, `transfer`, `viewer`, `history`, `signature`;

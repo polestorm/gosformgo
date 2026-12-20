@@ -140,7 +140,7 @@ func (f *NonconformityForm) Title() string {
 func (f *NonconformityForm) Stages() []sform.Item {
 	var out []sform.Item
 	for i, s := range ncStages {
-		it := sform.Item{Value: s.value, Label: s.name}
+		it := sform.Item{Value: s.value, Caption: s.name}
 		if at := f.entered[i]; !at.IsZero() {
 			it.Hint = at.Format("02.01, 15:04")
 		}
@@ -174,21 +174,21 @@ func (f *NonconformityForm) BatchSize() sform.Decimal {
 }
 
 func (f *NonconformityForm) People() []sform.Item {
-	return []sform.Item{{Value: "anna", Label: "Anna Wilk"}, {Value: "ewa", Label: "Ewa Sowa"}, {Value: "jan", Label: "Jan Kos"},
-		{Value: "marek", Label: "Marek Dąb"}, {Value: "ola", Label: "Ola Brzoza"}}
+	return []sform.Item{{Value: "anna", Caption: "Anna Wilk"}, {Value: "ewa", Caption: "Ewa Sowa"}, {Value: "jan", Caption: "Jan Kos"},
+		{Value: "marek", Caption: "Marek Dąb"}, {Value: "ola", Caption: "Ola Brzoza"}}
 }
 
 // Decisions: przeróbka i złomowanie dotyczą wyrobu, a zwrot tylko dostawy.
 func (f *NonconformityForm) Decisions() []sform.Item {
 	if !f.ConcernsBatch() {
-		return []sform.Item{{Value: "correct", Label: "Poprawa procesu"}, {Value: "accept", Label: "Bez dalszych działań"}}
+		return []sform.Item{{Value: "correct", Caption: "Poprawa procesu"}, {Value: "accept", Caption: "Bez dalszych działań"}}
 	}
-	return []sform.Item{{Value: "rework", Label: "Przeróbka"}, {Value: "concession", Label: "Przyjęcie w ramach zezwolenia"},
-		{Value: "return", Label: "Zwrot do dostawcy", Disabled: f.Source.Value != "delivery", Hint: "tylko dostawa"}, {Value: "scrap", Label: "Złomowanie"}}
+	return []sform.Item{{Value: "rework", Caption: "Przeróbka"}, {Value: "concession", Caption: "Przyjęcie w ramach zezwolenia"},
+		{Value: "return", Caption: "Zwrot do dostawcy", Disabled: f.Source.Value != "delivery", Hint: "tylko dostawa"}, {Value: "scrap", Caption: "Złomowanie"}}
 }
 
 func (f *NonconformityForm) ActionKinds() []sform.Item {
-	return []sform.Item{{Value: "correction", Label: "Korekcja"}, {Value: "corrective", Label: "Korygujące"}}
+	return []sform.Item{{Value: "correction", Caption: "Korekcja"}, {Value: "corrective", Caption: "Korygujące"}}
 }
 
 // SourceChange: decyzja zależy od źródła, więc po jego zmianie trzeba ją podjąć od nowa.
@@ -262,7 +262,7 @@ func (f *NonconformityForm) ApprovalSign() {
 func (f *NonconformityForm) decisionName() string {
 	for _, it := range f.Decisions() {
 		if it.Value == f.Decision.Value {
-			return it.Label
+			return it.Caption
 		}
 	}
 	return f.Decision.Value

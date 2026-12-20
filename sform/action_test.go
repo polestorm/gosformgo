@@ -16,9 +16,7 @@ const actionForm = `<form name="ActionForm" events="by-name">
   <toolbar>
     <tool name="NextTool" icon="right" caption="Następny" type="next"/>
   </toolbar>
-  <fields>
-    <edit name="Title" label="Tytuł" required="true"/>
-  </fields>
+    <edit name="Title" caption="Tytuł" required="true"/>
   <buttons>
     <button name="Cancel" caption="Anuluj" type="cancel"/>
     <button name="Save" caption="Zapisz" type="save"/>
@@ -91,7 +89,7 @@ func TestActionChecked(t *testing.T) {
 	for source, code := range map[string]string{
 		`<buttons><button name="B" caption="B" type="save" onclick="BClick"/></buttons>`: CodeConflict,
 		`<buttons><button name="B" caption="B" type="print"/></buttons>`:                 CodeBadValue,
-		`<fields><edit name="E" label="E" type="save"/></fields>`:                        CodeUnknownAttribute,
+		`<edit name="E" caption="E" type="save"/>`:                                       CodeUnknownAttribute,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {

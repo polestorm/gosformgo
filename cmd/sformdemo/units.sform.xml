@@ -1,26 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="UnitsForm" caption="Struktura organizacji" oncreate="FormCreate">
-  <panels>
-    <group>
-      <tree name="Units" caption="Jednostki" onselect="UnitSelect">
-        <column field="Name" label="Nazwa"/>
-        <column field="Head" label="Kierownik"/>
-        <column field="People" label="Osób"/>
-      </tree>
-      <buttons>
-        <button name="Expand" caption="Rozwiń" onclick="ExpandClick"/>
-        <button name="Collapse" caption="Zwiń" onclick="CollapseClick"/>
-        <button name="AddUnit" caption="Dodaj podległą" icon="add" enabled="{HasUnit}" onclick="AddUnitClick"/>
-      </buttons>
-    </group>
-    <group caption="Wskazana jednostka">
-      <fields>
-        <edit name="UnitName" label="Nazwa" enabled="{HasUnit}" onchange="UnitChange"/>
-        <edit name="UnitHead" label="Kierownik" enabled="{HasUnit}" onchange="UnitChange"/>
-      </fields>
-      <note name="Path"/>
-    </group>
-  </panels>
+  <group>
+    <tree name="Units" caption="Jednostki" onselect="UnitSelect">
+      <column field="Name" caption="Nazwa"/>
+      <column field="Head" caption="Kierownik"/>
+      <column field="People" caption="Osób"/>
+    </tree>
+    <buttons>
+      <button name="Expand" caption="Rozwiń" onclick="ExpandClick"/>
+      <button name="Collapse" caption="Zwiń" onclick="CollapseClick"/>
+      <button name="AddUnit" caption="Dodaj podległą" icon="add" enabled="{HasUnit}" onclick="AddUnitClick"/>
+    </buttons>
+  </group>
+  <group caption="Wskazana jednostka">
+    <edit name="UnitName" caption="Nazwa" enabled="{HasUnit}" onchange="UnitChange"/>
+    <edit name="UnitHead" caption="Kierownik" enabled="{HasUnit}" onchange="UnitChange"/>
+    <note name="Path"/>
+  </group>
   <buttons>
     <button name="CloseForm" caption="Zamknij" icon="close" cancel="true" result="closed"/>
   </buttons>

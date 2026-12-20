@@ -133,15 +133,15 @@ func findCustomers(text string) []InvoiceCustomer {
 }
 
 func (f *InvoiceForm) Currencies() []sform.Item {
-	return []sform.Item{{Value: "PLN", Label: "PLN"}, {Value: "EUR", Label: "EUR"}, {Value: "USD", Label: "USD"}}
+	return []sform.Item{{Value: "PLN", Caption: "PLN"}, {Value: "EUR", Caption: "EUR"}, {Value: "USD", Caption: "USD"}}
 }
 
 func (f *InvoiceForm) Units() []sform.Item {
-	return []sform.Item{{Value: "szt.", Label: "szt."}, {Value: "godz.", Label: "godz."}, {Value: "kg", Label: "kg"}}
+	return []sform.Item{{Value: "szt.", Caption: "szt."}, {Value: "godz.", Caption: "godz."}, {Value: "kg", Caption: "kg"}}
 }
 
 func (f *InvoiceForm) VatRates() []sform.Item {
-	return []sform.Item{{Value: "23", Label: "23%"}, {Value: "8", Label: "8%"}, {Value: "5", Label: "5%"}, {Value: "0", Label: "0%"}}
+	return []sform.Item{{Value: "23", Caption: "23%"}, {Value: "8", Caption: "8%"}, {Value: "5", Caption: "5%"}, {Value: "0", Caption: "0%"}}
 }
 
 func (f *InvoiceForm) CurrencyCode() string { return f.Currency.Value }

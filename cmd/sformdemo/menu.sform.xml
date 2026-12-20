@@ -1,26 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="MenuForm" caption="StormForm: przykłady">
-  <panels>
-    <group caption="Formularze">
-      <buttons>
-        <button name="Customer" caption="Kontrahent" icon="company" onclick="CustomerClick"/>
-        <button name="Invoices" caption="Lista faktur" icon="list" onclick="InvoicesClick"/>
-        <button name="Invoice" caption="Faktura" icon="invoice" onclick="InvoiceClick"/>
-        <button name="Units" caption="Struktura" icon="structure" onclick="UnitsClick"/>
-        <button name="Plan" caption="Plan audytów" icon="date" onclick="PlanClick"/>
-        <button name="Nonconformity" caption="Niezgodność" icon="warning" onclick="NonconformityClick"/>
-        <button name="Certificate" caption="Certyfikat" icon="certificate" onclick="CertificateClick"/>
-      </buttons>
-    </group>
-    <group caption="Długa operacja">
-      <fields>
-        <number name="Count" label="Liczba faktur" value="20"/>
-      </fields>
-      <progress name="Sending" label="Wysyłka" visible="false"/>
-      <note name="Result" visible="false" var="visible"/>
-      <buttons>
-        <button name="Send" caption="Wyślij" icon="send" default="true" onclick="SendClick"/>
-      </buttons>
-    </group>
-  </panels>
+  <group caption="Formularze">
+    <buttons>
+      <button name="Customer" caption="Kontrahent" icon="company" onclick="CustomerClick"/>
+      <button name="Invoices" caption="Lista faktur" icon="list" onclick="InvoicesClick"/>
+      <button name="Invoice" caption="Faktura" icon="invoice" onclick="InvoiceClick"/>
+      <button name="Units" caption="Struktura" icon="structure" onclick="UnitsClick"/>
+      <button name="Plan" caption="Plan audytów" icon="date" onclick="PlanClick"/>
+      <button name="Nonconformity" caption="Niezgodność" icon="warning" onclick="NonconformityClick"/>
+      <button name="Certificate" caption="Certyfikat" icon="certificate" onclick="CertificateClick"/>
+    </buttons>
+  </group>
+  <group caption="Długa operacja">
+    <number name="Count" caption="Liczba faktur" value="20"/>
+    <progress name="Sending" caption="Wysyłka" visible="false"/>
+    <note name="Result" visible="false" var="visible"/>
+    <buttons>
+      <button name="Send" caption="Wyślij" icon="send" default="true" onclick="SendClick"/>
+    </buttons>
+  </group>
 </form>

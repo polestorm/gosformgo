@@ -30,13 +30,13 @@ func inputCheck(r *renderer, ct control) {
 	r.tag("input", with(r.common(ct), a("type", "checkbox"), on("checked", ct.checked),
 		on("disabled", ct.enabled && ct.readonly))...)
 	r.b.WriteString(" ")
-	r.esc(r.text(ct.n, "label"))
+	r.esc(r.text(ct.n, "caption"))
 	r.end("label")
 }
 
 // textCheck: znacznik i etykieta; „tylko do odczytu” wygląda jak wyłączone, jak na stronie.
 func textCheck(t *texter, ct control, w int, c textCtx) block {
-	label := t.text(ct.n, "label")
+	label := t.text(ct.n, "caption")
 	if label != "" && ct.n.attrs["required"].Raw == "true" {
 		label += " *"
 	}

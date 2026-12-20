@@ -1,6 +1,4 @@
 <form name="FilesForm" caption="Pliki i załączniki">
-  <fields>
-    <file name="Certificate" label="Jeden plik" accept="pdf,pem,txt"/>
-    <files name="Attachments" label="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka naraz." onchange="AttachmentsChange" confirmdelete="Usunąć ten plik?"/>
-  </fields>
+  <file name="Certificate" caption="Jeden plik" accept="pdf,pem,txt"/>
+  <files name="Attachments" caption="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka naraz." onchange="AttachmentsChange" confirmdelete="Usunąć ten plik?"/>
 </form>

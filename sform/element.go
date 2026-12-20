@@ -123,7 +123,13 @@ type element struct {
 	// Element, który pokazuje tylko część treści (zakładki, zwijana grupa): opens mówi, czy taki stan jest
 	// możliwy, a reveal podaje stan, w którym widać dane dziecko.
 	opens  func(n *Node, value string) bool
-	reveal func(child *Node) string
+	reveal func(n, child *Node) string
+	// Układ (ADR 0046): region staje w trybie auto obok innych takich, compound to pole złożone z kilku kontrolek
+	// (stoi w kolumnie tytułów), a tabBody rysuje treść elementu jako kartę, bez własnej ramki i tytułu.
+	region      bool
+	compound    bool
+	tabBody     func(r *renderer, n *Node, c ctx)
+	tabBodyText func(t *texter, n *Node, w int) block
 	// attrsFor zastępuje attrs, gdy lista atrybutów zależy od wartości innego atrybutu (rodzaj edytora
 	// kolumny); attrHint dopowiada, czego brakuje, gdy atrybut nie jest dozwolony.
 	attrsFor func(raw []xml.Attr) map[string]attrSpec
@@ -231,13 +237,14 @@ var hints = map[string]attrSpec{"width": enum("narrow", "wide"), "grow": boolLit
 
 // Atrybuty wspólne kontrolek z wartością.
 var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
-	"label":    textRef,
+	"caption":  textRef,
 	"hint":     textRef,
 	"enabled":  lock(boolRef),
 	"readonly": lock(boolRef),
 	"required": boolLit,
 	"update":   down(enum("commit", "typing")),
 	"onchange": event,
+	"captions": captionsAttr,
 })
 
 // Typ wspólny nazwanych kontenerów po stronie programu.
@@ -253,6 +260,7 @@ func init() {
 			"width":    enum("wide"), // miejsce na szeroką tabelę
 			"copyable": boolLit,
 			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
+			"layout":   enum(layouts...), "fixed": fixedAttr, "captions": captionsAttr,
 		},
 		children: []string{"@top", "@flow", "@bottom"}, container: true, root: true,
 	})

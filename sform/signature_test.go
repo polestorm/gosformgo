@@ -10,22 +10,22 @@ import (
 
 const signedForm = `<form name="CardForm">
   <group name="Content">
-    <edit name="Subject" label="Temat" required="true"/>
-    <edit name="Text" label="Opis" lines="4"/>
-    <number name="Amount" label="Ilość" unit="szt." format="quantity"/>
-    <date name="Day" label="Dzień"/>
-    <check name="Urgent" label="Pilne"/>
-    <choice name="Weight" label="Waga"><item value="s" label="Mała"/><item value="b" label="Duża"/></choice>
-    <choice name="Kinds" label="Rodzaje" multiple="true"><item value="x" label="Iks"/><item value="y" label="Igrek"/></choice>
-    <files name="Scans" label="Skany"/>
-    <transfer name="Team" label="Zespół" ordered="true"><item value="a" label="Anna"/><item value="e" label="Ewa"/></transfer>
-    <checklist name="Audit" label="Audyt"><item value="q" label="Czysto?"/></checklist>
-    <grid name="Rows" caption="Pozycje" editable="true"><column field="Name"/><column field="Kind" type="choice"><item value="k" label="Korekta"/></column></grid>
-    <edit name="Secret" label="Hasło" secret="true"/>
+    <edit name="Subject" caption="Temat" required="true"/>
+    <edit name="Text" caption="Opis" lines="4"/>
+    <number name="Amount" caption="Ilość" unit="szt." format="quantity"/>
+    <date name="Day" caption="Dzień"/>
+    <check name="Urgent" caption="Pilne"/>
+    <choice name="Weight" caption="Waga"><item value="s" caption="Mała"/><item value="b" caption="Duża"/></choice>
+    <choice name="Kinds" caption="Rodzaje" multiple="true"><item value="x" caption="Iks"/><item value="y" caption="Igrek"/></choice>
+    <files name="Scans" caption="Skany"/>
+    <transfer name="Team" caption="Zespół" ordered="true"><item value="a" caption="Anna"/><item value="e" caption="Ewa"/></transfer>
+    <checklist name="Audit" caption="Audyt"><item value="q" caption="Czysto?"/></checklist>
+    <grid name="Rows" caption="Pozycje" editable="true"><column field="Name"/><column field="Kind" type="choice"><item value="k" caption="Korekta"/></column></grid>
+    <edit name="Secret" caption="Hasło" secret="true"/>
   </group>
-  <edit name="Outside" label="Poza podpisem"/>
-  <signature name="Approval" label="Zatwierdzenie" meaning="Zatwierdzam." covers="Content" required="true" onsign="ApprovalSign"/>
-  <signature name="Second" label="Drugi" onsign="SecondSign" required="true"/>
+  <edit name="Outside" caption="Poza podpisem"/>
+  <signature name="Approval" caption="Zatwierdzenie" meaning="Zatwierdzam." covers="Content" required="true" onsign="ApprovalSign"/>
+  <signature name="Second" caption="Drugi" onsign="SecondSign" required="true"/>
   <history name="History"/>
   <button name="Done" caption="Gotowe" default="true" onclick="DoneClick"/>
 </form>`

@@ -1,33 +1,29 @@
 <form name="OverviewForm" caption="Przegląd" focus="Title">
   <!-- Zmień coś po lewej: podgląd odświeży się sam. -->
-  <panels>
-    <group caption="Pola">
-      <fields>
-        <edit name="Title" label="Tytuł" required="true" placeholder="np. Audyt dostawcy"/>
-        <number name="Budget" label="Budżet" format="money" unit="zł" value="1250"/>
-        <date name="Due" label="Termin"/>
-        <choice name="Kind" label="Rodzaj">
-          <item value="audit" label="Audyt"/>
-          <item value="review" label="Przegląd"/>
-        </choice>
-        <lookup name="Supplier" label="Dostawca" placeholder="wpisz np. 12">
-          <column field="Name" label="Nazwa"/>
-          <column field="City" label="Miasto"/>
-        </lookup>
-        <check name="Urgent" label="Pilne"/>
-      </fields>
-    </group>
-    <group caption="Struktura">
-      <tree name="Units">
-        <column field="Unit" label="Jednostka"/>
-        <column field="Head" label="Kierownik"/>
-      </tree>
-    </group>
-  </panels>
+  <group caption="Pola">
+    <edit name="Title" caption="Tytuł" required="true" placeholder="np. Audyt dostawcy"/>
+    <number name="Budget" caption="Budżet" format="money" unit="zł" value="1250"/>
+    <date name="Due" caption="Termin"/>
+    <choice name="Kind" caption="Rodzaj">
+      <item value="audit" caption="Audyt"/>
+      <item value="review" caption="Przegląd"/>
+    </choice>
+    <lookup name="Supplier" caption="Dostawca" placeholder="wpisz np. 12">
+      <column field="Name" caption="Nazwa"/>
+      <column field="City" caption="Miasto"/>
+    </lookup>
+    <check name="Urgent" caption="Pilne"/>
+  </group>
+  <group caption="Struktura">
+    <tree name="Units">
+      <column field="Unit" caption="Jednostka"/>
+      <column field="Head" caption="Kierownik"/>
+    </tree>
+  </group>
   <grid name="Actions" caption="Działania" editable="true" insertable="true" deletable="true" editing="always">
-    <column field="Action" label="Działanie" required="true"/>
-    <column field="Hours" label="Godziny" type="number" as="spinner" step="0.5" min="0" decimals="1" summary="sum"/>
-    <column field="Done" label="Wykonane" type="check"/>
+    <column field="Action" caption="Działanie" required="true"/>
+    <column field="Hours" caption="Godziny" type="number" as="spinner" step="0.5" min="0" decimals="1" summary="sum"/>
+    <column field="Done" caption="Wykonane" type="check"/>
   </grid>
   <buttons>
     <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>

@@ -20,17 +20,14 @@ Opis
 │                                              │
 │                                              │
 └──────────────────────────────────────────────┘
-
 Tylko do odczytu
 Pole, którego **nie można** zmienić, pokazuje
 gotowy tekst.
-
 Bez formatowania
 ┌──────────────────────────────────────────────┐
 │                                              │
 │                                              │
 │                                              │
 └──────────────────────────────────────────────┘
-
 Kod wyrobu (bez sprawdzania)
 ▕XKR-22b                                       ▏

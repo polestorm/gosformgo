@@ -9,13 +9,11 @@ import (
 )
 
 const browseForm = `<form name="PickForm">
-  <fields>
-    <lookup name="Customer" label="Nabywca" browse="dialog" onchange="CustomerChange">
-      <column field="Name" label="Nazwa &quot;pełna&quot;"/>
-      <column field="City" label="Miasto"/>
+    <lookup name="Customer" caption="Nabywca" browse="dialog" onchange="CustomerChange">
+      <column field="Name" caption="Nazwa &quot;pełna&quot;"/>
+      <column field="City" caption="Miasto"/>
     </lookup>
-    <lookup name="Plain" label="Bez okna" display="Name"/>
-  </fields>
+    <lookup name="Plain" caption="Bez okna" display="Name"/>
 </form>`
 
 type browseCustomer struct{ Name, City string }
@@ -168,11 +166,11 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 
 // REQ: CTL-048
 func TestLookupBrowseChecked(t *testing.T) {
-	if _, err := Parse(strings.NewReader(`<form name="F"><fields><lookup name="L" label="L" display="Name" browse="popup"/></fields></form>`)); err == nil || !strings.Contains(err.Error(), CodeBadValue) {
+	if _, err := Parse(strings.NewReader(`<form name="F"><lookup name="L" caption="L" display="Name" browse="popup"/></form>`)); err == nil || !strings.Contains(err.Error(), CodeBadValue) {
 		t.Errorf("browse takes only dialog: %v", err)
 	}
 	// Zapis bez pola z kolumny: okno nie powstanie, więc App.Add zgłasza niezgodność od razu (K3).
-	form, err := Parse(strings.NewReader(`<form name="G"><fields><lookup name="L" label="L" browse="dialog"><column field="Missing" label="X"/></lookup></fields></form>`))
+	form, err := Parse(strings.NewReader(`<form name="G"><lookup name="L" caption="L" browse="dialog"><column field="Missing" caption="X"/></lookup></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

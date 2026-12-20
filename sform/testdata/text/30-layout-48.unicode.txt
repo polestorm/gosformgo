@@ -1,13 +1,47 @@
-Układ: grupy, siatka, wiersz
-════════════════════════════
+Układ: obok siebie, pod sobą, stały
+═══════════════════════════════════
 
-┌─ Siatka pól w dwóch kolumnach ───────────────┐
+┌─ Dane osobiste ──────────────────────────────┐
 │ Imię                                         │
 │ ▕                                          ▏ │
 │ Nazwisko                                     │
 │ ▕                                          ▏ │
+│ Data urodzenia                               │
+│ ▕               ▦▏                           │
+└──────────────────────────────────────────────┘
+
+┌─ Adres ──────────────────────────────────────┐
+│ Ulica                                        │
+│ ▕                                          ▏ │
 │ Kod i miasto                                 │
 │ ▕              ▏  ▕                        ▏ │
+└──────────────────────────────────────────────┘
+
+Wyszukiwanie: pola w jednym rzędzie, tytuły nad
+nimi.
+
+Wyszukiwanie
+
+Szukaj
+▕                                              ▏
+
+Od
+▕               ▦▏
+
+Do
+▕               ▦▏
+
+Dwie kolumny poniżej zostają obok siebie także w
+wąskim oknie.
+
+┌─ Lewa kolumna (stała) ───────────────────────┐
+│ Pole                                         │
+│ ▕                                          ▏ │
+└──────────────────────────────────────────────┘
+
+┌─ Prawa kolumna (stała) ──────────────────────┐
+│ Pole                                         │
+│ ▕                                          ▏ │
 └──────────────────────────────────────────────┘
 
 ☐ Produkcja trwa
@@ -24,7 +58,6 @@ Układ: grupy, siatka, wiersz
 ┌┄ Zatwierdzone: tylko do odczytu ┄┄┄┄┄┄ [RO] ┄┐
 ┆ Zatwierdził                                  ┆
 ┆ Anna Wilk                                    ┆
-┆                                              ┆
 ┆ Wynik                                        ┆
 ┆ Zgodny                                       ┆
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

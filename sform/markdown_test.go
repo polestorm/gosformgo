@@ -10,8 +10,8 @@ type writingTarget struct{ Text, Done Edit }
 
 func writingForm(t *testing.T) (*Runtime, *writingTarget, *Form) {
 	t.Helper()
-	form, err := Parse(strings.NewReader(`<form name="F"><edit name="Text" label="Opis" lines="5" format="markdown" maxlength="40"/>
-<edit name="Done" label="Gotowe" lines="3" format="markdown" readonly="true"/></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><edit name="Text" caption="Opis" lines="5" format="markdown" maxlength="40"/>
+<edit name="Done" caption="Gotowe" lines="3" format="markdown" readonly="true"/></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -39,7 +39,7 @@ func (f *Form) opening(key string) (nodes []*Node, values []string) {
 		for _, ch := range n.Children {
 			if walk(ch) {
 				if reveal := vocabulary[n.Kind].reveal; reveal != nil {
-					nodes, values = append(nodes, n), append(values, reveal(ch))
+					nodes, values = append(nodes, n), append(values, reveal(n, ch))
 				}
 				return true
 			}

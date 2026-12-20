@@ -1,9 +1,10 @@
 <form class="sf-form" data-sform="CustomerForm" novalidate spellcheck="false">
 <h1 class="sf-title">Kontrahent</h1>
-<div data-sf-vis="_2" class="sf-tabs">
+<div data-sf-vis="_2" class="sf-area">
+<div class="sf-tabs" data-sf-tabs="_2">
 <input data-sf-vis="_3" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-0" checked><label data-sf-vis="_3" class="sf-tab-label" for="sf-CustomerForm-_2-0">Dane podstawowe</label>
 <div data-sf-vis="_3" class="sf-tab-panel">
-<div data-sf-vis="_4" class="sf-fields">
+<div class="sf-fields">
 <div data-sf-node="Name" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Name">Nazwa <span class="sf-req" aria-hidden="true">*</span></label>
 <div class="sf-control"><input id="sf-CustomerForm-Name" name="Name" data-sf-value="Name" required maxlength="200" type="text" class="sf-input">
 </div>
@@ -41,15 +42,15 @@
 </div>
 </div>
 </div>
-<input data-sf-vis="_7" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-1"><label data-sf-vis="_7" class="sf-tab-label" for="sf-CustomerForm-_2-1">Adres</label>
-<div data-sf-vis="_7" class="sf-tab-panel">
-<div data-sf-vis="_8" class="sf-fields">
+<input data-sf-vis="_6" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-1"><label data-sf-vis="_6" class="sf-tab-label" for="sf-CustomerForm-_2-1">Adres</label>
+<div data-sf-vis="_6" class="sf-tab-panel">
+<div class="sf-fields">
 <div data-sf-node="Street" class="sf-field"><label class="sf-label" for="sf-CustomerForm-Street">Ulica i numer</label>
 <div class="sf-control"><input id="sf-CustomerForm-Street" name="Street" data-sf-value="Street" type="text" class="sf-input">
 </div>
 </div>
-<div data-sf-vis="_9" class="sf-field"><span class="sf-label" id="sf-CustomerForm-_9-label">Kod i miejscowość</span>
-<div class="sf-row" role="group" aria-labelledby="sf-CustomerForm-_9-label">
+<div data-sf-vis="_7" class="sf-field"><span class="sf-label" id="sf-CustomerForm-_7-label">Kod i miejscowość</span>
+<div class="sf-row" role="group" aria-labelledby="sf-CustomerForm-_7-label">
 <div data-sf-node="PostalCode" class="sf-cell sf-w-narrow"><input id="sf-CustomerForm-PostalCode" name="PostalCode" data-sf-value="PostalCode" aria-label="Kod i miejscowość" data-format="postal-code-pl" spellcheck="false" type="text" class="sf-input" inputmode="numeric">
 </div>
 <div data-sf-node="City" class="sf-cell sf-grow"><input id="sf-CustomerForm-City" name="City" data-sf-value="City" aria-label="Kod i miejscowość" type="text" class="sf-input">
@@ -66,13 +67,18 @@
 </div>
 </div>
 </div>
-<input data-sf-vis="_10" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-2"><label data-sf-vis="_10" class="sf-tab-label" for="sf-CustomerForm-_2-2">Uwagi</label>
-<div data-sf-vis="_10" class="sf-tab-panel">
-<div data-sf-node="Notes" class="sf-block"><textarea id="sf-CustomerForm-Notes" name="Notes" data-sf-value="Notes" aria-label="Uwagi" class="sf-input sf-text" rows="8"></textarea>
+<input data-sf-vis="_8" type="radio" class="sf-tab-radio" name="sf-CustomerForm-_2" id="sf-CustomerForm-_2-2"><label data-sf-vis="_8" class="sf-tab-label" for="sf-CustomerForm-_2-2">Uwagi</label>
+<div data-sf-vis="_8" class="sf-tab-panel">
+<div class="sf-fields">
+<div data-sf-node="Notes" class="sf-field sf-above"><span class="sf-label"></span>
+<div class="sf-control"><textarea id="sf-CustomerForm-Notes" name="Notes" data-sf-value="Notes" aria-label="Uwagi" class="sf-input sf-text" rows="8"></textarea>
 </div>
 </div>
 </div>
-<div data-sf-vis="_11" class="sf-buttons">
+</div>
+</div>
+</div>
+<div data-sf-vis="_9" class="sf-buttons">
 <button type="button" class="sf-button sf-primary" id="sf-CustomerForm-Save" data-sf-node="Save" data-sf-button="Save" data-default>Zapisz</button>
 <button type="button" class="sf-button" id="sf-CustomerForm-Cancel" data-sf-node="Cancel" data-sf-button="Cancel" data-cancel>Anuluj</button>
 </div>

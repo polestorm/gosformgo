@@ -1,19 +1,19 @@
 <form name="TableEditForm" caption="Tabela: edycja">
   <grid name="Lines" caption="Pola zawsze otwarte" editable="true" insertable="true" deletable="true" editing="always" nextonenter="true" onchange="LineChange">
-    <column field="Product" label="Towar" type="lookup" source="FindProducts" required="true">
-      <column field="Code" label="Kod"/>
-      <column field="Name" label="Nazwa"/>
+    <column field="Product" caption="Towar" type="lookup" source="FindProducts" required="true">
+      <column field="Code" caption="Kod"/>
+      <column field="Name" caption="Nazwa"/>
     </column>
-    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
-    <column field="Unit" label="J.m." type="choice">
+    <column field="Quantity" caption="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" caption="J.m." type="choice">
       <item value="szt."/>
       <item value="kg"/>
     </column>
-    <column field="Due" label="Termin" type="date"/>
+    <column field="Due" caption="Termin" type="date"/>
   </grid>
   <grid name="People" caption="Edycja wierszami (F2 albo dwuklik, Enter idzie dalej)" editable="true" insertable="true" deletable="true" nextonenter="true" onpost="PersonPost">
-    <column field="Name" label="Osoba" required="true"/>
-    <column field="Role" label="Rola"/>
-    <column field="Active" label="Aktywna" type="check"/>
+    <column field="Name" caption="Osoba" required="true"/>
+    <column field="Role" caption="Rola"/>
+    <column field="Active" caption="Aktywna" type="check"/>
   </grid>
 </form>

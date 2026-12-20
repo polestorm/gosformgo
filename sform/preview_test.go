@@ -9,20 +9,20 @@ import (
 )
 
 const previewXML = `<form name="AllForm" oncreate="FormCreate">
-  <edit name="Nick" label="{Caption}" readonly="{Locked}"/>
-  <choice name="Kind" label="k" source="Kinds"/>
-  <lookup name="Buyer" label="b"><column field="Name"/><column field="City"/></lookup>
-  <files name="Scans" label="s" visible="{Shown}"/>
+  <edit name="Nick" caption="{Caption}" readonly="{Locked}"/>
+  <choice name="Kind" caption="k" source="Kinds"/>
+  <lookup name="Buyer" caption="b"><column field="Name"/><column field="City"/></lookup>
+  <files name="Scans" caption="s" visible="{Shown}"/>
   <progress name="Work"/>
   <tree name="Units"><column field="Title"/></tree>
   <tree name="Bare"/>
   <calendar name="Plan" ondayopen="DayOpen"><column field="Title"/></calendar>
   <grid name="Any" sortable="true" pagesize="3"/>
   <grid name="Items" editable="true" insertable="true" deletable="true" editing="always" ondelete="ItemDelete" onchange="ItemChange">
-    <column field="Product" label="Towar" type="lookup" source="FindProducts"><column field="Code"/><column field="Name"/></column>
-    <column field="Count" label="Ile" type="number" summary="sum"/>
-    <column field="Unit" label="J.m." type="choice"><item value="szt."/><item value="kg"/></column>
-    <column field="Value" label="Razem" summary="sum"/>
+    <column field="Product" caption="Towar" type="lookup" source="FindProducts"><column field="Code"/><column field="Name"/></column>
+    <column field="Count" caption="Ile" type="number" summary="sum"/>
+    <column field="Unit" caption="J.m." type="choice"><item value="szt."/><item value="kg"/></column>
+    <column field="Value" caption="Razem" summary="sum"/>
   </grid>
   <button name="Save" caption="Zapisz" onclick="SaveClick"/>
 </form>`
@@ -97,7 +97,7 @@ func (f *focusTarget) GoClick() {
 
 // REQ: RUN-010
 func TestFocus(t *testing.T) {
-	const xml = `<form name="F" focus="First"><edit name="First" label="a"/><edit name="Second" label="b"/><button name="Go" caption="c" onclick="GoClick"/></form>`
+	const xml = `<form name="F" focus="First"><edit name="First" caption="a"/><edit name="Second" caption="b"/><button name="Go" caption="c" onclick="GoClick"/></form>`
 	form, err := Parse(strings.NewReader(xml))
 	if err != nil {
 		t.Fatal(err)

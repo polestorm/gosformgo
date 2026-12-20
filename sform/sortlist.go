@@ -210,10 +210,10 @@ func (r *renderer) list(ct control, l listBox) {
 			r.b.WriteString(`<span class="sf-grip" aria-hidden="true"></span>`)
 		}
 		r.tag("span")
-		if strings.TrimSpace(it.Label) == "" {
+		if strings.TrimSpace(it.Caption) == "" {
 			r.esc(it.Value)
 		} else {
-			r.esc(it.Label)
+			r.esc(it.Caption)
 		}
 		if it.Hint != "" {
 			r.b.WriteString(` <span class="sf-item-hint">`)
@@ -243,7 +243,7 @@ func textSortList(t *texter, ct control, w int, c textCtx) block {
 	var lines block
 	wide := chars(15) // jak pole listy na stronie: szersze tylko dla dłuższych pozycji
 	for i, it := range items {
-		line := strconv.Itoa(i+1) + ". " + it.Label
+		line := strconv.Itoa(i+1) + ". " + it.Caption
 		lines, wide = append(lines, line), max(wide, cells(line)+4)
 	}
 	return t.frame(lines, min(w, wide), "", !ct.enabled)

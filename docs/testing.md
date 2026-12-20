@@ -680,3 +680,19 @@ wiersza), poprawiony przed commitem. Przykład galerii `34-events`; w Chrome (po
 pokazał: wejście do grupy, wejście do pola, zmiana, wyjście z pola, kliknięcie drugiego pola (bez wyjścia z grupy),
 najechanie notatki, wyjście z grupy przy przejściu do pola zgody, zmiana i kliknięcie zgody, wejście i kliknięcie OK.
 Krótki `FuzzEvent` lokalnie (60 s, `-parallel 2`): 13 967 wykonań, 11 nowych wejść, bez błędu.
+
+## 2026-12-20: układ bez współrzędnych (ADR 0046)
+
+`TestLayoutModes`: `auto` stawia pola w kolumnie tytułów (`sf-fields`), a kolejne grupy w rzędzie (`sf-hz`);
+`vertical` stawia grupy pod sobą; `horizontal` stawia pola obok siebie, każde z tytułem w swojej komórce, a pole z `grow`
+bierze resztę; `tabbed` robi kartę z grupy (bez ramki i legendy) i z pojedynczej kontrolki; `fixed` przechodzi w dół
+na kolumnę tytułów, rząd i podział; pole wielowierszowe ma domyślnie tytuł nad sobą, a `captions="above"` zmienia
+każde pole; `as="area"` daje obszar bez ramki nazwany tytułem; `<row>` stoi w kolumnie tytułów.
+`TestLayoutFromTheProgram`: `layout="{Mode}"` przełącza ten sam kontener między kartami a układem pionowym.
+`TestLayoutErrors`: `<fields>`, `<panels>`, `<tabs>`, atrybut `label`, złe `layout` i `as`, zwijana grupa z kartami
+i `layout` na kontrolce są odrzucane. Wszystkie formularze repozytorium, testy, galeria i wzorce przeszły na nowy zapis
+(wzorce HTML i tekstowe odświeżone i przejrzane; przykłady `30-layout` i `31-tabs` napisane od nowa). W Chrome
+(podgląd `/play/` na kopii demo): grupy „Dane osobiste” i „Adres” obok siebie, pola wyszukiwania w jednym rzędzie
+z tytułami nad nimi, karta otwarta przez `focus`, karta z samym polem „Uwagi”; przy podglądzie szerokim na 420 px
+zwykłe grupy stanęły pod sobą, a tytuły nad polami, kolumny z `fixed="true"` zostały obok siebie i strona przewija się
+w bok (604 px treści). Krótki `FuzzEvent` lokalnie (60 s, `-parallel 2`): 30 974 wykonania, 11 nowych wejść, bez błędu.

@@ -1,15 +1,16 @@
-<form name="TabsForm" caption="Zakładki i panele" focus="Phone">
-  <!-- focus wskazuje pole na drugiej zakładce, więc ona się otwiera. -->
-  <tabs>
-    <tab caption="Dane" icon="data" copyable="true">
-      <edit name="Name" label="Nazwa"/>
-    </tab>
-    <tab caption="Kontakt" icon="contact">
-      <edit name="Phone" label="Telefon"/>
-    </tab>
-  </tabs>
-  <panels>
-    <group caption="Panel lewy"><note>Panele stoją obok siebie.</note></group>
-    <group caption="Panel prawy"><note>W wąskim oknie ustawiają się jeden pod drugim.</note></group>
-  </panels>
+<form name="TabsForm" caption="Karty" focus="Phone">
+  <!-- layout="tabbed": każde dziecko to karta z napisem z jego caption. Ten sam kontener z layout="auto" pokazałby
+       wszystko naraz. focus wskazuje pole na drugiej karcie, więc ona się otwiera. -->
+  <group as="area" layout="tabbed">
+    <group caption="Dane" icon="data" copyable="true">
+      <edit name="Name" caption="Nazwa"/>
+      <edit name="Tax" caption="NIP"/>
+    </group>
+    <group caption="Kontakt" icon="contact">
+      <edit name="Phone" caption="Telefon"/>
+      <edit name="Mail" caption="E-mail"/>
+    </group>
+    <!-- Kartą może być pojedyncza kontrolka. -->
+    <edit name="Notes" caption="Uwagi" lines="4"/>
+  </group>
 </form>

@@ -8,8 +8,8 @@ import (
 
 const splitForm = `<form name="SplitForm">
   <split name="Main" first="narrow">
-    <group caption="Lista"><fields><edit name="A" label="A"/></fields></group>
-    <group name="Detail" caption="Szczegóły"><fields><edit name="B" label="B"/></fields></group>
+    <group caption="Lista"><edit name="A" caption="A"/></group>
+    <group name="Detail" caption="Szczegóły"><edit name="B" caption="B"/></group>
   </split>
   <status>
     <cell name="State" text="Gotowy"/>
@@ -110,7 +110,7 @@ func TestStatusBar(t *testing.T) {
 // REQ: CTL-046
 // REQ: CTL-047
 func TestSplitAndStatusChecked(t *testing.T) {
-	g := `<group caption="G"><fields><edit name="%s"/></fields></group>`
+	g := `<group caption="G"><edit name="%s"/></group>`
 	two := strings.ReplaceAll(g, "%s", "A") + strings.ReplaceAll(g, "%s", "B")
 	for source, code := range map[string]string{
 		`<split>` + strings.ReplaceAll(g, "%s", "A") + `</split>`:       CodeMisplacedElement,
@@ -120,10 +120,10 @@ func TestSplitAndStatusChecked(t *testing.T) {
 		`<status/>`:                CodeMissingAttribute,
 		`<status><cell/></status>`: CodeMissingAttribute,
 		`<status><cell text="A" tone="red"/></status>`:                       CodeBadValue,
-		`<status><cell text="A"/></status><fields><edit name="A"/></fields>`: CodeMisplacedElement,
+		`<status><cell text="A"/></status><edit name="A"/>`:                  CodeMisplacedElement,
 		`<status><cell text="A"/></status><status><cell text="B"/></status>`: CodeMisplacedElement,
 		`<group caption="G"><status><cell text="A"/></status></group>`:       CodeMisplacedElement,
-		`<fields><cell text="A"/></fields>`:                                  CodeMisplacedElement,
+		`<cell text="A"/>`: CodeMisplacedElement,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {

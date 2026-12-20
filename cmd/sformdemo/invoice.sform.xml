@@ -1,49 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="InvoiceForm" startover="true" caption="Faktura" onshow="FormShow">
   <group caption="Nagłówek">
-    <fields columns="2">
-      <edit name="Number" label="Numer" readonly="true"/>
-      <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
-      <lookup name="Customer" label="Nabywca" required="true" browse="dialog" placeholder="nazwa, NIP albo miasto" hint="Zacznij pisać albo naciśnij strzałkę w dół; przycisk „…” (albo Ctrl+Enter) otwiera okno z całą kartoteką.">
-        <column field="Name" label="Nazwa"/>
-        <column field="NIP" label="NIP"/>
-        <column field="City" label="Miasto"/>
+    <group as="area" layout="horizontal">
+      <edit name="Number" caption="Numer" readonly="true"/>
+      <date name="IssueDate" caption="Data wystawienia" required="true" max="{MaxIssueDate}"/>
+      <lookup name="Customer" caption="Nabywca" required="true" browse="dialog" placeholder="nazwa, NIP albo miasto" hint="Zacznij pisać albo naciśnij strzałkę w dół; przycisk „…” (albo Ctrl+Enter) otwiera okno z całą kartoteką.">
+        <column field="Name" caption="Nazwa"/>
+        <column field="NIP" caption="NIP"/>
+        <column field="City" caption="Miasto"/>
       </lookup>
-      <date name="DueDate" label="Termin płatności" hint="Domyślnie 14 dni od daty wystawienia."/>
-      <choice name="Currency" label="Waluta" source="Currencies" onchange="CurrencyChange"/>
-      <number name="Rate" label="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
-    </fields>
+      <date name="DueDate" caption="Termin płatności" hint="Domyślnie 14 dni od daty wystawienia."/>
+      <choice name="Currency" caption="Waluta" source="Currencies" onchange="CurrencyChange"/>
+      <number name="Rate" caption="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
+    </group>
   </group>
 
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" editing="always" nextonenter="true"
          onnewrow="LineNew" onchange="LineChange" ondelete="LineDelete" oncancel="LinesCancel">
-    <column field="Product" label="Towar" grow="true" required="true" type="lookup" source="FindProducts" placeholder="kod albo nazwa">
-      <column field="Code" label="Kod"/>
-      <column field="Name" label="Nazwa"/>
-      <column field="Price" label="Cena netto"/>
+    <column field="Product" caption="Towar" grow="true" required="true" type="lookup" source="FindProducts" placeholder="kod albo nazwa">
+      <column field="Code" caption="Kod"/>
+      <column field="Name" caption="Nazwa"/>
+      <column field="Price" caption="Cena netto"/>
     </column>
-    <column field="Quantity" label="Ilość" type="number" format="quantity" decimals="3" min="0"/>
-    <column field="Unit" label="J.m." type="choice" source="Units"/>
-    <column field="NetPrice" label="Cena netto" type="number" format="money"/>
-    <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
-    <column field="NetValue" label="Wartość netto" type="number" format="money" readonly="true" summary="sum"/>
+    <column field="Quantity" caption="Ilość" type="number" format="quantity" decimals="3" min="0"/>
+    <column field="Unit" caption="J.m." type="choice" source="Units"/>
+    <column field="NetPrice" caption="Cena netto" type="number" format="money"/>
+    <column field="VatRate" caption="VAT" type="choice" source="VatRates"/>
+    <column field="NetValue" caption="Wartość netto" type="number" format="money" readonly="true" summary="sum"/>
   </grid>
   <group caption="Podsumowanie">
-    <fields>
-      <number name="NetTotal" label="Netto" format="money" unit="{CurrencyCode}" readonly="true"/>
-      <number name="VatTotal" label="VAT" format="money" unit="{CurrencyCode}" readonly="true"/>
-      <number name="GrossTotal" label="Brutto" format="money" unit="{CurrencyCode}" readonly="true"/>
-    </fields>
+    <number name="NetTotal" caption="Netto" format="money" unit="{CurrencyCode}" readonly="true"/>
+    <number name="VatTotal" caption="VAT" format="money" unit="{CurrencyCode}" readonly="true"/>
+    <number name="GrossTotal" caption="Brutto" format="money" unit="{CurrencyCode}" readonly="true"/>
   </group>
 
   <group caption="Uwagi i załączniki" icon="attachment" collapsible="true" collapsed="true">
-    <edit name="Remarks" label="Uwagi na fakturze" lines="3"/>
-    <files name="Attachments" label="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka plików naraz."/>
+    <edit name="Remarks" caption="Uwagi na fakturze" lines="3"/>
+    <files name="Attachments" caption="Załączniki" accept="pdf,png,jpg,txt" hint="Można wybrać kilka plików naraz."/>
   </group>
 
   <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">
     <note>Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</note>
-    <check name="SplitPayment" label="Dodaj adnotację"/>
+    <check name="SplitPayment" caption="Dodaj adnotację"/>
   </group>
 
   <note name="Status" visible="false" var="visible"/>

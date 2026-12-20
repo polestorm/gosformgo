@@ -51,15 +51,15 @@ func TestFormats(t *testing.T) {
 }
 
 const checkedForm = `<form name="F">
-  <edit name="Name" label="Nazwa" required="true" maxlength="5"/>
-  <edit name="NIP" label="NIP" format="nip" visible="{Company}" required="true" onchange="NIPChange"/>
-  <edit name="Phone" label="Telefon" format="phone" update="typing"/>
-  <number name="Count" label="Ile" decimals="1" min="0" max="{Most}"/>
-  <date name="Day" label="Dzień" min="2026-12-10"/>
-  <check name="Agree" label="Zgoda" required="true"/>
+  <edit name="Name" caption="Nazwa" required="true" maxlength="5"/>
+  <edit name="NIP" caption="NIP" format="nip" visible="{Company}" required="true" onchange="NIPChange"/>
+  <edit name="Phone" caption="Telefon" format="phone" update="typing"/>
+  <number name="Count" caption="Ile" decimals="1" min="0" max="{Most}"/>
+  <date name="Day" caption="Dzień" min="2026-12-10"/>
+  <check name="Agree" caption="Zgoda" required="true"/>
   <grid name="Lines" editable="true" insertable="true" deletable="true" editing="always">
-    <column field="Title" label="Nazwa" required="true"/><column field="Share" label="Udział" type="number" min="1" max="100"/>
-    <column field="Tel" label="Telefon" type="edit" format="phone"/></grid>
+    <column field="Title" caption="Nazwa" required="true"/><column field="Share" caption="Udział" type="number" min="1" max="100"/>
+    <column field="Tel" caption="Telefon" type="edit" format="phone"/></grid>
   <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
   <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
 </form>`

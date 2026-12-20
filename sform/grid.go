@@ -249,7 +249,7 @@ var editorKinds = []string{"edit", "number", "date", "check", "choice", "lookup"
 
 // columnAttrs to atrybuty każdej kolumny; "required" nie zależy od rodzaju edytora.
 var columnAttrs = attrs(hints, map[string]attrSpec{
-	"label": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
+	"caption": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
 	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": lock(boolRef),
 	"type": enum(editorKinds...), "required": boolLit, "summary": enum(summaryOps...),
 })
@@ -264,7 +264,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 			continue
 		}
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "label", "onchange", "lines", "secret", "as", "required", "hint", "onclick", "onenter", "onexit", "onhover", "multiple", "unit", "display", "vertical", "ticks":
+		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "caption", "onchange", "lines", "secret", "as", "required", "hint", "onclick", "onenter", "onexit", "onhover", "multiple", "unit", "display", "vertical", "ticks":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {
@@ -436,7 +436,7 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 			continue
 		}
 		f := col.attrs["field"].Raw
-		label := t.text(col, "label")
+		label := t.text(col, "caption")
 		if label == "" {
 			label = f
 		}

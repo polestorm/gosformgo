@@ -4,31 +4,33 @@ Wyłączone i tylko do odczytu
 [x] Włączone  [ ] Tylko do odczytu
 
 +- Przełączane polami wyżej ----------+  +. Tylko do odczytu ........... [RO] .+
-| Nazwa     [Kaniula 18G____________] |  : Nazwa     Kaniula 18G               :
-| Ilość     [_______________120] szt. |  : Ilość     120 szt.                  :
-| Rodzaj    [Wyrób__ v]               |  : Rodzaj    Wyrób                     :
-| Waga      (*) Mała  ( ) Duża        |  : Waga      {*} Mała  { } Duża        :
-|           [x] Pilne                 |  :           {x} Pilne                 :
-| Poziom    0 |------O--------| 10  4 |  : Poziom    0 |------O--------| 10  4 :
-| Kontrola  Czysto?                   |  : Kontrola  Czysto?                   :
-|             ( ) Yes  ( ) No         |  :             { } Yes  { } No         :
-|             ( ) Not applicable      |  :             { } Not applicable      :
-|           Answered: 0 / 1           |  :           Answered: 0 / 1           :
+| Nazwa   [Kaniula 18G______________] |  : Nazwa   Kaniula 18G                 :
+| Ilość   [_______________120] szt.   |  : Ilość   120 szt.                    :
+| Rodzaj  [Wyrób__ v]                 |  : Rodzaj  Wyrób                       :
+| Waga    (*) Mała  ( ) Duża          |  : Waga    {*} Mała  { } Duża          :
+|         [x] Pilne                   |  :         {x} Pilne                   :
+| Poziom  0 |------O----------| 10  4 |  : Poziom  0 |------O----------| 10  4 :
+| Kontrola                            |  : Kontrola                            :
+| Czysto?                             |  : Czysto?                             :
+|   ( ) Yes  ( ) No                   |  :   { } Yes  { } No                   :
+|   ( ) Not applicable                |  :   { } Not applicable                :
+| Answered: 0 / 1                     |  : Answered: 0 / 1                     :
 |                                     |  +.....................................+
 |           [[ Zapisz ]]  [ Zamknij ] |
 +-------------------------------------+
 
 +. Wyłączone ................. [off] .+
-: Nazwa     [Kaniula 18G............] :
-: Ilość     [...............120] szt. :
-: Rodzaj    [Wyrób.. v]               :
-: Waga      {*} Mała  { } Duża        :
-:           {x} Pilne                 :
-: Poziom    0 |......O........| 10  4 :
-: Kontrola  Czysto?                   :
-:             { } Yes  { } No         :
-:             { } Not applicable      :
-:           Answered: 0 / 1           :
+: Nazwa   [Kaniula 18G..............] :
+: Ilość   [...............120] szt.   :
+: Rodzaj  [Wyrób.. v]                 :
+: Waga    {*} Mała  { } Duża          :
+:         {x} Pilne                   :
+: Poziom  0 |......O..........| 10  4 :
+: Kontrola                            :
+: Czysto?                             :
+:   { } Yes  { } No                   :
+:   { } Not applicable                :
+: Answered: 0 / 1                     :
 :                                     :
 :                        [. Zapisz .] :
 +.....................................+

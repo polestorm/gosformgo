@@ -1,15 +1,15 @@
 <form name="ChecklistForm" caption="Lista kontrolna">
-  <checklist name="Audit" label="Audyt: nadzór nad wyrobem niezgodnym" required="true" icons="true" hint="Przy niezgodności komentarz jest wymagany.">
-    <answer value="ok" label="Zgodne" tone="success"/>
-    <answer value="note" label="Spostrzeżenie" tone="warning" comment="optional"/>
-    <answer value="nc" label="Niezgodne" tone="danger" comment="required"/>
-    <answer value="na" label="Nie dotyczy" tone="neutral"/>
-    <item value="marked" label="Wyroby niezgodne są oznaczone i oddzielone od pozostałych." hint="ISO 13485, 8.3.1"/>
-    <item value="decision" label="Decyzję o dalszym losie wyrobu podjęła osoba upoważniona." hint="ISO 13485, 8.3.2"/>
-    <item value="rework" label="Po przeróbce wykonano ponowną kontrolę." hint="ISO 13485, 8.3.4"/>
-    <item value="recall" label="Wyrób po dostawie: powiadomiono klientów." hint="nie było dostaw" enabled="false"/>
+  <checklist name="Audit" caption="Audyt: nadzór nad wyrobem niezgodnym" required="true" icons="true" hint="Przy niezgodności komentarz jest wymagany.">
+    <answer value="ok" caption="Zgodne" tone="success"/>
+    <answer value="note" caption="Spostrzeżenie" tone="warning" comment="optional"/>
+    <answer value="nc" caption="Niezgodne" tone="danger" comment="required"/>
+    <answer value="na" caption="Nie dotyczy" tone="neutral"/>
+    <item value="marked" caption="Wyroby niezgodne są oznaczone i oddzielone od pozostałych." hint="ISO 13485, 8.3.1"/>
+    <item value="decision" caption="Decyzję o dalszym losie wyrobu podjęła osoba upoważniona." hint="ISO 13485, 8.3.2"/>
+    <item value="rework" caption="Po przeróbce wykonano ponowną kontrolę." hint="ISO 13485, 8.3.4"/>
+    <item value="recall" caption="Wyrób po dostawie: powiadomiono klientów." hint="nie było dostaw" enabled="false"/>
   </checklist>
-  <checklist name="Cleaning" label="Bez własnych odpowiedzi" source="CleaningSteps" onchange="CleaningChange"/>
+  <checklist name="Cleaning" caption="Bez własnych odpowiedzi" source="CleaningSteps" onchange="CleaningChange"/>
   <buttons>
     <button name="Finish" caption="Zakończ audyt" default="true" onclick="FinishClick"/>
   </buttons>

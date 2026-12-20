@@ -79,7 +79,8 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
     Pierwotna propozycja (XSD jako jedno źródło) odrzucona: dwa miejsca do utrzymania. Wykonane 2026-12-18 (ADR 0042):
     `schema/sform.xsd`, sprawdzany przez `goxsdgo` w osobnym module `tools/schemacheck`.
 
-19b. **[U] Panele: grupy obok siebie albo pod sobą** (życzenie właściciela z 2026-12-15; odpowiednik TPanel
+19b. **[U] Panele: grupy obok siebie albo pod sobą** **[U] Zastąpione przez ADR 0046 (2026-12-20):** `<panels>` zniknął,
+    grupy stoją obok siebie same w trybie `layout="auto"`; poniżej stan sprzed zmiany. (życzenie właściciela z 2026-12-15; odpowiednik TPanel
     i TGroupBox). Grupa z tytułem to istniejący `<group caption="…">`. **[P]** Nowy kontener `<panels>`
     zawiera wyłącznie grupy i mówi tylko, że należą do siebie; plik nie podaje liczby kolumn ani szerokości.
     Odbiorca HTML układa je obok siebie, gdy okno jest dość szerokie (ok. 18 rem na grupę), a inaczej jedną

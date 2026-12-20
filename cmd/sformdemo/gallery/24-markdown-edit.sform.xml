@@ -1,7 +1,7 @@
 <form name="MarkdownEditForm" caption="Edytor tekstu z formatowaniem" spelling="true" spellingswitch="true">
   <note format="markdown">Program dostaje zwykły tekst markdown. Oczko pokazuje podgląd; skróty: **Ctrl/⌘ B**, **I** i **K**. Pisownię sprawdza przeglądarka: przełącznik nad formularzem działa na wszystkie pola, a ten na pasku tylko na jedno.</note>
-  <edit name="Description" label="Opis" lines="10" format="markdown" placeholder="Zaznacz tekst i użyj paska" value="Wpisz coś, np. błendny wyras &#10;&#10;- pierwszy punkt&#10;- drugi punkt"/>
-  <edit name="Accepted" label="Tylko do odczytu" lines="4" format="markdown" readonly="true" value="Pole, którego **nie można** zmienić, pokazuje gotowy tekst."/>
-  <edit name="Plain" label="Bez formatowania" lines="3"/>
-  <edit name="Code" label="Kod wyrobu (bez sprawdzania)" spelling="false" value="XKR-22b"/>
+  <edit name="Description" caption="Opis" lines="10" format="markdown" placeholder="Zaznacz tekst i użyj paska" value="Wpisz coś, np. błendny wyras &#10;&#10;- pierwszy punkt&#10;- drugi punkt"/>
+  <edit name="Accepted" caption="Tylko do odczytu" lines="4" format="markdown" readonly="true" value="Pole, którego **nie można** zmienić, pokazuje gotowy tekst."/>
+  <edit name="Plain" caption="Bez formatowania" lines="3"/>
+  <edit name="Code" caption="Kod wyrobu (bez sprawdzania)" spelling="false" value="XKR-22b"/>
 </form>

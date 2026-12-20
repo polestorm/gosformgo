@@ -23,7 +23,7 @@ func TestSharedEventsInTheVocabulary(t *testing.T) {
 		"edit":     {"onchange", "onclick", "onenter", "onexit", "onhover"},
 		"button":   {"onclick", "onenter", "onexit", "onhover"},
 		"group":    {"onenter", "onexit"}, // kontener: bez kliknięcia
-		"tab":      {"onenter", "onexit"},
+		"row":      {"onenter", "onexit"},
 		"note":     {"onclick", "onhover"}, // bez kursora
 		"menuitem": {"onclick"},            // tylko zdarzenia własne
 		"tool":     {"onclick"},
@@ -37,7 +37,7 @@ func TestSharedEventsInTheVocabulary(t *testing.T) {
 		t.Errorf("grid: shared events without a row number expected, got %v", events["grid"])
 	}
 	for _, src := range []string{
-		`<group name="G" onclick="GClick"><fields><edit name="A" label="A"/></fields></group>`,
+		`<group name="G" onclick="GClick"><edit name="A" caption="A"/></group>`,
 		`<grid name="T"><column field="A" type="edit" onenter="AEnter"/></grid>`, // nie w wierszu
 		`<menu><menuitem name="M" caption="M" onhover="MHover"/></menu>`,
 	} {
@@ -49,11 +49,9 @@ func TestSharedEventsInTheVocabulary(t *testing.T) {
 
 const eventsForm = `<form name="EventsForm" events="by-name">
   <group name="Box" caption="Ramka" onexit="BoxExit">
-    <fields>
-      <edit name="Price" label="Cena" onchange="PriceChange" onenter="PriceEnter" onexit="PriceExit" onclick="PriceClick"/>
-      <edit name="Code" label="Kod" enabled="false" var="enabled" onclick="CodeClick"/>
-      <edit name="Plain" label="Zwykłe"/>
-    </fields>
+      <edit name="Price" caption="Cena" onchange="PriceChange" onenter="PriceEnter" onexit="PriceExit" onclick="PriceClick"/>
+      <edit name="Code" caption="Kod" enabled="false" var="enabled" onclick="CodeClick"/>
+      <edit name="Plain" caption="Zwykłe"/>
   </group>
   <note name="Info" onhover="InfoHover">Najedź tu</note>
   <buttons><button name="Go" caption="Dalej"/></buttons>

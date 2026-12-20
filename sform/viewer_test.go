@@ -18,8 +18,8 @@ type viewerTarget struct {
 func TestViewer(t *testing.T) {
 	f := &viewerTarget{}
 	f.Scans.Items = []Attachment{{Name: "a.pdf", Data: []byte("%PDF-a")}, {Name: "b.png", Data: []byte("png-b")}, {Name: "c.html", Data: []byte("<script>")}}
-	c := bindLive(t, `<form name="F"><fields><files name="Scans" label="Skany"/><edit name="Note" label="N"/></fields>
-  <viewer name="Shown" label="Podgląd" from="Scans"/><viewer name="Mine"/></form>`, f)
+	c := bindLive(t, `<form name="F"><files name="Scans" caption="Skany"/><edit name="Note" caption="N"/>
+  <viewer name="Shown" caption="Podgląd" from="Scans"/><viewer name="Mine"/></form>`, f)
 	address := regexp.MustCompile(`file\?name=Shown&amp;i=\d+`)
 	now := func() string { return strings.ReplaceAll(address.FindString(c.get("/")), "&amp;", "&") }
 	open := func(path string) (int, string) {
@@ -82,7 +82,7 @@ func TestViewer(t *testing.T) {
 // REQ: CTL-040
 func TestViewerInTheFile(t *testing.T) {
 	for _, from := range []string{"Nope", "Note"} {
-		_, err := Parse(strings.NewReader(`<form name="F"><edit name="Note" label="N"/><viewer name="V" from="` + from + `"/></form>`))
+		_, err := Parse(strings.NewReader(`<form name="F"><edit name="Note" caption="N"/><viewer name="V" from="` + from + `"/></form>`))
 		if err == nil || !strings.Contains(err.Error(), CodeBadReference) {
 			t.Errorf("from=%s: %v", from, err)
 		}

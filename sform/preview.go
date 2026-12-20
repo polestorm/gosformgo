@@ -162,7 +162,7 @@ func (p *previewer) deleted(h Handler, row int) {
 func previewItems(source string) []Item {
 	var out []Item
 	for i := 1; i <= 4; i++ {
-		out = append(out, Item{Value: strconv.Itoa(i), Label: source + " " + strconv.Itoa(i)})
+		out = append(out, Item{Value: strconv.Itoa(i), Caption: source + " " + strconv.Itoa(i)})
 	}
 	return out
 }
@@ -186,7 +186,7 @@ func (p *previewer) label(field string) string {
 		p.names = map[string]string{}
 		var walk func(n *Node)
 		walk = func(n *Node) {
-			if f, l := n.attrs["field"].Raw, n.attrs["label"]; f != "" && l.Raw != "" && !l.Ref {
+			if f, l := n.attrs["field"].Raw, n.attrs["caption"]; f != "" && l.Raw != "" && !l.Ref {
 				p.names[f] = l.Raw
 			}
 			for _, ch := range n.Children {

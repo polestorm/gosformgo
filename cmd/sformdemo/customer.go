@@ -42,7 +42,7 @@ func (f *CustomerForm) IsPerson() bool   { return f.Kind.Value == "person" }
 func (f *CustomerForm) Today() time.Time { return time.Now() }
 
 func (f *CustomerForm) Countries() []sform.Item {
-	return []sform.Item{{Value: "PL", Label: "Polska"}, {Value: "DE", Label: "Niemcy"}, {Value: "FR", Label: "Francja"}}
+	return []sform.Item{{Value: "PL", Caption: "Polska"}, {Value: "DE", Caption: "Niemcy"}, {Value: "FR", Caption: "Francja"}}
 }
 
 func (f *CustomerForm) KindChange() { f.Status.Visible = false }

@@ -45,9 +45,7 @@ const reasonDialogName = "SformReason"
 
 const reasonSource = `<form name="SformReason">
   <note name="Question"/>
-  <fields>
-    <edit name="Reason" label="{ReasonLabel}" lines="3" required="true" width="wide"/>
-  </fields>
+    <edit name="Reason" caption="{ReasonLabel}" lines="3" required="true" width="wide"/>
   <buttons>
     <button name="Cancel" caption="{CancelText}" cancel="true" result="cancel"/>
     <button name="Ok" caption="OK" default="true" result="ok"/>

@@ -65,7 +65,7 @@ func (v *Viewer) current() Attachment {
 
 func init() {
 	register("viewer", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef, "from": textLit}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "from": textLit}),
 		flow:  true, leaf: true,
 		refs: func(n *Node) []string {
 			if from, ok := n.attrs["from"]; ok {
@@ -130,7 +130,7 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 		version = p.version
 	}
 	id := r.id(n)
-	label, hasLabel := r.st.textProp(n, "label")
+	label, hasLabel := r.st.textProp(n, "caption")
 	from, _ := n.attrs["from"]
 	r.tag("div", a("class", "sf-viewer"), a("data-sf-node", n.Key), on("hidden", !visible), a("id", id), a("role", "group"),
 		opt("data-sf-viewer-from", from.Raw), a("data-sf-viewer", n.Key), when(hasLabel, a("aria-labelledby", id+"-label")), when(!hasLabel, opt("aria-label", f.Name)))
@@ -213,5 +213,5 @@ func textViewer(t *texter, n *Node, w int, c textCtx) block {
 	} else {
 		out = t.frame(wrap(t.msg("no-preview"), w-4), w, f.Name+" ("+byteSize(int(f.size()))+")", false)
 	}
-	return t.partLabel(n, "label", w, out)
+	return t.partLabel(n, "caption", w, out)
 }

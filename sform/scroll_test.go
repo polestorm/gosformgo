@@ -9,7 +9,7 @@ import (
 // REQ: CTL-026
 func TestWideContentHasAFrameThatCanMarkHiddenColumns(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/>
-<grid name="Rows" hideable="true" pagesize="1"><column field="Net" label="Netto" type="number"/></grid></form>`))
+<grid name="Rows" hideable="true" pagesize="1"><column field="Net" caption="Netto" type="number"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

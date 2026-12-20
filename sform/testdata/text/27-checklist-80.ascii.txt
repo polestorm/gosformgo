@@ -12,7 +12,6 @@ Wyrób po dostawie: powiadomiono klientów.
   { } Zgodne  { } Spostrzeżenie  { } Niezgodne  { } Nie dotyczy
 Answered: 0 / 3
 Przy niezgodności komentarz jest wymagany.
-
 Bez własnych odpowiedzi
 CleaningSteps 1
   ( ) Yes  ( ) No  ( ) Not applicable

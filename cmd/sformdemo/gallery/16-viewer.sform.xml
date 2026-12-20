@@ -1,15 +1,11 @@
 <form name="ViewerForm" caption="Podgląd pliku" width="wide">
-  <panels>
-    <group caption="Z listy załączników">
-      <fields>
-        <files name="Evidence" label="Dowody" accept="pdf,png,jpg,txt"/>
-        <edit name="Remark" label="Uwagi" hint="Pisanie nie przeładowuje podglądu."/>
-      </fields>
-      <!-- Kliknięcie nazwy na liście pokazuje plik tutaj. -->
-      <viewer name="Shown" label="Podgląd" from="Evidence"/>
-    </group>
-    <group caption="Plik od programu">
-      <viewer name="Scan"/>
-    </group>
-  </panels>
+  <group caption="Z listy załączników">
+    <files name="Evidence" caption="Dowody" accept="pdf,png,jpg,txt"/>
+    <edit name="Remark" caption="Uwagi" hint="Pisanie nie przeładowuje podglądu."/>
+    <!-- Kliknięcie nazwy na liście pokazuje plik tutaj. -->
+    <viewer name="Shown" caption="Podgląd" from="Evidence"/>
+  </group>
+  <group caption="Plik od programu">
+    <viewer name="Scan"/>
+  </group>
 </form>

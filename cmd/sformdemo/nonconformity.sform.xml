@@ -4,57 +4,53 @@
   <group caption="Co zrobić na tym etapie" icon="help" collapsible="true">
     <note name="Guide" format="markdown"/>
   </group>
-  <tabs>
-    <tab name="ReportPart" caption="Zgłoszenie" icon="warning">
-      <fields>
-        <edit name="Subject" label="Czego dotyczy" required="true" maxlength="120" readonly="{IsDecided}"/>
-        <choice name="Source" label="Źródło" as="radio" readonly="{IsDecided}" onchange="SourceChange">
-          <item value="product" label="Wyrób"/>
-          <item value="process" label="Proces"/>
-          <item value="delivery" label="Dostawa"/>
-          <item value="audit" label="Audyt"/>
-        </choice>
-        <lookup name="Batch" label="Partia" required="true" visible="{ConcernsBatch}" readonly="{IsDecided}" placeholder="numer albo wyrób">
-          <column field="Number" label="Partia"/>
-          <column field="Product" label="Wyrób"/>
-          <column field="Supplier" label="Dostawca"/>
-        </lookup>
-        <number name="Quantity" label="Ilość niezgodna" required="true" min="1" max="{BatchSize}" unit="szt." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
-        <date name="Detected" label="Wykryto" as="datetime" required="true" max="{Today}" readonly="{IsDecided}"/>
-        <choice name="Severity" label="Waga" as="radio" hint="Duża: wpływ na bezpieczeństwo albo na spełnienie wymagań wyrobu." readonly="{IsDecided}">
-          <item value="minor" label="Mała"/>
-          <item value="major" label="Duża"/>
-        </choice>
-        <edit name="Description" label="Opis" lines="6" format="markdown" required="true" hint="Co stwierdzono, względem jakiego wymagania i jak to wykryto." readonly="{IsDecided}"/>
-        <files name="Evidence" label="Dowody" accept="pdf,png,jpg" readonly="{IsDecided}" confirmdelete="Usunąć ten dowód z karty?"/>
-      </fields>
-      <viewer name="EvidenceView" label="Podgląd dowodu" from="Evidence" visible="{HasEvidence}"/>
-    </tab>
-    <tab name="DecisionPart" caption="Ocena i decyzja" icon="confirm" visible="{IsHeld}">
-      <fields>
-        <edit name="Place" label="Miejsce odłożenia" required="true" hint="Gdzie stoi oddzielony i oznaczony wyrób." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
-        <transfer name="Team" label="Oceniają" source="People" required="true" ordered="true" hint="Pierwsza osoba prowadzi ocenę." readonly="{IsDecided}"/>
-        <edit name="Assessment" label="Ocena" lines="4" format="markdown" required="true" readonly="{IsDecided}"/>
-        <choice name="Decision" label="Decyzja" required="true" source="Decisions" readonly="{IsDecided}"/>
-        <edit name="Reason" label="Uzasadnienie zezwolenia" lines="3" required="true" visible="{IsConcession}" readonly="{IsDecided}"/>
-        <choice name="Approver" label="Zezwolenia udziela" required="true" source="People" visible="{IsConcession}" readonly="{IsDecided}"/>
-        <signature name="Approval" label="Zatwierdzenie" required="true" meaning="Zatwierdzam ocenę i decyzję." covers="ReportPart, DecisionPart" readonly="{IsDecided}" onsign="ApprovalSign"/>
-      </fields>
-    </tab>
-    <tab caption="Działania" icon="task" visible="{IsHeld}">
+  <group as="area" layout="tabbed">
+    <group name="ReportPart" caption="Zgłoszenie" icon="warning">
+      <edit name="Subject" caption="Czego dotyczy" required="true" maxlength="120" readonly="{IsDecided}"/>
+      <choice name="Source" caption="Źródło" as="radio" readonly="{IsDecided}" onchange="SourceChange">
+        <item value="product" caption="Wyrób"/>
+        <item value="process" caption="Proces"/>
+        <item value="delivery" caption="Dostawa"/>
+        <item value="audit" caption="Audyt"/>
+      </choice>
+      <lookup name="Batch" caption="Partia" required="true" visible="{ConcernsBatch}" readonly="{IsDecided}" placeholder="numer albo wyrób">
+        <column field="Number" caption="Partia"/>
+        <column field="Product" caption="Wyrób"/>
+        <column field="Supplier" caption="Dostawca"/>
+      </lookup>
+      <number name="Quantity" caption="Ilość niezgodna" required="true" min="1" max="{BatchSize}" unit="szt." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
+      <date name="Detected" caption="Wykryto" as="datetime" required="true" max="{Today}" readonly="{IsDecided}"/>
+      <choice name="Severity" caption="Waga" as="radio" hint="Duża: wpływ na bezpieczeństwo albo na spełnienie wymagań wyrobu." readonly="{IsDecided}">
+        <item value="minor" caption="Mała"/>
+        <item value="major" caption="Duża"/>
+      </choice>
+      <edit name="Description" caption="Opis" lines="6" format="markdown" required="true" hint="Co stwierdzono, względem jakiego wymagania i jak to wykryto." readonly="{IsDecided}"/>
+      <files name="Evidence" caption="Dowody" accept="pdf,png,jpg" readonly="{IsDecided}" confirmdelete="Usunąć ten dowód z karty?"/>
+      <viewer name="EvidenceView" caption="Podgląd dowodu" from="Evidence" visible="{HasEvidence}"/>
+    </group>
+    <group name="DecisionPart" caption="Ocena i decyzja" icon="confirm" visible="{IsHeld}">
+      <edit name="Place" caption="Miejsce odłożenia" required="true" hint="Gdzie stoi oddzielony i oznaczony wyrób." visible="{ConcernsBatch}" readonly="{IsDecided}"/>
+      <transfer name="Team" caption="Oceniają" source="People" required="true" ordered="true" hint="Pierwsza osoba prowadzi ocenę." readonly="{IsDecided}"/>
+      <edit name="Assessment" caption="Ocena" lines="4" format="markdown" required="true" readonly="{IsDecided}"/>
+      <choice name="Decision" caption="Decyzja" required="true" source="Decisions" readonly="{IsDecided}"/>
+      <edit name="Reason" caption="Uzasadnienie zezwolenia" lines="3" required="true" visible="{IsConcession}" readonly="{IsDecided}"/>
+      <choice name="Approver" caption="Zezwolenia udziela" required="true" source="People" visible="{IsConcession}" readonly="{IsDecided}"/>
+      <signature name="Approval" caption="Zatwierdzenie" required="true" meaning="Zatwierdzam ocenę i decyzję." covers="ReportPart, DecisionPart" readonly="{IsDecided}" onsign="ApprovalSign"/>
+    </group>
+    <group caption="Działania" icon="task" visible="{IsHeld}">
       <grid name="Actions" caption="Korekcje i działania korygujące" readonly="{IsClosed}" editable="true" insertable="true" deletable="true" onnewrow="ActionNew" ondelete="ActionDelete">
-        <column field="What" label="Działanie" grow="true" required="true"/>
-        <column field="Kind" label="Rodzaj" type="choice" source="ActionKinds" required="true"/>
-        <column field="Person" label="Odpowiada" type="choice" source="People" required="true"/>
-        <column field="Due" label="Termin" type="date" required="true" min="{DetectedDay}"/>
-        <column field="Done" label="Wykonane"/>
+        <column field="What" caption="Działanie" grow="true" required="true"/>
+        <column field="Kind" caption="Rodzaj" type="choice" source="ActionKinds" required="true"/>
+        <column field="Person" caption="Odpowiada" type="choice" source="People" required="true"/>
+        <column field="Due" caption="Termin" type="date" required="true" min="{DetectedDay}"/>
+        <column field="Done" caption="Wykonane"/>
       </grid>
-      <check name="NeedsCAPA" label="Przyczyna wymaga osobnego postępowania CAPA" readonly="{IsClosed}"/>
-    </tab>
-    <tab caption="Historia" icon="history">
+      <check name="NeedsCAPA" caption="Przyczyna wymaga osobnego postępowania CAPA" readonly="{IsClosed}"/>
+    </group>
+    <group caption="Historia" icon="history">
       <history name="History"/>
-    </tab>
-  </tabs>
+    </group>
+  </group>
   <note name="Status" visible="false" tone="{StatusTone}" var="visible"/>
   <buttons>
     <button name="Save" caption="Zapisz szkic" icon="save" visible="{IsOpen}" onclick="SaveClick"/>

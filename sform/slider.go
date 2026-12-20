@@ -139,7 +139,7 @@ func (r *renderer) slider(ct control, s slider) {
 				class += " sf-slider-on"
 			}
 			r.tag("span", a("class", class), a("data-sf-stop", it.Value), opt("title", it.Hint))
-			r.esc(it.Label)
+			r.esc(it.Caption)
 			r.end("span")
 		}
 		r.end("div")
@@ -233,7 +233,7 @@ func (r *renderer) choiceSlider(ct control, items []Item) bool {
 			return false
 		}
 		if it.Value == ct.value && ct.value != "" {
-			s.at, s.shown = strconv.Itoa(i), it.Label
+			s.at, s.shown = strconv.Itoa(i), it.Caption
 		}
 	}
 	r.slider(ct, s)

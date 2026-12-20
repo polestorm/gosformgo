@@ -20,7 +20,7 @@ type Stages struct {
 
 func init() {
 	register("stages", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef, "value": textLit,
+		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "value": textLit,
 			"source": {kind: kindSource}, "tone": textRef}),
 		children: []string{"item"},
 		flow:     true, leaf: true, css: stagesCSS,
@@ -57,7 +57,7 @@ func init() {
 func renderStages(r *renderer, n *Node, c ctx) {
 	items, value := r.st.items(n), r.text(n, "value")
 	now := slices.IndexFunc(items, func(it Item) bool { return it.Value == value && value != "" })
-	label, hasLabel := r.st.textProp(n, "label")
+	label, hasLabel := r.st.textProp(n, "caption")
 	r.tag("div", a("class", "sf-stages"), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)))
 	if hasLabel {
 		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
@@ -85,7 +85,7 @@ func renderStages(r *renderer, n *Node, c ctx) {
 		}
 		r.tag("li", a("class", class), when(current, a("aria-current", "step")))
 		r.tag("span", a("class", "sf-stage-name"))
-		r.esc(it.Label)
+		r.esc(it.Caption)
 		r.end("span")
 		if state != "" {
 			r.tag("span", a("class", "sf-hidden-text")) // ptaszek i kreska są tylko dla oczu
@@ -109,7 +109,7 @@ func textStages(t *texter, n *Node, w int, c textCtx) block {
 	now := slices.IndexFunc(items, func(it Item) bool { return it.Value == value && value != "" })
 	var pieces []string
 	for i, it := range items {
-		label := it.Label
+		label := it.Caption
 		switch {
 		case i == now:
 			label = t.g.stageOpen + label + t.g.stageShut
@@ -123,5 +123,5 @@ func textStages(t *texter, n *Node, w int, c textCtx) block {
 		}
 		pieces = append(pieces, label)
 	}
-	return t.partLabel(n, "label", w, t.inline(pieces, w, 1))
+	return t.partLabel(n, "caption", w, t.inline(pieces, w, 1))
 }

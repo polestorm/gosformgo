@@ -22,8 +22,8 @@ func (f *filesTarget) ScansChange() { f.changes++ }
 // REQ: CTL-016
 func TestFiles(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="FilesForm"><group caption="A" visible="{Shown}">
-  <files name="Scans" label="Skany" accept="pdf,png" readonly="{Locked}" onchange="ScansChange"/></group>
-  <files name="Other" label="Inne"/></form>`))
+  <files name="Scans" caption="Skany" accept="pdf,png" readonly="{Locked}" onchange="ScansChange"/></group>
+  <files name="Other" caption="Inne"/></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}

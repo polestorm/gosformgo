@@ -43,7 +43,7 @@ const historyRecent = 20
 
 func init() {
 	register("history", &element{
-		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "label": textRef}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
 		flow:  true, leaf: true, css: historyCSS,
 		goType: reflect.TypeFor[History](),
 		bind:   func(field any) *binding { p := field.(*History); return &binding{ctl: &p.Control, ext: p} },
@@ -65,7 +65,7 @@ func renderHistory(r *renderer, n *Node, _ ctx) {
 		entries = slices.Clone(rt.bound[n.Key].ext.(*History).Entries)
 	}
 	slices.Reverse(entries)
-	label, hasLabel := r.st.textProp(n, "label")
+	label, hasLabel := r.st.textProp(n, "caption")
 	r.tag("div", a("class", "sf-history"), a("id", r.id(n)), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)),
 		a("role", "group"), when(hasLabel, a("aria-labelledby", r.id(n)+"-label")), when(!hasLabel, a("aria-label", r.message("history"))))
 	if hasLabel {
@@ -200,5 +200,5 @@ func textHistory(t *texter, n *Node, w int, c textCtx) block {
 	if older := len(entries) - recent; older > 0 {
 		out = append(out, t.cut(t.g.collapsed+" "+t.msg("older")+": "+strconv.Itoa(older), w))
 	}
-	return t.partLabel(n, "label", w, out)
+	return t.partLabel(n, "caption", w, out)
 }

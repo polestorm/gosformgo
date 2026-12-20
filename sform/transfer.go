@@ -64,7 +64,7 @@ func (p *Transfer) split(all []Item, ordered bool) (chosen, available []Item) {
 		case picked[v]:
 			continue
 		case !ok:
-			it = Item{Value: v, Label: v}
+			it = Item{Value: v, Caption: v}
 			if !ordered {
 				strangers = append(strangers, it)
 			}
@@ -194,9 +194,9 @@ func textTransfer(t *texter, ct control, w int, c textCtx) block {
 		lines := make(block, 0, tall)
 		for i, it := range items {
 			if ordered && side == "chosen" {
-				lines = append(lines, strconv.Itoa(i+1)+". "+it.Label)
+				lines = append(lines, strconv.Itoa(i+1)+". "+it.Caption)
 			} else {
-				lines = append(lines, it.Label)
+				lines = append(lines, it.Caption)
 			}
 		}
 		for len(lines) < tall {

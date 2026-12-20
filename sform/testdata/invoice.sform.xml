@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="InvoiceForm" caption="Faktura" onshow="FormShow">
   <group caption="Nagłówek">
-    <fields columns="2">
-      <edit name="Number" label="Numer" readonly="true"/>
-      <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
-      <choice name="Customer" label="Nabywca" source="Customers" required="true"/>
-      <date name="DueDate" label="Termin płatności"/>
-      <choice name="Currency" label="Waluta" source="Currencies" onchange="CurrencyChange"/>
-      <number name="Rate" label="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
-    </fields>
+    <group as="area" layout="horizontal">
+      <edit name="Number" caption="Numer" readonly="true"/>
+      <date name="IssueDate" caption="Data wystawienia" required="true" max="{MaxIssueDate}"/>
+      <choice name="Customer" caption="Nabywca" source="Customers" required="true"/>
+      <date name="DueDate" caption="Termin płatności"/>
+      <choice name="Currency" caption="Waluta" source="Currencies" onchange="CurrencyChange"/>
+      <number name="Rate" caption="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
+    </group>
   </group>
 
   <grid name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" label="Nazwa" grow="true" required="true"/>
-    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
-    <column field="Unit" label="J.m." type="choice" source="Units"/>
-    <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
-    <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
-    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
+    <column field="Name" caption="Nazwa" grow="true" required="true"/>
+    <column field="Quantity" caption="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" caption="J.m." type="choice" source="Units"/>
+    <column field="NetPrice" caption="Cena netto" type="number" decimals="2"/>
+    <column field="VatRate" caption="VAT" type="choice" source="VatRates"/>
+    <column field="NetValue" caption="Wartość netto" type="number" decimals="2" readonly="true"/>
   </grid>
   <row>
     <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
@@ -25,16 +25,14 @@
   </row>
 
   <group caption="Podsumowanie">
-    <fields>
-      <number name="NetTotal" label="Netto" decimals="2" readonly="true"/>
-      <number name="VatTotal" label="VAT" decimals="2" readonly="true"/>
-      <number name="GrossTotal" label="Brutto" decimals="2" readonly="true"/>
-    </fields>
+    <number name="NetTotal" caption="Netto" decimals="2" readonly="true"/>
+    <number name="VatTotal" caption="VAT" decimals="2" readonly="true"/>
+    <number name="GrossTotal" caption="Brutto" decimals="2" readonly="true"/>
   </group>
 
   <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">
     <note>Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</note>
-    <check name="SplitPayment" label="Dodaj adnotację"/>
+    <check name="SplitPayment" caption="Dodaj adnotację"/>
   </group>
 
   <buttons>

@@ -7,13 +7,11 @@ import (
 )
 
 const lookupForm = `<form name="LookForm">
-  <fields>
-    <lookup name="Supplier" label="Dostawca" hint="Zacznij pisać." onchange="SupplierChange">
-      <column field="Name" label="Nazwa"/>
-      <column field="NIP" label="NIP"/>
+    <lookup name="Supplier" caption="Dostawca" hint="Zacznij pisać." onchange="SupplierChange">
+      <column field="Name" caption="Nazwa"/>
+      <column field="NIP" caption="NIP"/>
     </lookup>
-    <lookup name="Owner" label="Właściciel" display="Name" readonly="{Locked}"/>
-  </fields>
+    <lookup name="Owner" caption="Właściciel" display="Name" readonly="{Locked}"/>
 </form>`
 
 type supplierRow struct {

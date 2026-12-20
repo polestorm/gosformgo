@@ -1,18 +1,16 @@
 <form name="ChecksForm" caption="Sprawdzanie pól" focus="Name">
   <!-- Po wyjściu z pola widać, czy wartość pasuje. Zapisz działa dopiero, gdy pasują wszystkie, a Anuluj zawsze. -->
-  <fields>
-    <edit name="Name" label="Wymagane" required="true"/>
-    <edit name="NIP" label="NIP" format="nip" hint="np. 526-025-02-74"/>
-    <edit name="PESEL" label="PESEL" format="pesel" hint="np. 44051401359"/>
-    <edit name="REGON" label="REGON" format="regon" hint="np. 123456785"/>
-    <edit name="Account" label="Rachunek" format="iban" hint="np. PL61109010140000071219812874"/>
-    <edit name="Phone" label="Telefon" format="phone" hint="np. +48 (601) 234-567"/>
-    <edit name="PostalCode" label="Kod pocztowy" format="postal-code-pl" hint="np. 00950"/>
-    <edit name="Email" label="E-mail" format="email"/>
-    <number name="Discount" label="Rabat" decimals="1" unit="%" min="0" max="50"/>
-    <date name="Since" label="Od roku 2020" min="2020-01-01"/>
-    <check name="Consent" label="Zgoda (wymagana)" required="true"/>
-  </fields>
+  <edit name="Name" caption="Wymagane" required="true"/>
+  <edit name="NIP" caption="NIP" format="nip" hint="np. 526-025-02-74"/>
+  <edit name="PESEL" caption="PESEL" format="pesel" hint="np. 44051401359"/>
+  <edit name="REGON" caption="REGON" format="regon" hint="np. 123456785"/>
+  <edit name="Account" caption="Rachunek" format="iban" hint="np. PL61109010140000071219812874"/>
+  <edit name="Phone" caption="Telefon" format="phone" hint="np. +48 (601) 234-567"/>
+  <edit name="PostalCode" caption="Kod pocztowy" format="postal-code-pl" hint="np. 00950"/>
+  <edit name="Email" caption="E-mail" format="email"/>
+  <number name="Discount" caption="Rabat" decimals="1" unit="%" min="0" max="50"/>
+  <date name="Since" caption="Od roku 2020" min="2020-01-01"/>
+  <check name="Consent" caption="Zgoda (wymagana)" required="true"/>
   <buttons>
     <button name="Save" caption="Zapisz" icon="save" default="true" onclick="SaveClick"/>
     <button name="Cancel" caption="Anuluj" icon="cancel" cancel="true" onclick="CancelClick"/>

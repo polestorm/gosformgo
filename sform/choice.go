@@ -53,7 +53,7 @@ func init() {
 		title: func(rt *Runtime, n *Node, value string) string {
 			for _, it := range rt.items(n) {
 				if it.Value == value {
-					return it.Label
+					return it.Caption
 				}
 			}
 			return value // wartość spoza listy widać taką, jaka jest
@@ -65,7 +65,7 @@ func init() {
 			return labelFor, r.lit(n, "vertical") == "true"
 		},
 	})
-	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "label": textLit, "enabled": boolLit, "hint": textLit}})
+	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "enabled": boolLit, "hint": textLit}})
 }
 
 // checkItems: pozycje są albo w pliku, albo od programu.
@@ -150,7 +150,7 @@ func inputChoice(r *renderer, ct control) {
 		for _, v := range strings.Split(value, "\n") {
 			chosen[v] = true
 		}
-		_, hasLabel := r.st.textProp(n, "label")
+		_, hasLabel := r.st.textProp(n, "caption")
 		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "group"),
 			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
 			opt("aria-describedby", ct.describedBy()))
@@ -162,7 +162,7 @@ func inputChoice(r *renderer, ct control) {
 				on("checked", chosen[it.Value]), on("disabled", ct.readonly || !ct.enabled || it.Disabled),
 				opt("data-update", r.lit(n, "update")))
 			r.b.WriteString(" ")
-			r.esc(it.Label)
+			r.esc(it.Caption)
 			if it.Hint != "" {
 				r.b.WriteString(` <span class="sf-item-hint">`)
 				r.esc(it.Hint)
@@ -174,7 +174,7 @@ func inputChoice(r *renderer, ct control) {
 		return
 	}
 	if as == "radio" {
-		_, hasLabel := r.st.textProp(n, "label")
+		_, hasLabel := r.st.textProp(n, "caption")
 		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "radiogroup"),
 			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
 			opt("aria-describedby", ct.describedBy()))
@@ -186,7 +186,7 @@ func inputChoice(r *renderer, ct control) {
 				on("checked", it.Value == value), on("required", r.lit(n, "required") == "true"),
 				on("disabled", ct.readonly || !ct.enabled || it.Disabled), opt("data-update", r.lit(n, "update")))
 			r.b.WriteString(" ")
-			r.esc(it.Label)
+			r.esc(it.Caption)
 			if it.Hint != "" {
 				r.b.WriteString(` <span class="sf-item-hint">`)
 				r.esc(it.Hint)
@@ -214,7 +214,7 @@ func inputChoice(r *renderer, ct control) {
 	}
 	for _, it := range items {
 		r.tag("option", a("value", it.Value), on("selected", it.Value == value), on("disabled", it.Disabled))
-		r.esc(it.Label)
+		r.esc(it.Caption)
 		if it.Hint != "" {
 			r.esc(" (" + it.Hint + ")") // pozycja listy rozwijanej nie ma miejsca na osobny element
 		}
@@ -232,9 +232,9 @@ func textChoice(t *texter, ct control, w int, c textCtx) block {
 	on := ct.enabled && !ct.readonly
 	label := func(it Item) string {
 		if it.Hint != "" {
-			return it.Label + " (" + it.Hint + ")"
+			return it.Caption + " (" + it.Hint + ")"
 		}
-		return it.Label
+		return it.Caption
 	}
 	if n.attrs["multiple"].Raw == "true" || as == "radio" || as == "slider" {
 		radio := n.attrs["multiple"].Raw != "true"
@@ -245,7 +245,7 @@ func textChoice(t *texter, ct control, w int, c textCtx) block {
 		if as == "slider" && len(items) > 1 {
 			for i, it := range items {
 				if chosen[it.Value] || i == 0 && ct.value == "" {
-					return block{t.slider(ct, items[0].Label, items[len(items)-1].Label, float64(i)/float64(len(items)-1), it.Label, w)}
+					return block{t.slider(ct, items[0].Caption, items[len(items)-1].Caption, float64(i)/float64(len(items)-1), it.Caption, w)}
 				}
 			}
 		}

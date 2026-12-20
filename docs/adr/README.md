@@ -51,5 +51,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0043](0043-var.md) | jedna reguła dla atrybutów: stałe, chyba że `var="…"` albo klamra | 1, 3, 4 |
 | [0044](0044-grid.md) | `<grid>` zamiast `<table>`: jedno słowo dla tabeli na ekranie, `table` zostaje dla bazy | 19 |
 | [0045](0045-shared-events.md) | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover`; strona wysyła tylko słuchane, kontener w kontrakcie | 18 |
+| [0046](0046-layout.md) | układ: `layout`, `fixed`, `captions`, `<group as="family\|area">`; `caption` zamiast `label`; bez `panels`, `tabs`, `fields` | 2, 4, 19b |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

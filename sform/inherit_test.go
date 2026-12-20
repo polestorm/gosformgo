@@ -97,10 +97,10 @@ func TestInheritedOptions(t *testing.T) {
 	}
 	// Kontener przyjmuje tylko atrybuty dziedziczone, a element, który ich nie ma, nie przyjmuje ich wcale.
 	for xml, code := range map[string]string{
-		`<form name="F"><row update="nonsense"><edit name="A"/></row></form>`:                        CodeBadValue,
-		`<form name="F"><group onchange="X"><edit name="A"/></group></form>`:                         CodeUnknownAttribute,
-		`<form name="F"><note update="typing">x</note></form>`:                                       CodeUnknownAttribute,
-		`<form name="F"><tabs readonly="true"><tab caption="A"><edit name="A"/></tab></tabs></form>`: "",
+		`<form name="F"><row update="nonsense"><edit name="A"/></row></form>`:                                                        CodeBadValue,
+		`<form name="F"><group onchange="X"><edit name="A"/></group></form>`:                                                         CodeUnknownAttribute,
+		`<form name="F"><note update="typing">x</note></form>`:                                                                       CodeUnknownAttribute,
+		`<form name="F"><group as="area" layout="tabbed" readonly="true"><group caption="A"><edit name="A"/></group></group></form>`: "",
 	} {
 		_, err := Parse(strings.NewReader(xml))
 		var all Errors

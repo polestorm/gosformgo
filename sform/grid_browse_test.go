@@ -12,10 +12,10 @@ import (
 
 const listForm = `<form name="ListForm">
   <grid name="Items" caption="Faktury" sortable="true" pagesize="3" enabled="{Unlocked}" onopen="ItemOpen" onselect="ItemSelect">
-    <column field="Name" label="Nazwa" grow="true"/>
-    <column field="Issued" label="Data" sorted="desc"/>
-    <column field="Amount" label="Kwota" sortable="false"/>
-    <column field="Paid" label="Zapłacona" visible="{ShowPaid}"/>
+    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Issued" caption="Data" sorted="desc"/>
+    <column field="Amount" caption="Kwota" sortable="false"/>
+    <column field="Paid" caption="Zapłacona" visible="{ShowPaid}"/>
     <action name="Pay" caption="Zapłać" enabled="{CanPay}" onclick="PayClick"/>
   </grid>
   <grid name="All"/>

@@ -12,17 +12,15 @@ const additionsForm = `<form name="AddForm">
   <note name="Status" as="badge" tone="{StatusTone}">Otwarta</note>
   <note tone="warning">Termin mija jutro.</note>
   <group caption="Pomiar" collapsible="true" collapsed="true" hint="Wypełnia laboratorium.">
-    <fields>
-      <number name="Weight" label="Masa" decimals="2" unit="kg"/>
-      <date name="Taken" label="Pobrano" as="datetime"/>
-      <date name="Shift" label="Zmiana od" as="time"/>
-    </fields>
+      <number name="Weight" caption="Masa" decimals="2" unit="kg"/>
+      <date name="Taken" caption="Pobrano" as="datetime"/>
+      <date name="Shift" caption="Zmiana od" as="time"/>
   </group>
   <group caption="Zakres">
-    <choice name="Areas" label="Obszary" multiple="true" onchange="AreasChange">
-      <item value="prd" label="Produkcja"/>
-      <item value="lab" label="Laboratorium"/>
-      <item value="adm" label="Administracja" enabled="false" hint="brak uprawnień"/>
+    <choice name="Areas" caption="Obszary" multiple="true" onchange="AreasChange">
+      <item value="prd" caption="Produkcja"/>
+      <item value="lab" caption="Laboratorium"/>
+      <item value="adm" caption="Administracja" enabled="false" hint="brak uprawnień"/>
     </choice>
   </group>
 </form>`

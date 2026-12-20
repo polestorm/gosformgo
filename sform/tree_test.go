@@ -40,7 +40,7 @@ func newTree(t *testing.T) (*liveClient, *treeTarget) {
 	t.Helper()
 	form, err := Parse(strings.NewReader(`<form name="TreeForm">
   <tree name="Units" caption="Struktura" enabled="{On}" onselect="UnitSelect" onopen="UnitOpen">
-    <column field="Name" label="Nazwa"/><column field="People" label="Osób"/></tree>
+    <column field="Name" caption="Nazwa"/><column field="People" caption="Osób"/></tree>
   <tree name="Plain" collapsed="true"/></form>`))
 	if err != nil {
 		t.Fatal(err)
@@ -176,14 +176,14 @@ func (f *fileTreeTarget) SectionSelect(row int) {
 
 const fileTreeForm = `<form name="SettingsForm">
   <tree name="Sections" caption="Ustawienia" onselect="SectionSelect">
-    <node value="General" label="Ogólne"/>
-    <node value="Data" label="Dane" collapsed="true">
+    <node value="General" caption="Ogólne"/>
+    <node value="Data" caption="Dane" collapsed="true">
       <node value="Import"/>
-      <node value="Export" label="Eksport">
-        <node value="Csv" label="CSV"/>
+      <node value="Export" caption="Eksport">
+        <node value="Csv" caption="CSV"/>
       </node>
     </node>
-    <node value="Print" label="Wydruk"/>
+    <node value="Print" caption="Wydruk"/>
   </tree></form>`
 
 // Węzły z pliku: kolejność pliku, zwinięcie przy węźle, procedura z numerem zapisu, a bez programu ten sam obraz.
@@ -240,7 +240,7 @@ func TestTreeNodesChecked(t *testing.T) {
 	for source, code := range map[string]string{
 		`<column field="Name"/><node value="a"/>`:    CodeConflict,
 		`<node value="a"><node value="a"/></node>`:   CodeConflict,
-		`<node label="a"/>`:                          CodeMissingAttribute,
+		`<node caption="a"/>`:                        CodeMissingAttribute,
 		`<node value="a"><column field="x"/></node>`: CodeMisplacedElement,
 		`<node value="a" hint="x"/>`:                 CodeUnknownAttribute,
 	} {

@@ -1,30 +1,37 @@
-Układ: grupy, siatka, wiersz
-════════════════════════════
+Układ: obok siebie, pod sobą, stały
+═══════════════════════════════════
 
-┌─ Siatka pól w dwóch kolumnach ───────────────────────────────────────────────┐
-│ Imię          ▕                     ▏  Nazwisko  ▕                         ▏ │
-│ Kod i miasto  ▕              ▏  ▕   ▏                                        │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Dane osobiste ─────────────────────┐  ┌─ Adres ─────────────────────────────┐
+│ Imię            ▕                 ▏ │  │ Ulica         ▕                   ▏ │
+│ Nazwisko        ▕                 ▏ │  │ Kod i miasto  ▕              ▏      │
+│ Data urodzenia  ▕               ▦▏  │  │               ▕                   ▏ │
+└─────────────────────────────────────┘  └─────────────────────────────────────┘
+
+Wyszukiwanie: pola w jednym rzędzie, tytuły nad nimi.
+
+Wyszukiwanie
+
+Szukaj                                   Od
+▕                                     ▏  ▕               ▦▏
+
+Do
+▕               ▦▏
+
+Dwie kolumny poniżej zostają obok siebie także w wąskim oknie.
+
+┌─ Lewa kolumna (stała) ──────────────┐  ┌─ Prawa kolumna (stała) ─────────────┐
+│ Pole  ▕                           ▏ │  │ Pole  ▕                           ▏ │
+└─────────────────────────────────────┘  └─────────────────────────────────────┘
 
 ☐ Produkcja trwa
 
-┌┄ Partia: włączona razem z polem wyżej ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ [off] ┄┐
-┆ Numer partii  ┆                     ┆  Ilość  ┆                  ┆           ┆
-┆                                                                              ┆
-┆                                                           ┆ Zamknij partię ┆ ┆
-└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+┌┄ Partia: włączona razem z …  [off] ┄┐  ┌┄ Zatwierdzone: tylko do odc…  [RO] ┄┐
+┆ Numer partii  ┆                   ┆ ┆  ┆ Zatwierdził  Anna Wilk              ┆
+┆ Ilość         ┆                  ┆  ┆  ┆ Wynik        Zgodny                 ┆
+┆                                     ┆  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+┆                  ┆ Zamknij partię ┆ ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 
-┌┄ Zatwierdzone: tylko do odczytu ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ [RO] ┄┐
-┆ Zatwierdził                                                                  ┆
-┆ Anna Wilk                                                                    ┆
-┆                                                                              ┆
-┆ Wynik                                                                        ┆
-┆ Zgodny                                                                       ┆
-└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
-
-┌─ ▾ Grupa zwijana ────────────────────────────────────────────────────────────┐
-│ W środku                                                                     │
-│ ▕                                                                          ▏ │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-▸ Zwinięta na start
+┌─ ▾ Grupa zwijana ───────────────────┐  ▸ Zwinięta na start
+│ W środku  ▕                       ▏ │
+└─────────────────────────────────────┘

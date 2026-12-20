@@ -65,7 +65,7 @@ func TestPlayServer(t *testing.T) {
 		t.Error("the first sample is not the overview")
 	}
 	render := func() string {
-		_, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\" oncreate=\"Start\"><edit name=\"A\" label=\"a\" visible=\"{Show}\"/></form>"}`)
+		_, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\" oncreate=\"Start\"><edit name=\"A\" caption=\"a\" visible=\"{Show}\"/></form>"}`)
 		return resp
 	}
 	if resp := render(); !strings.Contains(resp, `"run":1`) || !strings.Contains(resp, `{"name":"Show","type":"bool","on":true}`) {

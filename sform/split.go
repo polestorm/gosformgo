@@ -62,7 +62,11 @@ func splitAt(st state, n *Node) int {
 func renderSplit(r *renderer, n *Node, c ctx) {
 	at, visible := r.container(n)
 	size := splitAt(r.st, n)
-	r.tag("div", with(at, a("class", "sf-split"), a("data-sf-split", n.Key), a("data-sf-size", strconv.Itoa(size)))...)
+	class := "sf-split"
+	if fixedOf(n) {
+		class += " sf-fixed"
+	}
+	r.tag("div", with(at, a("class", class), a("data-sf-split", n.Key), a("data-sf-size", strconv.Itoa(size)))...)
 	r.b.WriteString("\n")
 	for i, ch := range n.Children {
 		if i == 1 {
@@ -74,7 +78,7 @@ func renderSplit(r *renderer, n *Node, c ctx) {
 			r.end("div")
 		}
 		r.tag("div", a("class", "sf-split-part"))
-		r.flow([]*Node{ch}, ctx{fallback: c.fallback, shown: c.shown && visible})
+		r.arrangeAs(n, []*Node{ch}, layoutVertical, ctx{fallback: c.fallback, shown: c.shown && visible})
 		r.end("div")
 	}
 	r.end("div")
@@ -104,12 +108,12 @@ func textSplit(t *texter, n *Node, w int, c textCtx) block {
 	if len(parts) == 2 && w-gap >= 2*chars(panelMinRem) {
 		left := max(chars(panelMinRem), min((w-gap)*splitAt(t.st, n)/100, w-gap-chars(panelMinRem)))
 		widths := []int{left, w - gap - left}
-		blocks := []block{t.node(parts[0], widths[0], textCtx{}), t.node(parts[1], widths[1], textCtx{})}
+		blocks := []block{t.arrangeAs(n, parts[:1], layoutVertical, widths[0]), t.arrangeAs(n, parts[1:], layoutVertical, widths[1])}
 		return t.side(blocks, widths, gap)
 	}
 	var rows []block
 	for _, ch := range parts {
-		rows = append(rows, t.node(ch, w, textCtx{}))
+		rows = append(rows, t.arrangeAs(n, []*Node{ch}, layoutVertical, w))
 	}
 	return stack(rows...)
 }

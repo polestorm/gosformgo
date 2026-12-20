@@ -39,7 +39,7 @@ var keysForm = func() []byte {
   <note>Naciśnij skrót i spójrz w dziennik pod formularzem: dotarł, jeśli pojawiła się procedura z jego nazwą,
 na przykład KeyCtrlS. Na Macu Ctrl z pliku to Cmd. Skrótów, które sform odrzuca (np. Ctrl+W, Ctrl+T, F5),
 w menu nie ma. Kursor może stać w polu niżej: skróty mają działać także tam.</note>
-  <fields><edit name="Text" label="Pole do pisania"/></fields>
+  <edit name="Text" caption="Pole do pisania"/>
 </form>
 `)
 	return []byte(b.String())

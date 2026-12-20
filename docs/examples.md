@@ -7,36 +7,32 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 
 ```xml
 <form name="CustomerForm" caption="Kontrahent" onshow="FormShow">
-  <tabs>
-    <tab caption="Dane podstawowe">
-      <fields>
-        <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
-        <choice name="Kind" label="Rodzaj" as="radio" value="company" onchange="KindChange">
-          <item value="company" label="Firma"/>
-          <item value="person" label="Osoba fizyczna"/>
-        </choice>
-        <edit name="NIP" label="NIP" format="nip" visible="{IsCompany}" onchange="NIPChange"/>
-        <edit name="PESEL" label="PESEL" format="pesel" visible="{IsPerson}"/>
-        <choice name="Country" label="Kraj" source="Countries" value="PL"/>
-        <date name="Since" label="Klient od" max="{Today}"/>
-        <check name="Active" label="Aktywny" value="true"/>
-      </fields>
-    </tab>
-    <tab caption="Adres">
-      <fields>
-        <edit name="Street" label="Ulica i numer"/>
-        <row label="Kod i miejscowość">
-          <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
-          <edit name="City" grow="true"/>
-        </row>
-        <edit name="Email" label="E-mail" format="email"/>
-        <edit name="Phone" label="Telefon"/>
-      </fields>
-    </tab>
-    <tab caption="Uwagi">
+  <group as="area" layout="tabbed">
+    <group caption="Dane podstawowe">
+      <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
+      <choice name="Kind" caption="Rodzaj" as="radio" value="company" onchange="KindChange">
+        <item value="company" caption="Firma"/>
+        <item value="person" caption="Osoba fizyczna"/>
+      </choice>
+      <edit name="NIP" caption="NIP" format="nip" visible="{IsCompany}" onchange="NIPChange"/>
+      <edit name="PESEL" caption="PESEL" format="pesel" visible="{IsPerson}"/>
+      <choice name="Country" caption="Kraj" source="Countries" value="PL"/>
+      <date name="Since" caption="Klient od" max="{Today}"/>
+      <check name="Active" caption="Aktywny" value="true"/>
+    </group>
+    <group caption="Adres">
+      <edit name="Street" caption="Ulica i numer"/>
+      <row caption="Kod i miejscowość">
+        <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
+        <edit name="City" grow="true"/>
+      </row>
+      <edit name="Email" caption="E-mail" format="email"/>
+      <edit name="Phone" caption="Telefon"/>
+    </group>
+    <group caption="Uwagi">
       <edit name="Notes" lines="8"/>
-    </tab>
-  </tabs>
+    </group>
+  </group>
   <buttons>
     <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
     <button name="Cancel" caption="Anuluj" cancel="true" onclick="CancelClick"/>
@@ -49,23 +45,23 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 ```xml
 <form name="InvoiceForm" caption="Faktura" onshow="FormShow">
   <group caption="Nagłówek">
-    <fields columns="2">
-      <edit name="Number" label="Numer" readonly="true"/>
-      <date name="IssueDate" label="Data wystawienia" required="true" max="{MaxIssueDate}"/>
-      <choice name="Customer" label="Nabywca" source="Customers" required="true"/>
-      <date name="DueDate" label="Termin płatności"/>
-      <choice name="Currency" label="Waluta" source="Currencies" onchange="CurrencyChange"/>
-      <number name="Rate" label="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
-    </fields>
+    <group as="area" layout="horizontal">
+      <edit name="Number" caption="Numer" readonly="true"/>
+      <date name="IssueDate" caption="Data wystawienia" required="true" max="{MaxIssueDate}"/>
+      <choice name="Customer" caption="Nabywca" source="Customers" required="true"/>
+      <date name="DueDate" caption="Termin płatności"/>
+      <choice name="Currency" caption="Waluta" source="Currencies" onchange="CurrencyChange"/>
+      <number name="Rate" caption="Kurs" decimals="4" visible="{IsForeignCurrency}"/>
+    </group>
   </group>
 
   <grid name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" label="Nazwa" grow="true" required="true"/>
-    <column field="Quantity" label="Ilość" type="number" decimals="3" min="0"/>
-    <column field="Unit" label="J.m." type="choice" source="Units"/>
-    <column field="NetPrice" label="Cena netto" type="number" decimals="2"/>
-    <column field="VatRate" label="VAT" type="choice" source="VatRates"/>
-    <column field="NetValue" label="Wartość netto" type="number" decimals="2" readonly="true"/>
+    <column field="Name" caption="Nazwa" grow="true" required="true"/>
+    <column field="Quantity" caption="Ilość" type="number" decimals="3" min="0"/>
+    <column field="Unit" caption="J.m." type="choice" source="Units"/>
+    <column field="NetPrice" caption="Cena netto" type="number" decimals="2"/>
+    <column field="VatRate" caption="VAT" type="choice" source="VatRates"/>
+    <column field="NetValue" caption="Wartość netto" type="number" decimals="2" readonly="true"/>
   </grid>
   <row>
     <button name="AddLine" caption="Dodaj pozycję" onclick="AddLineClick"/>
@@ -73,16 +69,14 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
   </row>
 
   <group caption="Podsumowanie">
-    <fields>
-      <number name="NetTotal" label="Netto" decimals="2" readonly="true"/>
-      <number name="VatTotal" label="VAT" decimals="2" readonly="true"/>
-      <number name="GrossTotal" label="Brutto" decimals="2" readonly="true"/>
-    </fields>
+    <number name="NetTotal" caption="Netto" decimals="2" readonly="true"/>
+    <number name="VatTotal" caption="VAT" decimals="2" readonly="true"/>
+    <number name="GrossTotal" caption="Brutto" decimals="2" readonly="true"/>
   </group>
 
   <group name="SplitPaymentPanel" caption="Podzielona płatność" visible="{RequiresSplitPayment}">
     <note>Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</note>
-    <check name="SplitPayment" label="Dodaj adnotację"/>
+    <check name="SplitPayment" caption="Dodaj adnotację"/>
   </group>
 
   <buttons>
@@ -123,23 +117,21 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
     <button action="Delete"/>
     <separator/>
     <edit name="Search" placeholder="Szukaj nazwy lub NIP" grow="true" update="typing" onchange="FilterChange"/>
-    <check name="OnlyActive" label="Tylko aktywni" value="true" onchange="FilterChange"/>
+    <check name="OnlyActive" caption="Tylko aktywni" value="true" onchange="FilterChange"/>
   </toolbar>
 
   <split>
     <grid name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
-      <column field="Name" label="Nazwa" grow="true"/>
-      <column field="NIP" label="NIP"/>
-      <column field="City" label="Miejscowość"/>
-      <column field="Since" label="Klient od" type="date"/>
-      <column field="Active" label="Aktywny" type="check"/>
+      <column field="Name" caption="Nazwa" grow="true"/>
+      <column field="NIP" caption="NIP"/>
+      <column field="City" caption="Miejscowość"/>
+      <column field="Since" caption="Klient od" type="date"/>
+      <column field="Active" caption="Aktywny" type="check"/>
     </grid>
     <group caption="Szczegóły" visible="{HasSelection}">
-      <fields>
-        <edit label="Adres" value="{Selected.Address}" readonly="true"/>
-        <edit label="E-mail" value="{Selected.Email}" readonly="true"/>
-        <edit label="Uwagi" value="{Selected.Notes}" lines="5" readonly="true"/>
-      </fields>
+      <edit caption="Adres" value="{Selected.Address}" readonly="true"/>
+      <edit caption="E-mail" value="{Selected.Email}" readonly="true"/>
+      <edit caption="Uwagi" value="{Selected.Notes}" lines="5" readonly="true"/>
     </group>
   </split>
 

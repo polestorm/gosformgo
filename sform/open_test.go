@@ -8,11 +8,11 @@ import (
 
 const openForm = `<form name="OpenForm" focus="First">
   <group name="Notes" caption="Uwagi" collapsible="true" collapsed="true"><edit name="Remark"/></group>
-  <tabs name="Pages">
-    <tab name="A" caption="Pierwsza"><edit name="First"/></tab>
-    <tab name="B" caption="Druga" visible="{HasB}"><edit name="Second"/></tab>
-    <tab name="C" caption="Trzecia"><edit name="Third"/></tab>
-  </tabs>
+  <group as="area" layout="tabbed" name="Pages">
+    <group name="A" caption="Pierwsza"><edit name="First"/></group>
+    <group name="B" caption="Druga" visible="{HasB}"><edit name="Second"/></group>
+    <group name="C" caption="Trzecia"><edit name="Third"/></group>
+  </group>
   <buttons><button name="Go" caption="Idź" onclick="GoClick"/><button name="Ask" caption="Pytaj" onclick="AskClick"/></buttons>
 </form>`
 

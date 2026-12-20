@@ -9,11 +9,11 @@ import (
 
 const filterForm = `<form name="FilterForm">
   <grid name="Items" filterable="true" pagesize="3">
-    <column field="Name" label="Nazwa"/>
-    <column field="Issued" label="Data"/>
-    <column field="Amount" label="Kwota"/>
-    <column field="Paid" label="Zapłacona"/>
-    <column field="ID" label="Nr" filterable="false"/>
+    <column field="Name" caption="Nazwa"/>
+    <column field="Issued" caption="Data"/>
+    <column field="Amount" caption="Kwota"/>
+    <column field="Paid" caption="Zapłacona"/>
+    <column field="ID" caption="Nr" filterable="false"/>
   </grid>
 </form>`
 

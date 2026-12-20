@@ -561,7 +561,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			continue
 		}
 		field := col.attrs["field"].Raw
-		label := r.text(col, "label")
+		label := r.text(col, "caption")
 		if label == "" {
 			label = field
 		}
