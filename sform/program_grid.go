@@ -176,6 +176,10 @@ func gridRowType(p Program, form, grid string, columns []Field, record func(fiel
 				problems = append(problems, fmt.Sprintf("<grid> %s: Columns gives no type for the column %s (text, int, decimal, bool, date or datetime)", grid, col.Name))
 				continue
 			}
+			if col.Number && declared[col.Name] != TypeInt && declared[col.Name] != TypeDecimal {
+				problems = append(problems, fmt.Sprintf("<grid> %s: the column %s shows a number (format or decimals), so Columns has to give int or decimal", grid, col.Name))
+				continue
+			}
 			typ = t
 		}
 		fields = append(fields, reflect.StructField{Name: col.Name, Type: typ})

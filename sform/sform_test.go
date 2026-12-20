@@ -225,7 +225,7 @@ func TestErrors(t *testing.T) {
 		{"grid without name", wrap(`<grid><column field="A"/></grid>`), CodeMissingAttribute},
 		{"table is not an element any more (ADR 0044)", wrap(`<table name="T"><column field="A"/></table>`), CodeUnknownElement},
 		{"control in a column", wrap(`<grid name="T"><column field="A"><edit/></column></grid>`), CodeMisplacedElement},
-		{"editor option without a type", wrap(`<grid name="T"><column field="A" decimals="2"/></grid>`), CodeUnknownAttribute},
+		{"editor option without a type", wrap(`<grid name="T"><column field="A" min="2"/></grid>`), CodeUnknownAttribute},
 		{"option of another editor", wrap(`<grid name="T"><column field="A" type="date" decimals="2"/></grid>`), CodeUnknownAttribute},
 		{"bad value of an editor option", wrap(`<grid name="T"><column field="A" type="date" min="5"/></grid>`), CodeBadValue},
 		{"unknown editor", wrap(`<grid name="T"><column field="A" type="file"/></grid>`), CodeBadValue},

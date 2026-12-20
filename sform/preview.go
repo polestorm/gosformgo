@@ -247,7 +247,7 @@ func (p *previewer) rowColumns(n *Node) []rowColumn {
 					c.editor = col.Children[0]
 				}
 				// Kolumna bez rodzaju edytora: typ pola zna tylko program; suma wymaga liczby.
-				if op := col.attrs["summary"].Raw; c.typ == nil && op != "" && op != "count" {
+				if op := col.attrs["summary"].Raw; c.typ == nil && (op != "" && op != "count" || f.Number) {
 					c.typ = decimalType
 				}
 			}

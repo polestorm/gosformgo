@@ -114,7 +114,12 @@ func variants(e *element) (map[string]attrSpec, map[string][]string) {
 		}
 		for _, v := range base[key].enum {
 			for extra, as := range kindSpecs(e, []xml.Attr{{Name: xml.Name{Local: key}, Value: v}}) {
-				if _, own := base[extra]; own {
+				if own, ok := base[extra]; ok {
+					// Ten sam atrybut z innymi regułami zależnie od type (np. format kolumny bez type i z type="edit")
+					// staje się tekstem; dokładne reguły zna parser.
+					if !sameSpec(own, as) {
+						out[extra] = attrSpec{kind: kindText, ref: own.ref || as.ref}
+					}
 					continue
 				}
 				if was, ok := out[extra]; ok && !sameSpec(was, as) {

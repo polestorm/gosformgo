@@ -54,5 +54,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0046](0046-layout.md) | układ: `layout`, `fixed`, `captions`, `<group as="family\|area">`; `caption` zamiast `label`; bez `panels`, `tabs`, `fields` | 2, 4, 19b |
 | [0047](0047-dynamic-program.md) | program bez struktury Go (slogic, *pas): `App.AddProgram`, `Program.Listens`/`Handle`, stan okna w sform, `Window.Get`/`Set`, okna w dwóch krokach, siatki (`GridProgram`), wybór zapisu, klamry, listy, `UserError.Element`, `destroy` | 13, 45 |
 | [0048](0048-field-tools.md) | narzędzia pola `tools="copy clear"`: kopiowanie i czyszczenie wykonuje biblioteka, dziedziczone przez kontenery i `<form>` | 4, 34 |
+| [0049](0049-column-number-format.md) | liczba w kolumnie bez `type`: `format="money\|quantity"` i `decimals`, bez wzorców wyglądu; kolumna wymaga liczby | 4, 24 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

@@ -762,3 +762,11 @@ center`), a w odbiorcy tekstowym znaczek stoi na środku kolumny (`cellAlign`, w
 zmienione tylko w tej kolumnie). Kolumna daty ma klasę `sf-date` (`font-variant-numeric: tabular-nums`). Chrome,
 galeria „Tabela: edycja”, motyw ciemny: środek znaczka 504,16 px, środek nagłówka „Aktywna” 504,17 px, tak samo
 w edycji wiersza; „Lista faktur”: komórki dat z `tabular-nums`. Oczekiwania testów siatki dostały nowe klasy.
+
+## 2026-12-20: liczba w kolumnie bez `type` (ADR 0049)
+
+`TestColumnShowsNumber`: `format="money"` pokazuje 1 234,50 i 3,00 (także suma 1 237,50), `decimals="1"` przy `int`
+pokazuje 7,0; pole tekstowe w takiej kolumnie to błąd `Bind` z opisem `Net (number)`, a program bez struktury Go
+z typem `text` dostaje błąd przy `AddProgram`; `format="nip"` na kolumnie bez `type` to błąd pliku. Słownik:
+`decimals` na każdej kolumnie, `format` jako tekst (inne reguły przy `type="edit"`), `min` tylko z `type="number"`
+albo `type="date"`. Galeria `40-grid-browse`: Netto bez `type`.

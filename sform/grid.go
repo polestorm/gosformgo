@@ -281,7 +281,29 @@ func columnAttrsFor(raw []xml.Attr) map[string]attrSpec {
 			return attrs(editorAttrs(ra.Value), columnAttrs)
 		}
 	}
-	return columnAttrs
+	return attrs(columnAttrs, numberShown)
+}
+
+// numberShown to opcje kolumny bez type, które mówią, jak pokazać liczbę: te same co na <number> (ADR 0049).
+var numberShown = map[string]attrSpec{"format": enum("money", "quantity"), "decimals": intLit}
+
+// markNumbers zaznacza w kontrakcie kolumny bez type, które mówią, jak pokazać liczbę.
+func markNumbers(grid *Node, columns []Field) {
+	for i, f := range columns {
+		if col := columnOf(grid, f.Name); col != nil && f.Element == "column" {
+			columns[i].Number = showsNumber(col)
+		}
+	}
+}
+
+// showsNumber: kolumna bez type mówi, jak pokazać liczbę, więc pole wiersza musi być liczbą.
+func showsNumber(col *Node) bool {
+	if col.attrs["type"].Raw != "" {
+		return false
+	}
+	_, format := col.attrs["format"]
+	_, decimals := col.attrs["decimals"]
+	return format || decimals
 }
 
 // cellType to typ pola wiersza dla kontrolki w kolumnie.
@@ -361,6 +383,10 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 	}
 	var want []string
 	for _, col := range columns {
+		if col.Number {
+			want = append(want, col.Name+" (number)")
+			continue
+		}
 		if cellGoType(col.Element) == nil {
 			want = append(want, col.Name+" (text, number, date or bool)")
 			continue
@@ -386,7 +412,7 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 		}
 		if want := cellGoType(col.Element); want != nil && f.Type != want {
 			return nil, missing
-		} else if can, _ := showable(f.Type); want == nil && !can {
+		} else if can, num := showable(f.Type); want == nil && (!can || col.Number && !num) {
 			return nil, missing
 		}
 	}

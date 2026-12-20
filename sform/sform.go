@@ -48,6 +48,9 @@ type Field struct {
 	Name    string
 	Element string
 	Columns []Field // fields of the record, when the field of a grid row is itself a record
+	// Number is set for a column without type that says how to show a number (format or decimals): the field
+	// of the row has to be a number.
+	Number bool
 	// Parent is the nearest named element the control stands in (a group, a tab, a row of fields); empty when
 	// only the form holds it.
 	Parent string
@@ -378,6 +381,7 @@ func (p *parser) element(n *Node) {
 	}
 	n.Children = kept
 	if spec.rowScope {
+		markNumbers(n, p.scope.columns)
 		p.contract.Grids = append(p.contract.Grids, GridContract{Name: n.attrs["name"].Raw, Columns: p.scope.columns})
 	}
 	p.scope = outer

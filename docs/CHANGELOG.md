@@ -20,6 +20,8 @@
 - A placeholder in an empty field is lighter than typed text, so the field no longer looks filled in.
 - In a grid, a yes/no column stands in the middle, under the middle of its caption, also while a row is edited
   and in the text view; dates have digits of equal width, like numbers.
+- A grid column without `type` takes `format="money|quantity"` and `decimals`, like `<number>` (ADR 0049): an amount
+  always shows two decimal places. `Field.Number` marks such a column in the contract; its field has to be a number.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`

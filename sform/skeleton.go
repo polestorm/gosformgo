@@ -46,6 +46,9 @@ func (c Contract) Skeleton(pkg string) (string, error) {
 		}
 		for _, col := range t.Columns {
 			typ := cellType(col.Element)
+			if col.Number {
+				typ = cellType("number")
+			}
 			if vocabulary[col.Element].record {
 				typ = c.FormName + t.Name + col.Name
 			}

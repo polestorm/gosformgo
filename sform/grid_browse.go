@@ -404,6 +404,9 @@ func (rt *Runtime) browseCell(grid *Node, row int, field string) string {
 // columnText zamienia wartość na tekst według rodzaju kolumny: liczba ma tyle miejsc po przecinku, ile mówi
 // kolumna, kolumna type="date" pokazuje sam dzień, a pozycja listy swoją etykietę.
 func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
+	if col != nil && showsNumber(col) && fieldKind(v.Type()) == kindOfNumber {
+		return showNumber(asDecimal(v), col, rt.locale()) // kolumna bez type z format albo decimals
+	}
 	if col != nil && len(col.Children) == 1 {
 		ed := col.Children[0]
 		if codec := vocabulary[ed.Kind].cell; codec != nil && codec.typ == decimalType && fieldKind(v.Type()) == kindOfNumber {

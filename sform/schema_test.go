@@ -68,8 +68,14 @@ func TestVocabularyDescribesEvents(t *testing.T) {
 		t.Error("a note holds text, an edit field has a value")
 	}
 	for _, a := range byName["column"].Attributes {
-		if a.Name == "decimals" && !slices.Equal(a.When, []string{"type=number"}) {
-			t.Errorf("decimals on a column needs type=number: %v", a.When)
+		if a.Name == "decimals" && (len(a.When) != 0 || a.Type != "integer") {
+			t.Errorf("decimals is allowed on every column (ADR 0049): %+v", a)
+		}
+		if a.Name == "min" && !slices.Equal(a.When, []string{"type=number", "type=date"}) {
+			t.Errorf("min on a column needs type=number or type=date: %v", a.When)
+		}
+		if a.Name == "format" && (len(a.When) != 0 || a.Type != "text") {
+			t.Errorf("format on a column has other rules with type=edit, so the vocabulary gives text: %+v", a)
 		}
 		if a.Name == "field" && len(a.When) != 0 {
 			t.Error("field is allowed on every column")
