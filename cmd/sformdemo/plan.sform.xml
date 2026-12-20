@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form name="PlanForm" caption="Plan audytów" oncreate="FormCreate">
+<form name="PlanForm" tools="copy clear" caption="Plan audytów" oncreate="FormCreate">
   <calendar name="Plan" onselect="PlanSelect" onday="DayChange" ondayopen="AddClick">
     <column field="Kind" caption="Rodzaj"/>
     <column field="Unit" caption="Jednostka"/>

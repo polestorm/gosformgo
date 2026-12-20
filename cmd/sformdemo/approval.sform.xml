@@ -1,5 +1,5 @@
 <!-- Zatwierdzenie kroku: wspólne okno dla wszystkich formularzy programu. Pyta o to, czego wymaga dany krok. -->
-<form name="ApprovalForm" caption="{Title}" oncreate="FormCreate">
+<form name="ApprovalForm" tools="copy clear" caption="{Title}" oncreate="FormCreate">
   <note name="Subject"/>
   <edit name="Reason" caption="Powód" lines="3" required="true" maxlength="500" visible="{AsksReason}"/>
   <edit name="Password" caption="Hasło" secret="true" required="true" visible="{AsksPassword}" hint="W tym przykładzie hasło to: demo"/>

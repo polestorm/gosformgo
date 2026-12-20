@@ -7,20 +7,20 @@
     if (f) box.toggleAttribute("data-sf-empty", f.value === "");
   }
   document.addEventListener("input", function (e) {
-    var box = e.target.closest && e.target.closest(".sf-tools-box");
+    var box = e.target.closest && e.target.closest(".sf-field-tools-box");
     if (box) mark(box);
   });
   // Przycisk nie zabiera fokusu polu: kursor zostaje tam, gdzie był.
   document.addEventListener("mousedown", function (e) {
-    if (e.target.closest && e.target.closest("[data-sf-tool]")) e.preventDefault();
+    if (e.target.closest && e.target.closest("[data-sf-field-tool]")) e.preventDefault();
   });
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-sf-tool]");
+    var b = e.target.closest && e.target.closest("[data-sf-field-tool]");
     if (!b) return;
-    var box = b.closest(".sf-tools-box"), f = box && field(box);
+    var box = b.closest(".sf-field-tools-box"), f = box && field(box);
     if (!f || f.disabled) return;
     e.preventDefault();
-    if (b.getAttribute("data-sf-tool") === "copy") {
+    if (b.getAttribute("data-sf-field-tool") === "copy") {
       var clip = navigator.clipboard, done = function () {
         b.classList.add("sf-copied");
         setTimeout(function () { b.classList.remove("sf-copied"); }, 1500);

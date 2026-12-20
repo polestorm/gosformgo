@@ -1,14 +1,16 @@
 /* Narzędzia pola (ADR 0048): ikony wewnątrz pola przy prawej krawędzi, widoczne przy wskazaniu myszą albo
    fokusie; pole ma na nie miejsce od początku, więc tekst się nie przesuwa. Pusta wartość nie ma czego kopiować ani
    czyścić. */
-.sf-tools-box { position: relative; display: block; width: 100%; }
-.sf-tools-box > .sf-input { padding-right: 3.6rem; }
-.sf-tools { position: absolute; top: 0.25rem; right: 0.3rem; display: inline-flex; gap: 0.1rem; visibility: hidden; }
-.sf-tools-box:is(:hover, :focus-within):not([data-sf-empty]) > .sf-tools { visibility: visible; }
-.sf-tool {
-  display: inline-flex; padding: 0.2rem; color: var(--sf-muted); background: transparent; border: 0;
+.sf-field-tools-box { position: relative; display: block; width: 100%; }
+.sf-field-tools-box > .sf-input { padding-right: 3.2rem; }
+/* Przy polu jednowierszowym ikony stoją na środku wysokości, przy kilku wierszach w górnym rogu. */
+.sf-field-tools { position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%); display: inline-flex; gap: 0; visibility: hidden; }
+.sf-field-tools-box > textarea + .sf-field-tools { top: 0.3rem; transform: none; }
+.sf-field-tools-box:is(:hover, :focus-within):not([data-sf-empty]) > .sf-field-tools { visibility: visible; }
+.sf-field-tool {
+  display: inline-flex; padding: 0.15rem; font: inherit; color: var(--sf-muted); background: transparent; border: 0;
   border-radius: var(--sf-radius); cursor: pointer;
 }
-.sf-tool .sf-svg { margin: 0; }
-.sf-tool:hover { color: var(--sf-text); background: var(--sf-bg); }
-.sf-tool.sf-copied { color: var(--sf-accent); }
+.sf-field-tool .sf-svg { width: 1.05em; height: 1.05em; margin: 0; vertical-align: 0; } /* o 1–2 px mniejsze od zwykłych */
+.sf-field-tool:hover { color: var(--sf-text); background: var(--sf-bg); }
+.sf-field-tool.sf-copied { color: var(--sf-accent); }

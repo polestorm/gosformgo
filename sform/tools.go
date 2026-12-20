@@ -47,11 +47,11 @@ func (r *renderer) withTools(ct control, draw func()) bool {
 		draw()
 		return false
 	}
-	r.tag("span", a("class", "sf-tools-box"), on("data-sf-empty", ct.value == ""))
+	r.tag("span", a("class", "sf-field-tools-box"), on("data-sf-empty", ct.value == ""))
 	draw()
-	r.tag("span", a("class", "sf-tools"))
+	r.tag("span", a("class", "sf-field-tools"))
 	tool := func(name, label, icon string) {
-		r.tag("button", a("type", "button"), a("class", "sf-tool"), a("tabindex", "-1"), a("data-sf-tool", name),
+		r.tag("button", a("type", "button"), a("class", "sf-field-tool"), a("tabindex", "-1"), a("data-sf-field-tool", name),
 			a("title", label), a("aria-label", label), when(name == "copy", a("data-done", r.message("copied"))))
 		r.icon(icon)
 		r.end("button")

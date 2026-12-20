@@ -28,9 +28,9 @@ func TestFieldTools(t *testing.T) {
 	c := startPreview(t, Preview{}, toolsForm)
 	page := c.get("/")
 	tools := func(id string) []string {
-		box := regexp.MustCompile(`(?s)<span class="sf-tools-box"[^>]*>\s*<(?:input|textarea)[^>]*id="sf-Tools-` + id + `".*?</span>\s*</span>`).FindString(page)
+		box := regexp.MustCompile(`(?s)<span class="sf-field-tools-box"[^>]*>\s*<(?:input|textarea)[^>]*id="sf-Tools-` + id + `".*?</span>\s*</span>`).FindString(page)
 		var out []string
-		for _, m := range regexp.MustCompile(`data-sf-tool="(\w+)"`).FindAllStringSubmatch(box, -1) {
+		for _, m := range regexp.MustCompile(`data-sf-field-tool="(\w+)"`).FindAllStringSubmatch(box, -1) {
 			out = append(out, m[1])
 		}
 		return out
@@ -46,7 +46,7 @@ func TestFieldTools(t *testing.T) {
 	if !regexp.MustCompile(`data-sf-empty><input[^>]*id="sf-Tools-Empty"`).MatchString(page) || regexp.MustCompile(`data-sf-empty><input[^>]*id="sf-Tools-Name"`).MatchString(page) {
 		t.Error("only the empty field should start with its tools hidden")
 	}
-	if strings.Count(page, `class="sf-tool" tabindex="-1"`) != strings.Count(page, `data-sf-tool=`) {
+	if strings.Count(page, `class="sf-field-tool" tabindex="-1"`) != strings.Count(page, `data-sf-field-tool=`) {
 		t.Error("the tools should not be Tab stops")
 	}
 	if got := c.send("change", "Name", map[string]any{"Name": ""}); got.Error != "" {

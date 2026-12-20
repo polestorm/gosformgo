@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form name="CustomerForm" caption="Kontrahent" onshow="FormShow" focus="Name">
+<form name="CustomerForm" tools="copy clear" caption="Kontrahent" onshow="FormShow" focus="Name">
   <group as="area" layout="tabbed">
     <group caption="Dane podstawowe" icon="data">
       <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
