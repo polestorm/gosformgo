@@ -61,14 +61,17 @@ func fieldTypeOf[R any](name string) reflect.Type {
 
 // REQ: CTL-053
 // TestProgramEmptyCells: program bez struktury Go dostaje i podaje nil dla pustej liczby (ADR 0050); pusta komórka
-// wymaganej kolumny nie przechodzi zapisu.
+// wymaganej kolumny nie przechodzi zapisu, a wartość wpisana przez program zdejmuje ten komunikat od razu.
 func TestProgramEmptyCells(t *testing.T) {
 	s := &shop{records: map[string]map[string]any{"FV/1": {"Name": "Cegła", "Qty": int64(1), "Price": nil, "Value": nil}}}
 	var posted []Args
-	s.listens = map[string][]Listen{"Shop": {{"Items", "post"}}}
-	s.on = func(_ *Window, _, event string, a Args) error {
-		if event == "post" {
+	s.listens = map[string][]Listen{"Shop": {{"Items", "post"}, {"Search", "change"}}}
+	s.on = func(w *Window, _, event string, a Args) error {
+		switch event {
+		case "post":
 			posted = append(posted, a)
+		case "change":
+			return w.SetCell("Items", "FV/1", "Price", NewDecimal(89, 0))
 		}
 		return nil
 	}
@@ -80,6 +83,11 @@ func TestProgramEmptyCells(t *testing.T) {
 	c.tell("Items", "post:")
 	if len(posted) != 0 || !strings.Contains(gridHTML(c.page(), "Items"), "Wypełnij to pole") {
 		t.Errorf("an empty required number should not be posted: %v", posted)
+	}
+	// Cenę wpisuje program: komunikat biblioteki, który przestał być prawdą, znika od razu.
+	c.send("change", "Search", map[string]any{"Search": "89"})
+	if page := gridHTML(c.page(), "Items"); strings.Contains(page, "Wypełnij to pole") || !strings.Contains(page, "89") {
+		t.Errorf("a price set by the program should take the message away:\n%s", page)
 	}
 	c.send("change", "Items.0.Price", map[string]any{"Items": 0, "Items.0.Price": "2,5"})
 	c.tell("Items", "post:")

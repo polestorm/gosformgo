@@ -23,6 +23,8 @@ potwierdziła plan.
    (także w kolumnie z edytorem liczby albo daty i w zapisach finderów): `Rows`, `SetRow` i `SetCell` przyjmują
    `nil`, a `args["values"]` i wiersze w zdarzeniach oddają `nil` dla pustej liczby i daty. Tekst pusty to dalej
    `""`, a tak/nie to `false`.
+   Komórka zmieniona przez program (`SetCell`, `SetRow`) jest od razu sprawdzana na nowo: komunikat biblioteki,
+   który przestał być prawdą (np. „Wypełnij to pole”), znika jak po zmianie przez użytkownika (SLOGIC, 2026-12-20).
 4. **[P] Filtr liczby nie dostał na razie warunków „pusta/niepusta”**; dopiszemy je, gdy będą potrzebne.
 
 ## Skutki

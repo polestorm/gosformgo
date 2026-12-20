@@ -238,7 +238,27 @@ func (w *Window) SetCell(grid, key, column string, value any) error {
 	if column == rowKey || !f.IsValid() {
 		return &Error{Code: CodeBadReference, Message: fmt.Sprintf("the grid %s has no column %s", grid, column)}
 	}
-	return assign(f, value, "column "+column+" of the grid "+grid)
+	if err := assign(f, value, "column "+column+" of the grid "+grid); err != nil {
+		return err
+	}
+	w.recheck(grid, i, column)
+	return nil
+}
+
+// recheck sprawdza na nowo komórki, które zmienił program: komunikat biblioteki, który przestał być prawdą (np.
+// „Wypełnij to pole” po wpisaniu ceny przez program), znika od razu, jak przy zmianie przez użytkownika. Pole
+// wymagane sprawdza dopiero następne zatwierdzenie wiersza; komunikatów programu nie rusza.
+func (w *Window) recheck(grid string, row int, columns ...string) {
+	n := w.rt.form.byKey[grid]
+	if n == nil {
+		return
+	}
+	editors := gridEditors(w.rt, n)
+	for _, c := range columns {
+		if _, ok := editors[c]; ok {
+			editorOf(w.rt, n).checkCell(row, c, false)
+		}
+	}
 }
 
 // SetRow replaces the row with the given key, its key included: a new row gets its key and default values in
@@ -253,6 +273,11 @@ func (w *Window) SetRow(grid, key string, row Row) error {
 		return err
 	}
 	t.all.Index(i).Set(v)
+	var columns []string
+	for j := range v.NumField() {
+		columns = append(columns, v.Type().Field(j).Name)
+	}
+	w.recheck(grid, i, columns...)
 	return nil
 }
 

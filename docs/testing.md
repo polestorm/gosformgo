@@ -784,3 +784,5 @@ sumą (2,00); edytor `number` dla `*Decimal`; wyczyszczenie daje `nil`, „3,5�
 `TestDebugLog`: bez `App.Debug` strony nie ma `sf-debug`; z nim `create` dopisuje 505 wierszy i tekst z dwoma
 wierszami, strona ma `role="log"`, `data-sf-lines="3"` i ostatnie wiersze, okno trzyma 500; dwa `<debug>` to błąd
 pliku. Wzorce tekstowe `34-events` dostały nagłówek dziennika (podgląd ma debugowanie włączone).
+`TestProgramEmptyCells` (uzupełnienie): po odmowie zapisu program wpisuje cenę przez `SetCell` w zdarzeniu innego
+pola; komunikat „Wypełnij to pole” znika od razu, cena 89 stoi w komórce.
