@@ -703,3 +703,17 @@ w bok (604 px treści). Krótki `FuzzEvent` lokalnie (60 s, `-parallel 2`): 30 9
 polem `Product` i kolumną; szkielet nie pisze dla niego metody; `Bind` programu w Go zwraca „missing source: the column
 Product of the grid T”; podgląd bez programu otwiera listę zapisów w komórce. `TestLookupColumnContract` nie oczekuje
 już błędu pliku bez `source`.
+
+## 2026-12-20: program bez struktury Go, krok 1 (ADR 0047)
+
+`program_test.go`, program testowy `scripted` (zapisuje wywołania):
+- `TestProgramHandlesEventsAndState`: `create` ustawia wartości czterech typów (tekst, liczba z `int`, prawda/fałsz,
+  data) i strona je pokazuje; zmiana pola, kliknięcie i `type="save"` przychodzą w tej kolejności jako
+  `change`, `click`, `action`; kliknięcie czyta liczbę jako `Decimal`, zwiększa ją i wyłącza pole przez `var`;
+  strona dostaje w `data-sf-on` tylko słuchane `exit`; nazwy procedur `~…` nie trafiają na stronę.
+- `TestProgramStateErrors`: kody błędów `Get`/`Set` (nieznana kontrolka, właściwość spoza `var`, zły typ, nieznany
+  atrybut, przycisk bez wartości); pusta liczba to `nil`; `enabled` to `bool`.
+- `TestProgramErrors`: `UserError` i zwykły błąd wracają w odpowiedzi zdarzenia, okno zostaje; błąd w `create`
+  daje stronę „Nie można otworzyć formularza” z tekstem.
+- `TestProgramMismatch`: nieznany element, nieznane zdarzenie, procedura z pliku, której program nie słucha,
+  klamry i siatka są błędami `AddProgram`; nieobsłużone `events="by-name"` nie jest.

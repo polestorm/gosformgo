@@ -55,15 +55,18 @@ type Runtime struct {
 
 	converted map[string][2]string // notatka → tekst i jego HTML
 
-	form   *Form
-	method func(name string) reflect.Value // procedura programu o tej nazwie
-	absent map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
-	warns  []string
-	bound  map[string]*binding
-	late   []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
-	listen map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
-	state  map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
-	token  string
+	form    *Form
+	method  func(name string) reflect.Value // procedura programu o tej nazwie
+	value   reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
+	acting  string                          // klucz przycisku, którego czynność standardowa właśnie trwa
+	failure error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
+	absent  map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
+	warns   []string
+	bound   map[string]*binding
+	late    []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
+	listen  map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
+	state   map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
+	token   string
 
 	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
 	inEvent bool        // trwa procedura zdarzenia (a nie samo pokazanie strony)
@@ -167,7 +170,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 	if form.changes() {
 		form = form.clone() // okno zmienia atrybuty: własna kopia drzewa (ADR 0043)
 	}
-	rt := &Runtime{Lang: "en", form: form, method: find, bound: map[string]*binding{}}
+	rt := &Runtime{Lang: "en", form: form, method: find, value: v, bound: map[string]*binding{}}
 	var problems []string
 	c := form.Contract
 
@@ -656,6 +659,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 				rt.call(h.Raw)
 			}
 			if a, ok := n.attrs["type"]; ok {
+				rt.acting = n.Key
 				rt.method(actionMethod).Call([]reflect.Value{reflect.ValueOf(Action(a.Raw))})
 			}
 			if _, ok := n.attrs["result"]; ok {

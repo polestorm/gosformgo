@@ -32,6 +32,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | przed v0.1.0 | `<grid>` zamiast `<table>`, `Grid[R]` zamiast `Table[R]` (ADR 0044, prośba SLOGIC) | wykonane 2026-12-19 |
 | przed v0.1.0 | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover` i kontener w kontrakcie (ADR 0045, prośba Michała przez SLOGIC) | wykonane 2026-12-19 |
 | przed v0.1.0 | układ `layout`/`fixed`/`captions`, `<group as>`, `caption` zamiast `label`, bez `panels`/`tabs`/`tab`/`fields` (ADR 0046) | wykonane 2026-12-20 |
+| przed v0.1.0 | program bez struktury Go (ADR 0047): krok 1 — `Program`, `Listens`, `Handle`, `Window.Get`/`Set`, sprawdzenie przy starcie; kroki 2–4 — okna w dwóch krokach i wynik w typie, siatki, findery i klamry | krok 1 wykonany 2026-12-20 |
 | po v0.1.0 | wstępny sform ze struktury Go, jednorazowo, i funkcje kopiujące między modelem a formularzem (ADR 0003 pkt 11–12), jedno narzędzie | — |
 | później | fuzzing i v0.1.0; po wydaniu kreator jako tryb projektowania w odbiorcy HTML, z zachowaniem komentarzy i formatowania pliku (ADR 0006 pkt 29); procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
 

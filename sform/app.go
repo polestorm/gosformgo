@@ -89,6 +89,8 @@ type formClass struct {
 	single bool     // jeden egzemplarz na właściciela
 	fixed  *Runtime // dodany przez Add: jeden na cały program
 	dialog bool     // strukturę daje wywołujący; otwierany tylko z procedury
+	// bind zastępuje wiązanie ze strukturą: program bez struktury Go (program.go); dostaje wynik create.
+	bind func(target any, err error) (*Runtime, error)
 }
 
 type ownerInfo struct {
@@ -288,7 +290,12 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	if cl.dialog {
 		restore = keepValues(target)
 	}
-	rt, err := bind(cl.form, target)
+	var rt *Runtime
+	if cl.bind != nil {
+		rt, err = cl.bind(target, nil)
+	} else {
+		rt, err = bind(cl.form, target)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -298,6 +305,9 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	rt.path, rt.base = cl.name+"/"+id+"/", "../../"
 	rt.lastUsed.Store(a.now().UnixNano())
 	rt.created()
+	if rt.failure != nil {
+		return nil, userError(rt.failure.Error())
+	}
 	rt.loadSettings()
 	return rt, nil
 }

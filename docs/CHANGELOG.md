@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `App.AddProgram` adds forms handled by a program without a Go struct for each form, such as an interpreter
+  (ADR 0047, step 1): `Program.Listens` lists the events it handles, `Program.Handle` receives them, and
+  `Window.Get` and `Window.Set` read and change the state of a window by name. `UserError` is a message shown to the
+  user as it is.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`
