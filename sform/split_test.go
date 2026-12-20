@@ -79,7 +79,7 @@ func TestStatusBar(t *testing.T) {
 	t.Cleanup(srv.Close)
 	c := &liveClient{t: t, srv: srv}
 	page := c.get("/")
-	for _, want := range []string{`role="status"`, `class="sf-cell sf-tone-danger"`, `Błąd zapisu`, `Stałe`} {
+	for _, want := range []string{`role="status"`, `class="sf-status-cell sf-tone-danger"`, `Błąd zapisu`, `Stałe`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %s", want)
 		}

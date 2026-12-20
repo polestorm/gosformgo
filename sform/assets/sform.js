@@ -345,7 +345,9 @@
   // Enter w polu uruchamia przycisk domyślny, Esc przycisk anulowania, jak w oknie programu.
   document.addEventListener("keydown", function (e) {
     // Element, który sam obsłużył klawisz (lista podpowiedzi, wiersz w edycji), zgłasza to przez preventDefault.
-    if (!form.contains(e.target) || e.defaultPrevented) return;
+    // Esc działa też bez fokusu w formularzu (zaraz po otwarciu okna, po kliknięciu w tło), jak w oknie programu.
+    var loose = e.target === document.body || e.target === document.documentElement;
+    if (e.defaultPrevented || !(form.contains(e.target) || (loose && e.key === "Escape"))) return;
     var selector = null;
     if (e.key === "Escape") {
       selector = "button[data-cancel]";

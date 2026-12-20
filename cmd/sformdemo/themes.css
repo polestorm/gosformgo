@@ -1,3 +1,5 @@
+/* Liczby i daty w tabelach: wąska odmiana Encode Sans, jak w xml.pro (cyfry równe, przecinek wąski). */
+:root { --sf-figures: "Encode Sans Condensed", "Segoe UI", system-ui, sans-serif; }
 /* Motywy demonstracji: motyw zmienia tylko zmienne --sf-*; kontrolki nie mają własnych klas motywu. */
 [data-sf-theme="coffee"] {
   --sf-bg: #efe6da; --sf-surface: #fbf6ee; --sf-text: #3b2a1e; --sf-muted: #7a6351; --sf-line: #c9b39b;

@@ -24,6 +24,12 @@
   always shows two decimal places. `Field.Number` marks such a column in the contract; its field has to be a number.
 - A grid row may hold a pointer to a number or a date (`*sform.Decimal`, `*int64`, `*time.Time`): `nil` is an empty
   cell, not 0 (ADR 0050). A program without a Go struct gets and gives `nil` for an empty number or date.
+- Number and date cells of a grid take their font from `--sf-figures` when a look sets it (the demonstration uses
+  Encode Sans Condensed, as xml.pro does), so dates and amounts need less width.
+- Esc presses the cancel button also when nothing in the form has the focus.
+- Fixed: the cells of `<row>` had the style of the status bar (`overflow: hidden`, a line between them), which cut
+  the focus ring of their fields; the status bar's cells are now `sf-status-cell`.
+- Fixed: `<debug>` had no gap above it.
 - `<debug lines="N">` marks where the debugging log of a development build goes (ADR 0051): it shows only with
   `App.Debug`, and `Window.Debug` adds lines to it.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract

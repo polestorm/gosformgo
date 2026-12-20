@@ -76,7 +76,7 @@ func renderStatus(r *renderer, n *Node, c ctx) {
 		opt("data-sf-anchor", r.lit(n, "anchor")))
 	for _, ch := range n.Children {
 		text, tone := cellState(r.st, ch)
-		class := "sf-cell"
+		class := "sf-status-cell"
 		if slices.Contains(tones, tone) && tone != "neutral" {
 			class += " sf-tone-" + tone
 		}

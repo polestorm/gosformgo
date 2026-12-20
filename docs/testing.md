@@ -786,3 +786,10 @@ wierszami, strona ma `role="log"`, `data-sf-lines="3"` i ostatnie wiersze, okno 
 pliku. Wzorce tekstowe `34-events` dostały nagłówek dziennika (podgląd ma debugowanie włączone).
 `TestProgramEmptyCells` (uzupełnienie): po odmowie zapisu program wpisuje cenę przez `SetCell` w zdarzeniu innego
 pola; komunikat „Wypełnij to pole” znika od razu, cena 89 stoi w komórce.
+
+## 2026-12-20: krój liczb i dat, Esc, klasa komórki paska stanu
+
+Chrome, demo na 127.0.0.1:8766: komórki dat listy faktur mają `"Encode Sans Condensed"` (czcionka wczytana);
+Esc po kliknięciu w tło zamyka listę faktur; komórki `<row>` mają `overflow: visible` i bez linii (wcześniej
+reguła `.sf-cell` paska stanu obcinała obwódkę fokusu); pasek stanu w galerii bez zmian; `<debug>` z odstępem
+`--sf-gap`. `TestFonts` sprawdza nowe pliki, sumy i licencję.
