@@ -324,3 +324,65 @@ func valueField(ctl reflect.Value, n *Node) (reflect.Value, error) {
 	}
 	return reflect.Value{}, &Error{Code: CodeUnknownAttribute, Message: fmt.Sprintf("<%s> %s has no value a program can read or set", n.Kind, n.Key)}
 }
+
+// Create makes a new window of the form named form without showing it, like TForm.Create in Delphi: the
+// window gets its "create" event (with arg in args["arg"]) at once, the program may then set its values, and
+// Show or ShowAndWait puts it on the screen, when its "show" event comes. arg reaches the program as it is.
+func (w *Window) Create(form string, arg any) (*Window, error) {
+	if w.rt == nil || w.rt.app == nil {
+		return nil, &Error{Code: CodeBadReference, Message: "the window is not part of an App"}
+	}
+	cl := w.rt.app.classes[form]
+	if cl == nil {
+		return nil, &Error{Code: CodeBadReference, Message: "the application has no form " + form}
+	}
+	target, err := w.rt.app.instance(cl, w.rt.owner, arg)
+	if err != nil {
+		return nil, &UserError{Text: messageOf(err)}
+	}
+	return &Window{rt: target, from: w.rt}, nil
+}
+
+// Show puts a window made by Create on the screen in place of the window that made it, like Open; the
+// procedure continues at once.
+func (w *Window) Show() error {
+	if w.from == nil {
+		return &Error{Code: CodeBadReference, Message: "only a window made by Create can be shown"}
+	}
+	w.from.showInstead(w.rt)
+	return nil
+}
+
+// ShowAndWait shows a window made by Create as a modal window and waits until it closes, like ShowModal. It
+// returns the value given to CloseWithValue, the text of the result of the button that closed it, or nil for
+// Close. When the window disappears without the user's decision (it expired or the program closed it), the
+// error has the code CodeWindowGone. Call it only from an event of the window that made it.
+func (w *Window) ShowAndWait() (any, error) {
+	switch {
+	case w.from == nil:
+		return nil, &Error{Code: CodeBadReference, Message: "only a window made by Create can be shown"}
+	case !w.from.inEvent:
+		return nil, &Error{Code: CodeBadReference, Message: "ShowAndWait can be called only from an event of the window that made it"}
+	case w.from == w.rt:
+		return nil, &Error{Code: CodeBadReference, Message: "a window cannot wait for itself"}
+	}
+	r := w.from.wait(w.rt)
+	if r.gone {
+		return nil, &Error{Code: CodeWindowGone, Message: "the window " + w.rt.form.Contract.FormName + " closed without the user's decision"}
+	}
+	return r.value, nil
+}
+
+// CloseWithValue closes the window like Close; when it was shown with ShowAndWait, value is what ShowAndWait
+// returns, of any type.
+func (w *Window) CloseWithValue(value any) { w.closeWith(value) }
+
+// Validate checks the fields of the window as before a button with type="save" (required fields, formats,
+// limits): it marks what is wrong, moves the cursor to the first such field and reports whether all is well.
+// Use it when the program saves from its code rather than a button.
+func (w *Window) Validate() bool {
+	if w.rt == nil {
+		return false
+	}
+	return w.rt.complete(w.rt.render(), func(*Node) bool { return true })
+}

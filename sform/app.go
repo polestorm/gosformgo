@@ -382,7 +382,7 @@ func (a *App) drop(rt *Runtime, to string, remember bool) {
 		back.st.Lock()
 		back.waiting = nil
 		back.st.Unlock()
-		result <- ""
+		result <- closing{gone: true}
 	}
 	if remember {
 		a.gone[rt.id] = to
@@ -575,7 +575,8 @@ func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 // Window gives a form's event procedures access to the program's windows. Declare a field of this type in
 // the form struct (by convention named Window); Bind fills it in.
 type Window struct {
-	rt *Runtime
+	rt   *Runtime
+	from *Runtime // okno, które utworzyło to przez Create (program bez struktury, ADR 0047)
 }
 
 func (w *Window) app() *Runtime {
@@ -612,6 +613,11 @@ func (rt *Runtime) target(form string, arg []any) (*Runtime, *Runtime) {
 // The procedure that called Open continues at once.
 func (w *Window) Open(form string, arg ...any) {
 	rt, target := w.target(form, arg)
+	rt.showInstead(target)
+}
+
+// showInstead pokazuje gotowy egzemplarz zamiast tego formularza; procedura idzie dalej.
+func (rt *Runtime) showInstead(target *Runtime) {
 	target.st.Lock()
 	target.opener, target.modal, target.result = rt, false, nil
 	target.st.Unlock()
@@ -637,7 +643,23 @@ func (rt *Runtime) showModal(form string, arg []any) string {
 	if target == rt {
 		panic("sform: a form cannot show itself as a modal window")
 	}
-	result := make(chan string, 1)
+	r := rt.wait(target)
+	if s, ok := r.value.(string); ok {
+		return s
+	}
+	return ""
+}
+
+// closing to to, co zamknięte okno modalne oddaje czekającej procedurze: wartość albo wiadomość, że okno
+// zniknęło bez decyzji użytkownika (wygasło, program je usunął).
+type closing struct {
+	value any
+	gone  bool
+}
+
+// wait pokazuje egzemplarz jako okno modalne i czeka, aż się zamknie.
+func (rt *Runtime) wait(target *Runtime) closing {
+	result := make(chan closing, 1)
 	target.st.Lock()
 	target.opener, target.modal, target.result = rt, true, result
 	target.st.Unlock()
@@ -661,11 +683,15 @@ func (rt *Runtime) showModal(form string, arg []any) string {
 
 // Close closes this form and returns to the form that opened it (or to the main form). An instance of a
 // registered form ceases to exist; an added form keeps its state.
-func (w *Window) Close() { w.CloseWith("") }
+func (w *Window) Close() { w.closeWith(nil) }
 
 // CloseWith closes this form like Close; when the form was shown with ShowModal, result is what ShowModal
 // returns to the procedure that is waiting.
-func (w *Window) CloseWith(result string) {
+func (w *Window) CloseWith(result string) { w.closeWith(result) }
+
+// closeWith zamyka okno z wynikiem dowolnego typu: tekst od programu w Go, wartość od programu bez struktury, nil
+// przy zwykłym zamknięciu.
+func (w *Window) closeWith(result any) {
 	rt := w.app()
 	rt.st.Lock()
 	back, waiting := rt.opener, rt.result
@@ -682,9 +708,9 @@ func (w *Window) CloseWith(result string) {
 		back.st.Unlock()
 		// Czekająca procedura rusza dopiero po końcu zdarzenia, które zamyka okno: może czytać jego pola.
 		if rt.inEvent {
-			rt.deliver = func() { waiting <- result }
+			rt.deliver = func() { waiting <- closing{value: result} }
 		} else {
-			waiting <- result
+			waiting <- closing{value: result}
 		}
 	}
 	rt.app.mu.Lock()

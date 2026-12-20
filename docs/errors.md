@@ -18,9 +18,14 @@ English. A program may translate the message by the code.
 | `sform.conflict` | `sform.CodeConflict` |
 | `sform.too-large` | `sform.CodeTooLarge` |
 | `sform.not-variable` | `sform.CodeNotVariable` |
+| `sform.window-gone` | `sform.CodeWindowGone` |
 
 `sform.too-large`: the file is over 1 MiB, has more than 10,000 elements or nests them deeper than 50 levels.
 
 `sform.not-variable`: the program tried to change an attribute the form keeps fixed. `Control.Set` returns it for
 an attribute not named in `var` or given in braces; a change of `Visible`, `Enabled` or `ReadOnly` outside `var` is
 undone and reported in `Runtime.Warnings` (ADR 0043).
+
+`sform.window-gone`: a window shown with `Window.ShowAndWait` disappeared without the user's decision: it expired,
+the owner's windows were closed or the program removed it (ADR 0047). The waiting procedure should give up what it
+was doing rather than take it as a cancel.

@@ -92,7 +92,7 @@ type Runtime struct {
 	nav     string              // dokąd strona ma przejść po tym zdarzeniu
 	opener  *Runtime            // egzemplarz, który otworzył ten
 	modal   bool                // otwarty modalnie
-	result  chan string         // tu trafia wynik okna modalnego
+	result  chan closing        // tu trafia wynik okna modalnego
 	waiting *Runtime            // okno modalne, na które czeka procedura tego formularza
 	modalCh chan string         // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
 	deliver func()              // oddaje wynik okna procedurze, która na nie czeka
@@ -746,7 +746,7 @@ func (rt *Runtime) finish(button *Node) {
 		rt.close(result)
 		return
 	}
-	(&Window{rt}).CloseWith(result)
+	(&Window{rt: rt}).CloseWith(result)
 }
 
 // change to element, którego wartość zmienił użytkownik. row to numer wiersza albo -1; alive mówi, czy

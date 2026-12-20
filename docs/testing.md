@@ -717,3 +717,12 @@ już błędu pliku bez `source`.
   daje stronę „Nie można otworzyć formularza” z tekstem.
 - `TestProgramMismatch`: nieznany element, nieznane zdarzenie, procedura z pliku, której program nie słucha,
   klamry i siatka są błędami `AddProgram`; nieobsłużone `events="by-name"` nie jest.
+
+## 2026-12-20: program bez struktury Go, krok 2 (ADR 0047)
+
+`TestProgramCreatesAndWaits`: `Create` woła `create` z argumentem (lista `[FV 2026]` dochodzi bez zmian) przed
+pokazaniem, a `Set` na nowym oknie widać na stronie okna modalnego; `show` przychodzi przy jego otwarciu;
+`CloseWithValue(int64(1042))` wraca z `ShowAndWait` jako `int64`, przycisk `result="no"` jako tekst `"no"`;
+`CloseOwner` w trakcie czekania daje błąd `sform.window-gone`; `Show` prowadzi do nowego okna; `Validate` przy
+pustym polu wymaganym daje `false` i oznacza pole. Przebieg z `-race -count=3` (testy programu, `Ask`, okna
+dialogowe) bez wyścigów.

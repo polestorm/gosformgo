@@ -6,6 +6,9 @@
   (ADR 0047, step 1): `Program.Listens` lists the events it handles, `Program.Handle` receives them, and
   `Window.Get` and `Window.Set` read and change the state of a window by name. `UserError` is a message shown to the
   user as it is.
+- `Window.Create`, `Show`, `ShowAndWait`, `CloseWithValue` and `Validate` (ADR 0047, step 2): a program makes a window,
+  sets its values before it is shown and gets its result in its own type; a window that disappears without the
+  user's decision gives the error code `sform.window-gone`.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`

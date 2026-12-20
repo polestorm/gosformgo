@@ -20,6 +20,7 @@ const (
 	CodeConflict         = "sform.conflict"
 	CodeTooLarge         = "sform.too-large"
 	CodeNotVariable      = "sform.not-variable" // the program changed an attribute the form does not name in var
+	CodeWindowGone       = "sform.window-gone"  // a window shown with Window.ShowAndWait closed without the user's decision
 )
 
 // Error is one problem found in a form file.

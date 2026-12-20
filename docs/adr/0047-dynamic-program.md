@@ -1,6 +1,6 @@
 # 0047 Program bez struktury Go: druga droga wiązania
 
-Status: przyjęta [U] · 2026-12-20 (Michał zatwierdził szkic) · krok 1 wdrożony 2026-12-20
+Status: przyjęta [U] · 2026-12-20 (Michał zatwierdził szkic) · kroki 1 i 2 wdrożone 2026-12-20
 
 ## Kontekst
 
@@ -115,6 +115,15 @@ Krok 1 (2026-12-20, `sform/program.go`, wymaganie APP-011):
   `UserError` pokazuje sam tekst. Błąd w `create` zatrzymuje otwarcie stroną „Nie można otworzyć formularza”.
 - Krok 1 odrzuca przy starcie to, czego program bez struktury jeszcze nie poda: klamry, źródła list, siatki, wybór
   zapisu, drzewa i kalendarze.
+
+Krok 2 (2026-12-20, wymaganie APP-012):
+
+- `Window.Create(form, arg) (*Window, error)`, `Show() error`, `ShowAndWait() (any, error)`, `CloseWithValue(v any)`,
+  `Validate() bool`. `Show` dostał błąd (okno nie z `Create`), żeby program nie zgadywał.
+- Okno modalne oddaje wynik jednym kanałem dla Go i dla tej drogi (`closing`: wartość albo „zniknęło”). `ShowModal`
+  w Go dalej daje tekst: wartość inna niż tekst daje `""`, tak jak dawniej porzucenie.
+- Zniknięcie okna (wygaśnięcie, `CloseOwner`) daje w `ShowAndWait` błąd z nowym kodem `sform.window-gone`.
+- `ShowAndWait` wolno wołać tylko w zdarzeniu okna, które wykonało `Create` (w Go: `ShowModal` z procedury).
 
 ## Do ustalenia
 

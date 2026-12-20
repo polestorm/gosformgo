@@ -214,3 +214,140 @@ func TestProgramMismatch(t *testing.T) {
 		t.Errorf("by-name: %v", err)
 	}
 }
+
+const (
+	ordersForm = `<form name="Orders">
+  <edit name="Customer" caption="Klient" required="true"/>
+  <button name="Choose" caption="Wybierz"/>
+  <button name="Browse" caption="Przeglądaj"/>
+  <button name="Check" caption="Sprawdź"/>
+</form>`
+	pickForm = `<form name="Pick">
+  <edit name="Filter" caption="Szukaj"/>
+  <button name="Take" caption="Weź"/>
+  <button name="No" caption="Nie" cancel="true" result="no"/>
+</form>`
+)
+
+// Okno w dwóch krokach: Create wykonuje create, program ustawia pola, ShowAndWait pokazuje je i oddaje wynik w jego
+// typie; show przychodzi dopiero przy pokazaniu.
+// REQ: APP-012
+func TestProgramCreatesAndWaits(t *testing.T) {
+	type outcome struct {
+		v   any
+		err error
+	}
+	done := make(chan outcome, 1)
+	p := &scripted{listens: map[string][]Listen{
+		"Orders": {{"Choose", "click"}, {"Browse", "click"}, {"Check", "click"}},
+		"Pick":   {{"Pick", "create"}, {"Pick", "show"}, {"Take", "click"}},
+	}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		switch element {
+		case "Choose":
+			pick, err := w.Create("Pick", []any{"FV", int64(2026)})
+			if err != nil {
+				return err
+			}
+			if err := pick.Set("Filter", "value", "Anna"); err != nil {
+				return err
+			}
+			v, err := pick.ShowAndWait()
+			if err == nil && v != nil {
+				err = w.Set("Customer", "value", fmt.Sprint(v))
+			}
+			done <- outcome{v, err}
+			return err
+		case "Browse":
+			pick, err := w.Create("Pick", nil)
+			if err != nil {
+				return err
+			}
+			return pick.Show()
+		case "Check":
+			done <- outcome{w.Validate(), nil}
+		case "Take":
+			w.CloseWithValue(int64(1042))
+		}
+		return nil
+	}
+	orders, wb := startProgram(t, p, ordersForm, pickForm)
+	ordersPath := orders.path + "/"
+	wait := func() outcome {
+		t.Helper()
+		select {
+		case o := <-done:
+			return o
+		case <-time.After(5 * time.Second):
+			t.Fatal("the procedure did not finish")
+			return outcome{}
+		}
+	}
+
+	got := orders.send("click", "Choose", nil)
+	pickPath := resolve(ordersPath, got.Go)
+	if !strings.HasPrefix(pickPath, "/Pick/") {
+		t.Fatalf("ShowAndWait should show the window: %+v", got)
+	}
+	want := "Choose click\nPick create map[arg:[FV 2026]]"
+	if strings.Join(p.calls, "\n") != want {
+		t.Errorf("before the window is shown:\n%s", strings.Join(p.calls, "\n"))
+	}
+	pick, _, page := wb.open(pickPath)
+	if !strings.Contains(page, `value="Anna"`) || !strings.Contains(page, `<body class="sf-page sf-modal">`) {
+		t.Error("the modal window should show what the program set before showing it")
+	}
+	if p.calls[len(p.calls)-1] != "Pick show" {
+		t.Errorf("show should come when the window is shown: %v", p.calls)
+	}
+	if got := pick.send("click", "Take", nil); resolve(pickPath, got.Go) != ordersPath {
+		t.Fatalf("closing should return to the window that waits: %+v", got)
+	}
+	if o := wait(); o.v != int64(1042) || o.err != nil {
+		t.Errorf("ShowAndWait returned %#v, %v; want the value in its own type", o.v, o.err)
+	}
+	orders, _, _ = wb.open(ordersPath)
+	orders.send("sync", "", nil)
+	if !strings.Contains(orders.page(), `value="1042"`) {
+		t.Error("the procedure should go on after the window closed")
+	}
+
+	// Przycisk z result daje tekst.
+	got = orders.send("click", "Choose", nil)
+	pick, _, _ = wb.open(resolve(ordersPath, got.Go))
+	pick.send("click", "No", nil)
+	if o := wait(); o.v != "no" || o.err != nil {
+		t.Errorf("a button with result: %#v, %v", o.v, o.err)
+	}
+	orders, _, _ = wb.open(ordersPath)
+	orders.send("sync", "", nil)
+
+	// Okno, które znika bez decyzji użytkownika, daje błąd, a nie pusty wynik.
+	got = orders.send("click", "Choose", nil)
+	wb.app.CloseOwner("")
+	var e *Error
+	if o := wait(); !errors.As(o.err, &e) || e.Code != CodeWindowGone {
+		t.Errorf("a window that disappeared: %#v, %v", o.v, o.err)
+	}
+
+	// Show bez czekania; Validate jak przed zapisem.
+	orders, ordersPath = startPage(t, wb, "/Orders/")
+	if got := orders.send("click", "Browse", nil); !strings.HasPrefix(resolve(ordersPath, got.Go), "/Pick/") {
+		t.Errorf("Show should lead to the window: %+v", got)
+	}
+	orders, _, _ = wb.open(ordersPath)
+	orders.send("click", "Check", nil)
+	if o := wait(); o.v != false {
+		t.Errorf("Validate with an empty required field: %v", o.v)
+	}
+	if page := orders.page(); !strings.Contains(page, "sf-invalid") && !strings.Contains(page, `aria-invalid="true"`) {
+		t.Errorf("Validate should mark the field:\n%s", page)
+	}
+}
+
+// startPage otwiera nowy egzemplarz formularza i zwraca klienta i adres.
+func startPage(t *testing.T, wb *web, path string) (*liveClient, string) {
+	t.Helper()
+	c, p, _ := wb.open(path)
+	return c, p
+}
