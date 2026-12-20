@@ -1,6 +1,6 @@
 # 0047 Program bez struktury Go: druga droga wiązania
 
-Status: przyjęta [U] · 2026-12-20 (Michał zatwierdził szkic) · kroki 1 i 2 wdrożone 2026-12-20
+Status: przyjęta [U] · 2026-12-20 (Michał zatwierdził szkic) · kroki 1–4 wdrożone 2026-12-20
 
 ## Kontekst
 
@@ -124,6 +124,41 @@ Krok 2 (2026-12-20, wymaganie APP-012):
   w Go dalej daje tekst: wartość inna niż tekst daje `""`, tak jak dawniej porzucenie.
 - Zniknięcie okna (wygaśnięcie, `CloseOwner`) daje w `ShowAndWait` błąd z nowym kodem `sform.window-gone`.
 - `ShowAndWait` wolno wołać tylko w zdarzeniu okna, które wykonało `Create` (w Go: `ShowModal` z procedury).
+
+Krok 3 (2026-12-20, `sform/program_grid.go`, wymaganie APP-013):
+
+- `GridProgram` z dwiema metodami: `Columns(form, grid) map[string]Type` i `Rows(w, grid, Query)`. `Columns` jest
+  potrzebne, bo kolumna bez edytora nie ma typu w pliku, a od typu zależą wyrównanie, rodzaj filtra i zapis
+  liczby; w Go typ daje pole struktury. Typy: `TypeText`, `TypeInt`, `TypeDecimal`, `TypeBool`, `TypeDate`,
+  `TypeDateTime` (Go: `string`, `int64`, `Decimal`, `bool`, `time.Time`, `time.Time`).
+- Wiersz to struktura złożona w czasie działania z ukrytym polem klucza `Key_` (tekst, znacznik `sform:"key"`, więc
+  wskazanie wraca na ten sam klucz po pobraniu strony); pole siatki to `programGrid`, jak siatka podglądu.
+- Zdarzenia wiersza: `args["row"]` to klucz, `args["values"]` mapa kolumna→wartość. Element kontrolki w kolumnie
+  to `Siatka.Kolumna`. W `newrow` klucz jest pusty; pusty klucz w `SetRow`/`SetCell` w zdarzeniu wiersza wskazuje
+  wiersz tego zdarzenia. `SetRow` zmienia też klucz (tymczasowy na nadany przez bazę).
+- `delete`: brak błędu z `Handle` usuwa wiersz (w Go robi to `Remove` w procedurze), błąd go zostawia. `post`: błąd
+  przerywa zatwierdzanie, więc wiersz zostaje w edycji, a komunikat idzie na stronę.
+- Ograniczenie z Go, nie nowe: kolumna `int` bez edytora jest tylko do odczytu (edytor wynika z typu pola, a liczba
+  całkowita go nie ma); kolumnę do zmiany program daje jako `decimal` albo z `type="number"`.
+- Kolumna `type="lookup"` w siatce przyjdzie w kroku 4 razem z finderami; do tego czasu jej dodanie jest błędem.
+
+Krok 4 (2026-12-20, `sform/program_find.go`, wymagania APP-014 i APP-015):
+
+- Interfejsy jednometodowe zamiast metod w `Program`: `ValueProgram.Value`, `ItemProgram.Items` i `FinderProgram`
+  (`Fields(form, finder) map[string]Type` i `Find(w, finder, text) ([]Row, error)`). `Fields` z tego samego powodu co
+  `Columns`: plik nie mówi, jakiego typu są pola zapisu. Pole pokazywane po wyborze musi być tekstem.
+- Finder: `source`, a bez niego nazwa pola wyboru albo `Siatka.Kolumna` (ADR 0013 pkt 10). Wartość pola i komórki to
+  `Row` albo `nil`, jak `Lookup.Row` w Go; osobnej metody „zapis po kluczu” nie ma (pkt o wyborze wyżej).
+- Finder może oddać więcej pól, niż pokazuje lista: nadmiar jest pomijany (jeden finder dla kilku list). Wiersz
+  siatki z `Rows` dalej musi pasować dokładnie.
+- `browse="dialog"` w programie bez struktury jeszcze nie działa (okno przeglądania ma typ zapisu z Go); start to
+  zgłasza.
+- Prośby SLOGIC z 2026-12-20, wykonane pod jej kierunkiem (Michał: SFORM pracuje pod nadzorem SLOGIC):
+  `UserError.Element` (komunikat przy polu albo komórce, kursor tam, bez komunikatu okna; przy polu trwa do zmiany
+  pola przez użytkownika, przy komórce jak komunikat biblioteki) i zdarzenie `destroy` formularza, zawsze, bez
+  `Listens`, wysyłane osobno po zdarzeniu, które okno zamknęło (znikanie zachodzi pod blokadą programu).
+- Nie zmieniono: pole tylko do odczytu zostaje przystankiem klawisza Tab (czytnik ekranu i kopiowanie wartości);
+  pole wyłączone nim nie jest.
 
 ## Do ustalenia
 

@@ -726,3 +726,23 @@ pokazaniem, a `Set` na nowym oknie widać na stronie okna modalnego; `show` przy
 `CloseOwner` w trakcie czekania daje błąd `sform.window-gone`; `Show` prowadzi do nowego okna; `Validate` przy
 pustym polu wymaganym daje `false` i oznacza pole. Przebieg z `-race -count=3` (testy programu, `Ask`, okna
 dialogowe) bez wyścigów.
+
+## 2026-12-20: program bez struktury Go, krok 3 (ADR 0047)
+
+`TestProgramGrid`, program `shop` z trzema zapisami pod kluczami `FV/1…3`: pierwsza strona (`pagesize="2"`)
+przychodzi z `Query{Offset:0, Limit:2}`; sortowanie przychodzi jako `SortKey{Name}` i program je wykonuje; zmiana
+ceny daje `change` z kluczem `FV/3` i wartościami wiersza w ich typach, a `SetCell` liczy wartość (900); `post`
+oddaje wiersz programowi; odmowa usunięcia (`UserError`) zostawia wiersz i pokazuje powód, a przyjęte usunięcie
+go zabiera; nowy wiersz dostaje w `newrow` klucz `new/1` i ilość przez `SetRow`, błąd `post` zostawia go w edycji,
+a poprawiony trafia do programu pod tym kluczem; `Refresh` w zmianie pola pobiera stronę od nowa.
+`TestProgramMismatch`: siatka bez `GridProgram` jest błędem dodania.
+
+## 2026-12-20: program bez struktury Go, krok 4 (ADR 0047)
+
+`TestProgramLookupsValuesItems` (program `crm`): klamra `{Title}` i lista `source="Units"` od programu na stronie;
+komórka siatki pokazuje zapis z `Rows` podany jako `Row`; szukanie w polu idzie do findera `FindCustomers`, w kolumnie
+bez `source` do `Lines.Product`; finder oddaje więcej pól, niż lista pokazuje; wybrany zapis wraca w `Get` i w
+wartościach wiersza jako `Row` z kluczem.
+`TestProgramFieldMessagesAndDestroy`: `UserError{Element: "Qty"}` nie jest komunikatem okna, stawia komunikat przy
+polu i kursor; zmiana pola go zdejmuje; `CloseOwner` daje `destroy`; `UserError{Element: "Items.Price"}` w `post`
+zostawia wiersz w edycji z komunikatem przy komórce. `-race -count=3` (testy programu, okien, `Ask`) bez wyścigów.

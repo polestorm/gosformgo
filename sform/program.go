@@ -43,6 +43,10 @@ type Args map[string]any
 // code.
 type UserError struct {
 	Text string
+	// Element names the control the message is about, such as "Amount", or a cell of a grid, such as
+	// "Lines.Price" (the row of the event, or the selected row): the message shows next to it and the cursor
+	// goes there. Empty means a message for the window.
+	Element string
 }
 
 func (e *UserError) Error() string { return e.Text }
@@ -79,15 +83,42 @@ func (a *App) AddProgram(p Program, forms ...*Form) error {
 func programClass(p Program, form *Form) (*formClass, error) {
 	name, c := form.Contract.FormName, form.Contract
 	var problems []string
-	for _, v := range c.Values {
-		problems = append(problems, fmt.Sprintf("{%s}: values in braces are not supported for a Program yet (ADR 0047)", v.Name))
-	}
-	for _, s := range c.Sources {
-		problems = append(problems, fmt.Sprintf("source %s: lists from the program are not supported for a Program yet (ADR 0047)", s))
-	}
+	problems = append(problems, needs(p, c)...)
 	var fields []reflect.StructField
+	rowTypes, records, finders := map[string]reflect.Type{}, map[string]reflect.Type{}, map[string]string{}
 	for _, f := range c.Fields {
 		spec := vocabulary[f.Element]
+		if f.Element == "lookup" {
+			n := form.byKey[f.Name]
+			finder := f.Name
+			if src, ok := n.attrs["source"]; ok {
+				finder = src.Raw
+			}
+			typ, more := lookupRecord(p, name, n, finder)
+			problems = append(problems, more...)
+			records[f.Name], finders[f.Name] = typ, finder
+			fields = append(fields, reflect.StructField{Name: f.Name, Type: reflect.TypeFor[programLookup]()})
+			continue
+		}
+		if f.Element == "grid" {
+			for _, gc := range c.Grids {
+				if gc.Name == f.Name {
+					typ, more := gridRowType(p, name, f.Name, gc.Columns, func(field string) (reflect.Type, []string) {
+						for _, col := range gridColumns(form.byKey[f.Name]) {
+							if col.attrs["field"].Raw == field && len(col.Children) == 1 {
+								ed := col.Children[0]
+								return lookupRecord(p, name, ed, ed.finder)
+							}
+						}
+						return nil, []string{"<grid> " + f.Name + ": no editor for the column " + field}
+					})
+					problems = append(problems, more...)
+					rowTypes[f.Name] = typ
+				}
+			}
+			fields = append(fields, reflect.StructField{Name: f.Name, Type: reflect.TypeFor[programGrid]()})
+			continue
+		}
 		if spec.bindField != nil {
 			problems = append(problems, fmt.Sprintf("<%s> %s is not supported for a Program yet (ADR 0047)", f.Element, f.Name))
 			continue
@@ -136,14 +167,33 @@ func programClass(p Program, form *Form) (*formClass, error) {
 	}
 	typ := reflect.StructOf(fields)
 	cl := &formClass{name: name, form: g}
-	cl.create = func(*Create) (any, error) { return reflect.New(typ).Interface(), nil }
+	cl.create = func(*Create) (any, error) {
+		v := reflect.New(typ)
+		for grid, row := range rowTypes {
+			t := v.Elem().FieldByName(grid).Addr().Interface().(*programGrid)
+			t.all, t.name = reflect.New(reflect.SliceOf(row)).Elem(), grid
+		}
+		for field, rec := range records {
+			l := v.Elem().FieldByName(field).Addr().Interface().(*programLookup)
+			l.row, l.key = reflect.New(rec).Elem(), finders[field]
+		}
+		return v.Interface(), nil
+	}
 	cl.bind = func(target any, _ error) (*Runtime, error) {
-		d := &programWindow{p: p, form: g}
+		d := &programWindow{p: p, form: g, target: reflect.ValueOf(target)}
 		rt, err := bindValue(g, reflect.ValueOf(target), d.find)
 		if err != nil {
 			return nil, err
 		}
 		d.rt, d.w = rt, &Window{rt: rt}
+		rt.userChanged = d.changed
+		rt.dropped = func() { d.handle(g.Contract.FormName, "destroy", nil, -1) }
+		for grid := range rowTypes {
+			reflect.ValueOf(target).Elem().FieldByName(grid).Addr().Interface().(*programGrid).d = d
+		}
+		for field := range records {
+			reflect.ValueOf(target).Elem().FieldByName(field).Addr().Interface().(*programLookup).d = d
+		}
 		return rt, nil
 	}
 	return cl, nil
@@ -154,6 +204,9 @@ func elementName(f *Form, n *Node) string {
 	if n == f.Root {
 		return f.Contract.FormName
 	}
+	if inRow(f, n) {
+		return n.Key // kontrolka w kolumnie: nazwa należy do wiersza siatki, np. Lines.Product
+	}
 	if v, ok := n.attrs["name"]; ok {
 		return v.Raw
 	}
@@ -162,10 +215,22 @@ func elementName(f *Form, n *Node) string {
 
 // programWindow to jedno okno programu bez struktury.
 type programWindow struct {
-	p    Program
-	form *Form
-	rt   *Runtime
-	w    *Window
+	p        Program
+	form     *Form
+	rt       *Runtime
+	w        *Window
+	target   reflect.Value     // struktura okna (wskaźnik)
+	attached map[string]string // komunikaty UserError przy polach: znikają, gdy użytkownik zmieni pole
+}
+
+// changed zdejmuje komunikat UserError z pola, które użytkownik właśnie zmienił.
+func (d *programWindow) changed(n *Node) {
+	if text, ok := d.attached[n.Key]; ok {
+		if b := d.rt.bound[n.Key]; b != nil && b.ctl.Error == text {
+			b.ctl.Error = ""
+		}
+		delete(d.attached, n.Key)
+	}
 }
 
 // find podaje wiązaniu procedurę o danej nazwie: zdarzenie, którego program słucha, albo czynności standardowe.
@@ -179,15 +244,23 @@ func (d *programWindow) find(name string) reflect.Value {
 		}
 		element := elementName(d.form, n)
 		spec := vocabulary[n.Kind]
-		if spec.rowScope && !slices.Contains(spec.plainEvents, "on"+event) {
-			return reflect.ValueOf(func(row int) { d.handle(element, event, Args{"row": row}) })
+		if spec.rowScope && !slices.Contains(spec.plainEvents, "on"+event) || inRow(d.form, n) {
+			return reflect.ValueOf(func(row int) {
+				err := d.handle(element, event, d.rowArgs(n, row), row)
+				if b := d.rt.bound[n.Key]; b != nil && event == "delete" && err == nil {
+					t, _ := b.ext.(*programGrid)
+					if t != nil {
+						t.removeRow(row) // program przyjął usunięcie; odmowa to błąd z Handle
+					}
+				}
+			})
 		}
 		return reflect.ValueOf(func() {
 			args := Args{}
 			if n == d.form.Root && event == "create" {
 				args["arg"] = d.rt.arg
 			}
-			d.handle(element, event, args)
+			d.handle(element, event, args, -1)
 		})
 	}
 	if name == actionMethod {
@@ -196,8 +269,11 @@ func (d *programWindow) find(name string) reflect.Value {
 			if n := d.rt.form.byKey[d.rt.acting]; n != nil {
 				element = elementName(d.rt.form, n)
 			}
-			d.handle(element, "action", Args{"action": string(a)})
+			d.handle(element, "action", Args{"action": string(a)}, -1)
 		})
+	}
+	if v := d.supplied(name); v.IsValid() {
+		return v
 	}
 	for _, h := range d.form.Contract.Handlers {
 		if h.Name == name && !h.Optional {
@@ -211,17 +287,63 @@ func (d *programWindow) find(name string) reflect.Value {
 }
 
 // handle woła program. Błąd w trakcie zdarzenia przerywa je jak błąd procedury w Go: strona dostaje komunikat,
-// okno zostaje. Poza zdarzeniem (oncreate przy otwarciu) błąd zapamiętuje okno, a otwarcie go zgłasza.
-func (d *programWindow) handle(element, event string, args Args) {
+// okno zostaje. UserError z elementem staje przy kontrolce albo komórce i niczego nie przerywa (zapis wiersza
+// z błędem zostaje w edycji). Poza zdarzeniem (oncreate przy otwarciu) błąd zapamiętuje okno, a otwarcie go
+// zgłasza. Zwraca błąd programu albo nil.
+func (d *programWindow) handle(element, event string, args Args, row int) error {
 	err := d.p.Handle(d.w, element, event, args)
 	if err == nil {
-		return
+		return nil
+	}
+	if u, ok := err.(*UserError); ok && u.Element != "" && d.attach(u, row) {
+		return err
 	}
 	if !d.rt.inEvent {
 		d.rt.failure = err
-		return
+		return err
 	}
 	panic(userError(err.Error()))
+}
+
+// attach stawia komunikat przy kontrolce albo komórce siatki; false, gdy takiej nie ma.
+func (d *programWindow) attach(u *UserError, row int) bool {
+	if b := d.rt.bound[u.Element]; b != nil {
+		// Komunikat programu (sprawdzanie biblioteki go nie zdejmie) aż do zmiany pola przez użytkownika.
+		b.ctl.Error = u.Text
+		if d.attached == nil {
+			d.attached = map[string]string{}
+		}
+		d.attached[u.Element] = u.Text
+		b.ctl.SetFocus()
+		return true
+	}
+	grid, column, ok := strings.Cut(u.Element, ".")
+	b := d.rt.bound[grid]
+	if !ok || b == nil {
+		return false
+	}
+	t, ok := b.ext.(*programGrid)
+	if !ok {
+		return false
+	}
+	if _, has := t.all.Type().Elem().FieldByName(column); !has {
+		return false
+	}
+	if row < 0 {
+		row = t.Selected
+	}
+	if row < 0 || row >= t.all.Len() {
+		return false
+	}
+	// Jak komunikat biblioteki: następne sprawdzenie komórki go zdejmuje.
+	key := fmt.Sprintf("%d.%s", row, column)
+	if t.b.own == nil {
+		t.b.own = map[string]string{}
+	}
+	t.b.own[key] = u.Text
+	t.SetError(row, column, u.Text)
+	b.ctl.SetFocus()
+	return true
 }
 
 // Get returns an attribute of the named control as it is now. The attribute "value" is the control's value:
@@ -232,6 +354,12 @@ func (w *Window) Get(element, attr string) (any, error) {
 	ctl, n, err := w.control(element)
 	if err != nil {
 		return nil, err
+	}
+	if l, ok := ctl.Addr().Interface().(*programLookup); ok && attr == "value" {
+		if !l.Chosen {
+			return nil, nil
+		}
+		return programRow(l.row), nil
 	}
 	if attr == "value" {
 		f, err := valueField(ctl, n)
@@ -268,32 +396,57 @@ func (w *Window) Set(element, attr string, value any) error {
 	if attr != "value" {
 		return w.rt.bound[n.Key].ctl.Set(attr, value)
 	}
+	if l, ok := ctl.Addr().Interface().(*programLookup); ok {
+		if value == nil {
+			l.clear()
+			return nil
+		}
+		v := reflect.New(l.row.Type()).Elem()
+		if err := assign(v, value, "value of "+element); err != nil {
+			return err
+		}
+		l.pick(v)
+		return nil
+	}
 	f, err := valueField(ctl, n)
 	if err != nil {
 		return err
 	}
 	empty := ctl.FieldByName("Empty")
+	if err := assign(f, value, "value of "+element); err != nil {
+		return err
+	}
+	if empty.IsValid() {
+		empty.SetBool(value == nil)
+	}
+	return nil
+}
+
+// assign wpisuje wartość od programu do pola Go: nil zeruje pole, int i int64 pasują do liczby całkowitej
+// i do Decimal; inne typy muszą się zgadzać.
+func assign(f reflect.Value, value any, what string) error {
 	if value == nil {
 		f.SetZero()
-		if empty.IsValid() {
-			empty.SetBool(true)
-		}
 		return nil
+	}
+	if r, ok := value.(Row); ok && isRecord(f.Type()) {
+		v, err := fillRow(f.Type(), r, what, false)
+		if err == nil {
+			f.Set(v)
+		}
+		return err
 	}
 	v := reflect.ValueOf(value)
 	switch {
 	case f.Type() == decimalType && (v.Kind() == reflect.Int || v.Kind() == reflect.Int64):
 		v = reflect.ValueOf(NewDecimal(v.Int(), 0))
-	case f.Kind() == reflect.Int && v.Kind() == reflect.Int64:
+	case (f.Kind() == reflect.Int || f.Kind() == reflect.Int64) && (v.Kind() == reflect.Int || v.Kind() == reflect.Int64):
 		v = v.Convert(f.Type())
 	}
 	if v.Type() != f.Type() {
-		return &Error{Code: CodeBadValue, Message: fmt.Sprintf("value of %s: a %s cannot hold %T", element, f.Type(), value)}
+		return &Error{Code: CodeBadValue, Message: fmt.Sprintf("%s: a %s cannot hold %T", what, f.Type(), value)}
 	}
 	f.Set(v)
-	if empty.IsValid() {
-		empty.SetBool(false)
-	}
 	return nil
 }
 

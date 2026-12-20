@@ -55,18 +55,20 @@ type Runtime struct {
 
 	converted map[string][2]string // notatka → tekst i jego HTML
 
-	form    *Form
-	method  func(name string) reflect.Value // procedura programu o tej nazwie
-	value   reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
-	acting  string                          // klucz przycisku, którego czynność standardowa właśnie trwa
-	failure error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
-	absent  map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
-	warns   []string
-	bound   map[string]*binding
-	late    []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
-	listen  map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
-	state   map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
-	token   string
+	form        *Form
+	method      func(name string) reflect.Value // procedura programu o tej nazwie
+	value       reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
+	acting      string                          // klucz przycisku, którego czynność standardowa właśnie trwa
+	userChanged func(n *Node)                   // użytkownik zmienił kontrolkę: program bez struktury zdejmuje swój komunikat
+	dropped     func()                          // okno znika: zdarzenie destroy programu bez struktury (program.go)
+	failure     error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
+	absent      map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
+	warns       []string
+	bound       map[string]*binding
+	late        []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
+	listen      map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
+	state       map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
+	token       string
 
 	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
 	inEvent bool        // trwa procedura zdarzenia (a nie samo pokazanie strony)
@@ -624,6 +626,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	echo := rt.render()                   // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
 	rt.validate(echo, rt.typing, entered) // procedura zmiany widzi już komunikat biblioteki w Error
 	for _, c := range changed {
+		if rt.userChanged != nil {
+			rt.userChanged(c.n)
+		}
 		event := "onchange"
 		if c.event != "" {
 			event = c.event

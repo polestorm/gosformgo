@@ -3,8 +3,13 @@ package sform
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http/httptest"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -12,6 +17,7 @@ import (
 // scripted to program bez struktury Go na potrzeby testów: słucha podanych zdarzeń i zapisuje wywołania.
 type scripted struct {
 	listens map[string][]Listen
+	mu      sync.Mutex // destroy przychodzi z osobnej gorutyny
 	calls   []string
 	on      func(w *Window, element, event string, args Args) error
 }
@@ -23,7 +29,9 @@ func (s *scripted) Handle(w *Window, element, event string, args Args) error {
 	if len(args) > 0 {
 		call += fmt.Sprint(" ", map[string]any(args))
 	}
+	s.mu.Lock()
 	s.calls = append(s.calls, call)
+	s.mu.Unlock()
 	if s.on != nil {
 		return s.on(w, element, event, args)
 	}
@@ -196,8 +204,8 @@ func TestProgramMismatch(t *testing.T) {
 		"unknown element": {programForm, []Listen{{"Nobody", "click"}}, "the form has no element Nobody"},
 		"unknown event":   {programForm, []Listen{{"Customer", "open"}}, "<edit> has no event onopen"},
 		"not listened":    {`<form name="Order"><button name="Go" caption="Go" onclick="GoNow"/></form>`, nil, "the form names GoNow for onclick of Go: the program does not listen to Go click"},
-		"braces":          {`<form name="Order"><edit name="A" caption="{Title}"/></form>`, nil, "{Title}: values in braces are not supported"},
-		"grid":            {`<form name="Order"><grid name="T"><column field="A"/></grid></form>`, nil, "<grid> T is not supported"},
+		"braces":          {`<form name="Order"><edit name="A" caption="{Title}"/></form>`, nil, "the program needs the method Value (sform.ValueProgram)"},
+		"grid":            {`<form name="Order"><grid name="T"><column field="A"/></grid></form>`, nil, "the program needs the methods Columns and Rows"},
 	} {
 		form, err := Parse(strings.NewReader(c.form))
 		if err != nil {
@@ -350,4 +358,293 @@ func startPage(t *testing.T, wb *web, path string) (*liveClient, string) {
 	t.Helper()
 	c, p, _ := wb.open(path)
 	return c, p
+}
+
+// shop to program testowy z siatką: trzyma zapisy u siebie i oddaje je stronami, jak zapytanie do bazy.
+type shop struct {
+	scripted
+	records map[string]map[string]any
+	queries []Query
+	next    int
+}
+
+func (s *shop) Columns(form, grid string) map[string]Type {
+	if grid != "Items" {
+		return nil
+	}
+	return map[string]Type{"Name": TypeText, "Qty": TypeInt, "Price": TypeDecimal, "Value": TypeDecimal}
+}
+
+func (s *shop) Rows(_ *Window, grid string, q Query) ([]Row, int, error) {
+	s.queries = append(s.queries, q)
+	var keys []string
+	for k := range s.records {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	if len(q.Sort) > 0 && q.Sort[0].Field == "Name" {
+		slices.SortFunc(keys, func(a, b string) int {
+			c := strings.Compare(s.records[a]["Name"].(string), s.records[b]["Name"].(string))
+			if q.Sort[0].Desc {
+				c = -c
+			}
+			return c
+		})
+	}
+	total := len(keys)
+	if q.Limit > 0 {
+		keys = keys[min(q.Offset, total):min(q.Offset+q.Limit, total)]
+	}
+	var out []Row
+	for _, k := range keys {
+		out = append(out, Row{Key: k, Values: maps.Clone(s.records[k])})
+	}
+	return out, total, nil
+}
+
+const shopForm = `<form name="Shop">
+  <edit name="Search" caption="Szukaj"/>
+  <grid name="Items" editable="true" insertable="true" deletable="true" sortable="true" pagesize="2">
+    <column field="Name" caption="Nazwa" required="true"/>
+    <column field="Qty" caption="Ilość"/>
+    <column field="Price" caption="Cena"/>
+    <column field="Value" caption="Wartość" editable="false"/>
+  </grid>
+</form>`
+
+// Siatka programu bez struktury: strony od programu, zdarzenia wiersza z kluczem i wartościami, nowy wiersz
+// z kluczem od programu, zapis, odmowa usunięcia, SetCell i Refresh.
+// REQ: APP-013
+func TestProgramGrid(t *testing.T) {
+	price := func(s string) Decimal { d, _ := ParseDecimal(s); return d }
+	s := &shop{records: map[string]map[string]any{
+		"FV/1": {"Name": "Cegła", "Qty": int64(10), "Price": price("1.50"), "Value": price("15.00")},
+		"FV/2": {"Name": "Atrament", "Qty": int64(1), "Price": price("20"), "Value": price("20")},
+		"FV/3": {"Name": "Beton", "Qty": int64(2), "Price": price("300"), "Value": price("600")},
+	}}
+	s.listens = map[string][]Listen{"Shop": {{"Search", "change"}, {"Items", "change"}, {"Items", "newrow"}, {"Items", "post"}, {"Items", "delete"}}}
+	s.on = func(w *Window, element, event string, args Args) error {
+		switch element + " " + event {
+		case "Search change":
+			return w.Refresh("Items")
+		case "Items newrow":
+			s.next++
+			return w.SetRow("Items", "", Row{Key: fmt.Sprintf("new/%d", s.next), Values: map[string]any{"Qty": 1}})
+		case "Items change":
+			v := args["values"].(map[string]any)
+			return w.SetCell("Items", args["row"].(string), "Value", v["Price"].(Decimal).Mul(NewDecimal(v["Qty"].(int64), 0)))
+		case "Items post":
+			v := args["values"].(map[string]any)
+			if v["Name"] == "Zła" {
+				return &UserError{Text: "Takiego towaru nie ma"}
+			}
+			s.records[args["row"].(string)] = v
+		case "Items delete":
+			if args["row"] == "FV/3" {
+				return &UserError{Text: "Pozycja jest na fakturze"}
+			}
+			delete(s.records, args["row"].(string))
+		}
+		return nil
+	}
+	c, _ := startProgram(t, s, shopForm)
+	page := gridHTML(c.page(), "Items")
+	if !strings.Contains(page, "<td>Cegła</td>") || !strings.Contains(page, "<td>Atrament</td>") || strings.Contains(page, "Beton") {
+		t.Errorf("the first page of two rows from the program:\n%s", page)
+	}
+	if q := s.queries[len(s.queries)-1]; q.Offset != 0 || q.Limit != 2 {
+		t.Errorf("query %+v", q)
+	}
+	c.tell("Items", "sort:Name")
+	if q := s.queries[len(s.queries)-1]; len(q.Sort) != 1 || q.Sort[0].Field != "Name" {
+		t.Errorf("the sort should come as data: %+v", q)
+	}
+	page = gridHTML(c.page(), "Items")
+	if !strings.Contains(page, "Atrament") || !strings.Contains(page, "Beton") || strings.Contains(page, "Cegła") {
+		t.Errorf("sorted by the program:\n%s", page)
+	}
+
+	// Zmiana komórki: program dostaje klucz i wartości wiersza, a SetCell liczy wartość.
+	c.tell("Items", "edit:1")
+	c.send("change", "Items.1.Price", map[string]any{"Items": 1, "Items.1.Price": "450"})
+	if !slices.Contains(s.calls, "Items change map[row:FV/3 values:map[Name:Beton Price:450 Qty:2 Value:600]]") {
+		t.Errorf("the change of a cell: %v", s.calls)
+	}
+	if page = gridHTML(c.page(), "Items"); !strings.Contains(page, "900") {
+		t.Errorf("SetCell should show the value it computed:\n%s", page)
+	}
+	c.tell("Items", "post:")
+	if v := s.records["FV/3"]; v["Qty"] != int64(2) || v["Value"].(Decimal).Cmp(price("900")) != 0 {
+		t.Errorf("post should hand over the row: %v", v)
+	}
+
+	// Usunięcia odmawia program: wiersz zostaje, użytkownik widzi powód.
+	if got := c.tell("Items", "delete:1"); got.Error != "Pozycja jest na fakturze" {
+		t.Errorf("a refused delete: %+v", got)
+	}
+	if !strings.Contains(gridHTML(c.page(), "Items"), "Beton") {
+		t.Error("the refused row should stay")
+	}
+	c.tell("Items", "delete:0")
+	if _, ok := s.records["FV/2"]; ok || strings.Contains(gridHTML(c.page(), "Items"), "Atrament") {
+		t.Error("an accepted delete should remove the row")
+	}
+
+	// Nowy wiersz dostaje klucz i wartości od programu; błąd przy zapisie zostawia go w edycji.
+	c.tell("Items", "insert:")
+	row := strconv.Itoa(len(regexp.MustCompile(`data-sf-row="\d+"`).FindAllString(gridHTML(c.page(), "Items"), -1)) - 1)
+	c.send("change", "Items."+row+".Name", map[string]any{"Items": row, "Items." + row + ".Name": "Zła"})
+	if got := c.tell("Items", "post:"); got.Error != "Takiego towaru nie ma" || !strings.Contains(gridHTML(c.page(), "Items"), "sf-editing") {
+		t.Errorf("a refused post should keep the row in editing: %+v", got)
+	}
+	c.send("change", "Items."+row+".Name", map[string]any{"Items": row, "Items." + row + ".Name": "Deska"})
+	c.tell("Items", "post:")
+	if v := s.records["new/1"]; v == nil || v["Name"] != "Deska" || v["Qty"] != int64(1) {
+		t.Errorf("the new row should be posted under the program's key: %v", s.records)
+	}
+
+	// Refresh pobiera stronę od nowa.
+	n := len(s.queries)
+	c.send("change", "Search", map[string]any{"Search": "x"})
+	if len(s.queries) == n {
+		t.Error("Refresh should fetch the page again")
+	}
+}
+
+// crm to program testowy z wyborem zapisu, klamrami i listą.
+type crm struct {
+	shop
+	finds []string
+}
+
+func (s *crm) Value(_ *Window, name string) (any, error) { return "Zamówienie nr 7", nil }
+func (s *crm) Items(_ *Window, source string) ([]Item, error) {
+	return []Item{{Value: "szt", Caption: "sztuka"}, {Value: "kg", Caption: "kilogram"}}, nil
+}
+func (s *crm) Fields(form, finder string) map[string]Type {
+	return map[string]Type{"Name": TypeText, "City": TypeText, "Code": TypeText, "Price": TypeDecimal}
+}
+func (s *crm) Find(_ *Window, finder, text string) ([]Row, error) {
+	s.finds = append(s.finds, finder+":"+text)
+	all := []Row{
+		{Key: "K1", Values: map[string]any{"Name": "Anna Wilk", "City": "Kraków", "Code": "A1", "Price": NewDecimal(150, 2)}},
+		{Key: "K2", Values: map[string]any{"Name": "Bogdan Lis", "City": "Gdańsk", "Code": "B2", "Price": NewDecimal(20, 0)}},
+	}
+	var out []Row
+	for _, r := range all {
+		if strings.Contains(strings.ToLower(r.Values["Name"].(string)), strings.ToLower(text)) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+const crmForm = `<form name="Crm">
+  <edit name="Note" caption="{Title}"/>
+  <choice name="Unit" caption="Jednostka" source="Units"/>
+  <lookup name="Customer" caption="Klient" source="FindCustomers" display="Name">
+    <column field="Name" caption="Nazwa"/>
+    <column field="City" caption="Miasto"/>
+  </lookup>
+  <grid name="Lines" editable="true" editing="always">
+    <column field="Product" caption="Towar" type="lookup">
+      <column field="Name" caption="Nazwa"/>
+      <column field="Code" caption="Kod"/>
+    </column>
+  </grid>
+</form>`
+
+// Wybór zapisu u programu bez struktury: finder po source, po nazwie kolumny bez source, wartość pola jako Row;
+// klamry i listy od programu.
+// REQ: APP-014
+func TestProgramLookupsValuesItems(t *testing.T) {
+	s := &crm{}
+	s.records = map[string]map[string]any{"L1": {"Product": Row{Key: "K2", Values: map[string]any{"Name": "Bogdan Lis", "Code": "B2"}}}}
+	s.listens = map[string][]Listen{"Crm": {{"Customer", "change"}, {"Lines", "change"}}}
+	var picked, cell any
+	s.on = func(w *Window, element, event string, args Args) error {
+		switch element {
+		case "Customer":
+			picked, _ = w.Get("Customer", "value")
+		case "Lines":
+			cell = args["values"].(map[string]any)["Product"]
+		}
+		return nil
+	}
+	c, _ := startProgram(t, s, crmForm)
+	page := c.page()
+	for _, want := range []string{"Zamówienie nr 7", ">kilogram</option>", `value="Bogdan Lis"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	c.tell("Customer", "find:ann")
+	if page = c.page(); !strings.Contains(page, "<td>Kraków</td>") || strings.Contains(page, "Gdańsk") {
+		t.Errorf("the list should show what the finder found:\n%s", page)
+	}
+	c.tell("Customer", "pick:0")
+	if r, ok := picked.(Row); !ok || r.Key != "K1" || r.Values["City"] != "Kraków" {
+		t.Errorf("the chosen record should come as a Row: %#v", picked)
+	}
+	c.tell("Lines", "look-find:0.Product:bog")
+	c.tell("Lines", "look-pick:0.Product:0")
+	if r, ok := cell.(Row); !ok || r.Key != "K2" || r.Values["Code"] != "B2" {
+		t.Errorf("the record in a cell should come as a Row: %#v", cell)
+	}
+	if !slices.Equal(s.finds, []string{"FindCustomers:ann", "Lines.Product:bog"}) {
+		t.Errorf("finders: %v", s.finds)
+	}
+}
+
+// UserError z elementem staje przy polu albo komórce; zdarzenie destroy przychodzi, gdy okno znika.
+// REQ: APP-015
+func TestProgramFieldMessagesAndDestroy(t *testing.T) {
+	destroyed := make(chan string, 8)
+	p := &scripted{listens: map[string][]Listen{"Order": {{"Calc", "click"}}}}
+	p.on = func(w *Window, element, event string, _ Args) error {
+		switch event {
+		case "destroy":
+			destroyed <- element
+		case "click":
+			return &UserError{Text: "Za duża ilość", Element: "Qty"}
+		}
+		return nil
+	}
+	c, wb := startProgram(t, p, programForm)
+	got := c.send("click", "Calc", nil)
+	if got.Error != "" || got.Focus != "Qty" {
+		t.Errorf("a message about a field should not be a window message and should move the cursor: %+v", got)
+	}
+	if !strings.Contains(c.page(), "Za duża ilość") {
+		t.Error("the message should show next to the field")
+	}
+	c.send("change", "Qty", map[string]any{"Qty": "2"})
+	if strings.Contains(c.page(), "Za duża ilość") {
+		t.Error("the message should go when the user changes the field")
+	}
+	wb.app.CloseOwner("")
+	select {
+	case got := <-destroyed:
+		if got != "Order" {
+			t.Errorf("destroy for %s", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no destroy event")
+	}
+
+	// Komórka siatki: zapis z błędem przy komórce zostaje w edycji, bez komunikatu okna.
+	s := &shop{records: map[string]map[string]any{"FV/1": {"Name": "Cegła", "Qty": int64(1), "Price": NewDecimal(1, 0), "Value": NewDecimal(1, 0)}}}
+	s.listens = map[string][]Listen{"Shop": {{"Items", "post"}}}
+	s.on = func(*Window, string, string, Args) error {
+		return &UserError{Text: "Cena poniżej kosztu", Element: "Items.Price"}
+	}
+	g, _ := startProgram(t, s, shopForm)
+	g.tell("Items", "edit:0")
+	g.send("change", "Items.0.Price", map[string]any{"Items": 0, "Items.0.Price": "0,5"})
+	if got := g.tell("Items", "post:"); got.Error != "" {
+		t.Errorf("a message about a cell is not a window message: %+v", got)
+	}
+	if page := gridHTML(g.page(), "Items"); !strings.Contains(page, "Cena poniżej kosztu") || !strings.Contains(page, "sf-editing") {
+		t.Errorf("the row should stay in editing with the message at the cell:\n%s", page)
+	}
 }

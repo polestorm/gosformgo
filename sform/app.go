@@ -374,6 +374,7 @@ func (a *App) drop(rt *Runtime, to string, remember bool) {
 		return
 	}
 	delete(a.instances, rt.id)
+	rt.destroyed()
 	rt.st.Lock()
 	back, result := rt.opener, rt.result
 	rt.result, rt.modal = nil, false
@@ -392,6 +393,19 @@ func (a *App) drop(rt *Runtime, to string, remember bool) {
 			a.goneOrder = a.goneOrder[1:]
 		}
 	}
+}
+
+// destroyed mówi programowi bez struktury, że okno zniknęło. Idzie osobno, po zdarzeniu, które je zamknęło
+// (czeka na blokadę okna), bo znikanie zachodzi też pod blokadą programu.
+func (rt *Runtime) destroyed() {
+	if rt.dropped == nil {
+		return
+	}
+	go func() {
+		rt.mu.Lock()
+		defer rt.mu.Unlock()
+		rt.dropped()
+	}()
 }
 
 // CloseOwner closes every instance of the owner, for example when the user signs out.
@@ -569,6 +583,7 @@ func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 	old.closed.Store(true)
 	a.instances[old.id] = fresh
 	a.mu.Unlock()
+	old.destroyed()
 	w.WriteHeader(http.StatusNoContent)
 }
 

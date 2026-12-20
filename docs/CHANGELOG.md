@@ -9,6 +9,11 @@
 - `Window.Create`, `Show`, `ShowAndWait`, `CloseWithValue` and `Validate` (ADR 0047, step 2): a program makes a window,
   sets its values before it is shown and gets its result in its own type; a window that disappears without the
   user's decision gives the error code `sform.window-gone`.
+- Grids for a program without a Go struct (ADR 0047, step 3): `GridProgram` gives the types of columns and pages of
+  `Row`s for a `Query`; row events carry the row's key and values; `Window.SetRow`, `SetCell` and `Refresh`.
+- Lookups, values in braces and lists for a program without a Go struct (ADR 0047, step 4): `FinderProgram`,
+  `ValueProgram`, `ItemProgram`; the value of a lookup is a `Row`. `UserError.Element` puts a message next to a
+  field or a cell, and the event `destroy` tells the program that a window is gone.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`
