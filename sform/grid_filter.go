@@ -65,6 +65,7 @@ var filterGlyphs = map[FilterOp]string{
 }
 
 func fieldKind(t reflect.Type) string {
+	t = valueType(t)
 	switch _, num := showable(t); {
 	case t == timeType:
 		return kindOfDate
@@ -151,6 +152,10 @@ func dayOf(t time.Time) time.Time {
 
 // matches mówi, czy wartość pola spełnia warunek (tabela z wierszami w pamięci).
 func matches(v reflect.Value, f Filter) bool {
+	v, ok := filled(v)
+	if !ok {
+		return f.Op == FilterEmpty // pusta komórka spełnia tylko warunek „pusta”
+	}
 	switch fieldKind(v.Type()) {
 	case kindOfBool:
 		want, ok := f.Value.(bool)

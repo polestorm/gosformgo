@@ -22,6 +22,8 @@
   and in the text view; dates have digits of equal width, like numbers.
 - A grid column without `type` takes `format="money|quantity"` and `decimals`, like `<number>` (ADR 0049): an amount
   always shows two decimal places. `Field.Number` marks such a column in the contract; its field has to be a number.
+- A grid row may hold a pointer to a number or a date (`*sform.Decimal`, `*int64`, `*time.Time`): `nil` is an empty
+  cell, not 0 (ADR 0050). A program without a Go struct gets and gives `nil` for an empty number or date.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`

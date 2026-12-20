@@ -35,9 +35,10 @@ const (
 	TypeDateTime Type = "datetime"
 )
 
+// Liczba i data są wskaźnikami: nil to pusta komórka, a nie 0 (ADR 0050).
 var programTypes = map[Type]reflect.Type{
-	TypeText: reflect.TypeFor[string](), TypeInt: reflect.TypeFor[int64](), TypeDecimal: decimalType,
-	TypeBool: reflect.TypeFor[bool](), TypeDate: timeType, TypeDateTime: timeType,
+	TypeText: reflect.TypeFor[string](), TypeInt: reflect.TypeFor[*int64](), TypeDecimal: reflect.PointerTo(decimalType),
+	TypeBool: reflect.TypeFor[bool](), TypeDate: reflect.PointerTo(timeType), TypeDateTime: reflect.PointerTo(timeType),
 }
 
 // Row is one row of a grid: the key the program gives it, opaque to sform and returned unchanged in events,
@@ -140,10 +141,13 @@ func programRow(v reflect.Value) Row {
 	out := Row{Key: v.FieldByName(rowKey).String(), Values: map[string]any{}}
 	for i := range v.NumField() {
 		if name := v.Type().Field(i).Name; name != rowKey {
-			if isRecord(v.Field(i).Type()) {
-				out.Values[name] = recordValue(v.Field(i))
-			} else {
-				out.Values[name] = v.Field(i).Interface()
+			switch f, ok := filled(v.Field(i)); {
+			case !ok:
+				out.Values[name] = nil // pusta liczba albo data
+			case isRecord(f.Type()):
+				out.Values[name] = recordValue(f)
+			default:
+				out.Values[name] = f.Interface()
 			}
 		}
 	}
@@ -181,6 +185,8 @@ func gridRowType(p Program, form, grid string, columns []Field, record func(fiel
 				continue
 			}
 			typ = t
+		case emptiable(typ):
+			typ = reflect.PointerTo(typ) // edytor liczby albo daty: komórka może być pusta
 		}
 		fields = append(fields, reflect.StructField{Name: col.Name, Type: typ})
 	}

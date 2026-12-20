@@ -29,7 +29,7 @@ Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi 
 Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
 Układ bez współrzędnych (ADR 0046): `arrange.go` dzieli dzieci kontenera na odcinki (pola w kolumnie tytułów, grupy w rzędzie, karty) tak samo dla HTML i tekstu; atrybuty `layout`, `fixed`, `captions`, `<group as="family|area">`; tekst nazywający element to zawsze `caption` (`label` nie istnieje); nie ma `fields`, `panels`, `tabs`, `tab`.
 Liczby: `format="money|quantity"` nazywa znaczenie, zapis i czytanie według języka w `controls.go` (ADR 0024).
-Pole z formatowaniem: `<edit lines format="markdown">`, `markdown.go` (ADR 0025). Narzędzia pola `tools="copy clear"` (`tools.go`, ADR 0048): atrybut z listą słów (`kindList`, w słowniku `names`), dziedziczony w dół. Kolumna bez `type` z `format`/`decimals` pokazuje liczbę (ADR 0049, `Field.Number`).
+Pole z formatowaniem: `<edit lines format="markdown">`, `markdown.go` (ADR 0025). Narzędzia pola `tools="copy clear"` (`tools.go`, ADR 0048): atrybut z listą słów (`kindList`, w słowniku `names`), dziedziczony w dół. Kolumna bez `type` z `format`/`decimals` pokazuje liczbę (ADR 0049, `Field.Number`). Pusta komórka liczby i daty to wskaźnik `nil` w wierszu (`grid_empty.go`, ADR 0050).
 Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (ADR 0026).
 Pisanie w gotowym tekście (prototyp): `rich.go`, `internal/mdedit`, włącza program przez `App.RichText` (ADR 0027).
 Suwak `as="slider"` (`slider.go`, wspólny dla `<number>` i `<choice>`) i `<stages>` (ADR 0028). Lista kontrolna `<checklist>` (ADR 0029). Macierz `<matrix>` (ADR 0031).

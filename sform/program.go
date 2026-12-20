@@ -429,6 +429,14 @@ func assign(f reflect.Value, value any, what string) error {
 		f.SetZero()
 		return nil
 	}
+	if f.Kind() == reflect.Pointer && emptiable(f.Type().Elem()) {
+		p := reflect.New(f.Type().Elem())
+		if err := assign(p.Elem(), value, what); err != nil {
+			return err
+		}
+		f.Set(p)
+		return nil
+	}
 	if r, ok := value.(Row); ok && isRecord(f.Type()) {
 		v, err := fillRow(f.Type(), r, what, false)
 		if err == nil {

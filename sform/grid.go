@@ -352,7 +352,7 @@ func (rt *Runtime) cell(grid *Node, row int, cell *Node) reflect.Value {
 func (rt *Runtime) cellText(grid *Node, row int, cell *Node) string {
 	f := rt.cell(grid, row, cell)
 	if codec := vocabulary[cell.Kind].cell; codec != nil {
-		return codec.show(f, cell, rt.locale())
+		return showCell(codec, f, cell, rt.locale())
 	}
 	if f.Kind() == reflect.String {
 		if pretty := vocabulary[cell.Kind].pretty; pretty != nil {
@@ -410,7 +410,7 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 		if !ok || !f.IsExported() {
 			return nil, missing
 		}
-		if want := cellGoType(col.Element); want != nil && f.Type != want {
+		if want := cellGoType(col.Element); want != nil && valueType(f.Type) != want {
 			return nil, missing
 		} else if can, num := showable(f.Type); want == nil && (!can || col.Number && !num) {
 			return nil, missing

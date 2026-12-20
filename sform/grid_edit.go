@@ -137,6 +137,7 @@ func columnOf(grid *Node, field string) *Node {
 
 // editorKinds: edytor, który wynika z typu pola, gdy kolumna nie ma własnej kontrolki.
 func inferEditor(t reflect.Type) string {
+	t = valueType(t)
 	switch {
 	case t == decimalType:
 		return "number"
@@ -539,12 +540,11 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 			case string:
 				if codec := vocabulary[cell.Kind].cell; codec != nil {
 					loc := rt.locale()
-					was := codec.show(f, cell, loc)
+					was := showCell(codec, f, cell, loc)
 					if was == val {
 						continue
 					}
-					v, ok := codec.read(val, cell, loc)
-					if !ok {
+					if !readCell(codec, reflect.New(f.Type()).Elem(), val, cell, loc) {
 						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
 						if codec.bad != "" {
 							tb.SetError(i, name, loc.msg(codec.bad))
@@ -555,8 +555,8 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 					if codec.bad != "" && tb.cellError(i, name) == loc.msg(codec.bad) {
 						tb.SetError(i, name, "")
 					}
-					f.Set(v)
-					now := codec.show(f, cell, loc)
+					readCell(codec, f, val, cell, loc)
+					now := showCell(codec, f, cell, loc)
 					if !rt.leaving {
 						editorOf(rt, n).checkCell(i, name, false)
 					}

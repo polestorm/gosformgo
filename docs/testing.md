@@ -770,3 +770,11 @@ pokazuje 7,0; pole tekstowe w takiej kolumnie to błąd `Bind` z opisem `Net (nu
 z typem `text` dostaje błąd przy `AddProgram`; `format="nip"` na kolumnie bez `type` to błąd pliku. Słownik:
 `decimals` na każdej kolumnie, `format` jako tekst (inne reguły przy `type="edit"`), `min` tylko z `type="number"`
 albo `type="date"`. Galeria `40-grid-browse`: Netto bez `type`.
+
+## 2026-12-20: puste komórki liczby i daty (ADR 0050)
+
+`TestEmptyCells`: wiersz z `*Decimal` i `*time.Time`; `nil` bez tekstu, po wypełnionych w porządku rosnącym, poza
+sumą (2,00); edytor `number` dla `*Decimal`; wyczyszczenie daje `nil`, „3,5” daje wskaźnik na 3.5.
+`TestProgramEmptyCells`: program podaje `nil` w `Rows`, komórka bez tekstu; wymagana pusta cena nie przechodzi `post`
+(komunikat przy komórce), po wpisaniu 2,5 zdarzenie `post` niesie `Decimal` 2.5, a pusta wartość `nil`.
+`-race` (testy programu i siatek) bez wyścigów.

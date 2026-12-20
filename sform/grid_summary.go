@@ -30,7 +30,10 @@ func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[str
 		var first, last time.Time
 		n, dates := 0, false
 		for _, i := range shown {
-			f := rows.Index(i).FieldByName(field)
+			f, ok := filled(rows.Index(i).FieldByName(field))
+			if !ok {
+				continue // pusta komórka nie liczy się do sumy ani do granic
+			}
 			switch fieldKind(f.Type()) {
 			case kindOfNumber:
 				d := asDecimal(f)

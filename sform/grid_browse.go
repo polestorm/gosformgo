@@ -120,6 +120,7 @@ var stringerType = reflect.TypeFor[fmt.Stringer]()
 
 // showable mówi, czy tabela umie pokazać pole tego typu, i czy to liczba (wyrównanie do prawej).
 func showable(t reflect.Type) (ok, num bool) {
+	t = valueType(t) // komórka, która bywa pusta, pokazuje się jak jej wartość
 	switch {
 	case t == decimalType:
 		return true, true
@@ -143,6 +144,10 @@ func showable(t reflect.Type) (ok, num bool) {
 
 // showField zamienia wartość pola wiersza na tekst komórki.
 func showField(v reflect.Value, loc locale) string {
+	v, ok := filled(v)
+	if !ok {
+		return ""
+	}
 	switch x := v.Interface().(type) {
 	case Decimal:
 		return loc.number(x.String())
@@ -173,6 +178,12 @@ func showField(v reflect.Value, loc locale) string {
 // compareField porządkuje dwie wartości tego samego pola. Teksty porównuje bez wielkości liter, ale bez
 // znajomości alfabetu języka (ADR 0012 pkt 15).
 func compareField(a, b reflect.Value) int {
+	a, okA := filled(a)
+	b, okB := filled(b)
+	switch {
+	case !okA || !okB:
+		return cmp.Compare(btoi(!okA), btoi(!okB)) // pusta komórka po wypełnionych
+	}
 	switch x := a.Interface().(type) {
 	case Decimal:
 		return x.Cmp(b.Interface().(Decimal))
@@ -404,6 +415,10 @@ func (rt *Runtime) browseCell(grid *Node, row int, field string) string {
 // columnText zamienia wartość na tekst według rodzaju kolumny: liczba ma tyle miejsc po przecinku, ile mówi
 // kolumna, kolumna type="date" pokazuje sam dzień, a pozycja listy swoją etykietę.
 func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
+	v, ok := filled(v)
+	if !ok {
+		return ""
+	}
 	if col != nil && showsNumber(col) && fieldKind(v.Type()) == kindOfNumber {
 		return showNumber(asDecimal(v), col, rt.locale()) // kolumna bez type z format albo decimals
 	}
