@@ -59,5 +59,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0051](0051-debug-log.md) | dziennik debugowania `<debug lines>`: tylko przy `App.Debug`, wiersze przez `Window.Debug` | 4, 17 |
 | [0052](0052-appbar-themes.md) | pasek aplikacji `<appbar>` (nazwa, wersja, `<user>`, `<themes>`, `<close>`), style wbudowane w bibliotekę | 4, 17 |
 | [0053](0053-last-page-closed.md) | `App.LastPageClosed`: program dowiaduje się, że zamknięto ostatnią stronę aplikacji | 17 |
+| [0054](0054-apps-and-studio.md) | rozeznanie: aplikacje w sform i edytor napisany w sform z Pascalem (ramki, kod, podgląd, lista właściwości) | — |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

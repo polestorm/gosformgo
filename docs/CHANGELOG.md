@@ -141,6 +141,10 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- "Don't show this message again" stands in a footer under the answers, in smaller text behind a line (ADR 0040,
+  point 18).
+- `<row>` and `<buttons>` carry `data-sf-node` with their key, also when empty, so an editor can find them on
+  the page.
 - `<close>` in the `<appbar>` takes `confirm`, `confirmskip`, `confirmanswers`, `confirmyes` and `confirmno` like a
   button, to ask before the application closes; "Don't show this message again" holds for the whole application
   (ADR 0052, point 9).

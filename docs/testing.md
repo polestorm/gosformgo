@@ -877,3 +877,9 @@ zamknięcie okna. `confirmskip` bez `confirm` na `<close>` to błąd.
 Chrome `--app` (osobny profil, DevTools), próbny program z `QuitCloses` i dwoma formularzami: krzyżyk otworzył okno
 pytania z polem; „Nie” wróciło do formularza (historia 1 wpis); „Tak” z polem zamknęło okno i program wypisał
 `App.Quit`; w nowym oknie krzyżyk zamknął je od razu, bez pytania.
+
+## 2026-12-21: stopka „Nie pokazuj więcej” (ADR 0040 pkt 18)
+
+`go test ./sform` bez zmian wzorców (okno pytania nie ma wzorca HTML). Chrome, próbny program z `<close confirm
+confirmskip>`: pole pod przyciskami, za kreską przez całą kartę, mniejszym przygaszonym tekstem. Okna bez
+`confirmskip` w Chrome nie oglądałam; reguła arkusza ukrywa wtedy całą sekcję pól.

@@ -10,13 +10,13 @@ const askFormName = "SformAsk"
 // przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
 const askSource = `<form name="SformAsk" focus="A1">
   <note name="Question"/>
-  <check name="Skip" caption="{SkipText}" visible="{Skippable}"/>
   <buttons>
     <button name="A4" caption="{Answer4}" result="{Answer4}" visible="{Has4}"/>
     <button name="A3" caption="{Answer3}" result="{Answer3}" visible="{Has3}"/>
     <button name="A2" caption="{Answer2}" result="{Answer2}" visible="{Has2}"/>
     <button name="A1" caption="{Answer1}" result="{Answer1}" default="true"/>
   </buttons>
+  <check name="Skip" caption="{SkipText}" visible="{Skippable}"/>
 </form>`
 
 type askForm struct {

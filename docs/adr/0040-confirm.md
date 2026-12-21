@@ -68,6 +68,12 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
 17. **[P] Fokus na przycisku domyślnym od otwarcia okna** (zgłoszenie SLOGIC, 2026-12-21): Enter zaraz po pokazaniu
     pytania nic nie robił, bo strona nie miała fokusu. Okno pytania ma `focus="A1"` (domyślna odpowiedź), więc
     Enter od razu znaczy odmowę, jak w pkt 3; okno powodu ma fokus w polu powodu.
+18. **[U] „Nie pokazuj więcej” w stopce pod przyciskami** (Michał przez SLOGIC, 2026-12-21: tekst „trochę mniejszy
+    i na wysokości przycisków, albo pod poziomą kreską pod przyciskami jako osobny opcjonalny element”; wariant
+    wybrała sesja SFORM). Pole stoi za przyciskami, w pasku przez całą szerokość okna, oddzielonym kreską,
+    mniejszym i przygaszonym tekstem, jak pole weryfikacji w oknie zadań Windows. Wariant „w wierszu przycisków”
+    odrzucony, bo w wąskim oknie albo przy długich `confirmyes`/`confirmno` zabierałby przyciskom miejsce albo
+    zawijał się nad nimi. Tab dochodzi do pola po przyciskach.
 
 ## Konsekwencje
 

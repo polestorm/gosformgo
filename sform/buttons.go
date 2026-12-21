@@ -9,7 +9,7 @@ func init() {
 
 func renderButtons(r *renderer, n *Node, c ctx) {
 	at, visible := r.container(n)
-	r.tag("div", with(at, a("class", "sf-buttons"))...)
+	r.tag("div", with(at, a("class", "sf-buttons"), a("data-sf-node", n.Key))...)
 	r.b.WriteString("\n")
 	r.flow(n.Children, ctx{shown: c.shown && visible})
 	r.end("div")

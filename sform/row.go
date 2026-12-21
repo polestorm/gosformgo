@@ -29,14 +29,14 @@ func renderRow(r *renderer, n *Node, c ctx) {
 			r.esc(label)
 			r.end("span")
 		}
-		r.tag("div", a("class", "sf-row"), a("role", "group"), when(label != "", a("aria-labelledby", r.id(n)+"-label")))
+		r.tag("div", a("class", "sf-row"), a("data-sf-node", n.Key), a("role", "group"), when(label != "", a("aria-labelledby", r.id(n)+"-label")))
 		r.b.WriteString("\n")
 		r.flow(n.Children, inner)
 		r.end("div")
 		r.end("div")
 		return
 	}
-	r.tag("div", with(at, a("class", "sf-row"))...)
+	r.tag("div", with(at, a("class", "sf-row"), a("data-sf-node", n.Key))...)
 	r.b.WriteString("\n")
 	r.flow(n.Children, inner)
 	r.end("div")
