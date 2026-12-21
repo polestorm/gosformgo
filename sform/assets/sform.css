@@ -11,6 +11,7 @@
   --sf-err: #b91c1c;
   --sf-ok: #15803d;
   --sf-warn: #d97706;
+  --sf-warn-text: #b85c00; /* tekst w kolorze ostrzeżenia: pomarańcz, nie brąz, z kontrastem do czytania */
   --sf-info: #0369a1;
   --sf-radius: 0.375rem;
   --sf-control: 2.25rem;
@@ -35,6 +36,7 @@
     --sf-err: #f87171;
     --sf-ok: #4ade80;
     --sf-warn: #fbbf24;
+    --sf-warn-text: #fbbf24;
     --sf-info: #38bdf8;
   }
 }
@@ -71,8 +73,9 @@
 /* Znaczenia (tone): element bierze z nich kolor jako --tone. */
 .sf-tone-neutral { --tone: var(--sf-muted); } .sf-tone-info { --tone: var(--sf-info); } .sf-tone-success { --tone: var(--sf-ok); }
 /* Ostrzeżenie jest jasne, żeby nie mylić go z błędem: na wypełnionym polu stoi ciemny znak (--tone-on), a tekst w tym
-   kolorze bierze ciemniejszy odcień (--tone-text). */
-.sf-tone-warning { --tone: var(--sf-warn); --tone-on: #1c1400; --tone-text: color-mix(in srgb, var(--sf-warn) 70%, var(--sf-text)); } .sf-tone-danger { --tone: var(--sf-err); }
+   kolorze bierze --sf-warn-text, który każdy styl podaje sam: wyraźny pomarańcz (odcień ok. 30°, daleko od czerwieni
+   błędu), nie mieszanka z kolorem tekstu, bo ta wychodziła brązowa. */
+.sf-tone-warning { --tone: var(--sf-warn); --tone-on: #1c1400; --tone-text: var(--sf-warn-text, var(--sf-warn)); } .sf-tone-danger { --tone: var(--sf-err); }
 
 /* Kontrolki. */
 .sf-input {

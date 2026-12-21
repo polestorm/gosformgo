@@ -3,8 +3,8 @@ Termin na dacie
 
 Atrybut due="dni" mówi, że data jest terminem, i
 ile dni przed nim ostrzegać. Za polem stoi, ile
-zostało; w oknie ostrzeżenia napis jest żółty,
-po terminie czerwony.
+zostało; w oknie ostrzeżenia napis jest
+pomarańczowy, po terminie czerwony.
 
 Przegląd okresowy
 [2027-03-15____ #] due in 88 days

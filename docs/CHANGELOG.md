@@ -190,6 +190,8 @@
 - Signing in with a window of the program (ADR 0058): `App.Guard` tells, for an owner and a form, which form an
   address leads to instead; `Window.Restart` closes every window of the owner and goes to the start of the
   application; `App.SettingsOwner` keeps settings under a person rather than under a browser session; `Window.Owner` gives the owner of a window, as `Create.Owner` does.
+- Text in the warning tone (deadlines, notes, verdicts, states) is a clear orange in every built-in look, set by
+  `--sf-warn-text`, instead of a brownish mix with the text colour that looked close to the red of errors.
 - `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
   `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user
