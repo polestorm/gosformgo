@@ -27,6 +27,7 @@ type wizardTarget struct {
 	Script, Master     Edit
 	OpenAfter          Check
 	details, stay      bool
+	reveal             bool // onstep pokazuje krok Details i przechodzi do niego
 	steps              []string
 	finished, canceled int
 }
@@ -36,6 +37,9 @@ func (w *wizardTarget) Stepping() {
 	w.steps = append(w.steps, w.Import.Step+">"+w.Import.To)
 	if w.stay {
 		w.Import.To = ""
+	}
+	if w.reveal {
+		w.details, w.Import.To = true, "Details"
 	}
 }
 func (w *wizardTarget) Done() { w.finished++ }
@@ -133,6 +137,40 @@ func TestWizard(t *testing.T) {
 	c.send("element", "Import", nil)
 	if w.canceled != 1 || *closed != "cancel" {
 		t.Errorf("cancel: %d, closed %q", w.canceled, *closed)
+	}
+}
+
+// Krok ukryty przy pierwszym rysowaniu, który program pokaże w trakcie, ma już swoją sekcję na stronie; nagłówki
+// i stopki kroków (licznik, ścieżka, przyciski) przychodzą na nowo, bo kroków jest teraz więcej.
+// REQ: CTL-068
+func TestWizardShowsAPageLater(t *testing.T) {
+	w := &wizardTarget{reveal: true}
+	c, _ := bindWizard(t, w, &App{Name: "Studio"})
+	page := c.get("/")
+	if !strings.Contains(page, `data-sf-vis="Details" hidden`) || !strings.Contains(page, `data-sf-node="Details#foot"`) {
+		t.Fatal("the hidden page is not on the page")
+	}
+	c.arg = "next"
+	resp := c.send("element", "Import", map[string]any{"Script": "baza.sql"})
+	if w.Import.Step != "Details" {
+		t.Fatalf("step %q", w.Import.Step)
+	}
+	patched := map[string]string{}
+	for _, p := range resp.Nodes {
+		patched[p.Key] = p.HTML
+	}
+	for key, want := range map[string]string{"Details#head": "Krok 2 z 3", "Details#foot": `data-sf-arg="next"`,
+		"Source#head": "Krok 1 z 3", "Summary#head": "Krok 3 z 3"} {
+		if !strings.Contains(patched[key], want) {
+			t.Errorf("%s lacks %q: %q", key, want, patched[key])
+		}
+	}
+	shown := false
+	for _, h := range resp.Hidden {
+		shown = shown || (h.Key == "Details" && !h.Hidden)
+	}
+	if !shown {
+		t.Errorf("Details is not shown: %+v", resp.Hidden)
 	}
 }
 

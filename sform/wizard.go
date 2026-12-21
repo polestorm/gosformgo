@@ -180,63 +180,73 @@ func renderWizard(r *renderer, n *Node, c ctx) {
 	link := wizardLink(r.st, n)
 	r.tag("div", a("class", "sf-wizard"), a("data-sf-node", n.Key))
 	r.b.WriteString("\n")
-	for i, s := range steps {
-		shown := i == at
+	// Na stronie stoi każdy krok z pliku, także ten, który program teraz ukrywa: pokaże go później samą zmianą
+	// widoczności. Nagłówek (licznik, ścieżka) i stopka (przyciski) zależą od tego, które kroki są widoczne, więc
+	// są częściami podmienianymi osobno (part); pola kroku zostają nietknięte.
+	for _, s := range n.Children {
+		i := slices.Index(steps, s)
+		shown := i >= 0 && i == at
 		r.snap.hidden[s.Key] = !shown
 		id := r.id(s)
 		r.tag("section", a("class", "sf-wizard-step"), a("data-sf-vis", s.Key), on("hidden", !shown), a("aria-labelledby", id+"-title"))
-		r.tag("div", a("class", "sf-wizard-head"))
-		r.tag("div", a("class", "sf-wizard-count"))
-		r.esc(r.message("step") + " " + strconv.Itoa(i+1) + " " + r.message("step-of") + " " + strconv.Itoa(len(steps)))
-		r.end("div")
-		r.tag("div", a("class", "sf-wizard-path"))
-		r.stageList(s, items, items[i].Value, "", false)
-		r.end("div")
-		r.tag("h2", a("class", "sf-wizard-title"), a("id", id+"-title"))
-		r.icon(r.lit(s, "icon"))
-		r.esc(items[i].Caption)
-		r.end("h2")
-		if hint := r.text(s, "hint"); hint != "" {
-			r.tag("p", a("class", "sf-wizard-hint"))
-			r.esc(hint)
-			r.end("p")
-		}
-		r.end("div")
+		r.part(s, "head", "div", "sf-wizard-head", func() {
+			if i < 0 {
+				return
+			}
+			r.tag("div", a("class", "sf-wizard-count"))
+			r.esc(r.message("step") + " " + strconv.Itoa(i+1) + " " + r.message("step-of") + " " + strconv.Itoa(len(steps)))
+			r.end("div")
+			r.tag("div", a("class", "sf-wizard-path"))
+			r.stageList(s, items, items[i].Value, "", false)
+			r.end("div")
+			r.tag("h2", a("class", "sf-wizard-title"), a("id", id+"-title"))
+			r.icon(r.lit(s, "icon"))
+			r.esc(items[i].Caption)
+			r.end("h2")
+			if hint := r.text(s, "hint"); hint != "" {
+				r.tag("p", a("class", "sf-wizard-hint"))
+				r.esc(hint)
+				r.end("p")
+			}
+		})
 		r.tag("div", a("class", "sf-wizard-body"))
-		r.arrange(s, ctx{fallback: items[i].Caption, shown: c.shown && shown})
+		r.arrange(s, ctx{fallback: r.text(s, "caption"), shown: c.shown && shown})
 		r.end("div")
-		r.tag("div", a("class", "sf-wizard-foot"))
-		r.tag("span", a("class", "sf-wizard-app"))
-		r.esc(name)
-		if version != "" {
-			r.b.WriteString(` <span class="sf-wizard-version">`)
-			r.esc(version)
-			r.b.WriteString("</span>")
-		}
-		r.end("span")
-		if link.URL != "" {
-			r.tag("a", a("class", "sf-wizard-link"), a("href", link.URL), a("target", "_blank"), a("rel", "noopener"))
-			r.icon("help")
-			r.esc(link.Caption)
-			r.end("a")
-		}
-		r.tag("span", a("class", "sf-wizard-buttons"))
-		button := func(arg, class, icon, text string, on2 bool, extra ...attr) {
-			r.tag("button", with([]attr{a("type", "button"), a("class", class), a("data-sf-act", n.Key), a("data-sf-arg", arg),
-				on("disabled", !enabled || !on2)}, extra...)...)
-			r.icon(icon)
-			r.esc(text)
-			r.end("button")
-		}
-		button("back", "sf-button", "left", r.message("wizard-back"), i > 0)
-		if i < len(steps)-1 {
-			button("next", "sf-button sf-primary", "right", r.message("wizard-next"), true, a("data-default", ""))
-		} else {
-			button("finish", "sf-button sf-primary", "success", r.message("wizard-finish"), true, a("data-default", ""))
-		}
-		button("cancel", "sf-button", "cancel", r.message("wizard-cancel"), true, a("data-cancel", ""))
-		r.end("span")
-		r.end("div")
+		r.part(s, "foot", "div", "sf-wizard-foot", func() {
+			if i < 0 {
+				return
+			}
+			r.tag("span", a("class", "sf-wizard-app"))
+			r.esc(name)
+			if version != "" {
+				r.b.WriteString(` <span class="sf-wizard-version">`)
+				r.esc(version)
+				r.b.WriteString("</span>")
+			}
+			r.end("span")
+			if link.URL != "" {
+				r.tag("a", a("class", "sf-wizard-link"), a("href", link.URL), a("target", "_blank"), a("rel", "noopener"))
+				r.icon("help")
+				r.esc(link.Caption)
+				r.end("a")
+			}
+			r.tag("span", a("class", "sf-wizard-buttons"))
+			button := func(arg, class, icon, text string, on2 bool, extra ...attr) {
+				r.tag("button", with([]attr{a("type", "button"), a("class", class), a("data-sf-act", n.Key), a("data-sf-arg", arg),
+					on("disabled", !enabled || !on2)}, extra...)...)
+				r.icon(icon)
+				r.esc(text)
+				r.end("button")
+			}
+			button("back", "sf-button", "left", r.message("wizard-back"), i > 0)
+			if i < len(steps)-1 {
+				button("next", "sf-button sf-primary", "right", r.message("wizard-next"), true, a("data-default", ""))
+			} else {
+				button("finish", "sf-button sf-primary", "success", r.message("wizard-finish"), true, a("data-default", ""))
+			}
+			button("cancel", "sf-button", "cancel", r.message("wizard-cancel"), true, a("data-cancel", ""))
+			r.end("span")
+		})
 		r.end("section")
 	}
 	r.end("div")

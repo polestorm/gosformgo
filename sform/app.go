@@ -219,6 +219,9 @@ func (a *App) locale() locale { return locale{lang: a.Lang, dates: a.DateFormat}
 // Register makes form a class of the application: every opening of the form calls create and gets an
 // instance of its own, with its own address. T is checked against the form at once, so a mismatch between
 // the program and the form is reported here and not when a user opens the form.
+//
+// A value create sets in a control (Value, Text, Rows…) is shown to the user; a value left at zero starts as the
+// form file says. The state of controls (Visible, Enabled, ReadOnly) comes from the file; change it in oncreate.
 func Register[T any](a *App, form *Form, create func(c *Create) (*T, error)) error {
 	return register2(a, form, create, formClass{})
 }
@@ -325,10 +328,8 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	if err != nil {
 		return nil, userError(err.Error())
 	}
-	restore := func() {}
-	if cl.dialog {
-		restore = keepValues(target)
-	}
+	// Wartości wpisane przez konstruktor (albo, w oknie dialogowym, przed ShowModal) mają pierwszeństwo przed plikiem.
+	restore := keepValues(target)
 	var rt *Runtime
 	if cl.bind != nil {
 		rt, err = cl.bind(target, nil)

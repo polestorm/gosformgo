@@ -124,10 +124,13 @@ wdrożeniu (**[P]**):
 - krok to **`<page>`**, nie `<step>`: `<step>` to już stopień skali w `<matrix>`; nazwa jak strony w kreatorze
   DevExpress. Krok ma `name` (pole `sform.Panel` w programie, jak nazwana grupa), `caption` (wymagany), `hint`,
   `icon`, `visible`, `layout`;
-- na stronie stoją wszystkie widoczne kroki, bieżący jedyny nieukryty; przejście to zmiana widoczności kontenera,
-  którą rdzeń już przesyła, a pola kroków ukrytych nie są sprawdzane ani zmieniane. Każdy krok niesie swój nagłówek
-  i stopkę. Licznik i ścieżka liczą się przy rysowaniu, więc gdy program pokaże albo ukryje krok w trakcie, licznik
-  innych kroków odświeży się dopiero przy pełnym odświeżeniu (znane, do poprawy, jeśli przeszkodzi);
+- na stronie stoją wszystkie kroki z pliku, także te, które program w tej chwili ukrywa, a bieżący jest jedynym
+  nieukrytym; przejście to zmiana widoczności kontenera, którą rdzeń już przesyła, a pola kroków ukrytych nie są
+  sprawdzane ani zmieniane. Każdy krok niesie swój nagłówek i stopkę. Licznik, ścieżka i przyciski zależą od tego,
+  które kroki są widoczne, więc nagłówek i stopka są **częściami** (`renderer.part`, klucz `krok#head`/`krok#foot`):
+  serwer zdarzeń podmienia je jak liście, gdy się zmienią, a pól kroku nie rusza. Dzięki temu krok ukryty przy
+  pierwszym rysowaniu, który program pokaże w `onstep`, ma od razu nagłówek, pola i przyciski (zgłoszenie STUDIO
+  z 2026-12-21: wcześniej jego sekcji nie było na stronie i kreator zostawał pustą ramką);
 - `Wizard{Step, To}`: `onstep` widzi krok docelowy w `To`, może go zmienić albo wyczyścić (zostaje na miejscu);
 - Zakończ woła `onfinish` i zamyka okno z wynikiem `finish`, chyba że po procedurze któreś pole ma komunikat
   programu; Anuluj woła `oncancel` i zamyka z wynikiem `cancel` (bez pytania o zmienione dane: do dorobienia

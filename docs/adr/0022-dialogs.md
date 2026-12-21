@@ -18,6 +18,8 @@ dla wpisanych wartości.
 3. **[P] `RegisterDialog[T]`**: formularz bez konstruktora. Procedura tworzy `*T`, wpisuje wartości początkowe, woła
    `ShowModal(nazwa, d)` i czyta z `d` to, co wpisał użytkownik. Wartość zerowa zaczyna od tej z pliku. `Visible`,
    `Enabled` i `ReadOnly` daje plik, więc o widoczności decyduje `{Nazwa}`.
+   Tak samo konstruktor `Register` (od 2026-12-21, po zgłoszeniu STUDIO): niezerowa wartość, którą wpisał w kontrolkę,
+   ma pierwszeństwo przed plikiem; wcześniej plik ją nadpisywał i program musiał ją ustawiać w `oncreate`.
 4. **[P] Czekająca procedura rusza po końcu zdarzenia, które zamknęło okno**, więc czyta gotowe wartości.
 5. **[P] `Ask` stoi na tych samych klockach** i nie ma własnych procedur.
 6. **[U] Biblioteka ma gotowe okno na powód, a na hasło nie** (Michał, 2026-12-18). `Window.AskReason(pytanie)`

@@ -732,6 +732,11 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			resp.Hidden = append(resp.Hidden, hiddenPatch{n.Key, hid, cur.off[n.Key]})
 		}
 	}
+	for _, key := range cur.parts {
+		if h := cur.leaf[key]; h != prev.leaf[key] {
+			resp.Nodes = append(resp.Nodes, nodePatch{key, h})
+		}
+	}
 	return resp
 }
 

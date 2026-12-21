@@ -536,3 +536,30 @@ func TestProcedureContinuesAfterQuestions(t *testing.T) {
 		t.Errorf("after the answer the program opened HubForm, the page got %q (%d)", loc, status)
 	}
 }
+
+type presetTarget struct {
+	Name, Other Edit
+}
+
+// Wartość wpisana przez konstruktor Register ma pierwszeństwo przed plikiem, jak w oknie dialogowym; wartość zerowa
+// zaczyna od tej z pliku.
+func TestRegisterKeepsConstructorValues(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="P"><edit name="Name" value="file"/><edit name="Other" value="file"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp("pl")
+	p := &presetTarget{}
+	if err := Register(app, form, func(*Create) (*presetTarget, error) {
+		p.Name.Value = "program"
+		return p, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.instance(app.classes["P"], ownerInfo{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if p.Name.Value != "program" || p.Other.Value != "file" {
+		t.Errorf("Name %q, Other %q", p.Name.Value, p.Other.Value)
+	}
+}

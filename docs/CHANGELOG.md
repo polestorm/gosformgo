@@ -183,6 +183,10 @@
   title and description of the step, a footer with the program name, a help link (`App.HelpLink`, or `link` and
   `linkcaption`) and Back, Next, Finish and Cancel. Next checks the fields of the step first; `onstep` may send the
   wizard elsewhere (ADR 0057).
+- A wizard page hidden when the window opens and shown later by the program now has its fields and buttons; the step
+  count, path and buttons of every page follow such changes without reloading the page.
+- A value that the constructor given to `Register` sets in a control is shown to the user, as in a dialog; before,
+  the form file overwrote it. A value left at zero still starts as the file says.
 - `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
   `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user

@@ -153,6 +153,7 @@ type snapshot struct {
 	editable  map[string]bool   // kontrolki, których wartość użytkownik może teraz zmienić
 	clickable map[string]bool   // przyciski, które użytkownik może teraz kliknąć
 	shown     map[string]bool   // kontrolki widoczne, razem z grupami, w których stoją
+	parts     []string          // klucze części elementów (part), podmienianych jak liście, w kolejności strony
 }
 
 func (f *Form) render(st state, lv *live) *snapshot {
@@ -288,6 +289,19 @@ func (r *renderer) node(n *Node, c ctx) {
 		// HTML liścia jest jednostką, którą serwer zdarzeń podmienia.
 		r.snap.leaf[n.Key] = r.b.String()[start:]
 	}
+}
+
+// part rysuje część elementu, którą serwer zdarzeń podmienia jak liść, choć element nią nie jest (np. nagłówek
+// i stopka kroku kreatora, zależne od tego, które kroki program pokazuje). W części nie stoją pola, więc podmiana
+// nie zabiera nikomu pisanego tekstu. Klucz to klucz elementu z przyrostkiem po '#', którego nie ma w nazwach.
+func (r *renderer) part(n *Node, name, tag, class string, draw func()) {
+	key := n.Key + "#" + name
+	start := r.b.Len()
+	r.tag(tag, a("class", class), a("data-sf-node", key))
+	draw()
+	r.end(tag)
+	r.snap.leaf[key] = r.b.String()[start:]
+	r.snap.parts = append(r.snap.parts, key)
 }
 
 // sizing zamienia wskazówki układu na klasy; liczb w pliku formularza nie ma.
