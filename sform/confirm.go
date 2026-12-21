@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -13,30 +14,58 @@ import (
 // razem z „Tak” zapamiętuje zgodę właściciela w ustawieniach aplikacji (App.Settings, klucz appSettings), a czynność
 // askagain albo Window.AskAgain przywraca wszystkie pytania.
 
+// Odpowiedzi (ADR 0040 pkt 12–14): confirmanswers wybiera parę z języka programu (yesno domyślnie, okcancel),
+// a confirmyes i confirmno podają własny tekst zgody albo odmowy, każdy osobno. Domyślna zostaje odmowa.
+
+// confirmOptions to atrybuty, które mają sens tylko przy pytaniu.
+var confirmOptions = map[string]attrSpec{
+	"confirmskip": boolLit, "confirmanswers": enum("yesno", "okcancel"), "confirmyes": textRef, "confirmno": textRef,
+}
+
 // confirmAttrs to atrybuty pytania przed kliknięciem; confirmDeleteAttrs przed usunięciem.
 var (
-	confirmAttrs       = map[string]attrSpec{"confirm": textRef, "confirmskip": boolLit}
-	confirmDeleteAttrs = map[string]attrSpec{"confirmdelete": textRef, "confirmskip": boolLit}
+	confirmAttrs       = attrs(map[string]attrSpec{"confirm": textRef}, confirmOptions)
+	confirmDeleteAttrs = attrs(map[string]attrSpec{"confirmdelete": textRef}, confirmOptions)
 )
 
 // askAgainAction to czynność standardowa, którą wykonuje sama biblioteka: przywraca pytania pominięte przez
 // właściciela. Program nie dostaje jej w Action.
 const askAgainAction = "askagain"
 
-// checkConfirmSkip: pole „Nie pokazuj więcej” ma sens tylko przy pytaniu.
-func (p *parser) checkConfirmSkip(n *Node) {
-	if _, ok := n.attrs["confirmskip"]; !ok {
-		return
-	}
+// checkConfirm: opcje pytania mają sens tylko przy pytaniu, a zgoda i odmowa muszą się różnić, bo odpowiedź
+// to tekst wybranego przycisku.
+func (p *parser) checkConfirm(n *Node) {
 	_, ask := n.attrs["confirm"]
 	_, del := n.attrs["confirmdelete"]
-	if !ask && !del {
-		p.fail(n.Line, CodeConflict, "confirmskip needs a question: confirm or confirmdelete")
+	for _, key := range slices.Sorted(maps.Keys(confirmOptions)) {
+		if _, ok := n.attrs[key]; ok && !ask && !del {
+			p.fail(n.Line, CodeConflict, "%s needs a question: confirm or confirmdelete", key)
+		}
+	}
+	yes, no := n.attrs["confirmyes"], n.attrs["confirmno"]
+	if yes.Raw != "" && !yes.Ref && yes.Raw == no.Raw && !no.Ref {
+		p.fail(n.Line, CodeConflict, "confirmyes and confirmno are the same text %q", yes.Raw)
 	}
 }
 
+// confirmAnswers: tekst zgody i odmowy w oknie pytania.
+func (rt *Runtime) confirmAnswers(n *Node) (yes, no string) {
+	loc := rt.locale()
+	yes, no = loc.msg("yes"), loc.msg("no")
+	if n.attrs["confirmanswers"].Raw == "okcancel" {
+		yes, no = "OK", loc.msg("browse-cancel")
+	}
+	if text, _ := rt.textProp(n, "confirmyes"); text != "" {
+		yes = text
+	}
+	if text, _ := rt.textProp(n, "confirmno"); text != "" {
+		no = text
+	}
+	return yes, no
+}
+
 // confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami
-// „Tak” i „Nie” (domyślnie „Nie”, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo Bind) okna nie ma
+// „Tak” i „Nie” albo wybranymi (domyślnie odmowa, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo Bind) okna nie ma
 // i czynność idzie bez pytania. Pytanie, na które właściciel zgodził się na stałe, nie pada.
 func (rt *Runtime) confirmed(n *Node, key string) bool {
 	if _, ok := n.attrs[key]; !ok || rt.app == nil || rt.app.classes[askFormName] == nil {
@@ -52,10 +81,9 @@ func (rt *Runtime) confirmed(n *Node, key string) bool {
 	if skippable && rt.app.skipped(owner, question) {
 		return true
 	}
-	loc := rt.locale()
-	yes := loc.msg("yes")
-	f := &askForm{Question: Note{Text: text}, answers: []string{loc.msg("no"), yes}, skippable: skippable, skipText: loc.msg("ask-skip")}
-	ok := rt.showModal(askFormName, []any{f}) == yes
+	yes, no := rt.confirmAnswers(n)
+	f := &askForm{Question: Note{Text: text}, answers: []string{no, yes}, skippable: skippable, skipText: rt.locale().msg("ask-skip")}
+	ok := yes != no && rt.showModal(askFormName, []any{f}) == yes
 	if ok && skippable && f.Skip.Value {
 		rt.app.skip(owner, question)
 	}
@@ -63,10 +91,17 @@ func (rt *Runtime) confirmed(n *Node, key string) bool {
 }
 
 // questionKey: pytanie to formularz, element (nazwa; element bez nazwy stoi pod pustą), rodzaj pytania i zapis
-// pytania w pliku. Tekst w klamrach to nazwa pola programu, nie wartość, więc zgoda nie zależy od tego, co program
-// wstawia; zmiana stałego tekstu w pliku to inne pytanie i pada od nowa.
+// pytania oraz odpowiedzi w pliku. Tekst w klamrach to nazwa pola programu, nie wartość, więc zgoda nie zależy od
+// tego, co program wstawia; zmiana stałego tekstu pytania albo odpowiedzi w pliku to inne pytanie i pada od nowa.
+// Odpowiedzi dochodzą do klucza tylko wtedy, gdy plik je podaje, więc zgody sprzed pkt 12 zostają ważne.
 func (rt *Runtime) questionKey(n *Node, key string) string {
-	return strings.Join([]string{rt.formName(), n.attrs["name"].Raw, key, n.attrs[key].Raw}, "\x1f")
+	parts := []string{rt.formName(), n.attrs["name"].Raw, key, n.attrs[key].Raw}
+	for _, opt := range []string{"confirmanswers", "confirmyes", "confirmno"} {
+		if v, ok := n.attrs[opt]; ok {
+			parts = append(parts, opt+"="+v.Raw)
+		}
+	}
+	return strings.Join(parts, "\x1f")
 }
 
 func (a *App) skipped(owner, question string) bool {

@@ -834,3 +834,10 @@ zapamiętuje zgodę w magazynie ustawień (wraca po wyzerowaniu pamięci App); i
 przywraca pytanie i nie dopisuje `Action` do kontraktu; zmieniony stały tekst pytania pyta od nowa.
 `TestConfirmChecked`: `confirmskip` bez pytania to `conflict`. Chrome, próbny program z `App`: okno
 pytania z polem pod pytaniem; po zaznaczeniu i „Tak” przycisk działa bez pytania, po `askagain` pytanie wraca.
+
+## 2026-12-21: wybrane odpowiedzi pytania (ADR 0040 pkt 12–14)
+
+`TestConfirmAnswers`: własne teksty (stały i z klamry), `okcancel` z własną zgodą, `okcancel` na liście plików;
+odmowa domyślna i na końcu; zmiana odpowiedzi w pliku zmienia klucz zgody. `TestConfirmChecked`: opcje bez
+pytania, zła wartość `confirmanswers` i jednakowe teksty to błędy.
+Chrome, próbny program: okno z „Usuń tabelę” i domyślnym „Anuluj”.

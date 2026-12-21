@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"maps"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -130,6 +131,9 @@ func TestConfirmChecked(t *testing.T) {
 		`<grid name="T" confirmdelete="Usunąć?"><column field="A" caption="A"/></grid>`: CodeConflict,
 		`<edit name="E" caption="E" confirm="Na pewno?"/>`:                              CodeUnknownAttribute,
 		`<button name="B" caption="B" confirmskip="true"/>`:                             CodeConflict,
+		`<button name="B" caption="B" confirmyes="Usuń"/>`:                              CodeConflict,
+		`<button name="B" caption="B" confirm="?" confirmanswers="yes"/>`:               CodeBadValue,
+		`<button name="B" caption="B" confirm="?" confirmyes="X" confirmno="X"/>`:       CodeConflict,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
@@ -243,5 +247,91 @@ func TestConfirmSkip(t *testing.T) {
 	n := &Node{attrs: map[string]Value{"name": {Raw: "Drop"}, "confirm": {Raw: "Usunąć na pewno?"}}}
 	if app.skipped("local", changed.questionKey(n, "confirm")) {
 		t.Error("a changed question should be asked again")
+	}
+}
+
+const answersForm = `<form name="AnswersForm">
+  <files name="Docs" caption="Pliki" confirmdelete="Usunąć plik?" confirmanswers="okcancel"/>
+  <buttons>
+    <button name="Drop" caption="Usuń" confirm="Usunąć tabelę?" confirmyes="Usuń tabelę" confirmno="{KeepText}" confirmskip="true" onclick="DropClick"/>
+    <button name="Half" caption="Wyślij" confirm="Wysłać?" confirmanswers="okcancel" confirmyes="Wyślij" onclick="HalfClick"/>
+  </buttons>
+</form>`
+
+type answersTarget struct {
+	Docs        Files
+	Drop, Half  Button
+	dropped, ok int
+}
+
+func (f *answersTarget) DropClick()       { f.dropped++ }
+func (f *answersTarget) HalfClick()       { f.ok++ }
+func (f *answersTarget) KeepText() string { return "Zostaw" }
+
+// Wybrane odpowiedzi (ADR 0040 pkt 12–14): para z języka programu albo własne teksty, także z klamry; domyślna
+// zostaje odmowa, a zgoda to pierwszy przycisk od prawej przed nią.
+// REQ: CTL-057
+func TestConfirmAnswers(t *testing.T) {
+	form, err := Parse(strings.NewReader(answersForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &answersTarget{}
+	target.Docs.Items = []Attachment{{Name: "a.pdf", Data: []byte("a")}}
+	app := NewApp("pl")
+	if _, err := app.Add(form, target); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	c, path, _ := wb.open("/AnswersForm/")
+
+	// reply sprawdza teksty obu przycisków i to, że domyślna jest odmowa (A1), potem odpowiada.
+	reply := func(got eventResponse, yes, no, button string) {
+		t.Helper()
+		askPath := resolve(path, got.Go)
+		if !strings.HasPrefix(askPath, "/SformAsk/") {
+			t.Fatalf("the action should ask first, got %+v", got)
+		}
+		ask, _, page := wb.open(askPath)
+		if !strings.Contains(page, `data-default`) {
+			t.Error("the window should have a default answer")
+		}
+		// A1, domyślny, stoi na końcu (ten sam układ co w answer wyżej).
+		if i, j := strings.Index(page, ">"+yes+"</button>"), strings.Index(page, ">"+no+"</button>"); i < 0 || j < 0 || i > j {
+			t.Errorf("the window should offer %q before the default %q:\n%s", yes, no, page)
+		}
+		ask.send("click", button, nil)
+		c, _, _ = wb.open(path)
+		c.send("sync", "", nil)
+	}
+
+	reply(c.send("click", "Drop", nil), "Usuń tabelę", "Zostaw", "A1")
+	if target.dropped != 0 {
+		t.Error("the refusal should stop the click")
+	}
+	reply(c.send("click", "Drop", nil), "Usuń tabelę", "Zostaw", "A2")
+	if target.dropped != 1 {
+		t.Error("the own consent text should run the click")
+	}
+	reply(c.send("click", "Half", nil), "Wyślij", "Anuluj", "A2")
+	if target.ok != 1 {
+		t.Error("confirmyes with okcancel should run the click")
+	}
+	c.arg = "remove:0:a.pdf"
+	reply(c.send("element", "Docs", nil), "OK", "Anuluj", "A2")
+	if len(target.Docs.Items) != 0 {
+		t.Error("OK should remove the file")
+	}
+
+	// Zgoda na stałe zależy od odpowiedzi zapisanych w pliku: inne odpowiedzi to inne pytanie.
+	rt := &Runtime{form: form}
+	drop := form.byKey["Drop"]
+	key := rt.questionKey(drop, "confirm")
+	other := *drop
+	other.attrs = maps.Clone(drop.attrs)
+	other.attrs["confirmyes"] = Value{Raw: "Skasuj"}
+	if key == rt.questionKey(&other, "confirm") {
+		t.Error("changed answers should make another question")
 	}
 }

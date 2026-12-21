@@ -44,6 +44,17 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     pominięte pytania właściciela naraz.
 11. **[U] Bez `App`** (podgląd, samo `Bind`, odbiorca tekstowy formularza) pytania nie ma, więc i pola; `askagain`
     nic nie robi.
+12. **[U] Wybrane odpowiedzi** (Michał przez SLOGIC, 2026-12-21; zapis wybrała Claude). `confirmanswers="yesno|okcancel"`
+    wybiera parę z języka programu: `yesno` (domyślna, „Tak”/„Nie”) albo `okcancel` („OK”/„Anuluj”). `confirmyes="…"`
+    i `confirmno="…"` podają własny tekst zgody i odmowy, każdy osobno i także w klamrach, np. `confirmyes="Usuń
+    tabelę"` przy domyślnym „Nie”. Nazwy z rodziny `confirm…`, bo `type` to na przycisku czynność standardowa
+    (ADR 0041); lista słów `buttons="Usuń Anuluj"` odrzucona, bo nie udźwignie tekstu ze spacją, a z dwoma atrybutami
+    osobna wartość `custom` jest zbędna. Opcje pytania bez `confirm`/`confirmdelete` są błędem, tak samo dwa
+    jednakowe stałe teksty (odpowiedź to tekst przycisku).
+13. **[U] Domyślna zostaje odmowa** (pkt 3), bez względu na teksty: Enter nie potwierdza. `confirmskip` zapamiętuje
+    tylko zgodę.
+14. **[P] Odpowiedzi podane w pliku należą do klucza zgody** (pkt 8): zmiana ich stałego tekstu pyta od nowa, jak
+    zmiana pytania. Dochodzą do klucza tylko wtedy, gdy plik je podaje, więc zgody sprzed tego punktu zostają ważne.
 
 ## Konsekwencje
 

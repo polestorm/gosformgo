@@ -141,6 +141,9 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- A question can have its own answers (ADR 0040, points 12–14): `confirmanswers="okcancel"` offers OK and Cancel
+  instead of Yes and No, and `confirmyes` and `confirmno` set the texts, also in braces, such as "Delete table".
+  The refusal stays the default answer.
 - `confirmskip="true"` next to `confirm` or `confirmdelete` adds "Don't show this message again" to the question
   (ADR 0040, points 6–11). Ticked together with Yes, it remembers the owner's consent in the application settings
   (`App.Settings`). No remembers nothing, and changing the question in the file asks again. The standard action
