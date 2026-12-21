@@ -53,6 +53,9 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 	if !strings.Contains(page, `data-default`) || strings.Index(page, ">Tak</button>") > strings.Index(page, ">Nie</button>") {
 		t.Error("No should be the default answer, at the end")
 	}
+	if !strings.Contains(page, `data-sf-focus="A1"`) {
+		t.Error("the default answer should have the focus, so that Enter right away means No")
+	}
 	ask.send("click", button, nil)
 	c, _, _ := wb.open(path)
 	c.send("sync", "", nil)
@@ -236,8 +239,19 @@ func TestConfirmSkip(t *testing.T) {
 	if !asks("Plain") {
 		t.Error("another question should still be asked")
 	}
-	// askagain przywraca pytania i nie woła programu.
-	c.send("click", "Again", nil)
+	// askagain przywraca pytania, mówi o tym oknem z „OK” i nie woła programu.
+	got := c.send("click", "Again", nil)
+	info := resolve(path, got.Go)
+	if !strings.HasPrefix(info, "/SformAsk/") {
+		t.Fatalf("askagain should tell the user, got %+v", got)
+	}
+	ok, _, page := wb.open(info)
+	if !strings.Contains(page, "Pominięte pytania znów będą zadawane.") || !strings.Contains(page, ">OK</button>") || strings.Contains(page, ">Tak</button>") {
+		t.Errorf("the notice window:\n%s", page)
+	}
+	ok.send("click", "A1", nil)
+	c, _, _ = wb.open(path)
+	c.send("sync", "", nil)
 	if !asks("Drop") {
 		t.Error("after askagain the question should be asked again")
 	}
@@ -333,5 +347,63 @@ func TestConfirmAnswers(t *testing.T) {
 	other.attrs["confirmyes"] = Value{Raw: "Skasuj"}
 	if key == rt.questionKey(&other, "confirm") {
 		t.Error("changed answers should make another question")
+	}
+}
+
+// Pytanie zadane przez program (Window.Confirm, ADR 0040 pkt 15): te same odpowiedzi, odmowa domyślna i pole
+// „Nie pokazuj więcej” z kluczem od wywołującego, przywracane przez App.AskAgain.
+// REQ: CTL-058
+func TestWindowConfirm(t *testing.T) {
+	var got []bool
+	p := &scripted{listens: map[string][]Listen{"Tables": {{"Drop", "click"}}}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		ok := w.Confirm(Question{Text: "Usunąć tabelę?", Answers: "okcancel", Yes: "Usuń tabelę", Skip: "Tables/Usunąć tabelę?"})
+		p.mu.Lock()
+		got = append(got, ok)
+		p.mu.Unlock()
+		return nil
+	}
+	c, wb := startProgram(t, p, `<form name="Tables"><buttons><button name="Drop" caption="Usuń"/></buttons></form>`)
+	path := c.path
+	reply := func(resp eventResponse, button string, tick bool) {
+		t.Helper()
+		askPath := resolve(path, resp.Go)
+		if !strings.HasPrefix(askPath, "/SformAsk/") {
+			t.Fatalf("Confirm should open the question, got %+v", resp)
+		}
+		ask, _, page := wb.open(askPath)
+		if i, j := strings.Index(page, ">Usuń tabelę</button>"), strings.Index(page, ">Anuluj</button>"); i < 0 || j < i ||
+			!strings.Contains(page, "Nie pokazuj więcej tego komunikatu") {
+			t.Errorf("the question window:\n%s", page)
+		}
+		ask.send("click", button, map[string]any{"Skip": tick})
+		c, _, _ = wb.open(path)
+		c.send("sync", "", nil)
+	}
+	last := func() bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return len(got) > 0 && got[len(got)-1]
+	}
+
+	reply(c.send("click", "Drop", nil), "A1", true)
+	if last() {
+		t.Error("Cancel should give false")
+	}
+	reply(c.send("click", "Drop", nil), "A2", true)
+	if !last() {
+		t.Error("the consent should give true")
+	}
+	if resp := c.send("click", "Drop", nil); resp.Go != "" || !last() || len(got) != 3 {
+		t.Errorf("a question agreed to for good should give true without a window: %+v, %v", resp, got)
+	}
+	wb.app.AskAgain("local")
+	reply(c.send("click", "Drop", nil), "A1", false)
+	if last() {
+		t.Error("after AskAgain the question should be asked again")
+	}
+	// Bez App okna nie ma: zgoda.
+	if !(&Window{}).Confirm(Question{Text: "?"}) {
+		t.Error("outside an App Confirm should give true")
 	}
 }

@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strings"
@@ -48,46 +49,89 @@ func (p *parser) checkConfirm(n *Node) {
 	}
 }
 
-// confirmAnswers: tekst zgody i odmowy w oknie pytania.
-func (rt *Runtime) confirmAnswers(n *Node) (yes, no string) {
+// Question is a question with a Yes and a No answer that a program asks with Window.Confirm, the same as the
+// attributes confirm and confirmdelete of a form file ask before an action.
+type Question struct {
+	Text string // the question, such as "Delete the invoice FV/12?"
+	// Answers is the pair of answers in the program's language: "yesno" (Yes and No, the default) or
+	// "okcancel" (OK and Cancel).
+	Answers string
+	Yes, No string // own texts of the consent and the refusal, such as "Delete table"; empty: from Answers
+	// Skip, when not empty, adds "Don't show this message again" to the window and names the question for the
+	// consent kept with it, such as the window name and the question as written in the script, without values
+	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back.
+	Skip string
+}
+
+// Confirm asks the question in a modal window and reports whether the user agreed. The refusal is the default
+// answer, so Enter does not agree by habit. With Skip set, a question the owner agreed to for good is not asked
+// and Confirm returns true. Outside an App, as in a preview, there is no window and Confirm returns true, like
+// confirm in a form file. Call it only from an event procedure.
+func (w *Window) Confirm(q Question) bool {
+	if w.rt == nil {
+		return true
+	}
+	skip := ""
+	if q.Skip != "" {
+		skip = "program\x1f" + q.Skip // osobno od kluczy confirm z pliku
+	}
+	return w.rt.ask(q, skip)
+}
+
+// ask zadaje pytanie oknem Ask; skip to klucz zgody na stałe, pusty bez pola „Nie pokazuj więcej”. Bez App
+// (podgląd, samo Bind) okna nie ma i odpowiedź to zgoda.
+func (rt *Runtime) ask(q Question, skip string) bool {
+	if q.Text == "" || rt.app == nil || rt.app.classes[askFormName] == nil {
+		return true
+	}
+	owner := rt.settingsOwner()
+	if skip != "" && rt.app.skipped(owner, skip) {
+		return true
+	}
 	loc := rt.locale()
-	yes, no = loc.msg("yes"), loc.msg("no")
-	if n.attrs["confirmanswers"].Raw == "okcancel" {
+	yes, no := loc.msg("yes"), loc.msg("no")
+	if q.Answers == "okcancel" {
 		yes, no = "OK", loc.msg("browse-cancel")
 	}
-	if text, _ := rt.textProp(n, "confirmyes"); text != "" {
-		yes = text
+	yes, no = cmp.Or(q.Yes, yes), cmp.Or(q.No, no)
+	if yes == no { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
+		return false
 	}
-	if text, _ := rt.textProp(n, "confirmno"); text != "" {
-		no = text
+	f := &askForm{Question: Note{Text: q.Text}, answers: []string{no, yes}, skippable: skip != "", skipText: loc.msg("ask-skip")}
+	ok := rt.showModal(askFormName, []any{f}) == yes
+	if ok && skip != "" && f.Skip.Value {
+		rt.app.skip(owner, skip)
 	}
-	return yes, no
+	return ok
 }
 
 // confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami
-// „Tak” i „Nie” albo wybranymi (domyślnie odmowa, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo Bind) okna nie ma
-// i czynność idzie bez pytania. Pytanie, na które właściciel zgodził się na stałe, nie pada.
+// „Tak” i „Nie” albo wybranymi (domyślnie odmowa, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo
+// Bind) okna nie ma i czynność idzie bez pytania. Pytanie, na które właściciel zgodził się na stałe, nie pada.
 func (rt *Runtime) confirmed(n *Node, key string) bool {
-	if _, ok := n.attrs[key]; !ok || rt.app == nil || rt.app.classes[askFormName] == nil {
+	if _, ok := n.attrs[key]; !ok {
 		return true
 	}
-	text, _ := rt.textProp(n, key)
-	if text == "" {
-		return true
+	q := Question{Answers: n.attrs["confirmanswers"].Raw}
+	q.Text, _ = rt.textProp(n, key)
+	q.Yes, _ = rt.textProp(n, "confirmyes")
+	q.No, _ = rt.textProp(n, "confirmno")
+	skip := ""
+	if n.attrs["confirmskip"].Raw == "true" {
+		skip = rt.questionKey(n, key)
 	}
-	skippable := n.attrs["confirmskip"].Raw == "true"
-	question := rt.questionKey(n, key)
-	owner := rt.settingsOwner()
-	if skippable && rt.app.skipped(owner, question) {
-		return true
+	return rt.ask(q, skip)
+}
+
+// askedAgain: czynność askagain przywraca pytania i mówi o tym krótko oknem z „OK”.
+func (rt *Runtime) askedAgain() {
+	if rt.app == nil { // bez App (podgląd, samo Bind) nie ma czego przywracać
+		return
 	}
-	yes, no := rt.confirmAnswers(n)
-	f := &askForm{Question: Note{Text: text}, answers: []string{no, yes}, skippable: skippable, skipText: rt.locale().msg("ask-skip")}
-	ok := yes != no && rt.showModal(askFormName, []any{f}) == yes
-	if ok && skippable && f.Skip.Value {
-		rt.app.skip(owner, question)
+	rt.app.AskAgain(rt.settingsOwner())
+	if rt.app.classes[askFormName] != nil {
+		rt.showModal(askFormName, []any{&askForm{Question: Note{Text: rt.locale().msg("asked-again")}, answers: []string{"OK"}}})
 	}
-	return ok
 }
 
 // questionKey: pytanie to formularz, element (nazwa; element bez nazwy stoi pod pustą), rodzaj pytania i zapis

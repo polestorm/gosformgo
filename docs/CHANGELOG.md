@@ -141,6 +141,10 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- `Window.Confirm` asks a `Question` from the program with the same answers, default refusal and "Don't show this
+  message again" as `confirm` in a file (ADR 0040, point 15); the caller names the question in `Question.Skip`.
+  The default answer of a question window now has the focus when the window opens, so Enter right away refuses.
+  `type="askagain"` now tells the user, in a small window with OK, that skipped questions will be asked again.
 - A question can have its own answers (ADR 0040, points 12–14): `confirmanswers="okcancel"` offers OK and Cancel
   instead of Yes and No, and `confirmyes` and `confirmno` set the texts, also in braces, such as "Delete table".
   The refusal stays the default answer.

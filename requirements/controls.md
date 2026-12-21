@@ -61,6 +61,7 @@ Status: przyjęte
 | CTL-055 | Pasek aplikacji (ADR 0052): `<appbar>` z nazwą i wersją od programu; `<user>` tylko przy `App.User`; `<themes>` ze stylami z `App.Themes`, wybór obowiązuje w następnych oknach i trafia do magazynu ustawień; `<close>` zamyka okna użytkownika, woła `App.Quit` i prowadzi na stronę zamknięcia. |
 | CTL-056 | „Nie pokazuj więcej tego komunikatu” (ADR 0040 pkt 6–11): `confirmskip="true"` obok `confirm`/`confirmdelete` dokłada do okna pytania pole wyboru; zaznaczone razem z „Tak” zapamiętuje zgodę właściciela w ustawieniach aplikacji (także po ponownym uruchomieniu), „Nie” niczego nie zapamiętuje; zmiana stałego tekstu pytania w pliku pyta od nowa; `type="askagain"` przywraca pytania bez udziału programu; `confirmskip` bez pytania jest błędem. |
 | CTL-057 | Wybrane odpowiedzi pytania (ADR 0040 pkt 12–14): `confirmanswers="yesno|okcancel"` wybiera parę z języka programu, `confirmyes` i `confirmno` podają własne teksty (także w klamrach), każdy osobno; domyślna zostaje odmowa; zmiana odpowiedzi w pliku pyta od nowa mimo `confirmskip`; opcje bez pytania i dwa jednakowe teksty są błędem. |
+| CTL-058 | Pytanie zadane przez program (ADR 0040 pkt 15–16): `Window.Confirm(Question)` pyta tymi samymi odpowiedziami co `confirm` (para, własne teksty, odmowa domyślna), z `Skip` pokazuje pole „Nie pokazuj więcej” i pamięta zgodę pod kluczem wywołującego; zapamiętane pytanie daje `true` bez okna, bez `App` też `true`; `App.AskAgain` je przywraca; `type="askagain"` mówi oknem z „OK”, że pytania wrócą. |
 
 Status: szkic
 

@@ -6,7 +6,9 @@ import "strings"
 
 const askFormName = "SformAsk"
 
-const askSource = `<form name="SformAsk">
+// focus: przycisk domyślny ma fokus od razu, więc Enter zaraz po otwarciu wybiera go (odmowę przy pytaniu
+// przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
+const askSource = `<form name="SformAsk" focus="A1">
   <note name="Question"/>
   <check name="Skip" caption="{SkipText}" visible="{Skippable}"/>
   <buttons>
@@ -49,7 +51,7 @@ func (f *askForm) SkipText() string { return f.skipText }
 
 const reasonDialogName = "SformReason"
 
-const reasonSource = `<form name="SformReason">
+const reasonSource = `<form name="SformReason" focus="Reason">
   <note name="Question"/>
     <edit name="Reason" caption="{ReasonLabel}" lines="3" required="true" width="wide"/>
   <buttons>

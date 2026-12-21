@@ -841,3 +841,11 @@ pytania z polem pod pytaniem; po zaznaczeniu i „Tak” przycisk działa bez py
 odmowa domyślna i na końcu; zmiana odpowiedzi w pliku zmienia klucz zgody. `TestConfirmChecked`: opcje bez
 pytania, zła wartość `confirmanswers` i jednakowe teksty to błędy.
 Chrome, próbny program: okno z „Usuń tabelę” i domyślnym „Anuluj”.
+
+## 2026-12-21: `Window.Confirm` i informacja po `askagain` (ADR 0040 pkt 15–16)
+
+`TestWindowConfirm` (program bez struktury Go): własna zgoda przy `okcancel`, „Anuluj” daje `false`, zgoda na stałe
+daje `true` bez okna, `App.AskAgain` przywraca pytanie, bez `App` `true`. `TestConfirmSkip`: `askagain` otwiera okno
+z „OK” i zdaniem o przywróconych pytaniach.
+Chrome, próbny program: po „Przywróć pytania” okno z tym zdaniem i „OK”.
+Chrome: okno pytania otwiera się z fokusem na „Anuluj”; Enter bez klikania w stronę zamyka je odmową.

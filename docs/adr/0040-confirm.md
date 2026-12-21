@@ -55,6 +55,19 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     tylko zgodę.
 14. **[P] Odpowiedzi podane w pliku należą do klucza zgody** (pkt 8): zmiana ich stałego tekstu pyta od nowa, jak
     zmiana pytania. Dochodzą do klucza tylko wtedy, gdy plik je podaje, więc zgody sprzed tego punktu zostają ważne.
+15. **[U] Pytanie zadane przez program: `Window.Confirm(Question) bool`** (Michał przez SLOGIC, 2026-12-21: wyrażenie
+    `ask` w slogic jako lustro `confirm`). `Question` ma pola `Text`, `Answers` (`yesno`/`okcancel`), `Yes`, `No`
+    i `Skip`; te same reguły co atrybuty: odmowa domyślna, pamiętana tylko zgoda, pytanie z zapamiętaną zgodą daje
+    `true` bez okna, bez `App` też `true`. Klucz zgody (`Skip`) podaje wywołujący, bo tylko on wie, co jest stałą
+    częścią pytania (slogic: nazwa okna i tekst pytania ze skryptu bez wstawionych wartości); biblioteka trzyma go
+    przy właścicielu obok zgód z plików, pod osobnym przedrostkiem, więc się z nimi nie miesza, a `askagain`
+    przywraca oba rodzaje. Struktura zamiast parametrów, bo pól opcjonalnych jest kilka i mogą dojść następne.
+16. **[U] `askagain` mówi, co zrobił** (Michał przez SLOGIC, 2026-12-21): po przywróceniu pytań okno z „OK”
+    i zdaniem „Pominięte pytania znów będą zadawane.” Lżejszej formy (dymek) biblioteka nie ma, a pasek stanu jest
+    tylko w niektórych oknach. `App.AskAgain` i `Window.AskAgain` w Go nic nie pokazują: program mówi sam.
+17. **[P] Fokus na przycisku domyślnym od otwarcia okna** (zgłoszenie SLOGIC, 2026-12-21): Enter zaraz po pokazaniu
+    pytania nic nie robił, bo strona nie miała fokusu. Okno pytania ma `focus="A1"` (domyślna odpowiedź), więc
+    Enter od razu znaczy odmowę, jak w pkt 3; okno powodu ma fokus w polu powodu.
 
 ## Konsekwencje
 
