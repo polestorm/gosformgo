@@ -91,6 +91,7 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 		{"unknown element", wrap(`<blink/>`), sform.CodeUnknownElement},
 		{"value out of its list", wrap(`<edit name="A" width="200px"/>`), sform.CodeBadValue},
 		{"missing name of the form", "<form>\n</form>", sform.CodeMissingAttribute},
+		{"duplicate name", wrap("<edit name=\"A\"/>\n<group caption=\"G\"><date name=\"A\"/></group>"), sform.CodeDuplicateName},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

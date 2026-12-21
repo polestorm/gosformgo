@@ -4,13 +4,15 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 )
 
 // Schemat XSD 1.0 wyprowadzony z rejestru (ADR 0004 pkt 22, ADR 0042). Służy podpowiedziom w edytorach XML
 // i podstawowej poprawności; reguł, których XSD 1.0 nie wyrazi (atrybut zależny od innego, type razem
-// z onclick, unikalność nazw, kolejność menu i paska stanu), pilnuje tylko parser. Każdy element ma własny typ
+// z onclick, kolejność menu i paska stanu), pilnuje tylko parser. Nazwy kontrolek formularza pilnuje xs:unique
+// na elemencie głównym (formNamed); nazw w wierszu tabeli i w liście zapisów nie obejmuje. Każdy element ma własny typ
 // złożony, więc ta sama nazwa atrybutu może znaczyć co innego w dwóch elementach (type na kolumnie i na
 // przycisku). Globalny jest tylko element główny: plik może zaczynać się tylko od niego.
 
@@ -69,7 +71,13 @@ func writeSchema(w io.Writer, v11 bool) error {
 	}
 	for _, e := range Vocabulary() {
 		if e.Root {
-			fmt.Fprintf(&b, "  <xs:element name=%q type=%q/>\n", e.Name, e.Name+".type")
+			fmt.Fprintf(&b, "  <xs:element name=%q type=%q>\n", e.Name, e.Name+".type")
+			var paths []string
+			for _, k := range formNamed() {
+				paths = append(paths, ".//"+k)
+			}
+			fmt.Fprintf(&b, "    <xs:unique name=\"controlName\">\n      <xs:selector xpath=%q/>\n      <xs:field xpath=\"@name\"/>\n    </xs:unique>\n", strings.Join(paths, " | "))
+			b.WriteString("  </xs:element>\n")
 		}
 	}
 	for _, e := range Vocabulary() {
@@ -167,4 +175,35 @@ func AssertOf(test string) (code, message string, ok bool) {
 // xmlAttr przygotowuje tekst do atrybutu w cudzysłowie; apostrofy XPath zostają czytelne.
 func xmlAttr(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", `"`, "&quot;").Replace(s)
+}
+
+// formNamed to elementy, których nazwa należy do formularza (jedna przestrzeń, sform.duplicate-name): wszystkie
+// z atrybutem name poza elementem głównym i poza tymi, które mogą stać w zasięgu tabeli albo listy zapisów
+// (rowScope, innerNames: tam nazwy należą do wiersza). Selektor xs:unique nie zna warunków, więc element, który
+// może stać i tu, i tam, nie wchodzi do niego wcale; dziś takim elementem jest tylko <action> i to wyłącznie w środku.
+func formNamed() []string {
+	inside := map[string]bool{}
+	var walk func(k string)
+	walk = func(k string) {
+		for _, c := range slices.Sorted(maps.Keys(vocabulary)) {
+			if vocabulary[k].allows(c) && !inside[c] {
+				inside[c] = true
+				walk(c)
+			}
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(vocabulary)) {
+		if e := vocabulary[k]; e.rowScope || e.innerNames {
+			walk(k)
+		}
+	}
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(vocabulary)) {
+		e := vocabulary[k]
+		specs, _ := variants(e)
+		if as, ok := specs["name"]; ok && as.kind == kindName && !e.root && !inside[k] {
+			out = append(out, k)
+		}
+	}
+	return out
 }

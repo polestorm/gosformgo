@@ -903,3 +903,9 @@ Rozmiar (M4, `-trimpath -ldflags="-s -w"`): program z samym `sform.Parse` 8,93 M
 20 uruchomień na `nonconformity.sform.xml`: 0,46 s bez, 0,67 s z kompilacją schematu przy każdym starcie.
 `go vet`, `go test` w module głównym, `cmd/sformdemo`, `tools/schemacheck`, `xsdcheck`; `internal/project` przechodzi;
 `schema/sform.xsd` bez zmian.
+
+## 2026-12-21: `xs:unique` na nazwy kontrolek (ADR 0055 pkt 8)
+
+Oba schematy dostały `xs:unique` na `<form>`. `tools/schemacheck` (goxsdgo v0.7.1, XSD 1.0) odrzuca tę samą nazwę
+w polu i w grupie, a wszystkie pliki repozytorium dalej przechodzą; `xsdcheck` (XSD 1.1): ten sam przypadek daje
+`sform.duplicate-name` w wierszu drugiej nazwy, jak parser (33 przypadki). Pozostałe testy bez zmian.

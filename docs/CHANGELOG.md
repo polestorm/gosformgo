@@ -179,6 +179,8 @@
   `github.com/polestorm/gosformgo/xsdcheck` (goxsdgo v0.8.0 with its XSD 1.1 module) gives `Enable`, which
   hooks it into `Parse` through `sform.UseSchemaChecker`, and `Check`. The library itself still has no
   dependencies; a program that does not import the module carries no validator. New error code `sform.schema`.
+- Both schemas reject a control name used twice in a form (`xs:unique` on `<form>`); names that belong to a grid row
+  stay with the parser.
 
 - Prototype: the sform parser with a contract and stable error codes, the HTML renderer with one shared style
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`

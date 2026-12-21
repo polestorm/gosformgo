@@ -27,7 +27,12 @@
   <xs:simpleType name="integer.ref"><xs:union memberTypes="integer ref"/></xs:simpleType>
   <xs:simpleType name="number.ref"><xs:union memberTypes="number ref"/></xs:simpleType>
   <xs:simpleType name="date.ref"><xs:union memberTypes="date ref"/></xs:simpleType>
-  <xs:element name="form" type="form.type"/>
+  <xs:element name="form" type="form.type">
+    <xs:unique name="controlName">
+      <xs:selector xpath=".//button | .//buttons | .//calendar | .//cell | .//check | .//checklist | .//choice | .//date | .//edit | .//file | .//files | .//grid | .//group | .//history | .//lookup | .//matrix | .//menuitem | .//note | .//number | .//progress | .//row | .//signature | .//sortlist | .//split | .//stages | .//submenu | .//tool | .//transfer | .//tree | .//viewer"/>
+      <xs:field xpath="@name"/>
+    </xs:unique>
+  </xs:element>
   <xs:complexType name="action.type">
     <xs:attribute name="name" type="name" use="required"/>
     <xs:attribute name="caption" type="text" use="required"/>

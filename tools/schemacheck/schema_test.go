@@ -69,6 +69,7 @@ func TestSchemaRejectsWhatTheVocabularyLacks(t *testing.T) {
 		`<form name="F"><edit name="A" colour="red"/></form>`,                                  // nieznany atrybut
 		`<form name="F"><buttons><button name="B" caption="B" type="print"/></buttons></form>`, // wartość spoza listy
 		`<form name="F"><edit name="A" visible="maybe"/></form>`,                               // ani prawda, ani {Nazwa}
+		`<form name="F"><edit name="A"/><group><date name="A"/></group></form>`,                // ta sama nazwa dwa razy
 		`<form></form>`,    // brak wymaganej nazwy
 		`<edit name="A"/>`, // plik nie od <form>
 	} {

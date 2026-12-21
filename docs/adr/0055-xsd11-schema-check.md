@@ -59,11 +59,19 @@ gruba binarka”.
    przy obecnym układzie: parser jest pełnym sprawdzeniem, schemat 1.1 przenosi te same reguły poza Go, a moduł
    `xsdcheck` pozwala porównać jedno z drugim.
 
+8. **[U] Nazwy kontrolek w schemacie** (Michał, 2026-12-21). Oba schematy (1.0 i 1.1) mają na `<form>`
+   `xs:unique` z selektorem po wszystkich nazwanych elementach, które nie mogą stać w zasięgu tabeli ani listy
+   zapisów (`formNamed` w `schema.go`; dziś odpada tylko `<action>`). Selektor XSD nie zna warunków, więc element,
+   który mógłby stać i w formularzu, i w wierszu, w ogóle by do niego nie wszedł; nowy taki element zmniejszy
+   pokrycie, ale nie da fałszywego odrzucenia. Błąd `cvc-identity-constraint.4.1` to `sform.duplicate-name`,
+   w wierszu drugiej nazwy, jak w parserze.
+
 ## Czego schemat nie wyraża (zostaje tylko w parserze)
 
 - wszystko, co zależy od programu: pola rekordu w Go, odwołania `{Pole}`, `var` po stronie programu, `not-variable`;
-- niepowtarzalność nazw w formularzu (zasięg wiersza tabeli i nazw wewnętrznych listy zapisów; do zrobienia
-  `xs:unique` z właściwym wyborem, gdy zajdzie potrzeba);
+- niepowtarzalność nazw w wierszu tabeli i w liście zapisów (`<action>` w tabeli) oraz `name-conflict` (ta sama
+  nazwa jako kontrolka i procedura); nazwy kontrolek formularza pilnuje od 2026-12-21 `xs:unique` na `<form>`
+  w obu schematach (pkt 8);
 - reguły `var` (powtórzenia, `all` z innymi, atrybut stały), lista kontrolna, macierz, granice suwaka liczby, krok
   daty w minutach, pozycja w menu i pasku stanu, limity rozmiaru;
 - komunikat: dla asercji ten sam sens co w parserze, ale ogólniejszy (np. bez nazwy powtórzonej wartości).

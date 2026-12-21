@@ -61,5 +61,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0053](0053-last-page-closed.md) | `App.LastPageClosed`: program dowiaduje się, że zamknięto ostatnią stronę aplikacji | 17 |
 | [0054](0054-apps-and-studio.md) | rozeznanie: aplikacje w sform i edytor napisany w sform z Pascalem (ramki, kod, podgląd, lista właściwości) | — |
 | [0055](0055-xsd11-schema-check.md) | schemat XSD 1.1 z regułami parsera (`schema/sform11.xsd`) i sprawdzanie nim jako opt-in w osobnym module `xsdcheck` | 1, 8 |
+| [0056](0056-qms-controls.md) | rozeznanie: kontrolki dla QMS.Studio, najpierw wynikające z normy (powiązania, obieg, pomiary, różnice, termin) | — |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
