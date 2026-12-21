@@ -21,6 +21,11 @@ func dueNote(n *Node, value string, loc locale) (string, string) {
 		return "", ""
 	}
 	window, _ := strconv.Atoi(raw.Raw)
+	return dueText(t, window, loc)
+}
+
+// dueText liczy napis i ton terminu t przy oknie ostrzeżenia window dni; wspólne dla pola i kolumny tabeli.
+func dueText(t time.Time, window int, loc locale) (string, string) {
 	now := clock()
 	day := func(t time.Time) int {
 		y, m, d := t.Date()
@@ -50,3 +55,34 @@ func dueNote(n *Node, value string, loc locale) (string, string) {
 func (r *renderer) due(n *Node, value string) (string, string) { return dueNote(n, value, r.st.loc()) }
 
 func (t *texter) due(n *Node, value string) (string, string) { return dueNote(n, value, t.st.loc()) }
+
+// cellDue daje napis terminu komórki tabeli: kolumna type="date" z due i pole wiersza z datą (ADR 0056 krok 6).
+func (rt *Runtime) cellDue(grid *Node, row int, field string) (string, string) {
+	col := columnOf(grid, field)
+	if col == nil || len(col.Children) != 1 {
+		return "", ""
+	}
+	ed := col.Children[0]
+	raw, ok := ed.attrs["due"]
+	if !ok {
+		return "", ""
+	}
+	v, ok := filled(rt.bound[grid.Key].ext.(gridBinding).rowsValue().Index(row).FieldByName(field))
+	if !ok {
+		return "", ""
+	}
+	t, ok := v.Interface().(time.Time)
+	if !ok || t.IsZero() {
+		return "", ""
+	}
+	window, _ := strconv.Atoi(raw.Raw)
+	return dueText(t, window, rt.locale())
+}
+
+// gridDue to cellDue dla podglądu bez programu: tam terminu nie ma.
+func gridDue(st any, grid *Node, row int, field string) (string, string) {
+	if rt, ok := st.(*Runtime); ok {
+		return rt.cellDue(grid, row, field)
+	}
+	return "", ""
+}

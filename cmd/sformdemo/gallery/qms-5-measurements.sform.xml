@@ -1,0 +1,4 @@
+<form name="MeasurementsForm" caption="Pomiary z granicami">
+  <note>Cechy, wartości nominalne, granice i jednostki podaje program; wynik wpisuje użytkownik. Ocenę liczy biblioteka przy każdej zmianie: w granicach na zielono, poza nimi na czerwono, z tłem całego wiersza. Wynik poza granicami nie blokuje zapisu, bo to zapis niezgodności.</note>
+  <measurements name="Receiving" caption="Kontrola przyjęcia dostawy" decimals="2" required="true"/>
+</form>

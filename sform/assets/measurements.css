@@ -1,0 +1,13 @@
+/* Tabela pomiarów (ADR 0056 pkt 3): wiersz poza granicami ma tło tonu błędu, ocena stoi w ostatniej kolumnie. */
+.sf-measurements table { width: 100%; border-collapse: collapse; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
+.sf-measurements th, .sf-measurements td { padding: 0.35rem 0.6rem; text-align: left; border-bottom: 1px solid var(--sf-line); vertical-align: middle; }
+.sf-measurements thead th { font-size: 0.85rem; font-weight: 600; color: var(--sf-muted); }
+.sf-measurements tbody th { font-weight: 500; }
+.sf-measurements tbody tr:last-child > * { border-bottom: 0; }
+.sf-measurements td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sf-measure-value { white-space: nowrap; }
+.sf-measure-value .sf-input { width: 7rem; text-align: right; font-variant-numeric: tabular-nums; }
+.sf-measure-value .sf-unit { margin-left: 0.35rem; color: var(--sf-muted); }
+.sf-measure-out > * { background: color-mix(in srgb, var(--sf-err) 10%, transparent); }
+.sf-verdict { color: var(--tone-text, var(--tone)); font-weight: 600; }
+.sf-measure-count { margin-top: 0.4rem; font-size: 0.85rem; color: var(--sf-muted); }

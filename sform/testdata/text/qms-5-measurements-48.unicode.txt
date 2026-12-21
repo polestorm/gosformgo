@@ -1,0 +1,34 @@
+Pomiary z granicami
+═══════════════════
+
+Cechy, wartości nominalne, granice i jednostki
+podaje program; wynik wpisuje użytkownik. Ocenę
+liczy biblioteka przy każdej zmianie: w
+granicach na zielono, poza nimi na czerwono, z
+tłem całego wiersza. Wynik poza granicami nie
+blokuje zapisu, bo to zapis niezgodności.
+
+Kontrola przyjęcia dostawy *
+┌───────────┬───────────┬──────────┬───────────┐
+│ Characte… │ Requirem… │   Result │ Assessme… │
+├───────────┼───────────┼──────────┼───────────┤
+│ Length    │ 25.00…[1] │ 25.02 mm │ Withi…[1] │
+│ Width     │ 12.00…[2] │ 12.08 mm │ Above…[2] │
+│ Hole      │ 6.00 …[3] │          │           │
+│ Hardness  │ ≥ 58 HRC  │          │           │
+│ Mass      │ ≤ 40 g    │  38.50 g │ Withi…[4] │
+└───────────┴───────────┴──────────┴───────────┘
+Measured: 3 / 5 · outside the limits: 1
+
+[1] Pomiary z granicami › Kontrola przyjęcia
+dostawy › Length:
+    "25.00 ± 0.05 mm"
+[2] Pomiary z granicami › Kontrola przyjęcia
+dostawy › Width:
+    "12.00 ± 0.05 mm"
+[3] Pomiary z granicami › Kontrola przyjęcia
+dostawy › Hole:
+    "6.00 (6.00 … 6.10) mm"
+[4] Pomiary z granicami › Kontrola przyjęcia
+dostawy › Mass:
+    "Within limits"

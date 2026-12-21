@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -45,6 +46,29 @@ func TestDue(t *testing.T) {
 	html := renderOne(t, `<form name="F"><date name="A" value="2026-12-05" due="7"/></form>`)
 	if !strings.Contains(html, `<span class="sf-due sf-tone-danger" id="sf-F-A-unit">12 days overdue</span>`) || !strings.Contains(html, `aria-describedby="sf-F-A-unit"`) {
 		t.Errorf("the page does not show the due date: %s", html)
+	}
+}
+
+// REQ: CTL-060
+func TestDueColumn(t *testing.T) {
+	fixedClock(t)
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="G"><column field="Next" type="date" due="7"/><column field="Plain" type="date"/></grid></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, err := Preview{}.Run(form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := rt.render().html
+	// Podgląd zaczyna kolumnę terminów 4 dni wstecz, co 3 dni: 13.12 po terminie, 19.12 za 2 dni.
+	for _, want := range []string{`<span class="sf-due sf-tone-danger">4 days overdue</span>`, `<span class="sf-due sf-tone-warning">due in 2 days</span>`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the grid lacks %s", want)
+		}
+	}
+	if strings.Count(html, `class="sf-due`) != strings.Count(html, "<tr")-1 {
+		t.Errorf("a column without due shows a due date, or a row lacks one")
 	}
 }
 
@@ -171,5 +195,75 @@ func TestDiff(t *testing.T) {
 	if !strings.Contains(html, `<div class="sf-diff-text">raz na <del>zmianę</del></div>`) ||
 		!strings.Contains(html, `<ins>dobę</ins>`) {
 		t.Errorf("split view: %s", html)
+	}
+}
+
+type measureTarget struct {
+	Parts   Measurements
+	Save    Button
+	saved   int
+	changed int
+}
+
+func (m *measureTarget) SaveClick() { m.saved++ }
+func (m *measureTarget) Measured()  { m.changed++ }
+
+func decp(s string) *Decimal { d, _ := ParseDecimal(s); return &d }
+
+func measured(results map[string]string) map[string]any {
+	text, _ := json.Marshal(results)
+	return map[string]any{"Parts": string(text)}
+}
+
+// REQ: CTL-064
+func TestMeasurements(t *testing.T) {
+	pl := locale{lang: "pl"}
+	for _, c := range []struct {
+		m       Measurement
+		req, vd string
+	}{
+		{Measurement{Nominal: decp("25.00"), Lower: decp("24.95"), Upper: decp("25.05"), Unit: "mm", Result: decp("25.05")}, "25,00 ± 0,05 mm", "ok"},
+		{Measurement{Nominal: decp("6.00"), Lower: decp("6.00"), Upper: decp("6.10"), Result: decp("5.99")}, "6,00 (6,00 … 6,10)", "low"},
+		{Measurement{Lower: decp("58"), Unit: "HRC"}, "≥ 58 HRC", ""},
+		{Measurement{Upper: decp("40"), Unit: "g", Result: decp("40.01")}, "≤ 40 g", "high"},
+		{Measurement{Lower: decp("1"), Upper: decp("2")}, "1 … 2", ""},
+	} {
+		if got := requirement(c.m, pl, &unicodeGlyphs); got != c.req || c.m.Verdict() != c.vd {
+			t.Errorf("%+v: %q %q, want %q %q", c.m, got, c.m.Verdict(), c.req, c.vd)
+		}
+	}
+	if got := requirement(Measurement{Lower: decp("58")}, pl, &asciiGlyphs); got != ">= 58" {
+		t.Errorf("ASCII: %q", got)
+	}
+
+	q := &measureTarget{Parts: Measurements{Rows: []Measurement{
+		{Feature: "Długość", Lower: decp("24.95"), Upper: decp("25.05"), Unit: "mm"},
+		{Feature: "Masa", Upper: decp("40"), Unit: "g"},
+	}}}
+	c := bindLive(t, `<form name="F">
+  <measurements name="Parts" caption="Pomiary" decimals="2" required="true" onchange="Measured"/>
+  <button name="Save" caption="Zapisz" default="true" onclick="SaveClick"/>
+</form>`, q)
+	resp := c.send("change", "Parts", measured(map[string]string{"Długość": "25,10", "Obca": "1"}))
+	if r := q.Parts.Rows[0].Result; r == nil || r.String() != "25.10" || q.changed != 1 {
+		t.Fatalf("result %v, changed %d", r, q.changed)
+	}
+	html := patchOf(resp, "Parts")
+	for _, want := range []string{`<tr class="sf-measure-out">`, `Powyżej górnej granicy`, `value="25,10"`, "Zmierzono: 1 / 2 · poza granicami: 1"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the page lacks %s: %s", want, html)
+		}
+	}
+	c.send("change", "Parts", measured(map[string]string{"Długość": "25,10", "Masa": "abc"}))
+	if q.Parts.Rows[1].Result != nil || q.Parts.Error != "Wyniki, które nie są liczbą: 1." {
+		t.Errorf("a result that is not a number: %v, %q", q.Parts.Rows[1].Result, q.Parts.Error)
+	}
+	c.send("click", "Save", measured(map[string]string{"Długość": "25,10", "Masa": ""}))
+	if q.saved != 0 || q.Parts.Error != "Cechy bez wyniku: 1." {
+		t.Errorf("saved %d without a result, error %q", q.saved, q.Parts.Error)
+	}
+	c.send("click", "Save", measured(map[string]string{"Długość": "25,10", "Masa": "38,5"}))
+	if q.saved != 1 || q.Parts.Out() != 1 {
+		t.Errorf("a result outside the limits blocks saving: saved %d, out %d, error %q", q.saved, q.Parts.Out(), q.Parts.Error)
 	}
 }

@@ -926,3 +926,13 @@ nie oglądałam.
 `width="full"`: tabela na całą szerokość z marginesem, kolumna „Nabywca” (`grow`) bierze resztę miejsca, przyciski pod
 tabelą przy prawej krawędzi. Okna modalnego z `full` i pasków narzędzi okna (pinezka) nie oglądałam. Pozostałe testy
 bez zmian.
+
+## 2026-12-21: `<measurements>` i termin w kolumnie (ADR 0056 kroki 5–6)
+
+`TestMeasurements` (CTL-064): opisy wymagań (±, przedział, ≥, ≤; w ASCII `>=`), ocena, wynik poza granicami
+z tłem wiersza i licznikiem, wpis niebędący liczbą, `required` przy przycisku domyślnym, zapis mimo wyniku poza
+granicami. `TestDueColumn` (CTL-060). Pierwszy przebieg pokazał, że strona nie dostawała nowej oceny: rdzeń pomija
+łatę elementu, który różni się tylko wartością przysłaną przez stronę, więc element wymusza przerysowanie
+(`rt.force`) poza trybem pisania. `TestRandomForms` odrzucił `±` i `·` w tekście ASCII: znaki idą z zestawu
+odbiorcy (`glyphs`). Chrome, ciemny motyw: wpis 5,98 przy granicy 6,00 daje „Poniżej dolnej granicy”, licznik
+4 / 5 · poza granicami: 2, kursor przechodzi do następnego pola; kolumna terminów z trzema tonami.

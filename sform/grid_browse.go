@@ -808,6 +808,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					r.b.WriteString("</span></span>")
 				} else {
 					r.esc(text)
+					if note, tone := gridDue(st, n, i, co.field); note != "" {
+						r.b.WriteString(` <span class="sf-due sf-tone-` + tone + `">`)
+						r.esc(note)
+						r.b.WriteString("</span>")
+					}
 				}
 				r.b.WriteString("</td>")
 			}

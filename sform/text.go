@@ -198,6 +198,7 @@ type glyphs struct {
 	collapsed, expanded         string // grupa zwijana
 	pick                        string // pozycja wybrana na liście otwartej
 	path                        string // między częściami ścieżki w przypisie
+	pm, ge, le, upTo, sep       string // wymaganie pomiaru: ± ≥ ≤ …, i odstęp między częściami licznika
 }
 
 var asciiGlyphs = glyphs{
@@ -210,7 +211,7 @@ var asciiGlyphs = glyphs{
 	radio: "( )", chosen: "(*)", offRadio: "{ }", offChosen: "{*}",
 	button: "[ ", buttonEnd: " ]", primary: "[[ ", primaryEnd: " ]]", offButton: "[. ", offButtonEnd: " .]",
 	title: "=", err: "!", more: "...", track: "-", knob: "O", trackL: "|", trackR: "|",
-	collapsed: "[+]", expanded: "[-]", pick: ">", path: " > ",
+	collapsed: "[+]", expanded: "[-]", pick: ">", path: " > ", pm: "+/-", ge: ">=", le: "<=", upTo: "..", sep: ", ",
 }
 
 var unicodeGlyphs = glyphs{
@@ -223,7 +224,7 @@ var unicodeGlyphs = glyphs{
 	radio: "○", chosen: "◉", offRadio: "◌", offChosen: "◎",
 	button: "⟨ ", buttonEnd: " ⟩", primary: "⟪ ", primaryEnd: " ⟫", offButton: "┆ ", offButtonEnd: " ┆",
 	title: "═", err: "⚠", more: "…", track: "─", knob: "●", trackL: "├", trackR: "┤",
-	collapsed: "▸", expanded: "▾", pick: "▸", path: " › ",
+	collapsed: "▸", expanded: "▾", pick: "▸", path: " › ", pm: "±", ge: "≥", le: "≤", upTo: "…", sep: " · ",
 }
 
 // --- szerokość znaków i tekst ---

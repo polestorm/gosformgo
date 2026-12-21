@@ -320,6 +320,18 @@
     send({ kind: "element", name: button.getAttribute("data-sf-act"), arg: button.getAttribute("data-sf-arg") || "" }, button);
   });
 
+  // Element złożony z kilku pól (pomiary): data-sf-collect zbiera pola data-sf-part w jedną wartość JSON
+  // w data-sf-text, zanim rdzeń ją odczyta (faza przechwytywania). Każdy następny taki element używa tego samego.
+  ["input", "change"].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      var box = e.target.closest && e.target.closest("[data-sf-collect]");
+      if (!box) return;
+      var out = {};
+      box.querySelectorAll("[data-sf-part]").forEach(function (el) { out[el.getAttribute("data-sf-part")] = el.value; });
+      box.setAttribute("data-sf-text", JSON.stringify(out));
+    }, true);
+  });
+
   // Zdarzenia wspólne (ADR 0045): kliknięcie, wejście, wyjście i najechanie idą tylko do elementów, których
   // program słucha; ich listę formularz niesie w data-sf-on (klucz → zdarzenia).
   var listenText = null, listenMap = {};

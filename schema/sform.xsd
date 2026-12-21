@@ -29,7 +29,7 @@
   <xs:simpleType name="date.ref"><xs:union memberTypes="date ref"/></xs:simpleType>
   <xs:element name="form" type="form.type">
     <xs:unique name="controlName">
-      <xs:selector xpath=".//button | .//buttons | .//calendar | .//cell | .//check | .//checklist | .//choice | .//date | .//diff | .//edit | .//file | .//files | .//grid | .//group | .//history | .//lifecycle | .//links | .//lookup | .//matrix | .//menuitem | .//note | .//number | .//progress | .//row | .//signature | .//sortlist | .//split | .//stages | .//submenu | .//tool | .//transfer | .//tree | .//viewer"/>
+      <xs:selector xpath=".//button | .//buttons | .//calendar | .//cell | .//check | .//checklist | .//choice | .//date | .//diff | .//edit | .//file | .//files | .//grid | .//group | .//history | .//lifecycle | .//links | .//lookup | .//matrix | .//measurements | .//menuitem | .//note | .//number | .//progress | .//row | .//signature | .//sortlist | .//split | .//stages | .//submenu | .//tool | .//transfer | .//tree | .//viewer"/>
       <xs:field xpath="@name"/>
     </xs:unique>
   </xs:element>
@@ -522,6 +522,7 @@
       <xs:element name="links" type="links.type"/>
       <xs:element name="lookup" type="lookup.type"/>
       <xs:element name="matrix" type="matrix.type"/>
+      <xs:element name="measurements" type="measurements.type"/>
       <xs:element name="menu" type="menu.type"/>
       <xs:element name="note" type="note.type"/>
       <xs:element name="number" type="number.type"/>
@@ -640,6 +641,7 @@
       <xs:element name="links" type="links.type"/>
       <xs:element name="lookup" type="lookup.type"/>
       <xs:element name="matrix" type="matrix.type"/>
+      <xs:element name="measurements" type="measurements.type"/>
       <xs:element name="note" type="note.type"/>
       <xs:element name="number" type="number.type"/>
       <xs:element name="progress" type="progress.type"/>
@@ -818,6 +820,34 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
+  <xs:complexType name="measurements.type">
+    <xs:attribute name="name" type="name"/>
+    <xs:attribute name="caption" type="text"/>
+    <xs:attribute name="captions">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"/><xs:enumeration value="above"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="decimals" type="integer.ref"/>
+    <xs:attribute name="enabled" type="bool.ref"/>
+    <xs:attribute name="grow" type="bool.ref"/>
+    <xs:attribute name="hint" type="text"/>
+    <xs:attribute name="onchange" type="name"/>
+    <xs:attribute name="onclick" type="name"/>
+    <xs:attribute name="onenter" type="name"/>
+    <xs:attribute name="onexit" type="name"/>
+    <xs:attribute name="onhover" type="name"/>
+    <xs:attribute name="readonly" type="bool.ref"/>
+    <xs:attribute name="required" type="bool.ref"/>
+    <xs:attribute name="update">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="decimals"/><xs:enumeration value="enabled"/><xs:enumeration value="grow"/><xs:enumeration value="hint"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="update"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="visible" type="bool.ref"/>
+    <xs:attribute name="width">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
   <xs:complexType name="menu.type">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="menuitem" type="menuitem.type"/>
@@ -954,6 +984,7 @@
       <xs:element name="files" type="files.type"/>
       <xs:element name="lookup" type="lookup.type"/>
       <xs:element name="matrix" type="matrix.type"/>
+      <xs:element name="measurements" type="measurements.type"/>
       <xs:element name="number" type="number.type"/>
       <xs:element name="signature" type="signature.type"/>
       <xs:element name="sortlist" type="sortlist.type"/>
@@ -1066,6 +1097,7 @@
       <xs:element name="links" type="links.type"/>
       <xs:element name="lookup" type="lookup.type"/>
       <xs:element name="matrix" type="matrix.type"/>
+      <xs:element name="measurements" type="measurements.type"/>
       <xs:element name="note" type="note.type"/>
       <xs:element name="number" type="number.type"/>
       <xs:element name="progress" type="progress.type"/>

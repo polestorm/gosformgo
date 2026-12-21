@@ -1,6 +1,6 @@
 # 0056 Kontrolki dla QMS.Studio: najpierw te, które wynikają wprost z normy (rozeznanie)
 
-Status: **rozeznanie, kroki 1–4 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
+Status: **rozeznanie, kroki 1–6 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
 punkty to **[P]**, dopóki Michał nie zatwierdzi przykładów. Nazwy elementów są robocze i nazywają znaczenie, nie wygląd (ADR 0002).
 
 ## Kontekst
@@ -52,8 +52,8 @@ zatwierdzenia” (pliki `cmd/sformdemo/gallery/qms-*.sform.xml`), testem z wymag
 | 2 | `<links>` (`links.go`) | zrobione, czeka na zatwierdzenie | CTL-061 |
 | 3 | `<lifecycle>` (`lifecycle.go`, etapy wspólne z `<stages>`) | zrobione, czeka na zatwierdzenie | CTL-062 |
 | 4 | `<diff>` (`diff.go`) | zrobione, czeka na zatwierdzenie | CTL-063 |
-| 5 | `<measurements>` | następna runda: wpisywanie wyników w tabeli i ocena na żywo potrzebują osobnego projektu (może jako opcja `<grid editing="always">`) | — |
-| 6 | `due` na kolumnie daty w `<grid>` | po zatwierdzeniu kroku 1 | — |
+| 5 | `<measurements>` (`measurements.go`) | zrobione, czeka na zatwierdzenie | CTL-064 |
+| 6 | `due` na kolumnie `type="date"` w `<grid>` (`due.go`, `cellDue`) | zrobione, czeka na zatwierdzenie | CTL-060 |
 
 Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z przykładami):
 
@@ -71,6 +71,13 @@ Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z pr
 - **`<diff>`** liczy różnice w bibliotece (najdłuższy wspólny podciąg słów, przy iloczynie długości ponad
   4 mln wiersz po wierszu, a dalej cały tekst jako zamiana), zamiast wołać godiffgo: biblioteka nie ma
   zależności (K8). `as="inline"` albo `as="split"`.
+- **`<measurements>`** to osobny element, nie opcja `<grid>`: wiersze (cecha, nominał, granice, jednostka) daje
+  program, wynik wpisuje użytkownik, ocenę liczy biblioteka na serwerze po każdej zmianie (jedno miejsce reguły,
+  bez kopii w JavaScripcie). Wynik poza granicami nie jest błędem pola, tylko zapisem niezgodności
+  (`Measurements.Out`); błędem jest wpis, który nie jest liczbą, a przy `required` brak wyniku (wytyka przycisk
+  domyślny, jak `<checklist>`). Pola zbiera wspólne `data-sf-collect`/`data-sf-part` w `sform.js`.
+- **Termin w kolumnie** tabeli: `due` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
+  w polu (`dueText`).
 - Przycisk w środku elementu woła zdarzenie elementu przez wspólne `data-sf-act` i `data-sf-arg` w `sform.js`
   (zamiast osobnego skryptu na każdy element).
 

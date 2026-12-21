@@ -506,6 +506,9 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 			if info.kind[f] == kindOfBool {
 				text = t.mark(false, text == loc.msg("cell-yes"), true)
 			}
+			if note, _ := gridDue(t.st, n, i, f); note != "" {
+				text += " " + note
+			}
 			rows[at] = append(rows[at], text)
 		}
 	}
