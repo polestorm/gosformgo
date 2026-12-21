@@ -1,6 +1,7 @@
 # 0057 Kreator `<wizard>`: części stałe i zachowanie z biblioteki (rozeznanie)
 
-Status: **rozeznanie** · 2026-12-21. Wszystkie punkty to **[P]**, do decyzji Michała.
+Status: **przyjęte, wdrożone do zatwierdzenia** · 2026-12-21. Okno, odnośnik i postęp to **[U]**; reszta **[P]**, do zatwierdzenia
+razem z przykładem.
 
 ## Kontekst
 
@@ -29,25 +30,25 @@ zostają układem.
 ```xml
 <form name="ImportWizard" caption="Import bazy">
   <wizard name="Import" onstep="StepChanging" onfinish="Finish" oncancel="Cancel" link="{HelpLink}" linkcaption="Pomoc do importu">
-    <step name="Source" caption="Źródło" hint="Wskaż skrypt SQL albo połączenie z bazą." icon="data">
+    <page name="Source" caption="Źródło" hint="Wskaż skrypt SQL albo połączenie z bazą." icon="data">
       <file name="Script" caption="Skrypt SQL" accept=".sql"/>
-    </step>
-    <step name="Tables" caption="Tabele" hint="Zaznacz tabele, dla których powstaną okna.">
+    </page>
+    <page name="Tables" caption="Tabele" hint="Zaznacz tabele, dla których powstaną okna.">
       <transfer name="Chosen" source="TableNames"/>
-    </step>
-    <step name="Details" caption="Powiązania" hint="Tabele podrzędne pokażą się pod rekordem nadrzędnym." visible="{HasRelations}">
+    </page>
+    <page name="Details" caption="Powiązania" hint="Tabele podrzędne pokażą się pod rekordem nadrzędnym." visible="{HasRelations}">
       …
-    </step>
-    <step name="Summary" caption="Podsumowanie">
+    </page>
+    <page name="Summary" caption="Podsumowanie">
       <note name="Plan"/>
-    </step>
+    </page>
   </wizard>
 </form>
 ```
 
 ## Co kreator ma w standardzie (biblioteka, bez kodu programu)
 
-1. **Nagłówek kroku**: tytuł (`caption` kroku), opis pod nim (`hint` kroku), ikona (`icon`), ten sam układ w każdym
+1. **Nagłówek kroku**: tytuł (`caption` kroku `<page>`), opis pod nim (`hint` kroku), ikona (`icon`), ten sam układ w każdym
    kreatorze.
 2. **Postęp**: „Krok 2 z 4” i ścieżka etapów jak w `<stages>` (to samo `stageList`), kroki ukryte nie liczą się.
    Kliknąć w etap można tylko wstecz (do kroku już przejścia), nie w przód.
@@ -111,4 +112,27 @@ odnośnika. Adres otwiera się w nowej karcie przeglądarki (w oknie programu: w
 1. ~~Jedyna treść okna czy element obok innych?~~ Rozstrzygnięte: jedyna treść, okno prawie na cały ekran na
    szarym tle (wyżej).
 2. ~~Odnośnik w stopce: z atrybutu czy wspólny?~~ Rozstrzygnięte: oba (punkt „Odnośnik w stopce”).
-3. Postęp: zawsze ścieżka etapów i „Krok N z M”, czy atrybut `progress` z wyborem (etapy, sam licznik, nic)?
+3. ~~Postęp: zawsze czy z wyborem?~~ Rozstrzygnięte: **[U]** zawsze ścieżka etapów i „Krok N z M”, bez atrybutu
+   (Michał, 2026-12-21: „zgoda”); każdy kreator pokazuje postęp tak samo.
+
+## Wdrożenie (2026-12-21)
+
+`wizard.go`, `assets/wizard.css`, przykład `cmd/sformdemo/gallery/qms-9-wizard.sform.xml` (grupa „QMS: do
+zatwierdzenia” na `/play/`), wymaganie CTL-068, testy `TestWizard`, `TestWizardInTheFile`. Rozstrzygnięcia przy
+wdrożeniu (**[P]**):
+
+- krok to **`<page>`**, nie `<step>`: `<step>` to już stopień skali w `<matrix>`; nazwa jak strony w kreatorze
+  DevExpress. Krok ma `name` (pole `sform.Panel` w programie, jak nazwana grupa), `caption` (wymagany), `hint`,
+  `icon`, `visible`, `layout`;
+- na stronie stoją wszystkie widoczne kroki, bieżący jedyny nieukryty; przejście to zmiana widoczności kontenera,
+  którą rdzeń już przesyła, a pola kroków ukrytych nie są sprawdzane ani zmieniane. Każdy krok niesie swój nagłówek
+  i stopkę. Licznik i ścieżka liczą się przy rysowaniu, więc gdy program pokaże albo ukryje krok w trakcie, licznik
+  innych kroków odświeży się dopiero przy pełnym odświeżeniu (znane, do poprawy, jeśli przeszkodzi);
+- `Wizard{Step, To}`: `onstep` widzi krok docelowy w `To`, może go zmienić albo wyczyścić (zostaje na miejscu);
+- Zakończ woła `onfinish` i zamyka okno z wynikiem `finish`, chyba że po procedurze któreś pole ma komunikat
+  programu; Anuluj woła `oncancel` i zamyka z wynikiem `cancel` (bez pytania o zmienione dane: do dorobienia
+  z `confirm`, ADR 0040);
+- reguła „jedyna treść okna” jest ogólna: element z `window: true` w rejestrze (grupa dzieci `@window` w `<form>`),
+  błąd w wierszu `<form>`, jak w schemacie XSD 1.1;
+- Enter i Esc pomijają przyciski w ukrytych krokach i wołają zdarzenie elementu, gdy przycisk ma `data-sf-act`
+  (`sform.js`); zamknięcie okna to wspólne `closeWith` z przyciskiem `result` (`runtime.go`).

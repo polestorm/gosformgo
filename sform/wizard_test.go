@@ -1,0 +1,161 @@
+package sform
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+const wizardForm = `<form name="W">
+  <wizard name="Import" onstep="Stepping" onfinish="Done" oncancel="Gone">
+    <page name="Source" caption="Źródło" hint="Skąd wziąć opis bazy">
+      <edit name="Script" caption="Skrypt" required="true"/>
+    </page>
+    <page name="Details" caption="Powiązania" visible="{HasDetails}">
+      <edit name="Master" caption="Nadrzędna"/>
+    </page>
+    <page name="Summary" caption="Podsumowanie">
+      <check name="OpenAfter" caption="Otwórz"/>
+    </page>
+  </wizard>
+</form>`
+
+type wizardTarget struct {
+	Import             Wizard
+	Source, Details    Panel
+	Summary            Panel
+	Script, Master     Edit
+	OpenAfter          Check
+	details, stay      bool
+	steps              []string
+	finished, canceled int
+}
+
+func (w *wizardTarget) HasDetails() bool { return w.details }
+func (w *wizardTarget) Stepping() {
+	w.steps = append(w.steps, w.Import.Step+">"+w.Import.To)
+	if w.stay {
+		w.Import.To = ""
+	}
+}
+func (w *wizardTarget) Done() { w.finished++ }
+func (w *wizardTarget) Gone() { w.canceled++ }
+
+func bindWizard(t *testing.T, target *wizardTarget, app *App) (*liveClient, *string) {
+	t.Helper()
+	form, err := Parse(strings.NewReader(wizardForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.Lang, rt.app = "pl", app
+	closed := new(string)
+	rt.close = func(result string) { *closed = result }
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	c := &liveClient{t: t, srv: srv}
+	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
+	return c, closed
+}
+
+// REQ: CTL-068
+func TestWizard(t *testing.T) {
+	w := &wizardTarget{}
+	c, closed := bindWizard(t, w, &App{Name: "Studio", HelpLink: WebLink{URL: "https://example.com/help", Caption: "Pomoc"}})
+	page := c.get("/")
+	for _, want := range []string{"Krok 1 z 2", `<a class="sf-wizard-link" href="https://example.com/help"`, ">Pomoc</a>", "Studio",
+		`data-sf-arg="next" disabled`, `data-sf-arg="back" disabled`} {
+		if want == `data-sf-arg="next" disabled` {
+			if strings.Contains(page, want) {
+				t.Errorf("next is disabled on the first page")
+			}
+			continue
+		}
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	if strings.Contains(page, "Powiązania") {
+		t.Error("a hidden page is shown in the path")
+	}
+	// Dalej z pustym polem wymaganym zostaje na kroku i nie pyta programu.
+	c.arg = "next"
+	c.send("element", "Import", map[string]any{"Script": ""})
+	if w.Import.Step != "" || len(w.steps) != 0 || w.Script.Error == "" {
+		t.Fatalf("next with an empty required field: step %q, asked %v, error %q", w.Import.Step, w.steps, w.Script.Error)
+	}
+	// Program może zatrzymać przejście.
+	w.stay = true
+	c.arg = "next"
+	c.send("element", "Import", map[string]any{"Script": "baza.sql"})
+	if w.Import.Step != "" || len(w.steps) != 1 {
+		t.Fatalf("the program kept the page: step %q, asked %v", w.Import.Step, w.steps)
+	}
+	// Krok ukryty jest pomijany: z pierwszego od razu podsumowanie.
+	w.stay = false
+	c.arg = "next"
+	resp := c.send("element", "Import", nil)
+	if w.Import.Step != "Summary" || w.steps[1] != ">Summary" {
+		t.Fatalf("next: step %q, asked %v", w.Import.Step, w.steps)
+	}
+	var shown []string
+	for _, h := range resp.Hidden {
+		if !h.Hidden {
+			shown = append(shown, h.Key)
+		}
+	}
+	if len(shown) != 1 || shown[0] != "Summary" {
+		t.Errorf("the page is switched by visibility: %+v", resp.Hidden)
+	}
+	// Krok pojawia się, gdy program go pokaże; Wstecz wraca do niego bez sprawdzania.
+	w.details = true
+	c.arg = "back"
+	c.send("element", "Import", nil)
+	if w.Import.Step != "Details" {
+		t.Fatalf("back: step %q", w.Import.Step)
+	}
+	c.arg = "finish" // Zakończ tylko na ostatnim kroku
+	c.send("element", "Import", nil)
+	if w.finished != 0 || *closed != "" {
+		t.Fatal("finish before the last page")
+	}
+	c.arg = "next"
+	c.send("element", "Import", nil)
+	c.arg = "finish"
+	c.send("element", "Import", nil)
+	if w.finished != 1 || *closed != "finish" {
+		t.Fatalf("finish: %d, closed %q", w.finished, *closed)
+	}
+	c.arg = "cancel"
+	c.send("element", "Import", nil)
+	if w.canceled != 1 || *closed != "cancel" {
+		t.Errorf("cancel: %d, closed %q", w.canceled, *closed)
+	}
+}
+
+// REQ: CTL-068
+func TestWizardInTheFile(t *testing.T) {
+	for src, code := range map[string]string{
+		`<form name="F"><edit name="A"/><wizard name="W"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard></form>`: CodeConflict,
+		`<form name="F"><wizard name="W"><page name="P1" caption="1"/></wizard></form>`:                                              CodeMissingAttribute,
+		`<form name="F"><group><wizard name="W"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard></group></form>`:  "",
+	} {
+		_, err := Parse(strings.NewReader(src))
+		if err == nil || (code != "" && !strings.Contains(err.Error(), code)) {
+			t.Errorf("%s: want %s, got %v", src, code, err)
+		}
+	}
+	// Odnośnik z atrybutu zastępuje odnośnik programu; sam napis zmienia tylko napis.
+	form, _ := Parse(strings.NewReader(`<form name="F"><wizard name="W" linkcaption="Instrukcja"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard></form>`))
+	rt, err := Preview{}.Run(form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.app = &App{HelpLink: WebLink{URL: "https://example.com/h", Caption: "Pomoc"}}
+	if l := wizardLink(rt, form.Root.Children[0]); l.URL != "https://example.com/h" || l.Caption != "Instrukcja" {
+		t.Errorf("link %+v", l)
+	}
+}

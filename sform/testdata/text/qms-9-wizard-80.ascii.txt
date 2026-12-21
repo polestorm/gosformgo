@@ -1,0 +1,14 @@
+Import bazy
+===========
+
+Step 1 of 4
+[Źródło] > Tabele > Powiązania > Podsumowanie
+
+Źródło
+Wskaż, skąd wziąć opis bazy.
+
+Opis bazy       (*) Skrypt SQL  ( ) Połączenie z bazą
+Plik skryptu *  [______________________________________________________________]
+
+Application | Pomoc do importu: https://example.com/help/import
+[ Back ] [[ Next ]] [ Cancel ]

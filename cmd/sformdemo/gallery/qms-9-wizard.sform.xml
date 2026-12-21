@@ -1,0 +1,34 @@
+<form name="ImportWizard" caption="Import bazy">
+  <!-- Kreator jest jedyną treścią okna. Licznik, ścieżkę etapów, tytuł i opis kroku, stopkę z nazwą programu,
+       odnośnikiem i przyciskami rysuje biblioteka; Dalej sprawdza pola bieżącego kroku. -->
+  <wizard name="Import" onstep="StepChanging" onfinish="ImportFinish" linkcaption="Pomoc do importu" link="https://example.com/help/import">
+    <page name="Source" caption="Źródło" hint="Wskaż, skąd wziąć opis bazy." icon="data">
+      <choice name="From" caption="Opis bazy" as="radio" value="script">
+        <item value="script" caption="Skrypt SQL"/>
+        <item value="server" caption="Połączenie z bazą"/>
+      </choice>
+      <edit name="Script" caption="Plik skryptu" required="true"/>
+    </page>
+    <page name="Tables" caption="Tabele" hint="Zaznacz tabele, dla których powstaną okna listy i rekordu." icon="list">
+      <transfer name="Chosen" caption="Tabele" required="true">
+        <item value="customers" caption="customers"/>
+        <item value="invoices" caption="invoices"/>
+        <item value="invoice_lines" caption="invoice_lines"/>
+        <item value="products" caption="products"/>
+      </transfer>
+    </page>
+    <page name="Details" caption="Powiązania" hint="Tabela podrzędna pokaże się pod rekordem nadrzędnym." icon="structure">
+      <choice name="Master" caption="Tabela nadrzędna">
+        <item value="invoices" caption="invoices"/>
+        <item value="customers" caption="customers"/>
+      </choice>
+      <choice name="Detail" caption="Tabela podrzędna">
+        <item value="invoice_lines" caption="invoice_lines"/>
+      </choice>
+    </page>
+    <page name="Summary" caption="Podsumowanie" hint="Sprawdź, co powstanie, i zakończ." icon="success">
+      <note>Powstaną okna listy i rekordu dla zaznaczonych tabel oraz okno główne z menu.</note>
+      <check name="OpenAfter" caption="Otwórz program po imporcie"/>
+    </page>
+  </wizard>
+</form>

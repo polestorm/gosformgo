@@ -65,7 +65,7 @@ type element struct {
 	// Format.
 	attrs     map[string]attrSpec
 	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
-	children  []string // nazwy elementów; "@flow", "@control", "@top" i "@bottom" oznaczają grupy
+	children  []string // nazwy elementów; "@flow", "@control", "@top", "@bottom" i "@window" oznaczają grupy
 	// root: plik zaczyna się od tego elementu (formularz).
 	root bool
 	// ownsState: biblioteka sama zmienia widoczność elementu (pasek postępu), więc nie pilnuje jej var.
@@ -78,6 +78,7 @@ type element struct {
 	bottom   bool
 	text     bool // element ma treść tekstową
 	flow     bool // może stać wprost w formularzu, zakładce i grupie
+	window   bool // wypełnia okno sam: jedyne dziecko formularza (kreator, ADR 0057)
 	control  bool // kontrolka z wartością
 	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
@@ -187,7 +188,7 @@ func register(name string, e *element) {
 func (e *element) allows(child string) bool {
 	ch := vocabulary[child]
 	for _, c := range e.children {
-		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) || (c == "@top" && ch.top) || (c == "@bottom" && ch.bottom) {
+		if c == child || (c == "@flow" && ch.flow) || (c == "@control" && ch.control) || (c == "@top" && ch.top) || (c == "@bottom" && ch.bottom) || (c == "@window" && ch.window) {
 			return true
 		}
 	}
@@ -285,7 +286,14 @@ func init() {
 			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
 			"layout":   enum(layouts...), "fixed": fixedAttr, "captions": captionsAttr,
 		},
-		children: []string{"@top", "@flow", "@bottom"}, container: true, root: true,
+		children: []string{"@top", "@flow", "@bottom", "@window"}, container: true, root: true,
+		check: func(p *parser, n *Node) {
+			for _, ch := range n.Children {
+				if vocabulary[ch.Kind].window && len(n.Children) > 1 {
+					p.fail(n.Line, CodeConflict, "<%s> fills its window: it must be the only element of the form", ch.Kind)
+				}
+			}
+		},
 	})
 }
 

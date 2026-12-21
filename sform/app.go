@@ -45,6 +45,9 @@ type App struct {
 	// Name and Version are shown in the <appbar> of a form, with the commit the program was built from, when the
 	// build recorded it (go build does, go run does not).
 	Name, Version string
+	// HelpLink is shown in the footer of every <wizard>, next to Name and Version, unless the wizard names its own
+	// link with link and linkcaption.
+	HelpLink WebLink
 	// User gives the name of the signed-in person shown by <user> in the <appbar>; owner is the value App.Owner
 	// returned. Without it, or when it returns "", nothing is shown.
 	User func(owner any) string

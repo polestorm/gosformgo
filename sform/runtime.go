@@ -769,6 +769,11 @@ func (rt *Runtime) finish(button *Node) {
 		}
 	}
 	result, _ := rt.textProp(button, "result")
+	rt.closeWith(result)
+}
+
+// closeWith zamyka okno z wynikiem: przycisk z result albo element, który sam kończy okno (kreator).
+func (rt *Runtime) closeWith(result string) {
 	if rt.close != nil {
 		rt.close(result)
 		return

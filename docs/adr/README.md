@@ -62,6 +62,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0054](0054-apps-and-studio.md) | rozeznanie: aplikacje w sform i edytor napisany w sform z Pascalem (ramki, kod, podgląd, lista właściwości) | — |
 | [0055](0055-xsd11-schema-check.md) | schemat XSD 1.1 z regułami parsera (`schema/sform11.xsd`) i sprawdzanie nim jako opt-in w osobnym module `xsdcheck` | 1, 8 |
 | [0056](0056-qms-controls.md) | kontrolki dla QMS.Studio: termin `due`, `<links>`, `<lifecycle>`, `<diff>` (do zatwierdzenia); dalej pomiary | 1 |
-| [0057](0057-wizard.md) | kreator `<wizard>`: jedyna treść okna, prawie na cały ekran na szarym tle; reszta rozeznanie | 1 |
+| [0057](0057-wizard.md) | kreator `<wizard>` z krokami `<page>`: jedyna treść okna na szarym tle, postęp, stopka z `App.HelpLink`; do zatwierdzenia | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

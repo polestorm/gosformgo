@@ -945,3 +945,14 @@ i strzałkami; uwagi z przyciskiem przy niezałatwionej (napis „Załatwione”
 na „Oznacz jako załatwioną”); w 5 × dlaczego numery znikały (wiersz jest siatką), stawia je licznik CSS. Wpis
 czwartej odpowiedzi i Tab: pojawia się piąte pytanie, przyczyna źródłowa przechodzi niżej, ale kursor trafia za
 element, nie do nowego pola.
+
+## 2026-12-21: `<wizard>` (ADR 0057)
+
+`TestWizard`, `TestWizardInTheFile` (CTL-068): licznik, odnośnik programu i zastąpiony napisem kreatora, Dalej
+z pustym polem wymaganym zostaje, program zatrzymuje przejście, krok ukryty pominięty, przejście przez łaty
+widoczności, Wstecz bez sprawdzania, Zakończ tylko na ostatnim kroku z wynikiem `finish`, Anuluj z `cancel`; dwa
+nowe przypadki w `xsdcheck` (pierwszy przebieg: schemat zgłaszał regułę w wierszu `<form>`, parser w wierszu
+kreatora; parser zgłasza teraz w wierszu `<form>`). Pierwsza nazwa kroku `<step>` zderzyła się ze stopniem skali
+w `<matrix>` (panika rejestru), stąd `<page>`. Chrome, styl „Laboratorium”: okno na szarym tle w podglądzie, Dalej
+z pustym „Plik skryptu” pokazuje „Wypełnij to pole”, Enter po wpisaniu przechodzi do kroku 2 (dziennik: `onstep`),
+kursor w liście tabel. Esc i ostatniego kroku w przeglądarce nie oglądałam (są w teście).

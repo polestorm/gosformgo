@@ -402,9 +402,15 @@
       selector = "button[data-default]";
     }
     if (!selector) return;
-    var button = form.querySelector(selector + ":not([disabled]):not([hidden])");
+    // Przycisk w ukrytym kontenerze (krok kreatora, który nie jest bieżący) się nie liczy.
+    var button = Array.prototype.find.call(form.querySelectorAll(selector + ":not([disabled]):not([hidden])"),
+      function (b) { return !b.closest("[hidden]"); });
     if (!button) return;
     e.preventDefault();
+    if (button.hasAttribute("data-sf-act")) { // przycisk elementu (kreator): zdarzenie elementu
+      send({ kind: "element", name: button.getAttribute("data-sf-act"), arg: button.getAttribute("data-sf-arg") || "" }, button);
+      return;
+    }
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
