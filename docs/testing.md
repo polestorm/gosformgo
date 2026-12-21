@@ -858,3 +858,12 @@ zamknięciu ostatniej jedno wywołanie z właścicielem, a strona innego właśc
 nie ma `data-sf-presence`, a `~presence` daje 404.
 Chrome, próbny program: dwie karty trzymają jedną blokadę i jeden strumień; po zamknięciu pierwszej druga go przejmuje,
 przeładowanie nie woła funkcji, a po zamknięciu ostatniej karty program wypisał wywołanie po ok. 5 s.
+
+## 2026-12-21: `App.QuitCloses` (ADR 0052 pkt 8) i wyśrodkowany krzyżyk paska
+
+`TestQuitCloses`: z opcją strona ma `data-sf-replace`, odpowiedź na `quit` nie ma `go`, ma `close` z nazwą aplikacji
+i tekstem, okna znikają, `App.Quit` raz; bez opcji jak dawniej. Chrome 2026-12-21 w osobnym profilu z `--app`
+(sterowany przez DevTools): bez `location.replace` po trzech przejściach (historia 4) `window.close()` nie zamknął
+okna i strona pokazała komunikat zastępczy bez przycisku, bez żadnego żądania po odpowiedzi; okno z jednym wpisem
+zamknęło się; z `data-sf-replace` po trzech przejściach między formularzami historia miała 1 wpis i okno się
+zamknęło. Ikona w `.sf-appbar-close` i `.sf-appbar-user` ma `margin: 0` (było 0.45em z `.sf-svg`).

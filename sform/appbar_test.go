@@ -80,3 +80,50 @@ func TestAppbar(t *testing.T) {
 		t.Error("two <close> in one bar should be an error")
 	}
 }
+
+// REQ: APP-017
+// TestQuitCloses: z App.QuitCloses zamknięcie z paska zamyka okna użytkownika i woła App.Quit jak zwykle, ale
+// odpowiedź każe stronie zamknąć okno (z tekstem na wypadek, gdy przeglądarka nie pozwoli) zamiast przejść na
+// stronę zamknięcia; strony przechodzą bez nowych wpisów w historii. Bez opcji nic z tego.
+func TestQuitCloses(t *testing.T) {
+	const src = `<form name="Main"><appbar><close/></appbar><edit name="A" caption="A"/></form>`
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var quit atomic.Int32
+	app := NewApp("pl")
+	app.Name, app.QuitCloses = "Produkty", true
+	app.Quit = func(any) { quit.Add(1) }
+	if err := app.AddProgram(&scripted{}, form); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	c, _, page := wb.open("/")
+	if !strings.Contains(page, " data-sf-replace") {
+		t.Error("with QuitCloses the page should go on without new history entries")
+	}
+	resp := c.send("quit", "", nil)
+	if resp.Go != "" || resp.Close == nil || resp.Close.Title != "Produkty" || resp.Close.Text != "Aplikacja została zamknięta. Możesz zamknąć to okno." {
+		t.Errorf("after quit: go %q, close %+v", resp.Go, resp.Close)
+	}
+	if n := len(app.instances); n != 0 {
+		t.Errorf("%d windows still open", n)
+	}
+	for i := 0; quit.Load() == 0 && i < 500; i++ {
+		time.Sleep(time.Millisecond)
+	}
+	if quit.Load() != 1 {
+		t.Error("App.Quit was not called")
+	}
+
+	app.QuitCloses = false
+	c, _, page = wb.open("/")
+	if strings.Contains(page, "data-sf-replace") {
+		t.Error("without QuitCloses the page keeps its history")
+	}
+	if resp := c.send("quit", "", nil); resp.Close != nil || resp.Go == "" {
+		t.Errorf("without QuitCloses: go %q, close %+v", resp.Go, resp.Close)
+	}
+}

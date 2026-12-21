@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -474,7 +475,14 @@ type eventResponse struct {
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
 	Focus   string        `json:"focus,omitempty"` // kontrolka, do której program przeniósł kursor
 	Error   string        `json:"error,omitempty"`
-	Text    string        `json:"text,omitempty"` // zdarzenie "copy": kontener jako tekst do schowka
+	Text    string        `json:"text,omitempty"`  // zdarzenie "copy": kontener jako tekst do schowka
+	Close   *closeNotice  `json:"close,omitempty"` // App.QuitCloses: strona zamyka okno, a gdy nie może, pokazuje to
+}
+
+// closeNotice: tytuł i tekst, które strona pokazuje zamiast formularza, gdy przeglądarka nie pozwoli zamknąć okna.
+type closeNotice struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
 }
 
 // show wywołuje procedurę onshow przy pierwszym pokazaniu formularza.
@@ -595,6 +603,12 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 		return eventResponse{Version: rt.version} // strona już pokazuje wybrany styl
 	case "quit":
+		if rt.app != nil && rt.app.QuitCloses {
+			rt.quit()
+			a := rt.app
+			title := cmp.Or(a.Name, a.locale().msg("app-name"))
+			return eventResponse{Version: rt.version, Close: &closeNotice{Title: title, Text: a.locale().msg("app-closed-window")}}
+		}
 		if to := rt.quit(); to != "" {
 			rt.st.Lock()
 			rt.nav = to // odpowiedź dostaje adres z rt.nav (defer wyżej)
@@ -1038,6 +1052,10 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	}
 	if rt.app != nil && rt.app.LastPageClosed != nil {
 		attrs += ` data-sf-presence="` + esc(rt.base+presencePath) + `"`
+	}
+	if rt.app != nil && rt.app.QuitCloses {
+		// Przeglądarka pozwala stronie zamknąć okno tylko z jednym wpisem w historii: strona przechodzi bez nowych wpisów.
+		attrs += " data-sf-replace"
 	}
 	if rt.id != "" {
 		attrs += fmt.Sprintf(` data-sf-idle="%d"`, int(rt.app.idleTimeout().Seconds()))

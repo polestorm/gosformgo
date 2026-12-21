@@ -52,6 +52,14 @@ type App struct {
 	// windows were closed; a program on the user's own machine may, for example, stop its server. It runs in
 	// its own goroutine.
 	Quit func(owner any)
+	// QuitCloses makes <close> in the <appbar> close the browser window too, as in a program on the user's own
+	// machine opened in a window of its own (for example Chrome or Edge with --app). Where the browser does not
+	// let a page close its window, the page says that the application was closed and that the window may be
+	// closed, with no way back. Browsers let a page close only a window with one entry in its history, so with
+	// QuitCloses going from form to form adds none. Nothing more is asked of the program, so Quit may end it soon
+	// after. Without it the page goes to a page saying that the application was closed, with a button that opens
+	// it again.
+	QuitCloses bool
 	// LastPageClosed is called when the user closed the last page of the application: a program on the user's own
 	// machine, opened in a browser window, may end with it, as a desktop program ends with its last window. Set,
 	// every page keeps a request open to the program (one per browser, whatever the number of windows), and the

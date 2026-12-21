@@ -43,9 +43,19 @@ wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały
 7. **[P] Zamknięcie** zamyka wszystkie okna użytkownika (`CloseOwner`), woła `App.Quit(owner)` we własnej
    gorutynie (program na maszynie użytkownika może np. zatrzymać serwer) i prowadzi na stronę `~closed/`
    z komunikatem i przyciskiem, który otwiera aplikację od nowa. Bez pytania o niezapisane dane (na później).
+8. **[P] Zamknięcie razem z oknem: `App.QuitCloses`** (zlecenie SLOGIC po próbie Michała w trybie okna, 2026-12-21).
+   W programie biurkowym (okno `--app`, proces kończy się po zamknięciu) strona `~closed/` z przyciskiem powrotu
+   prowadzi do programu, którego za chwilę nie będzie. Z opcją odpowiedź na `quit` nie wskazuje adresu, tylko każe
+   stronie zamknąć okno (`window.close()`); gdy po 300 ms okno dalej jest, strona pokazuje zamiast formularza
+   nazwę aplikacji i tekst „Aplikacja została zamknięta. Możesz zamknąć to okno.”, bez przycisku i bez dalszych
+   żądań (arkusz już ma), więc program może skończyć zaraz po odpowiedzi. Przeglądarka pozwala skryptowi zamknąć
+   tylko okno z jednym wpisem w historii (Chrome `--app`: po trzech przejściach `window.close()` nie zadziałało),
+   dlatego przy tej opcji strona przechodzi między formularzami przez `location.replace` (`data-sf-replace`).
+   Bez opcji nic się nie zmienia. Odrzucone: osobna strona zamknięcia ze skryptem (drugie żądanie do kończącego
+   się programu).
 
 ## Skutki
 
 `sform/appbar.go`, `sform/theme.go`, `assets/appbar.*`, `assets/themes.css`; pola `App.Name`, `Version`, `User`,
-`Quit`, `Themes`; `Themes(lang)`; wymaganie CTL-055; galeria `21-menu` i okno główne demo. Demo bierze listę stylów
+`Quit`, `QuitCloses`, `Themes`; `Themes(lang)`; wymaganie CTL-055; galeria `21-menu` i okno główne demo. Demo bierze listę stylów
 z biblioteki.

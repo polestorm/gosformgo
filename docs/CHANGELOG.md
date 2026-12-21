@@ -141,6 +141,10 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- `App.QuitCloses` makes `<close>` in the `<appbar>` close the browser window too, for a program in a window of its
+  own; where the browser refuses, the page says the window may be closed, with no way back (ADR 0052, point 8).
+  With it pages go from form to form without new history entries, as browsers let a page close only such a window.
+- The cross of `<close>` in the `<appbar>` is centred again.
 - `App.LastPageClosed` tells a program on the user's own machine that the user closed the last page of the
   application, some seconds after it went, so a reload or a modal window does not count (ADR 0053). Pages keep one
   request open to the program per browser; without the function they open nothing.

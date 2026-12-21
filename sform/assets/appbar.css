@@ -14,7 +14,7 @@
 .sf-appbar-version { color: var(--sf-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .sf-appbar-tools { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 .sf-appbar-user { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--sf-muted); font-size: 0.9rem; }
-.sf-appbar-user .sf-svg { width: 1rem; height: 1rem; }
+.sf-appbar-user .sf-svg { width: 1rem; height: 1rem; margin: 0; }
 .sf-appbar-themes {
   font: inherit; font-size: 0.85rem; color: var(--sf-text); background: var(--sf-surface);
   border: 1px solid var(--sf-line); border-radius: var(--sf-radius); padding: 0.15rem 0.3rem;
@@ -24,5 +24,5 @@
   color: var(--sf-muted); background: none; border: 1px solid transparent; border-radius: var(--sf-radius); cursor: pointer;
 }
 .sf-appbar-close:hover { color: var(--sf-err); border-color: var(--sf-line); }
-.sf-appbar-close .sf-svg { width: 1.1rem; height: 1.1rem; }
+.sf-appbar-close .sf-svg { width: 1.1rem; height: 1.1rem; margin: 0; }
 .sf-appbar :is(select, button):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }

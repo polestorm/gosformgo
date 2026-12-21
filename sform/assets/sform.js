@@ -175,14 +175,40 @@
     });
   }
 
+  var quitted = false; // po zamknięciu aplikacji strona nie przyjmuje już odpowiedzi programu
+
+  function closedNotice(c) {
+    document.title = c.title;
+    var form = document.createElement("div"), h = document.createElement("h1"), p = document.createElement("p");
+    form.className = "sf-form";
+    h.className = "sf-title";
+    h.textContent = c.title;
+    p.className = "sf-note";
+    p.textContent = c.text;
+    form.append(h, p);
+    document.body.className = "sf-page sf-modal";
+    document.body.replaceChildren(form);
+  }
+
   function apply(resp, sent) {
+    if (quitted) return;
     if (resp.stale) {
       takenOver();
       return;
     }
+    if (resp.close) {
+      quitted = true;
+      // App.QuitCloses: aplikacja zamknięta, okno też. Gdy przeglądarka nie pozwoli go zamknąć, strona mówi to
+      // zamiast formularza, bez drogi powrotu (program za chwilę może już nie działać).
+      window.close();
+      setTimeout(function () { closedNotice(resp.close); }, 300);
+      return;
+    }
     if (resp.go) {
       // Program otworzył albo zamknął formularz: strona przechodzi pod jego adres.
-      location.assign(resp.go);
+      // App.QuitCloses: bez nowego wpisu w historii, bo okno z jednym wpisem strona może potem zamknąć.
+      if (document.documentElement.hasAttribute("data-sf-replace")) location.replace(resp.go);
+      else location.assign(resp.go);
       return;
     }
     version = resp.version;
