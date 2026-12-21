@@ -80,7 +80,12 @@ func (w *Window) Confirm(q Question) bool {
 
 // ask zadaje pytanie oknem Ask; skip to klucz zgody na stałe, pusty bez pola „Nie pokazuj więcej”. Bez App
 // (podgląd, samo Bind) okna nie ma i odpowiedź to zgoda.
-func (rt *Runtime) ask(q Question, skip string) bool {
+func (rt *Runtime) ask(q Question, skip string) bool { return rt.askThen(q, skip, nil) }
+
+// askThen pyta jak ask; then, gdy nie jest nil, biegnie przy zgodzie jeszcze w zdarzeniu odpowiedzi, na stronie okna
+// pytania (page), zanim procedura, która pyta, ruszy dalej. Wtedy askThen zwraca false: zgodę już obsłużono.
+// Zgoda pytania zadanego wcześniej na stałe nie otwiera okna i zwraca true.
+func (rt *Runtime) askThen(q Question, skip string, then func(page *Runtime)) bool {
 	if q.Text == "" || rt.app == nil || rt.app.classes[askFormName] == nil {
 		return true
 	}
@@ -89,20 +94,27 @@ func (rt *Runtime) ask(q Question, skip string) bool {
 		return true
 	}
 	loc := rt.locale()
-	yes, no := loc.msg("yes"), loc.msg("no")
+	ok, no := loc.msg("yes"), loc.msg("no")
 	if q.Answers == "okcancel" {
-		yes, no = "OK", loc.msg("browse-cancel")
+		ok, no = "OK", loc.msg("browse-cancel")
 	}
-	yes, no = cmp.Or(q.Yes, yes), cmp.Or(q.No, no)
-	if yes == no { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
+	ok, no = cmp.Or(q.Yes, ok), cmp.Or(q.No, no)
+	if ok == no { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
 		return false
 	}
-	f := &askForm{Question: Note{Text: q.Text}, answers: []string{no, yes}, skippable: skip != "", skipText: loc.msg("ask-skip")}
-	ok := rt.showModal(askFormName, []any{f}) == yes
-	if ok && skip != "" && f.Skip.Value {
-		rt.app.skip(owner, skip)
+	f := &askForm{Question: Note{Text: q.Text}, answers: []string{no, ok}, skippable: skip != "", skipText: loc.msg("ask-skip")}
+	f.then = func(page *Runtime, answer string) {
+		if answer != ok {
+			return
+		}
+		if skip != "" && f.Skip.Value {
+			rt.app.skip(owner, skip) // od razu: yes może zakończyć program
+		}
+		if then != nil {
+			then(page)
+		}
 	}
-	return ok
+	return rt.showModal(askFormName, []any{f}) == ok && then == nil
 }
 
 // confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami
@@ -112,15 +124,20 @@ func (rt *Runtime) confirmed(n *Node, key string) bool {
 	if _, ok := n.attrs[key]; !ok {
 		return true
 	}
-	q := Question{Answers: n.attrs["confirmanswers"].Raw}
+	q, skip := rt.question(n, key)
+	return rt.ask(q, skip)
+}
+
+// question czyta pytanie z atrybutów elementu; skip to klucz zgody na stałe albo "" bez confirmskip.
+func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
+	q = Question{Answers: n.attrs["confirmanswers"].Raw}
 	q.Text, _ = rt.textProp(n, key)
 	q.Yes, _ = rt.textProp(n, "confirmyes")
 	q.No, _ = rt.textProp(n, "confirmno")
-	skip := ""
 	if n.attrs["confirmskip"].Raw == "true" {
 		skip = rt.questionKey(n, key)
 	}
-	return rt.ask(q, skip)
+	return q, skip
 }
 
 // askedAgain: czynność askagain przywraca pytania i mówi o tym krótko oknem z „OK”.

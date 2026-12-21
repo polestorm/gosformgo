@@ -141,6 +141,9 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- `<close>` in the `<appbar>` takes `confirm`, `confirmskip`, `confirmanswers`, `confirmyes` and `confirmno` like a
+  button, to ask before the application closes; "Don't show this message again" holds for the whole application
+  (ADR 0052, point 9).
 - `App.QuitCloses` makes `<close>` in the `<appbar>` close the browser window too, for a program in a window of its
   own; where the browser refuses, the page says the window may be closed, with no way back (ADR 0052, point 8).
   With it pages go from form to form without new history entries, as browsers let a page close only such a window.

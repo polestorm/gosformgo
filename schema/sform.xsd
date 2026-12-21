@@ -73,7 +73,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="captions"/><xs:enumeration value="enabled"/><xs:enumeration value="fixed"/><xs:enumeration value="readonly"/><xs:enumeration value="tools"/><xs:enumeration value="update"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="captions"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="enabled"/><xs:enumeration value="fixed"/><xs:enumeration value="readonly"/><xs:enumeration value="tools"/><xs:enumeration value="update"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="button.type">
@@ -260,8 +260,15 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="close.type">
+    <xs:attribute name="confirm" type="text"/>
+    <xs:attribute name="confirmanswers">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="yesno"/><xs:enumeration value="okcancel"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="confirmno" type="text"/>
+    <xs:attribute name="confirmskip" type="bool.ref"/>
+    <xs:attribute name="confirmyes" type="text"/>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="column.type">

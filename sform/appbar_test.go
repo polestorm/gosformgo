@@ -127,3 +127,79 @@ func TestQuitCloses(t *testing.T) {
 		t.Errorf("without QuitCloses: go %q, close %+v", resp.Go, resp.Close)
 	}
 }
+
+// REQ: CTL-059
+// TestQuitConfirm: <close confirm> pyta przed zamknięciem jak przycisk. Odmowa zostawia aplikację; zgoda zamyka ją
+// w zdarzeniu odpowiedzi, więc stronę zamknięcia albo zamknięcie okna dostaje okno pytania. Zgoda z „Nie pokazuj
+// więcej” obowiązuje dla całej aplikacji, a askagain ją przywraca.
+func TestQuitConfirm(t *testing.T) {
+	const src = `<form name="Main"><appbar><close confirm="Czy na pewno zamknąć program?" confirmskip="true"/></appbar><edit name="A" caption="A"/></form>`
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var quit atomic.Int32
+	app := NewApp("pl")
+	app.Quit = func(any) { quit.Add(1) }
+	if err := app.AddProgram(&scripted{}, form); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	waitQuit := func(want int32) {
+		t.Helper()
+		for i := 0; quit.Load() < want && i < 500; i++ {
+			time.Sleep(time.Millisecond)
+		}
+		if quit.Load() != want {
+			t.Fatalf("App.Quit called %d times, want %d", quit.Load(), want)
+		}
+	}
+	// asks: zamknięcie z paska otwiera okno pytania i odpowiada w nim; zwraca odpowiedź okna pytania.
+	asks := func(button string, tick bool) eventResponse {
+		t.Helper()
+		c, path, _ := wb.open("/")
+		got := c.send("quit", "", nil)
+		askPath := resolve(path, got.Go)
+		if !strings.HasPrefix(askPath, "/SformAsk/") {
+			t.Fatalf("quit should ask first, got %+v", got)
+		}
+		ask, _, page := wb.open(askPath)
+		if !strings.Contains(page, "Czy na pewno zamknąć program?") || !strings.Contains(page, "Nie pokazuj więcej tego komunikatu") {
+			t.Errorf("the question window:\n%s", page)
+		}
+		return ask.send("click", button, map[string]any{"Skip": tick})
+	}
+
+	if resp := asks("A1", true); resp.Close != nil || strings.Contains(resp.Go, closedPath) {
+		t.Errorf("No should leave the application open: %+v", resp)
+	}
+	time.Sleep(20 * time.Millisecond)
+	if quit.Load() != 0 || len(app.instances) == 0 {
+		t.Fatal("No should neither close the windows nor call App.Quit")
+	}
+	if resp := asks("A2", true); resp.Go != "../../"+closedPath {
+		t.Errorf("Yes should send the question window to the closed page: %+v", resp)
+	}
+	waitQuit(1)
+	for _, rt := range app.instances {
+		t.Errorf("window %s still open", rt.path)
+	}
+	// Zgoda na stałe: następne zamknięcie bez pytania.
+	c, _, _ := wb.open("/")
+	if resp := c.send("quit", "", nil); resp.Go != "../../"+closedPath {
+		t.Errorf("the remembered question should not be asked again: %+v", resp)
+	}
+	waitQuit(2)
+	// askagain przywraca pytanie; z QuitCloses zgoda zamyka okno pytania.
+	app.AskAgain("local")
+	app.QuitCloses = true
+	if resp := asks("A2", false); resp.Go != "" || resp.Close == nil {
+		t.Errorf("with QuitCloses Yes should close the window: %+v", resp)
+	}
+	waitQuit(3)
+
+	if _, err := Parse(strings.NewReader(`<form name="F"><appbar><close confirmskip="true"/></appbar></form>`)); err == nil {
+		t.Error("confirmskip without confirm on <close> should be an error")
+	}
+}

@@ -867,3 +867,13 @@ i tekstem, okna znikają, `App.Quit` raz; bez opcji jak dawniej. Chrome 2026-12-
 okna i strona pokazała komunikat zastępczy bez przycisku, bez żadnego żądania po odpowiedzi; okno z jednym wpisem
 zamknęło się; z `data-sf-replace` po trzech przejściach między formularzami historia miała 1 wpis i okno się
 zamknęło. Ikona w `.sf-appbar-close` i `.sf-appbar-user` ma `margin: 0` (było 0.45em z `.sf-svg`).
+
+## 2026-12-21: pytanie przed zamknięciem z paska (ADR 0052 pkt 9)
+
+`TestQuitConfirm` (także z `-race`): `quit` przy `<close confirm confirmskip>` otwiera okno pytania z polem „Nie
+pokazuj więcej”; „Nie” nie zamyka okien i nie woła `App.Quit`; „Tak” z polem daje oknu pytania `~closed/`, zamyka
+okna i woła `App.Quit`; następne zamknięcie bez pytania; po `AskAgain` i z `QuitCloses` „Tak” daje oknu pytania
+zamknięcie okna. `confirmskip` bez `confirm` na `<close>` to błąd.
+Chrome `--app` (osobny profil, DevTools), próbny program z `QuitCloses` i dwoma formularzami: krzyżyk otworzył okno
+pytania z polem; „Nie” wróciło do formularza (historia 1 wpis); „Tak” z polem zamknęło okno i program wypisał
+`App.Quit`; w nowym oknie krzyżyk zamknął je od razu, bez pytania.

@@ -53,6 +53,14 @@ wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały
    dlatego przy tej opcji strona przechodzi między formularzami przez `location.replace` (`data-sf-replace`).
    Bez opcji nic się nie zmienia. Odrzucone: osobna strona zamknięcia ze skryptem (drugie żądanie do kończącego
    się programu).
+9. **[P] Pytanie przed zamknięciem** (zlecenie Michała przez SLOGIC, 2026-12-21; zamyka „bez pytania o niezapisane
+   dane” z pkt 7 tylko w tym sensie, że autor może zapytać): `<close>` przyjmuje `confirm`, `confirmskip`,
+   `confirmanswers`, `confirmyes`, `confirmno` jak przycisk (ADR 0040), z tym samym oknem i domyślną odmową.
+   Zgoda zamyka aplikację jeszcze w zdarzeniu odpowiedzi okna pytania (zaczep `answered` okna biblioteki), więc
+   odpowiedź z przejściem na `~closed/` albo z zamknięciem okna (`QuitCloses`) dostaje strona okna pytania,
+   a formularz, który pytał, już się nie ładuje (inaczej jego strona ścigałaby się z zamknięciem okien). Zgodę
+   na stałe zapisujemy przed `App.Quit`. Klucz zgody nie zawiera nazwy formularza (`~appbar…`): pasek stoi
+   w wielu formularzach, a zamyka się jedna aplikacja.
 
 ## Skutki
 

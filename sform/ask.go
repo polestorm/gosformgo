@@ -27,6 +27,13 @@ type askForm struct {
 	answers   []string
 	skippable bool
 	skipText  string
+	then      func(page *Runtime, answer string) // w zdarzeniu odpowiedzi, na stronie okna pytania (confirm.go)
+}
+
+func (f *askForm) answered(page *Runtime, answer string) {
+	if f.then != nil {
+		f.then(page, answer)
+	}
 }
 
 func (f *askForm) answer(i int) string {

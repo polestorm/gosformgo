@@ -1,6 +1,7 @@
 package sform
 
 import (
+	"cmp"
 	_ "embed"
 	"net/http"
 	"runtime/debug"
@@ -35,9 +36,10 @@ func init() {
 		},
 		render: renderAppbar, drawText: textAppbar, css: appbarCSS, js: appbarJS,
 	})
-	for _, kind := range []string{"user", "themes", "close"} {
+	for _, kind := range []string{"user", "themes"} {
 		register(kind, &element{attrs: map[string]attrSpec{}})
 	}
+	register("close", &element{attrs: confirmAttrs}) // pytanie przed zamknięciem jak na przycisku (ADR 0052 pkt 9)
 }
 
 // buildCommit: skrót commitu (4 znaki), z którego zbudowano program, z plusem przy zmianach poza commitem. go run
@@ -187,21 +189,46 @@ func textAppbar(t *texter, n *Node, w int, c textCtx) block {
 	return block{t.cut(line, w), strings.Repeat(t.g.h, w)}
 }
 
-// quit zamyka wszystkie okna użytkownika po <close> z paska aplikacji i woła App.Quit; strona przechodzi na stronę
-// „aplikacja zamknięta”.
-func (rt *Runtime) quit() string {
-	a := rt.app
-	if a == nil {
-		return ""
+// quitEvent: <close> z paska aplikacji. Z confirm najpierw pyta (ADR 0052 pkt 9); zgoda zamyka aplikację jeszcze
+// w zdarzeniu odpowiedzi, więc odpowiedź dostaje strona okna pytania, a ta, która pytała, już się nie ładuje.
+// Pytanie z confirmskip jest jedno dla całej aplikacji, nie dla każdego formularza z paskiem.
+func (rt *Runtime) quitEvent() {
+	if rt.app == nil {
+		return
 	}
+	for _, n := range rt.form.order {
+		if _, ok := n.attrs["confirm"]; ok && n.Kind == "close" {
+			q, skip := rt.question(n, "confirm")
+			if skip != "" {
+				skip = "~appbar" + strings.TrimPrefix(skip, rt.formName()) // zamiast nazwy formularza (ta nie zaczyna się od ~)
+			}
+			if !rt.askThen(q, skip, rt.quit) {
+				return // odmowa albo zgoda obsłużona w oknie pytania
+			}
+		}
+	}
+	rt.quit(rt)
+}
+
+// quit zamyka wszystkie okna użytkownika i woła App.Quit; page (strona, która dostanie odpowiedź) przechodzi na
+// stronę „aplikacja zamknięta” albo, z App.QuitCloses, zamyka okno.
+func (rt *Runtime) quit(page *Runtime) {
+	a := rt.app
 	a.CloseOwner(rt.owner.key)
 	if a.Quit != nil {
 		go a.Quit(rt.owner.value) // po odpowiedzi: program może np. zatrzymać serwer
 	}
-	if rt.id == "" {
-		return "../" + closedPath
+	to := "../../" + closedPath
+	if page.id == "" {
+		to = "../" + closedPath
 	}
-	return "../../" + closedPath
+	var bye *closeNotice
+	if a.QuitCloses {
+		to, bye = "", &closeNotice{Title: cmp.Or(a.Name, a.locale().msg("app-name")), Text: a.locale().msg("app-closed-window")}
+	}
+	page.st.Lock()
+	page.nav, page.bye = to, bye
+	page.st.Unlock()
 }
 
 // closedPath to adres strony po zamknięciu aplikacji, względem korzenia programu.

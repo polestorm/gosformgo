@@ -1,7 +1,6 @@
 package sform
 
 import (
-	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -94,6 +93,7 @@ type Runtime struct {
 	// Pola pod st zmienia także inny formularz.
 	st      sync.Mutex
 	nav     string              // dokąd strona ma przejść po tym zdarzeniu
+	bye     *closeNotice        // App.QuitCloses: zamiast nav strona zamyka okno (appbar.go)
 	opener  *Runtime            // egzemplarz, który otworzył ten
 	modal   bool                // otwarty modalnie
 	result  chan closing        // tu trafia wynik okna modalnego
@@ -586,6 +586,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		resp.Focus = rt.takeFocus()
 		rt.st.Lock()
 		resp.Go, rt.nav = rt.nav, ""
+		if rt.bye != nil {
+			resp.Close, resp.Go, rt.bye = rt.bye, "", nil
+		}
 		rt.st.Unlock()
 	}()
 
@@ -603,17 +606,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 		return eventResponse{Version: rt.version} // strona już pokazuje wybrany styl
 	case "quit":
-		if rt.app != nil && rt.app.QuitCloses {
-			rt.quit()
-			a := rt.app
-			title := cmp.Or(a.Name, a.locale().msg("app-name"))
-			return eventResponse{Version: rt.version, Close: &closeNotice{Title: title, Text: a.locale().msg("app-closed-window")}}
-		}
-		if to := rt.quit(); to != "" {
-			rt.st.Lock()
-			rt.nav = to // odpowiedź dostaje adres z rt.nav (defer wyżej)
-			rt.st.Unlock()
-		}
+		rt.quitEvent() // odpowiedź dostaje adres albo zamknięcie okna z rt.nav i rt.bye (defer wyżej)
 		return eventResponse{Version: rt.version}
 	}
 	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
@@ -781,6 +774,10 @@ func (rt *Runtime) finish(button *Node) {
 		return
 	}
 	(&Window{rt: rt}).CloseWith(result)
+	// Okno biblioteki może zrobić coś jeszcze w zdarzeniu odpowiedzi, zanim procedura, która czeka, ruszy dalej.
+	if f, ok := rt.value.Interface().(interface{ answered(*Runtime, string) }); ok {
+		f.answered(rt, result)
+	}
 }
 
 // change to element, którego wartość zmienił użytkownik. row to numer wiersza albo -1; alive mówi, czy
