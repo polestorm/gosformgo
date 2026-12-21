@@ -205,3 +205,11 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 /* Termin na dacie (due): ile zostało, z tonem jak notatka. */
 .sf-due { color: var(--sf-muted); font-size: 0.9rem; white-space: nowrap; }
 .sf-due:is(.sf-tone-warning, .sf-tone-danger) { color: var(--tone-text, var(--tone)); font-weight: 600; }
+
+/* Formularz na całą szerokość okna (width="full"): rośnie razem z oknem, z marginesem po bokach. Rośnie to, co ma
+   z tego pożytek (tabela, podział, rząd grup, kalendarz); kolumna pól zachowuje szerokość zwykłego formularza, bo
+   pole edycji na 2000 px trudno czytać. Pasek narzędzi okna i komunikat stoją w tej samej linii co formularz. */
+.sf-form.sf-full { max-width: none; margin: 1rem 0; padding: 0 1.5rem; }
+.sf-form.sf-full .sf-fields { max-width: 42rem; }
+.sf-page:has(> .sf-form.sf-full) > :is(.sf-window-tools, .sf-notice) { max-width: none; margin-inline: 1.5rem; }
+.sf-modal .sf-form.sf-full { width: calc(100vw - 3rem); max-width: none; }

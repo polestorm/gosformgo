@@ -241,8 +241,11 @@ func with(base []attr, more ...attr) []attr {
 
 func (r *renderer) formElement(n *Node) {
 	class := "sf-form"
-	if r.lit(n, "width") == "wide" {
+	switch r.lit(n, "width") {
+	case "wide":
 		class += " sf-wide"
+	case "full":
+		class += " sf-full"
 	}
 	at := []attr{a("class", class), a("data-sform", r.form), opt("data-update", r.lit(n, "update")), on("novalidate", true),
 		a("spellcheck", strconv.FormatBool(formSpelling(r.st, n)))}

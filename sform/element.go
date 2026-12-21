@@ -280,7 +280,7 @@ func init() {
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": down(enum("commit", "typing")),
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
-			"width":    enum("wide"), // miejsce na szeroką tabelę
+			"width":    enum("wide", "full"), // wide: miejsce na szeroką tabelę; full: cała szerokość okna (pola zachowują swoją)
 			"copyable": boolLit,
 			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
 			"layout":   enum(layouts...), "fixed": fixedAttr, "captions": captionsAttr,

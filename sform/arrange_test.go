@@ -111,3 +111,29 @@ func TestLayoutErrors(t *testing.T) {
 		}
 	}
 }
+
+// REQ: FMT-010
+func TestFullWidthForm(t *testing.T) {
+	for width, class := range map[string]string{"full": `class="sf-form sf-full"`, "wide": `class="sf-form sf-wide"`, "": `class="sf-form"`} {
+		src := `<form name="F"`
+		if width != "" {
+			src += ` width="` + width + `"`
+		}
+		form, err := Parse(strings.NewReader(src + `><edit name="A"/></form>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b strings.Builder
+		if err := form.HTML(&b, &Values{}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(b.String(), class+" ") {
+			t.Errorf("width=%q: no %s in %s", width, class, b.String())
+		}
+	}
+	for _, rule := range []string{".sf-form.sf-full { max-width: none;", ".sf-form.sf-full .sf-fields { max-width: 42rem; }"} {
+		if !strings.Contains(stylesheet, rule) {
+			t.Errorf("the style sheet lacks %q", rule)
+		}
+	}
+}

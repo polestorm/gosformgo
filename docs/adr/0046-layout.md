@@ -89,6 +89,14 @@ kontenera.
     takiego pola dostaje klasę `sf-untitled` (jedna kolumna) i nie ma pustych komórek tytułu. Odcinek mieszany bez
     zmian: pole bez tytułu stoi w kolumnie kontrolek. Odbiorca tekstowy już tak rysował (szerokość kolumny to
     najdłuższy tytuł). Sam CSS z `:has` odrzucony: działałby tylko w przeglądarce i zostawiał puste tytuły w HTML.
+13. **[U] `<form width="full">`: cała szerokość okna** (Michał przez SLOGIC, 2026-12-21: okno listy faktur w programie
+    biurkowym zajmowało „raptem 1/3 szerokości”). Trzeci stopień obok domyślnego (44rem) i `wide` (62rem): formularz
+    bez limitu, z marginesem 1,5rem po bokach, rośnie z oknem. Rośnie tylko to, co ma z tego pożytek (tabela z kolumną
+    `grow`, podział, rząd grup, kalendarz); kolumna pól (`.sf-fields`) zachowuje limit zwykłego formularza (42rem),
+    bo pole edycji na całą szerokość szerokiego ekranu trudno czytać. Pasek narzędzi okna i komunikat stają w tej
+    samej linii co formularz; pasek aplikacji i tak ma całą szerokość. W oknie modalnym: szerokość okna bez 3rem.
+    Limit zależny od treści (np. sam `:has(.sf-grid)`) odrzucony: zmieniałby układ, gdy program pokaże albo ukryje
+    tabelę, a nazwa mówi zamiar autora formularza. Odbiorca tekstowy bez zmian (i tak bierze szerokość terminala).
 
 ## Skutki
 

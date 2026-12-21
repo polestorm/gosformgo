@@ -919,3 +919,10 @@ ASCII, więc dane przykładowe są po angielsku jak w `<history>`. Chrome (motyw
 przykłady w grupie „QMS: do zatwierdzenia”; termin z trzema tonami, kliknięcie powiązania woła `OpenRelated`,
 przejście woła `Move`; w różnicach w wierszu usunięte i wstawione słowo się stykały, dostały odstęp. Motywu jasnego
 nie oglądałam.
+
+## 2026-12-21: `<form width="full">` (ADR 0046 pkt 13)
+
+`TestFullWidthForm` (FMT-010): klasa `sf-full`, reguły arkusza. Chrome, okno 1456 px, lista faktur demo z
+`width="full"`: tabela na całą szerokość z marginesem, kolumna „Nabywca” (`grow`) bierze resztę miejsca, przyciski pod
+tabelą przy prawej krawędzi. Okna modalnego z `full` i pasków narzędzi okna (pinezka) nie oglądałam. Pozostałe testy
+bez zmian.

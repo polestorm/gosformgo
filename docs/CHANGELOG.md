@@ -179,6 +179,9 @@
   `github.com/polestorm/gosformgo/xsdcheck` (goxsdgo v0.8.0 with its XSD 1.1 module) gives `Enable`, which
   hooks it into `Parse` through `sform.UseSchemaChecker`, and `Check`. The library itself still has no
   dependencies; a program that does not import the module carries no validator. New error code `sform.schema`.
+- `<form width="full">` takes the whole width of the window and grows with it (ADR 0046, point 13): a grid, a split
+  and a row of groups fill the room, while the column of fields keeps the width of an ordinary form. The demo's list of
+  invoices uses it.
 - Controls for quality management (ADR 0056), shown on `/play/` under "QMS": `due="N"` on `<date>` says how many
   days are left before a due date or how late it is, warning N days before and in red after; `<links>` lists related
   records (`Links`, `onopen`, `onadd`); `<lifecycle>` shows the stages of a record with the moves the program allows
