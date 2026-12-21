@@ -1,33 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="OverviewForm" at="2026-12-22">
+  <value name="Title">Audyt dostawcy obudów</value>
   <value name="Budget">1250.00</value>
+  <value name="Due">2027-01-15</value>
+  <value name="Kind">audit</value>
+  <value name="Supplier">
+    <field name="Name">Plastpol</field>
+    <field name="City">Kalisz</field>
+  </value>
+  <value name="Urgent">true</value>
   <value name="Units">
     <row>
-      <field name="Unit">Jednostka 1</field>
-      <field name="Head">Kierownik 1</field>
+      <field name="Unit">Zarząd</field>
+      <field name="Head">A. Nowak</field>
+      <row><field name="Unit">Jakość</field><field name="Head">B. Wiśniewska</field></row>
       <row>
-        <field name="Unit">Jednostka 2</field>
-        <field name="Head">Kierownik 2</field>
-        <row><field name="Unit">Jednostka 3</field><field name="Head">Kierownik 3</field></row>
-        <row><field name="Unit">Jednostka 4</field><field name="Head">Kierownik 4</field></row>
+        <field name="Unit">Produkcja</field>
+        <field name="Head">C. Zając</field>
+        <row><field name="Unit">Wtryskownia</field><field name="Head">D. Kowal</field></row>
+        <row><field name="Unit">Montaż</field><field name="Head">E. Lis</field></row>
       </row>
-      <row>
-        <field name="Unit">Jednostka 5</field>
-        <field name="Head">Kierownik 5</field>
-        <row><field name="Unit">Jednostka 6</field><field name="Head">Kierownik 6</field></row>
-      </row>
-    </row>
-    <row>
-      <field name="Unit">Jednostka 7</field>
-      <field name="Head">Kierownik 7</field>
-      <row><field name="Unit">Jednostka 8</field><field name="Head">Kierownik 8</field></row>
     </row>
   </value>
   <value name="Actions">
-    <row><field name="Action">Działanie 1</field><field name="Hours">1</field><field name="Done">true</field></row>
-    <row><field name="Action">Działanie 2</field><field name="Hours">8</field></row>
-    <row><field name="Action">Działanie 3</field><field name="Hours">5</field><field name="Done">true</field></row>
-    <row><field name="Action">Działanie 4</field><field name="Hours">2</field></row>
-    <row><field name="Action">Działanie 5</field><field name="Hours">9</field><field name="Done">true</field></row>
+    <row><field name="Action">Przegląd dokumentacji</field><field name="Hours">2.5</field><field name="Done">true</field></row>
+    <row><field name="Action">Wizyta u dostawcy</field><field name="Hours">6.0</field></row>
+    <row><field name="Action">Raport z audytu</field><field name="Hours">1.5</field></row>
   </value>
 </data>

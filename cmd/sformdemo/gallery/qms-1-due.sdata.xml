@@ -5,21 +5,13 @@
   <value name="Training">2026-12-22</value>
   <value name="Action">2026-12-09</value>
   <value name="Calibrations">
-    <row><field name="Device">Przyrząd 1</field><field name="Next">2026-12-18</field></row>
-    <row><field name="Device">Przyrząd 2</field><field name="Next">2026-12-21</field></row>
-    <row><field name="Device">Przyrząd 3</field><field name="Next">2026-12-24</field></row>
-    <row><field name="Device">Przyrząd 4</field><field name="Next">2026-12-27</field></row>
-    <row><field name="Device">Przyrząd 5</field><field name="Next">2026-12-30</field></row>
-    <row><field name="Device">Przyrząd 6</field><field name="Next">2027-01-02</field></row>
-    <row><field name="Device">Przyrząd 7</field><field name="Next">2027-01-05</field></row>
-    <row><field name="Device">Przyrząd 8</field><field name="Next">2027-01-08</field></row>
-    <row><field name="Device">Przyrząd 9</field><field name="Next">2027-01-11</field></row>
-    <row><field name="Device">Przyrząd 10</field><field name="Next">2027-01-14</field></row>
-    <row><field name="Device">Przyrząd 11</field><field name="Next">2027-01-17</field></row>
-    <row><field name="Device">Przyrząd 12</field><field name="Next">2027-01-20</field></row>
-    <row><field name="Device">Przyrząd 13</field><field name="Next">2027-01-23</field></row>
-    <row><field name="Device">Przyrząd 14</field><field name="Next">2027-01-26</field></row>
-    <row><field name="Device">Przyrząd 15</field><field name="Next">2027-01-29</field></row>
-    <row><field name="Device">Przyrząd 16</field><field name="Next">2027-02-01</field></row>
+    <row><field name="Device">Suwmiarka 150 mm, nr 12</field><field name="Next">2026-12-16</field></row>
+    <row><field name="Device">Mikrometr 0-25 mm, nr 3</field><field name="Next">2026-12-20</field></row>
+    <row><field name="Device">Waga laboratoryjna WL-2</field><field name="Next">2026-12-24</field></row>
+    <row><field name="Device">Twardościomierz HRC</field><field name="Next">2026-12-28</field></row>
+    <row><field name="Device">Termometr wzorcowy T-1</field><field name="Next">2027-01-05</field></row>
+    <row><field name="Device">Manometr kontrolny M-4</field><field name="Next">2027-01-19</field></row>
+    <row><field name="Device">Czujnik zegarowy, nr 7</field><field name="Next">2027-02-02</field></row>
+    <row><field name="Device">Przymiar kreskowy 1 m</field><field name="Next">2027-03-01</field></row>
   </value>
 </data>

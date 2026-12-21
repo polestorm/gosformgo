@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="ChoiceForm" at="2026-12-22">
+  <value name="Drop">mid</value>
   <value name="Radio">mail</value>
+  <value name="Open">de</value>
+  <value name="Many">
+    <item>q</item>
+    <item>e</item>
+  </value>
   <value name="Countries">
-    <row><field name="value">1</field><field name="caption">Countries 1</field></row>
-    <row><field name="value">2</field><field name="caption">Countries 2</field></row>
-    <row><field name="value">3</field><field name="caption">Countries 3</field></row>
-    <row><field name="value">4</field><field name="caption">Countries 4</field></row>
+    <row><field name="value">pl</field><field name="caption">Polska</field></row>
+    <row><field name="value">cz</field><field name="caption">Czechy</field></row>
+    <row><field name="value">de</field><field name="caption">Niemcy</field></row>
+    <row><field name="value">sk</field><field name="caption">Słowacja</field></row>
+    <row><field name="value">by</field><field name="caption">Białoruś</field><field name="disabled">true</field><field name="hint">bez dostaw</field></row>
   </value>
 </data>

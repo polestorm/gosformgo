@@ -142,9 +142,9 @@ func (p *previewer) fromData(v reflect.Value, name string) error {
 	if l, ok := v.Addr().Interface().(*previewLookup); ok {
 		for _, f := range p.form.Contract.Finders {
 			if f.Grid == "" && f.Field == name {
-				if dv := p.dataValue(finderKey(f)); dv != nil {
+				if dv := p.dataValue(finderData(f)); dv != nil {
 					all := reflect.New(reflect.SliceOf(l.row.Type())).Elem()
-					if err := decodeData(dv, all, "the records "+finderKey(f)); err != nil {
+					if err := decodeData(dv, all, "the records "+finderData(f)); err != nil {
 						return Errors{err.(*Error)}
 					}
 					l.all = all
@@ -241,9 +241,9 @@ func (p *previewer) procedures(target reflect.Value) {
 			continue
 		}
 		all := p.records(rec, f.Columns, 30)
-		if dv := p.dataValue(finderKey(f)); dv != nil {
+		if dv := p.dataValue(finderData(f)); dv != nil {
 			all = reflect.New(reflect.SliceOf(rec)).Elem()
-			_ = decodeData(dv, all, "the records "+finderKey(f)) // sprawdzone w fromData
+			_ = decodeData(dv, all, "the records "+finderData(f)) // sprawdzone w fromData
 		}
 		p.stubs[finderKey(f)] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
 			func(in []reflect.Value) []reflect.Value { return []reflect.Value{previewFind(all, in[0].String())} })

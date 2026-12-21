@@ -2,43 +2,39 @@
 <data xmlns="urn:polestorm:sform:data" form="TreeForm" at="2026-12-22">
   <value name="Units">
     <row>
-      <field name="Name">Nazwa 1</field>
-      <field name="Head">Kierownik 1</field>
+      <field name="Name">Zarząd</field>
+      <field name="Head">Anna Nowak</field>
       <row>
-        <field name="Name">Nazwa 2</field>
-        <field name="Head">Kierownik 2</field>
-        <row><field name="Name">Nazwa 3</field><field name="Head">Kierownik 3</field></row>
-        <row><field name="Name">Nazwa 4</field><field name="Head">Kierownik 4</field></row>
+        <field name="Name">Pion jakości</field>
+        <field name="Head">Beata Wiśniewska</field>
+        <row><field name="Name">Laboratorium</field><field name="Head">Igor Buk</field></row>
+        <row><field name="Name">Kontrola jakości</field><field name="Head">Ewa Sowa</field></row>
       </row>
       <row>
-        <field name="Name">Nazwa 5</field>
-        <field name="Head">Kierownik 5</field>
-        <row><field name="Name">Nazwa 6</field><field name="Head">Kierownik 6</field></row>
+        <field name="Name">Produkcja</field>
+        <field name="Head">Cezary Zając</field>
+        <row><field name="Name">Wtryskownia</field><field name="Head">Dawid Kowal</field></row>
+        <row><field name="Name">Montaż</field><field name="Head">Edyta Lis</field></row>
       </row>
     </row>
     <row>
-      <field name="Name">Nazwa 7</field>
-      <field name="Head">Kierownik 7</field>
-      <row><field name="Name">Nazwa 8</field><field name="Head">Kierownik 8</field></row>
+      <field name="Name">Oddział Łódź</field>
+      <field name="Head">Marek Dąb</field>
+      <row><field name="Name">Magazyn</field><field name="Head">Ola Brzoza</field></row>
     </row>
   </value>
   <value name="Folders">
     <row>
-      <field name="Name">Nazwa 1</field>
-      <row>
-        <field name="Name">Nazwa 2</field>
-        <row><field name="Name">Nazwa 3</field></row>
-        <row><field name="Name">Nazwa 4</field></row>
-      </row>
-      <row>
-        <field name="Name">Nazwa 5</field>
-        <row><field name="Name">Nazwa 6</field></row>
-      </row>
+      <field name="Name">Procedury</field>
+      <row><field name="Name">Nadzór nad dokumentami</field></row>
+      <row><field name="Name">Audyty wewnętrzne</field></row>
     </row>
     <row>
-      <field name="Name">Nazwa 7</field>
-      <row><field name="Name">Nazwa 8</field></row>
+      <field name="Name">Instrukcje</field>
+      <row><field name="Name">Mycie linii</field></row>
+      <row><field name="Name">Wzorcowanie przyrządów</field></row>
     </row>
+    <row><field name="Name">Formularze</field></row>
   </value>
   <value name="Sections">
     <row><field name="value">General</field><field name="caption">Ogólne</field></row>

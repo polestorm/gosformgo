@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="BrowseForm" at="2026-12-22">
   <value name="Invoices">
-    <row><field name="Number">Numer 1</field><field name="Customer">Nabywca 1</field><field name="Net">1</field></row>
-    <row><field name="Number">Numer 2</field><field name="Customer">Nabywca 2</field><field name="Net">8</field></row>
-    <row><field name="Number">Numer 3</field><field name="Customer">Nabywca 3</field><field name="Net">5</field></row>
-    <row><field name="Number">Numer 4</field><field name="Customer">Nabywca 4</field><field name="Net">2</field></row>
-    <row><field name="Number">Numer 5</field><field name="Customer">Nabywca 5</field><field name="Net">9</field></row>
-    <row><field name="Number">Numer 6</field><field name="Customer">Nabywca 6</field><field name="Net">6</field></row>
-    <row><field name="Number">Numer 7</field><field name="Customer">Nabywca 7</field><field name="Net">3</field></row>
-    <row><field name="Number">Numer 8</field><field name="Customer">Nabywca 8</field><field name="Net">10</field></row>
-    <row><field name="Number">Numer 9</field><field name="Customer">Nabywca 9</field><field name="Net">7</field></row>
-    <row><field name="Number">Numer 10</field><field name="Customer">Nabywca 10</field><field name="Net">4</field></row>
-    <row><field name="Number">Numer 11</field><field name="Customer">Nabywca 11</field><field name="Net">1</field></row>
-    <row><field name="Number">Numer 12</field><field name="Customer">Nabywca 12</field><field name="Net">8</field></row>
-    <row><field name="Number">Numer 13</field><field name="Customer">Nabywca 13</field><field name="Net">5</field></row>
-    <row><field name="Number">Numer 14</field><field name="Customer">Nabywca 14</field><field name="Net">2</field></row>
-    <row><field name="Number">Numer 15</field><field name="Customer">Nabywca 15</field><field name="Net">9</field></row>
-    <row><field name="Number">Numer 16</field><field name="Customer">Nabywca 16</field><field name="Net">6</field></row>
+    <row><field name="Number">FV/2026/12/001</field><field name="Customer">Plastpol sp. z o.o.</field><field name="Net">1250.00</field></row>
+    <row><field name="Number">FV/2026/12/002</field><field name="Customer">Metalex SA</field><field name="Net">8400.50</field></row>
+    <row><field name="Number">FV/2026/12/003</field><field name="Customer">Elkom</field><field name="Net">312.20</field></row>
+    <row><field name="Number">FV/2026/12/004</field><field name="Customer">Gumtech</field><field name="Net">15999.99</field></row>
+    <row><field name="Number">FV/2026/12/005</field><field name="Customer">Kartonex</field><field name="Net">640.00</field></row>
+    <row><field name="Number">FV/2026/12/006</field><field name="Customer">Tworzywa Śląskie</field><field name="Net">2210.10</field></row>
+    <row><field name="Number">FV/2026/12/007</field><field name="Customer">Uszczelki Kraków</field><field name="Net">99.90</field></row>
+    <row><field name="Number">FV/2026/12/008</field><field name="Customer">Śruby i Nity</field><field name="Net">4300.00</field></row>
+    <row><field name="Number">FV/2026/12/009</field><field name="Customer">Plastpol sp. z o.o.</field><field name="Net">1875.40</field></row>
+    <row><field name="Number">FV/2026/12/010</field><field name="Customer">Metalex SA</field><field name="Net">560.00</field></row>
+    <row><field name="Number">FV/2026/12/011</field><field name="Customer">Elkom</field><field name="Net">12750.00</field></row>
+    <row><field name="Number">FV/2026/12/012</field><field name="Customer">Gumtech</field><field name="Net">3120.80</field></row>
+    <row><field name="Number">FV/2026/12/013</field><field name="Customer">Kartonex</field><field name="Net">455.15</field></row>
+    <row><field name="Number">FV/2026/12/014</field><field name="Customer">Tworzywa Śląskie</field><field name="Net">7200.00</field></row>
+    <row><field name="Number">FV/2026/12/015</field><field name="Customer">Uszczelki Kraków</field><field name="Net">980.00</field></row>
+    <row><field name="Number">FV/2026/12/016</field><field name="Customer">Śruby i Nity</field><field name="Net">2650.35</field></row>
   </value>
 </data>

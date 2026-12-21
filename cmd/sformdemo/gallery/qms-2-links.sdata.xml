@@ -2,9 +2,9 @@
 <data xmlns="urn:polestorm:sform:data" form="LinksForm" at="2026-12-22">
   <value name="Related">
     <field name="items">
-      <row><field name="kind">Cause</field><field name="number">NC-2026-014</field><field name="title">Housing cracked in the drop test</field><field name="state">Closed</field><field name="tone">success</field></row>
-      <row><field name="kind">Corrective action</field><field name="number">CAPA-2026-006</field><field name="title">New housing material</field><field name="state">In progress</field><field name="tone">warning</field></row>
-      <row><field name="kind">Change</field><field name="number">CHG-2026-021</field><field name="title">Housing drawing, revision C</field><field name="state">Draft</field></row>
+      <row><field name="kind">Przyczyna</field><field name="number">NC-2026-014</field><field name="title">Pęknięta obudowa w próbie upadku</field><field name="state">Zamknięta</field><field name="tone">success</field></row>
+      <row><field name="kind">Działanie korygujące</field><field name="number">CAPA-2026-006</field><field name="title">Nowy materiał obudowy</field><field name="state">W toku</field><field name="tone">warning</field></row>
+      <row><field name="kind">Zmiana</field><field name="number">CHG-2026-021</field><field name="title">Rysunek obudowy, wersja C</field><field name="state">Projekt</field></row>
     </field>
   </value>
 </data>

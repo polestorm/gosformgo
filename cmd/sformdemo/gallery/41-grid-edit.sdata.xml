@@ -3,55 +3,43 @@
   <value name="Lines">
     <row>
       <field name="Product">
-        <field name="Code">Kod 1</field>
-        <field name="Name">Osoba 1</field>
+        <field name="Code">K-100</field>
+        <field name="Name">Obudowa ABS czarna</field>
       </field>
-      <field name="Quantity">1</field>
+      <field name="Quantity">120.000</field>
       <field name="Unit">szt.</field>
-      <field name="Due">2026-12-22</field>
+      <field name="Due">2027-01-08</field>
     </row>
     <row>
       <field name="Product">
-        <field name="Code">Kod 2</field>
-        <field name="Name">Osoba 2</field>
+        <field name="Code">K-220</field>
+        <field name="Name">Uszczelka silikonowa 40 mm</field>
       </field>
-      <field name="Quantity">8</field>
+      <field name="Quantity">2.500</field>
       <field name="Unit">kg</field>
-      <field name="Due">2026-12-25</field>
+      <field name="Due">2027-01-12</field>
     </row>
     <row>
       <field name="Product">
-        <field name="Code">Kod 3</field>
-        <field name="Name">Osoba 3</field>
+        <field name="Code">S-008</field>
+        <field name="Name">Śruba M4x12 ocynk</field>
       </field>
-      <field name="Quantity">5</field>
+      <field name="Quantity">1000.000</field>
       <field name="Unit">szt.</field>
-      <field name="Due">2026-12-28</field>
-    </row>
-    <row>
-      <field name="Product">
-        <field name="Code">Kod 4</field>
-        <field name="Name">Osoba 4</field>
-      </field>
-      <field name="Quantity">2</field>
-      <field name="Unit">kg</field>
-      <field name="Due">2026-12-31</field>
-    </row>
-    <row>
-      <field name="Product">
-        <field name="Code">Kod 5</field>
-        <field name="Name">Osoba 5</field>
-      </field>
-      <field name="Quantity">9</field>
-      <field name="Unit">szt.</field>
-      <field name="Due">2027-01-03</field>
+      <field name="Due">2026-12-30</field>
     </row>
   </value>
   <value name="People">
-    <row><field name="Name">Osoba 1</field><field name="Role">Rola 1</field><field name="Active">true</field></row>
-    <row><field name="Name">Osoba 2</field><field name="Role">Rola 2</field></row>
-    <row><field name="Name">Osoba 3</field><field name="Role">Rola 3</field><field name="Active">true</field></row>
-    <row><field name="Name">Osoba 4</field><field name="Role">Rola 4</field></row>
-    <row><field name="Name">Osoba 5</field><field name="Role">Rola 5</field><field name="Active">true</field></row>
+    <row><field name="Name">Anna Wilk</field><field name="Role">pełnomocnik ds. jakości</field><field name="Active">true</field></row>
+    <row><field name="Name">Jan Kos</field><field name="Role">audytor</field><field name="Active">true</field></row>
+    <row><field name="Name">Ewa Sowa</field><field name="Role">kierownik produkcji</field></row>
+    <row><field name="Name">Marek Dąb</field><field name="Role">magazynier</field><field name="Active">true</field></row>
+  </value>
+  <value name="FindProducts">
+    <row><field name="Code">K-100</field><field name="Name">Obudowa ABS czarna</field></row>
+    <row><field name="Code">K-220</field><field name="Name">Uszczelka silikonowa 40 mm</field></row>
+    <row><field name="Code">S-008</field><field name="Name">Śruba M4x12 ocynk</field></row>
+    <row><field name="Code">P-310</field><field name="Name">Płytka drukowana PCB-7</field></row>
+    <row><field name="Code">O-050</field><field name="Name">Karton 300x200x150</field></row>
   </value>
 </data>

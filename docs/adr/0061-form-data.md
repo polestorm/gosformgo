@@ -77,6 +77,9 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 10. **[P] Wartości od programu w tym samym dokumencie**: wartości w klamrach i listy `source` to też `<value name>`,
     bo nazwy formularza są jednym zbiorem (kolizję odrzuca parser, `sform.name-conflict`). Lista to wiersze z polami
     `value`, `caption`, `disabled`, `hint`; zapisy, które znajduje wybór zapisu, to wiersze pod nazwą jego źródła.
+    Zapisy wyszukiwania noszą nazwę źródła (`source`), a w kolumnie tabeli bez źródła `Tabela.Kolumna`; wybór zapisu
+    bez źródła nie ma ich w danych, bo jego nazwę nosi wybrany zapis. `Window.Data` ich nie zwraca: program podaje
+    je na żądanie, dla wpisanego tekstu, więc nie da się ich wyliczyć.
     Dzięki temu jeden plik niesie wszystko, czego formularz potrzebuje do narysowania (rozróżnienie z kontekstu:
     dane kontrolek i dane bez miejsca w szablonie). Działający program podaje te wartości sam, więc
     `Window.LoadData` je pomija; korzysta z nich podgląd.

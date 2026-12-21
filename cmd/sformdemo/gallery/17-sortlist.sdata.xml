@@ -4,18 +4,18 @@
     <field name="items">
       <row><field name="value">no</field><field name="caption">Lp.</field><field name="disabled">true</field></row>
       <row><field name="value">product</field><field name="caption">Towar</field></row>
-      <row><field name="value">quantity</field><field name="caption">Ilość</field></row>
       <row><field name="value">price</field><field name="caption">Cena netto</field><field name="hint">w złotych</field></row>
+      <row><field name="value">quantity</field><field name="caption">Ilość</field></row>
       <row><field name="value">vat</field><field name="caption">Stawka VAT</field></row>
       <row><field name="value">value</field><field name="caption">Wartość</field></row>
     </field>
   </value>
   <value name="FromProgram">
     <field name="items">
-      <row><field name="value">1</field><field name="caption">FromProgram 1</field></row>
-      <row><field name="value">2</field><field name="caption">FromProgram 2</field></row>
-      <row><field name="value">3</field><field name="caption">FromProgram 3</field></row>
-      <row><field name="value">4</field><field name="caption">FromProgram 4</field></row>
+      <row><field name="value">receiving</field><field name="caption">Kontrola przyjęcia</field></row>
+      <row><field name="value">process</field><field name="caption">Kontrola międzyoperacyjna</field></row>
+      <row><field name="value">final</field><field name="caption">Kontrola końcowa</field></row>
+      <row><field name="value">release</field><field name="caption">Zwolnienie partii</field></row>
     </field>
   </value>
 </data>

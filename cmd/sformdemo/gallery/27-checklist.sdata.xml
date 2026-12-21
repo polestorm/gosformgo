@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="ChecklistForm" at="2026-12-22">
+  <value name="Audit">
+    <field name="answers">
+      <field name="decision">
+        <field name="value">note</field>
+        <field name="comment">Upoważnienie kierownika zmiany wygasło 30.11.</field>
+      </field>
+      <field name="marked">
+        <field name="value">ok</field>
+      </field>
+    </field>
+  </value>
   <value name="CleaningSteps">
-    <row><field name="value">1</field><field name="caption">CleaningSteps 1</field></row>
-    <row><field name="value">2</field><field name="caption">CleaningSteps 2</field></row>
-    <row><field name="value">3</field><field name="caption">CleaningSteps 3</field></row>
-    <row><field name="value">4</field><field name="caption">CleaningSteps 4</field></row>
+    <row><field name="value">empty</field><field name="caption">Opróżnij linię z wyrobów i opakowań</field></row>
+    <row><field name="value">wash</field><field name="caption">Umyj powierzchnie detergentem</field></row>
+    <row><field name="value">rinse</field><field name="caption">Spłucz wodą oczyszczoną</field></row>
+    <row><field name="value">check</field><field name="caption">Sprawdź wymaz z powierzchni</field></row>
   </value>
 </data>

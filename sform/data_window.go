@@ -44,6 +44,20 @@ func plainControl(ctl reflect.Value) bool {
 	return any
 }
 
+// dataValueField to pole jednej wartości: to samo co dla Window.Get, a gdy go nie ma (lista wyboru bez multiple
+// trzyma wybór w Values), pierwsze z pól wartości.
+func dataValueField(ctl reflect.Value, n *Node) (reflect.Value, bool) {
+	if f, err := valueField(ctl, n); err == nil {
+		return f, true
+	}
+	for _, name := range []string{"Values", "Value", "Text"} {
+		if f := ctl.FieldByName(name); f.IsValid() {
+			return f, true
+		}
+	}
+	return reflect.Value{}, false
+}
+
 func (rt *Runtime) saveData() *Data {
 	d := &Data{Form: rt.form.Contract.FormName, At: rt.locale().today()}
 	if !rt.value.IsValid() {
@@ -110,8 +124,8 @@ func controlData(ctl reflect.Value, n *Node) (DataValue, bool) {
 		if empty := ctl.FieldByName("Empty"); empty.IsValid() && empty.Bool() {
 			return DataValue{}, false
 		}
-		f, err := valueField(ctl, n)
-		if err != nil {
+		f, ok := dataValueField(ctl, n)
+		if !ok {
 			return DataValue{}, false
 		}
 		return encodeData(f)
@@ -166,7 +180,9 @@ func (rt *Runtime) loadData(d *Data) error {
 		program[s] = true
 	}
 	for _, f := range c.Finders {
-		program[finderKey(f)] = true
+		if name := finderData(f); name != "" {
+			program[name] = true
+		}
 	}
 	fields := map[string]bool{}
 	for _, f := range c.Fields {
@@ -222,9 +238,9 @@ func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 		return nil
 	}
 	if plainControl(ctl) {
-		f, err := valueField(ctl, n)
-		if err != nil {
-			return &Error{Code: CodeDataValue, Line: dv.Line, Message: err.Error()}
+		f, ok := dataValueField(ctl, n)
+		if !ok {
+			return &Error{Code: CodeDataValue, Line: dv.Line, Message: what + ": the control has no value"}
 		}
 		if err := decodeData(dv, f, what); err != nil {
 			return err
@@ -293,4 +309,16 @@ func setTreeData(dv *DataValue, t treeBinding, what string) error {
 		*t.selected() = -1
 	}
 	return nil
+}
+
+// finderData to nazwa zapisów wyszukiwania w danych: źródło, a bez niego Tabela.Kolumna; wybór zapisu bez źródła
+// nie ma nazwy, bo jego nazwę nosi wybrany zapis.
+func finderData(f Finder) string {
+	switch {
+	case f.Name != "":
+		return f.Name
+	case f.Grid != "":
+		return f.Grid + "." + f.Field
+	}
+	return ""
 }

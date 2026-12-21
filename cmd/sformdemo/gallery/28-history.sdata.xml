@@ -2,17 +2,17 @@
 <data xmlns="urn:polestorm:sform:data" form="HistoryForm" at="2026-12-22">
   <value name="History">
     <field name="entries">
-      <row><field name="at">2026-12-21T07:40</field><field name="who">Anna Wilk</field><field name="what">Created</field></row>
+      <row><field name="at">2026-12-18T07:40</field><field name="who">Anna Wilk</field><field name="what">Utworzono</field></row>
       <row>
-        <field name="at">2026-12-22T09:40</field>
+        <field name="at">2026-12-19T09:40</field>
         <field name="who">Jan Kos</field>
-        <field name="what">Edited</field>
+        <field name="what">Zmieniono</field>
         <field name="changes">
-          <row><field name="field">Quantity</field><field name="from">120</field><field name="to">140</field></row>
-          <row><field name="field">Severity</field><field name="to">Major</field></row>
+          <row><field name="field">Ilość</field><field name="from">120</field><field name="to">140</field></row>
+          <row><field name="field">Waga</field><field name="to">Duża</field></row>
         </field>
       </row>
-      <row><field name="at">2026-12-22T11:15</field><field name="who">Ewa Sowa</field><field name="what">Approved</field><field name="note">Measured again, the result is the same.</field><field name="tone">success</field></row>
+      <row><field name="at">2026-12-21T11:15</field><field name="who">Ewa Sowa</field><field name="what">Zatwierdzono</field><field name="note">Pomiar powtórzony, wynik ten sam.</field><field name="tone">success</field></row>
     </field>
   </value>
 </data>

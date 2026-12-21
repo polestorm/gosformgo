@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="TransferForm" at="2026-12-22">
+  <value name="Auditors">
+    <item>ewa</item>
+    <item>anna</item>
+  </value>
+  <value name="Rights">
+    <item>read</item>
+    <item>write</item>
+  </value>
+  <value name="FromProgram">
+    <item>quality</item>
+  </value>
   <value name="Units">
-    <row><field name="value">1</field><field name="caption">Units 1</field></row>
-    <row><field name="value">2</field><field name="caption">Units 2</field></row>
-    <row><field name="value">3</field><field name="caption">Units 3</field></row>
-    <row><field name="value">4</field><field name="caption">Units 4</field></row>
+    <row><field name="value">board</field><field name="caption">Zarząd</field></row>
+    <row><field name="value">quality</field><field name="caption">Dział jakości</field></row>
+    <row><field name="value">production</field><field name="caption">Produkcja</field></row>
+    <row><field name="value">warehouse</field><field name="caption">Magazyn</field></row>
+    <row><field name="value">purchasing</field><field name="caption">Zakupy</field></row>
   </value>
 </data>
