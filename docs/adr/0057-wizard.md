@@ -98,10 +98,17 @@ pkt 13). Odbiorca tekstowy rysuje kreator na całą szerokość terminala.
 - przycisk Zakończ i Anuluj jako przyciski okna (wynik okna modalnego, ADR 0022), żeby `ShowAndWait` zwracało wynik
   kreatora.
 
+## Odnośnik w stopce
+
+**[U] Oba, domyślnie odnośnik programu, atrybut kreatora go zastępuje** (Michał, 2026-12-21). Program podaje
+`App.HelpLink` (adres i napis, np. „Pomoc”), który stoi w stopce każdego kreatora obok nazwy i wersji programu.
+Kreator z atrybutem `link` (adres, stały albo w klamrach) i `linkcaption` (napis) pokazuje swój odnośnik zamiast
+odnośnika programu; sam `linkcaption` bez `link` zmienia tylko napis. Bez jednego i drugiego stopka nie ma
+odnośnika. Adres otwiera się w nowej karcie przeglądarki (w oknie programu: w przeglądarce systemu).
+
 ## Pytania otwarte
 
 1. ~~Jedyna treść okna czy element obok innych?~~ Rozstrzygnięte: jedyna treść, okno prawie na cały ekran na
    szarym tle (wyżej).
-2. Odnośnik w stopce: z atrybutu (`link`, `linkcaption`) czy wspólny dla programu (`App.HelpLink`), jak nazwa
-   i wersja?
+2. ~~Odnośnik w stopce: z atrybutu czy wspólny?~~ Rozstrzygnięte: oba (punkt „Odnośnik w stopce”).
 3. Postęp: zawsze ścieżka etapów i „Krok N z M”, czy atrybut `progress` z wyborem (etapy, sam licznik, nic)?
