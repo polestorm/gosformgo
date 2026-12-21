@@ -53,8 +53,9 @@ kontraktem są schemat i wymagania.
    osobnego modułu włączanego przez program (np. `qms.Enable(app)`); potem przestrzeń nazw w pliku z osobnym
    schematem i plikiem wymagań dziedziny.
 
-## Otwarte
+## Liczba pytań w `<causes>`
 
-- Liczba pytań w `<causes>`: dziś domyślnie 5 (`steps`, 2–20). Piątka wynika z nazwy metody, nie z normy (ISO 9001
-  pkt 10.2.1 b wymaga ustalenia przyczyn bez wskazania metody; 8D i AIAG CQI-20 wymieniają 5 × dlaczego bez liczby
-  kroków), a wartość domyślna wymaga wiedzy dziedzinowej. Decyzja o wartości domyślnej i nazwie atrybutu czeka.
+[U] (Michał, 2026-12-21): zostaje jak jest: `steps` (2–20), domyślnie 5. Piątka wynika z nazwy metody, nie z normy
+(ISO 9001 pkt 10.2.1 b wymaga ustalenia przyczyn bez wskazania metody; 8D i AIAG CQI-20 wymieniają 5 × dlaczego bez
+liczby kroków). Gdy okaże się potrzebne, kontrolka przejdzie do modułu QMS (punkt 4) albo wartość domyślną opisze
+podręcznik.
