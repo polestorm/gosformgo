@@ -189,7 +189,7 @@
   the form file overwrote it. A value left at zero still starts as the file says.
 - Signing in with a window of the program (ADR 0058): `App.Guard` tells, for an owner and a form, which form an
   address leads to instead; `Window.Restart` closes every window of the owner and goes to the start of the
-  application; `App.SettingsOwner` keeps settings under a person rather than under a browser session.
+  application; `App.SettingsOwner` keeps settings under a person rather than under a browser session; `Window.Owner` gives the owner of a window, as `Create.Owner` does.
 - `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
   `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user

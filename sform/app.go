@@ -733,6 +733,11 @@ func (rt *Runtime) showInstead(target *Runtime) {
 	rt.st.Unlock()
 }
 
+// Owner returns the value App.Owner gave for the owner of this window, as the form constructor got it in
+// Create.Owner; nil in a program without owners. A program without a Go struct (App.AddProgram) reaches its
+// session through it.
+func (w *Window) Owner() any { return w.bound().owner.value }
+
 // Restart closes every window of the owner of this form, this one too, and sends the browser to the start of the
 // application, where App.Guard decides which form opens: the main form for a person who has just signed in, the
 // sign-in window for one who has just signed out. Call it from an event procedure, after the program changed who

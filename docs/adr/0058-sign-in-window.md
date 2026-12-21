@@ -33,6 +33,9 @@ aplikacji, a hasło sprawdza skrypt), potrzebuje:
    na początek aplikacji, gdzie decyduje `Guard`: po zalogowaniu formularz główny, po wylogowaniu okno logowania.
    To jedno wywołanie obsługuje oba przypadki. Z `App.QuitCloses` przejście idzie przez `location.replace` jak
    każde inne.
+4a. **[P] `Window.Owner()`** daje wartość z `App.Owner` dla właściciela okna, jak `Create.Owner` w konstruktorze
+   (nil bez właścicieli): program bez struktury Go (`App.AddProgram`) dochodzi przez nią do swojej sesji
+   (zlecenie SLOGIC).
 5. **[P] Session fixation.** Identyfikator egzemplarza jest losowy (96 bitów) i odpowiada tylko swojemu kluczowi
    właściciela, a `Restart` zamyka wszystkie egzemplarze sprzed zmiany. Wymiana klucza sesji przy logowaniu należy
    do programu (ciasteczko jest jego); sform nie musi niczego wymieniać sam.

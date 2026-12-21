@@ -33,7 +33,10 @@ type signInTarget struct {
 	s      *browserSession
 }
 
-func (f *signInTarget) EnterClick() { f.s.set(f.Who.Value); f.Window.Restart() }
+func (f *signInTarget) EnterClick() {
+	f.Window.Owner().(*browserSession).set(f.Who.Value) // ta sama sesja, którą dostał konstruktor
+	f.Window.Restart()
+}
 
 type startTarget struct {
 	Window Window
