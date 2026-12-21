@@ -159,10 +159,11 @@
   border: 1px solid var(--sf-line); border-radius: calc(var(--sf-radius) * 2); box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
 }
 
-/* Okno pytania (ask.go): „Nie pokazuj więcej” w stopce pod przyciskami, za kreską przez całą kartę i mniejszym tekstem,
-   jak pole weryfikacji okna zadań Windows; wąskie okno i długie odpowiedzi nie zabierają przyciskom miejsca. */
+/* Okno pytania (ask.go): „Nie pokazuj więcej” w stopce pod przyciskami, za kreską od tekstu pytania do ostatniego
+   przycisku i mniejszym tekstem, jak pole weryfikacji okna zadań Windows; wąskie okno i długie odpowiedzi nie
+   zabierają przyciskom miejsca. */
 .sf-form[data-sform="SformAsk"] > .sf-fields:has(> [data-sf-node="Skip"]:not([hidden])) {
-  margin: 1rem -1.5rem -0.5rem; padding: 0.7rem 1.5rem 0; border-top: 1px solid var(--sf-line); font-size: 0.85rem; color: var(--sf-muted);
+  margin: 1rem 0 -0.5rem; padding: 0.7rem 0 0; border-top: 1px solid var(--sf-line); font-size: 0.85rem; color: var(--sf-muted);
 }
 .sf-form[data-sform="SformAsk"] > .sf-fields:not(:has(> [data-sf-node="Skip"]:not([hidden]))) { display: none; }
 
