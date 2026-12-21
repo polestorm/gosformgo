@@ -10,6 +10,14 @@
       log.scrollTop = log.scrollHeight;
     });
   }
+  // Zwijanie robi przeglądarka; okno tylko pamięta, czy dziennik jest zwinięty (jak zwijana grupa).
+  document.addEventListener("click", function (e) {
+    var head = e.target.closest && e.target.closest(".sf-debug > summary");
+    if (!head) return;
+    var box = head.parentElement; // w chwili kliknięcia ma jeszcze poprzedni stan
+    sform.send({ kind: "open", name: box.getAttribute("data-sf-node"), arg: String(!box.open) });
+    if (!box.open) setTimeout(function () { fit(box); }, 0);
+  });
   sform.hooks.applied.push(function (form) { fit(form); return null; });
   fit(document);
 })();

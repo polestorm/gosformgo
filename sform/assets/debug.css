@@ -5,3 +5,16 @@
   color: #3ef07a; background: #0a0f0b; border: 1px solid #1d2b20; border-radius: var(--sf-radius);
 }
 .sf-debug-log:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
+/* Nagłówek: nazwa dziennika; zwinięty pokazuje też ostatni wpis, w jednym wierszu. */
+.sf-debug-head {
+  display: flex; gap: 0.6rem; align-items: baseline; cursor: pointer; padding: 0.15rem 0; color: var(--sf-muted);
+  font-size: 0.85rem; white-space: nowrap; overflow: hidden;
+}
+.sf-debug-title { flex: none; }
+.sf-debug-last { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #3ef07a;
+  font: 0.8rem/1.35 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.sf-debug:not([open]) > .sf-debug-head { padding: 0.3rem 0.6rem; background: #0a0f0b; border: 1px solid #1d2b20; border-radius: var(--sf-radius); }
+.sf-debug:not([open]) .sf-debug-last { display: block; }
+.sf-debug-head::-webkit-details-marker { display: none; }
+.sf-debug-head::before { content: "\25B8"; flex: none; width: 0.8em; }
+.sf-debug[open] > .sf-debug-head::before { content: "\25BE"; }

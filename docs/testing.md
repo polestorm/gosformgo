@@ -813,3 +813,9 @@ Candary i Segoe UI na Windows nie zmierzono (brak Windows w tej sesji).
 Chrome, demo na 127.0.0.1:8766: pasek przy górnej krawędzi na całą szerokość, formularz pod nim bez nakładania;
 z klasą `sf-modal` (wygląd okna modalnego) pasek stoi nad szarym tłem, okienko pod nim; wysokość dokumentu równa
 wysokości okna (836 px), bez przewijania.
+
+## 2026-12-20: zwijany dziennik debugowania
+
+`TestDebugLog` (uzupełnienie): dziennik startuje rozwinięty; po zdarzeniu `open` z `false` strona ma `<details>`
+bez `open` i ostatni wpis w nagłówku. Chrome, galeria „Zdarzenia wspólne”: zwinięty dziennik zostaje zwinięty po
+kolejnych zdarzeniach i pokazuje ostatni wpis.

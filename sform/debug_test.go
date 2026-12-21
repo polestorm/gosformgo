@@ -3,13 +3,14 @@ package sform
 import (
 	"fmt"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
 
 // REQ: CTL-054
 // TestDebugLog: <debug> istnieje na stronie tylko przy włączonym debugowaniu; Window.Debug dopisuje wiersze, okno
-// trzyma 500 ostatnich; drugi <debug> w formularzu to błąd pliku.
+// trzyma 500 ostatnich i zwija się do jednego wiersza; drugi <debug> w formularzu to błąd pliku.
 func TestDebugLog(t *testing.T) {
 	const src = `<form name="F"><edit name="A" caption="A"/><debug lines="3"/></form>`
 	off, _ := startProgram(t, &scripted{}, src)
@@ -46,6 +47,17 @@ func TestDebugLog(t *testing.T) {
 	}
 	if lines, _ := win.rt.debug.shown(); len(lines) != debugKept {
 		t.Errorf("the window keeps %d lines", len(lines))
+	}
+	// Zwinięty: jeden wiersz z ostatnim wpisem, a okno pamięta to przy następnym rysowaniu.
+	if !strings.Contains(html, `<details class="sf-debug" data-sf-node="`) || !strings.Contains(html, " open>") {
+		t.Errorf("the log starts unfolded:\n%s", html)
+	}
+	key := regexp.MustCompile(`<details class="sf-debug" data-sf-node="([^"]+)"`).FindStringSubmatch(html)[1]
+	c.arg = "false"
+	c.send("open", key, nil)
+	if page := c.page(); strings.Contains(page, `class="sf-debug" data-sf-node="`+key+`" open`) ||
+		!strings.Contains(page, `<span class="sf-debug-last">i jeszcze jeden</span>`) {
+		t.Errorf("the folded log:\n%s", page)
 	}
 	if _, err := Parse(strings.NewReader(`<form name="F"><debug/><debug/></form>`)); err == nil {
 		t.Error("two <debug> in one form should be an error")

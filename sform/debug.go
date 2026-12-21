@@ -38,6 +38,8 @@ func init() {
 			p.singles["debug"] = true
 		},
 		render: renderDebug, drawText: textDebug,
+		// Dziennik zwija się do jednego wiersza z ostatnim wpisem; okno pamięta, czy jest zwinięty (open.go).
+		opens: func(_ *Node, value string) bool { return value == "true" || value == "false" },
 	})
 }
 
@@ -89,18 +91,32 @@ func renderDebug(r *renderer, n *Node, c ctx) {
 	if !ok {
 		return
 	}
-	lines, on := rt.debug.shown()
-	if !on {
+	lines, enabled := rt.debug.shown()
+	if !enabled {
 		return
 	}
 	label := r.message("debug")
+	last := ""
+	if len(lines) > 0 {
+		last = lines[len(lines)-1]
+	}
+	// Zwijany jak grupa: <details>, rozwinięty, dopóki użytkownik go nie zwinie. Zwinięty to jeden wiersz z nazwą
+	// i ostatnim wpisem.
+	r.tag("details", a("class", "sf-debug"), a("data-sf-node", n.Key), on("open", r.st.opened(n) != "false"))
+	r.tag("summary", a("class", "sf-debug-head"))
+	r.tag("span", a("class", "sf-debug-title"))
+	r.esc(label)
+	r.end("span")
+	r.tag("span", a("class", "sf-debug-last"))
+	r.esc(last)
+	r.end("span")
+	r.end("summary")
 	// role="log": czytnik ekranu odczytuje nowe wiersze; tabindex, żeby dało się przewijać klawiaturą.
-	r.tag("section", a("class", "sf-debug"), a("data-sf-node", n.Key), a("aria-label", label))
 	r.tag("pre", a("class", "sf-debug-log"), a("role", "log"), a("tabindex", "0"), a("aria-label", label),
 		a("data-sf-lines", strconv.Itoa(debugLines(n))))
 	r.esc(strings.Join(lines, "\n"))
 	r.b.WriteString("</pre>")
-	r.end("section")
+	r.end("details")
 }
 
 // textDebug: ostatnie wiersze dziennika, każdy przycięty do szerokości.
@@ -112,6 +128,13 @@ func textDebug(t *texter, n *Node, w int, c textCtx) block {
 	lines, on := rt.debug.shown()
 	if !on {
 		return nil
+	}
+	if t.st.opened(n) == "false" { // zwinięty: jeden wiersz z ostatnim wpisem
+		head := t.g.h + " " + t.msg("debug")
+		if len(lines) > 0 {
+			head += ": " + lines[len(lines)-1]
+		}
+		return block{t.cut(head, w)}
 	}
 	if k := debugLines(n); len(lines) > k {
 		lines = lines[len(lines)-k:]

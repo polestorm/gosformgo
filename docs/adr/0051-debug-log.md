@@ -23,6 +23,10 @@ w wersji deweloperskiej, z wyglądem ekranu terminala.
    dziennik nie mylił się z treścią; przewijanie do ostatniego wiersza; `role="log"`. Odbiorca tekstowy rysuje
    nagłówek i ostatnie wiersze. Podgląd zapisuje w dzienniku wywołania procedur.
 
+5. **[U] Zwijany do jednego wiersza** (Michał, 2026-12-20): nagłówek „Dziennik debugowania” zwija i rozwija
+   dziennik jak zwijaną grupę (`<details>`, mechanizm `open`, ADR 0023); zwinięty to jeden wiersz z ostatnim
+   wpisem. Okno pamięta stan przy następnych zdarzeniach; na starcie dziennik jest rozwinięty.
+
 ## Skutki
 
 `sform/debug.go`, `assets/debug.css`, `assets/debug.js`; `App.Debug`, `Window.Debug`; wymaganie CTL-054; galeria

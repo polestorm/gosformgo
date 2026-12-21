@@ -39,7 +39,7 @@
   the focus ring of their fields; the status bar's cells are now `sf-status-cell`.
 - Fixed: `<debug>` had no gap above it.
 - `<debug lines="N">` marks where the debugging log of a development build goes (ADR 0051): it shows only with
-  `App.Debug`, and `Window.Debug` adds lines to it.
+  `App.Debug`, and `Window.Debug` adds lines to it. The user can fold it to one line with the last entry.
 - A grid column with `type="lookup"` may leave out `source` (ADR 0013): the file passes `sform check` and the contract
   lists the finder with an empty name, for a program outside Go to supply; a Go program gets the same error at start.
 - **Breaking:** layout without coordinates (ADR 0046). `<form>` and `<group>` take `layout="auto|vertical|horizontal|tabbed"`
