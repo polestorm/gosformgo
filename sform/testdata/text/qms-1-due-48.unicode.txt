@@ -1,0 +1,16 @@
+Termin na dacie
+═══════════════
+
+Atrybut due="dni" mówi, że data jest terminem, i
+ile dni przed nim ostrzegać. Za polem stoi, ile
+zostało; w oknie ostrzeżenia napis jest żółty,
+po terminie czerwony.
+
+Przegląd okresowy
+▕2027-03-15     ▦▏ due in 88 days
+Wzorcowanie suwmiarki
+▕2026-12-28     ▦▏ due in 11 days
+Ważność szkolenia
+▕2026-12-22     ▦▏ due in 5 days
+Termin działania CAPA
+▕2026-12-09     ▦▏ 8 days overdue

@@ -1,7 +1,7 @@
 # 0056 Kontrolki dla QMS.Studio: najpierw te, które wynikają wprost z normy (rozeznanie)
 
-Status: **rozeznanie** · 2026-12-21 (prośba Michała w sesji SFORM). Nic tu nie jest postanowione; wszystkie punkty
-to **[P]**. Nazwy elementów są robocze i nazywają znaczenie, nie wygląd (ADR 0002).
+Status: **rozeznanie, kroki 1–4 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
+punkty to **[P]**, dopóki Michał nie zatwierdzi przykładów. Nazwy elementów są robocze i nazywają znaczenie, nie wygląd (ADR 0002).
 
 ## Kontekst
 
@@ -39,6 +39,40 @@ w prawie każdym module, a z obecnych kontrolek nie da się tego dobrze złoży�
 
 Te pięć warto zrobić pierwsze: pojawiają się w większości modułów QMS i wynikają z wymagań normy (śledzenie,
 nadzór nad zmianami, kryteria przyjęcia, identyfikacja zmian, terminy).
+
+## Plan wdrożenia (2026-12-21)
+
+Michał (2026-12-21): „opracuj plan wdrożenia kilku pierwszych, wdroż i daj mi do zatwierdzenia w przykładach”.
+Kolejność od najmniejszego do największego; każdy krok kończy się przykładem na `/play/` w grupie „QMS: do
+zatwierdzenia” (pliki `cmd/sformdemo/gallery/qms-*.sform.xml`), testem z wymaganiem i wzorcem tekstowym.
+
+| Krok | Co | Stan | Wymaganie |
+|---|---|---|---|
+| 1 | termin: atrybut `due="N"` na `<date>` (`due.go`) | zrobione, czeka na zatwierdzenie | CTL-060 |
+| 2 | `<links>` (`links.go`) | zrobione, czeka na zatwierdzenie | CTL-061 |
+| 3 | `<lifecycle>` (`lifecycle.go`, etapy wspólne z `<stages>`) | zrobione, czeka na zatwierdzenie | CTL-062 |
+| 4 | `<diff>` (`diff.go`) | zrobione, czeka na zatwierdzenie | CTL-063 |
+| 5 | `<measurements>` | następna runda: wpisywanie wyników w tabeli i ocena na żywo potrzebują osobnego projektu (może jako opcja `<grid editing="always">`) | — |
+| 6 | `due` na kolumnie daty w `<grid>` | po zatwierdzeniu kroku 1 | — |
+
+Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z przykładami):
+
+- **Termin** to atrybut, nie element: `due="N"` (dni ostrzeżenia, 0 = tylko po terminie). Napis stoi za polem jak
+  jednostka i czytnik czyta go razem z polem; ton: zwykły, ostrzeżenie w oknie N dni (także „dziś”), błąd po
+  terminie. Nie idzie z `as="time"` ani z `precision`. Dzień liczy zegar biblioteki, więc podgląd w testach jest
+  stały, a w demo przykład „starzeje się” z dniami.
+- **`<links>`** dostaje listę od programu (`Links.Items`: rodzaj, numer, tytuł, stan, ton). Otwarcie zapisu woła
+  `onopen` z numerem w `Links.Chosen` (bez numeru wiersza w procedurze, żeby nie wiązać elementu z zasięgiem
+  wiersza tabeli); „Dodaj powiązanie” woła `onadd`, a wybór zapisu robi program (okno, lista wyboru).
+- **`<lifecycle>`**: etapy z pliku (`<item>`) albo od programu (`source`), bieżący w `Lifecycle.State`, przejścia
+  dozwolone teraz w `Lifecycle.Moves`. Kliknięcie przejścia, którego program nie dopuszcza, nic nie robi. Powód
+  zmiany i wpis do historii robi program (`Window.Ask`, `<history>`); w przykładzie historia stoi pod obiegiem.
+  Odpowiedź na pytanie otwarte nr 1: przejścia daje program, jak `Moves`, a nie usługa wołana przez bibliotekę.
+- **`<diff>`** liczy różnice w bibliotece (najdłuższy wspólny podciąg słów, przy iloczynie długości ponad
+  4 mln wiersz po wierszu, a dalej cały tekst jako zamiana), zamiast wołać godiffgo: biblioteka nie ma
+  zależności (K8). `as="inline"` albo `as="split"`.
+- Przycisk w środku elementu woła zdarzenie elementu przez wspólne `data-sf-act` i `data-sf-arg` w `sform.js`
+  (zamiast osobnego skryptu na każdy element).
 
 ## Dalej (z tego samego rozeznania, poza zakresem tego ADR)
 

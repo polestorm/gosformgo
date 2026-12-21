@@ -1,0 +1,15 @@
+/* Powiązane zapisy: rodzaj, numer, tytuł i stan w jednym wierszu; cały wiersz otwiera zapis. */
+.sf-links ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+.sf-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--sf-line);
+  border-radius: 6px; background: var(--sf-surface); color: var(--sf-text); font: inherit; text-align: left; }
+button.sf-link { cursor: pointer; }
+button.sf-link:hover:not(:disabled) { border-color: var(--sf-accent); }
+.sf-link-kind { flex: 0 0 11rem; color: var(--sf-muted); font-size: 0.9rem; }
+.sf-link-number { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sf-link-title { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.sf-link-state { margin-left: auto; font-size: 0.85rem; color: var(--tone-text, var(--tone, var(--sf-muted))); }
+.sf-links-none { color: var(--sf-muted); }
+.sf-link-add { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; padding: 0.2rem 0; border: 0; background: none;
+  color: var(--sf-accent); font: inherit; cursor: pointer; }
+.sf-link-add:disabled { color: var(--sf-off); cursor: default; }
+@media (max-width: 34rem) { .sf-link-kind { flex-basis: 100%; } }

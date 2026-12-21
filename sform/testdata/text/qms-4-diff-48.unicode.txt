@@ -1,0 +1,16 @@
+Różnice wersji
+══════════════
+
+Zmiana w procedurze (w wierszu)
+The [-quality inspector-]{+operator+} takes a
+sample [-once a shift-]{+every two hours+} and
+writes the result on the measurement sheet{+;
+the quality inspector checks the sheet once a
+shift+}.
+
+Ta sama zmiana obok siebie
+The [-quality inspector-]{+operator+} takes a
+sample [-once a shift-]{+every two hours+} and
+writes the result on the measurement sheet{+;
+the quality inspector checks the sheet once a
+shift+}.

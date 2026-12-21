@@ -91,6 +91,8 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 		{"unknown element", wrap(`<blink/>`), sform.CodeUnknownElement},
 		{"value out of its list", wrap(`<edit name="A" width="200px"/>`), sform.CodeBadValue},
 		{"missing name of the form", "<form>\n</form>", sform.CodeMissingAttribute},
+		{"due without a day", wrap(`<date name="A" as="time" due="3"/>`), sform.CodeConflict},
+		{"lifecycle without stages", wrap(`<lifecycle name="A"/>`), sform.CodeMissingAttribute},
 		{"duplicate name", wrap("<edit name=\"A\"/>\n<group caption=\"G\"><date name=\"A\"/></group>"), sform.CodeDuplicateName},
 	}
 	for _, c := range cases {

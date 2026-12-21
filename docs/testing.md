@@ -909,3 +909,13 @@ Rozmiar (M4, `-trimpath -ldflags="-s -w"`): program z samym `sform.Parse` 8,93 M
 Oba schematy dostały `xs:unique` na `<form>`. `tools/schemacheck` (goxsdgo v0.7.1, XSD 1.0) odrzuca tę samą nazwę
 w polu i w grupie, a wszystkie pliki repozytorium dalej przechodzą; `xsdcheck` (XSD 1.1): ten sam przypadek daje
 `sform.duplicate-name` w wierszu drugiej nazwy, jak parser (33 przypadki). Pozostałe testy bez zmian.
+
+## 2026-12-21: kontrolki QMS do zatwierdzenia (ADR 0056, kroki 1–4)
+
+`due` na `<date>`, `<links>`, `<lifecycle>`, `<diff>`. Testy `TestDue`, `TestLinks`, `TestLifecycle`, `TestDiff`
+(CTL-060–063); wzorce tekstowe czterech przykładów `qms-*` (zegar 2026-12-17) przejrzane; `xsdcheck` z dwoma nowymi
+przypadkami (35); schematy przegenerowane. Pierwszy przebieg `TestRandomForms` odrzucił polskie dane podglądu w tekście
+ASCII, więc dane przykładowe są po angielsku jak w `<history>`. Chrome (motyw ciemny, `/play/` na 8766): cztery
+przykłady w grupie „QMS: do zatwierdzenia”; termin z trzema tonami, kliknięcie powiązania woła `OpenRelated`,
+przejście woła `Move`; w różnicach w wierszu usunięte i wstawione słowo się stykały, dostały odstęp. Motywu jasnego
+nie oglądałam.

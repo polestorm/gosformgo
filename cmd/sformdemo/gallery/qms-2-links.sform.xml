@@ -1,0 +1,3 @@
+<form name="LinksForm" caption="Powiązane zapisy">
+  <links name="Related" caption="Zapisy powiązane z tą kartą" onopen="OpenRelated" onadd="AddRelated"/>
+</form>

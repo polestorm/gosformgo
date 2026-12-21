@@ -22,10 +22,12 @@ func init() {
 			{Test: `not(string(@as) = ('datetime', 'time') and @precision)`, Code: CodeConflict, Message: `a date with a time cannot have "precision"`},
 			{Test: `not(string(@as) = 'time' and (@min or @max))`, Code: CodeConflict, Message: `<date as="time"> cannot have "min" or "max"`},
 			{Test: `not(string(@as) = ('datetime', 'time') and @value and not(starts-with(string(@value), '{')))`, Code: CodeConflict, Message: `a date with a time takes its value from the program`},
+			{Test: `not(@due and (string(@as) = 'time' or @precision))`, Code: CodeConflict, Message: `due needs a day: not with as="time" nor with "precision"`},
 		},
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
 			"as": enum("date", "datetime", "time"), "step": intLit, // step: co ile minut podpowiadać
+			"due": intLit, // termin: ile dni przed nim ostrzegać (due.go)
 		}),
 		css: pickerCSS, js: pickerJS,
 		flow: true, control: true, leaf: true,
@@ -49,6 +51,9 @@ func init() {
 				if v, ok := n.attrs["value"]; ok && !v.Ref {
 					p.fail(n.Line, CodeConflict, "<date as=%q> takes its value from the program", as)
 				}
+			}
+			if _, ok := n.attrs["due"]; ok && (as == "time" || n.attrs["precision"].Raw != "") {
+				p.fail(n.Line, CodeConflict, `due needs a day: not with as="time" nor with "precision"`)
 			}
 		},
 		goType: reflect.TypeFor[Date](),
@@ -145,6 +150,8 @@ func problemDate(rt *Runtime, n *Node, value string) string {
 
 func inputDate(r *renderer, ct control) {
 	n := ct.n
+	note, tone := r.due(n, ct.value)
+	ct.unit = note != "" // napis terminu stoi za polem jak jednostka i czytnik czyta go razem z polem
 	typ, low, high := "date", r.text(n, "min"), r.text(n, "max")
 	switch {
 	case r.lit(n, "as") == "datetime":
@@ -172,6 +179,12 @@ func inputDate(r *renderer, ct control) {
 		r.tag("input", with(r.common(ct), on("readonly", ct.readonly), a("type", typ),
 			a("class", "sf-input sf-date"), opt("value", ct.value), opt("min", low), opt("max", high), opt("step", step))...)
 	})
+	if note != "" {
+		r.b.WriteString(" ")
+		r.tag("span", a("class", "sf-due sf-tone-"+tone), a("id", ct.id+"-unit"))
+		r.esc(note)
+		r.end("span")
+	}
 	r.b.WriteString("\n")
 }
 
@@ -184,8 +197,13 @@ func textDate(t *texter, ct control, w int, c textCtx) block {
 	case "time":
 		size, mark = chars(5), t.g.time
 	}
+	room := w
 	if n.attrs["width"].Raw == "" && !c.fill {
 		w = min(size, w)
 	}
-	return block{t.box(ct, ct.value, w, false, mark)}
+	out := t.box(ct, ct.value, w, false, mark)
+	if note, _ := t.due(n, ct.value); note != "" && cells(out)+1+cells(note) <= room {
+		out += " " + note
+	}
+	return block{out}
 }

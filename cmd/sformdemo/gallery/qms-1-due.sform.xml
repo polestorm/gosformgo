@@ -1,0 +1,7 @@
+<form name="DueForm" caption="Termin na dacie">
+  <note>Atrybut due="dni" mówi, że data jest terminem, i ile dni przed nim ostrzegać. Za polem stoi, ile zostało; w oknie ostrzeżenia napis jest żółty, po terminie czerwony.</note>
+  <date name="Review" caption="Przegląd okresowy" value="2027-03-15" due="30"/>
+  <date name="Calibration" caption="Wzorcowanie suwmiarki" value="2026-12-28" due="14"/>
+  <date name="Training" caption="Ważność szkolenia" value="2026-12-22" due="7"/>
+  <date name="Action" caption="Termin działania CAPA" value="2026-12-09" due="7"/>
+</form>

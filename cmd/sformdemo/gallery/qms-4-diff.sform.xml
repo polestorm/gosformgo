@@ -1,0 +1,4 @@
+<form name="DiffForm" caption="Różnice wersji">
+  <diff name="Procedure" caption="Zmiana w procedurze (w wierszu)"/>
+  <diff name="Side" caption="Ta sama zmiana obok siebie" as="split"/>
+</form>

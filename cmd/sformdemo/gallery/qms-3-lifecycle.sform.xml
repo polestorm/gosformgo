@@ -1,0 +1,10 @@
+<form name="LifecycleForm" caption="Obieg zapisu">
+  <lifecycle name="Flow" caption="Działanie korygujące" onmove="Move">
+    <item value="draft" caption="Projekt"/>
+    <item value="review" caption="Do zatwierdzenia"/>
+    <item value="doing" caption="W realizacji"/>
+    <item value="check" caption="Sprawdzenie skuteczności"/>
+    <item value="closed" caption="Zamknięte"/>
+  </lifecycle>
+  <history name="History" caption="Historia"/>
+</form>

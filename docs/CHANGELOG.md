@@ -179,6 +179,12 @@
   `github.com/polestorm/gosformgo/xsdcheck` (goxsdgo v0.8.0 with its XSD 1.1 module) gives `Enable`, which
   hooks it into `Parse` through `sform.UseSchemaChecker`, and `Check`. The library itself still has no
   dependencies; a program that does not import the module carries no validator. New error code `sform.schema`.
+- Controls for quality management (ADR 0056), shown on `/play/` under "QMS": `due="N"` on `<date>` says how many
+  days are left before a due date or how late it is, warning N days before and in red after; `<links>` lists related
+  records (`Links`, `onopen`, `onadd`); `<lifecycle>` shows the stages of a record with the moves the program allows
+  now (`Lifecycle`, `onmove`); `<diff>` shows what changed between two versions of a text, word by word, inline or
+  side by side (`Diff`, `as="split"`). A button inside an element can now raise the element's own event
+  (`data-sf-act`).
 - Both schemas reject a control name used twice in a form (`xs:unique` on `<form>`); names that belong to a grid row
   stay with the parser.
 

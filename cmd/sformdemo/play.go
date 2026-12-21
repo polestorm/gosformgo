@@ -31,6 +31,7 @@ var galleryFiles embed.FS
 type playSample struct {
 	name string
 	text []byte
+	file string // plik galerii; pusty dla formularzy programu
 }
 
 // gallerySamples to formularze pokazujące kontrolki, w kolejności nazw plików; tytuł jest w formularzu.
@@ -42,25 +43,25 @@ var gallerySamples = func() []playSample {
 		text, err := galleryFiles.ReadFile("gallery/" + f.Name())
 		must(err)
 		caption, _ := parse(text).Root.Attr("caption")
-		out = append(out, playSample{caption.Raw, text})
+		out = append(out, playSample{caption.Raw, text, f.Name()})
 	}
 	return out
 }()
 
 // demoSamples to formularze programu demonstracyjnego; tutaj bez swoich procedur.
 var demoSamples = []playSample{
-	{"Klient", customerForm},
-	{"Faktura", invoiceForm},
-	{"Lista faktur", invoicesForm},
-	{"Struktura", unitsForm},
-	{"Plan audytów", planForm},
-	{"Niezgodność", nonconformityForm},
-	{"Certyfikat", certificateForm},
-	{"Menu", menuForm},
+	{"Klient", customerForm, ""},
+	{"Faktura", invoiceForm, ""},
+	{"Lista faktur", invoicesForm, ""},
+	{"Struktura", unitsForm, ""},
+	{"Plan audytów", planForm, ""},
+	{"Niezgodność", nonconformityForm, ""},
+	{"Certyfikat", certificateForm, ""},
+	{"Menu", menuForm, ""},
 }
 
 // trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
-var trialSamples = []playSample{{"Próba skrótów", keysForm}}
+var trialSamples = []playSample{{"Próba skrótów", keysForm, ""}}
 
 // playThemes to style do wyboru: wbudowane w bibliotekę; pierwszy idzie za ustawieniem systemu.
 var playThemes = sform.Themes("pl")
@@ -269,7 +270,15 @@ func playPage(theme string) []byte {
 			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\"%s>%s</button>\n", first+i, live, html.EscapeString(s.name))
 		}
 	}
-	group("Kontrolki", 0, gallerySamples, false)
+	// Propozycje do zatwierdzenia (pliki qms-*) stoją osobno, za resztą galerii; nazwy plików układają je na końcu.
+	k := len(gallerySamples)
+	for k > 0 && strings.HasPrefix(gallerySamples[k-1].file, "qms-") {
+		k--
+	}
+	group("Kontrolki", 0, gallerySamples[:k], false)
+	if k < len(gallerySamples) {
+		group("QMS: do zatwierdzenia", k, gallerySamples[k:], false)
+	}
 	group("Formularze programu", len(gallerySamples), demoSamples, true)
 	group("Próby", len(gallerySamples)+len(demoSamples), trialSamples, false)
 	page, _ := playFiles.ReadFile("play/play.html")

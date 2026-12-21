@@ -1,0 +1,10 @@
+/* Różnice dwóch wersji: usunięte przekreślone na czerwono, wstawione podkreślone na zielono. */
+.sf-diff-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.sf-diff del { color: var(--sf-err); background: color-mix(in srgb, var(--sf-err) 12%, transparent); text-decoration: line-through; }
+.sf-diff ins { color: var(--sf-text); background: color-mix(in srgb, var(--sf-ok) 18%, transparent); text-decoration: underline; text-decoration-color: var(--sf-ok); }
+.sf-diff-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.sf-diff-side { margin-bottom: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--sf-muted); }
+.sf-diff-inline, .sf-diff-old, .sf-diff-new { padding: 0.5rem 0.7rem; border: 1px solid var(--sf-line); border-radius: 6px; background: var(--sf-surface); }
+.sf-diff-same { color: var(--sf-muted); }
+@media (max-width: 34rem) { .sf-diff-split { grid-template-columns: minmax(0, 1fr); } }
+.sf-diff-inline del + ins { margin-left: 0.3em; } /* odstęp tylko dla oka: usunięte i wstawione nie zlewają się w jedno słowo */

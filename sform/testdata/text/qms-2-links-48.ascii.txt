@@ -1,0 +1,11 @@
+Powiązane zapisy
+================
+
+Zapisy powiązane z tą kartą
+- Cause: NC-2026-014 Housing cracked in the drop
+  test [Closed]
+- Corrective action: CAPA-2026-006 New housing
+  material [In progress]
+- Change: CHG-2026-021 Housing drawing, revision
+  C [Draft]
+[+ Add a related record]

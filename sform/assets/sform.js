@@ -312,6 +312,14 @@
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
+  // Przycisk wewnątrz elementu, który sam obsługuje swoje zdarzenie (powiązania, przejścia obiegu): data-sf-act
+  // to klucz elementu, data-sf-arg treść zdarzenia.
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("button[data-sf-act]");
+    if (!button || !form.contains(button) || button.disabled) return;
+    send({ kind: "element", name: button.getAttribute("data-sf-act"), arg: button.getAttribute("data-sf-arg") || "" }, button);
+  });
+
   // Zdarzenia wspólne (ADR 0045): kliknięcie, wejście, wyjście i najechanie idą tylko do elementów, których
   // program słucha; ich listę formularz niesie w data-sf-on (klucz → zdarzenia).
   var listenText = null, listenMap = {};

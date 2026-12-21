@@ -202,3 +202,6 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 .sf-field.sf-above { display: block; grid-column: 1 / -1; }
 .sf-field.sf-above > .sf-label { display: block; margin-bottom: 0.25rem; }
 .sf-cell.sf-above { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+/* Termin na dacie (due): ile zostało, z tonem jak notatka. */
+.sf-due { color: var(--sf-muted); font-size: 0.9rem; white-space: nowrap; }
+.sf-due:is(.sf-tone-warning, .sf-tone-danger) { color: var(--tone-text, var(--tone)); font-weight: 600; }

@@ -1,0 +1,3 @@
+/* Obieg zapisu: etapy jak <stages>, pod nimi przejścia dozwolone teraz. */
+.sf-moves { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.sf-move:is(.sf-tone-success, .sf-tone-danger, .sf-tone-warning, .sf-tone-info) { border-color: var(--tone); color: var(--tone-text, var(--tone)); }
