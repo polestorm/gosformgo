@@ -47,8 +47,15 @@ Rozróżnienie, które z tego wyszło:
    początku), są poprawną wartością atrybutu. Typ każdej wartości sprawdza XSD 1.1 przez przypisanie typu według
    warunku (`xs:alternative` z testem `@name = '…'`), które obsługuje goxsdgo z goxpath3go.
 
+6. **[U] Plik danych to `*.sdata.xml`** (Michał, 2026-12-22). **[U] Przestrzeń nazw obejmuje tylko dane**: kontener
+   `<data>` deklaruje ją jako domyślną, więc należą do niej `<value>` i to, co w środku (`<field>`, `<row>`), a nic
+   poza nim; ten sam zapis w osobnym pliku i jako element w pliku formularza, gdzie elementy szablonu zostają bez
+   przestrzeni nazw, a walidator sprawdza każdą część jej schematem. Atrybut `form` na `<data>` ma tylko osobny plik.
+   **[P]** Adres przestrzeni: `urn:polestorm:sform:data` (nazwa, nie adres w sieci, niezależna od domeny).
+7. **[P] Pola tabeli, drzewa i wyboru zapisu** jako `<field name="…">`, z tego samego powodu co `<value name>`:
+   kolumny z obcych baz mają nazwy, które nie są nazwami elementów XML.
+
 ## Do ustalenia
 
-- przestrzeń nazw i rozszerzenie pliku danych (np. `*.sdata.xml`);
 - kształt danych każdej kontrolki w rejestrze, z którego wynikają czytanie, zapis i schemat;
 - pierwszy krok: dane przykładów z galerii przeniesione z zaczepów `preview` w Go do plików danych.
