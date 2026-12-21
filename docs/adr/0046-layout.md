@@ -54,8 +54,12 @@ kontenera.
 
    Kolejność „najpierw w dół, potem następna kolumna” (układ gazetowy) odłożona; gdy będzie potrzebna, dojdzie jako
    kolejna wartość `layout`.
-6. **[U] Szerokości w rzędzie** (Michał, 2026-12-20): bez `grow` dzieci dzielą szerokość po równo; gdy któreś ma
-   `grow`, pozostałe biorą tyle, ile potrzebują, a dzieci z `grow` dzielą resztę. `width="narrow|wide"` bez zmian.
+6. **[U] Szerokości w rzędzie** (Michał, 2026-12-20): bez `width="fill"` dzieci dzielą szerokość po równo; gdy
+   któreś ma `width="fill"`, pozostałe biorą tyle, ile potrzebują, a dzieci z `fill` dzielą resztę. `width="narrow|wide"`
+   bez zmian. **[U] 2026-12-21**: dawny atrybut `grow="true"` stał się wartością `width="fill"` (jedna lista wartości
+   szerokości wyklucza bezsensowne `width="narrow" grow="true"`); odrzucone `width="auto"` (w CSS i Delphi znaczy
+   „tyle, ile treść”), `wide="true"` (myli się z `width="wide"`), `width="max"` i `width="greedy"` (żargon, a kilka
+   „zachłannych” dzieli się resztą po równo).
    Z `fixed="true"` żadne dziecko nie schodzi poniżej swojej najmniejszej szerokości.
 7. **[U] Miejsce tytułu: `captions="beside|above"`, dziedziczony w dół jak `update`** (Michał, 2026-12-20). Znaczenie
    jest jedno: „tytuły kontrolek od tego miejsca w dół stoją tu”; na kontrolce dotyczy jej samej. Własnego tytułu
@@ -92,7 +96,7 @@ kontenera.
 13. **[U] `<form width="full">`: cała szerokość okna** (Michał przez SLOGIC, 2026-12-21: okno listy faktur w programie
     biurkowym zajmowało „raptem 1/3 szerokości”). Trzeci stopień obok domyślnego (44rem) i `wide` (62rem): formularz
     bez limitu, z marginesem 1,5rem po bokach, rośnie z oknem. Rośnie tylko to, co ma z tego pożytek (tabela z kolumną
-    `grow`, podział, rząd grup, kalendarz); kolumna pól (`.sf-fields`) zachowuje limit zwykłego formularza (42rem),
+    `width="fill"`, podział, rząd grup, kalendarz); kolumna pól (`.sf-fields`) zachowuje limit zwykłego formularza (42rem),
     bo pole edycji na całą szerokość szerokiego ekranu trudno czytać. Pasek narzędzi okna i komunikat stają w tej
     samej linii co formularz; pasek aplikacji i tak ma całą szerokość. W oknie modalnym: szerokość okna bez 3rem.
     Limit zależny od treści (np. sam `:has(.sf-grid)`) odrzucony: zmieniałby układ, gdy program pokaże albo ukryje
@@ -119,4 +123,4 @@ kontenera.
   `layout` na `tabbed` otwiera się więc karta z kursorem (pkt 4).
 - **[P] Odstępstwa na razie:** `fixed="true"` nie zmienia jeszcze paska kart na stronie (napisy zawijają się jak bez
   niego); karta z pojedynczą kontrolką pokazuje jej tytuł dwa razy (na karcie i przy polu). Odbiorca tekstowy dzieli
-  rząd na kolumny po co najmniej 18 rem bez względu na `grow`.
+  rząd na kolumny po co najmniej 18 rem bez względu na `width="fill"`.

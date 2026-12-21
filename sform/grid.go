@@ -269,7 +269,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 			continue
 		}
 		switch key {
-		case "name", "value", "visible", "enabled", "readonly", "width", "grow", "caption", "onchange", "lines", "secret", "as", "required", "hint", "onclick", "onenter", "onexit", "onhover", "multiple", "unit", "display", "vertical", "ticks":
+		case "name", "value", "visible", "enabled", "readonly", "width", "caption", "onchange", "lines", "secret", "as", "required", "hint", "onclick", "onenter", "onexit", "onhover", "multiple", "unit", "display", "vertical", "ticks":
 			continue
 		}
 		if _, own := columnAttrs[key]; !own {

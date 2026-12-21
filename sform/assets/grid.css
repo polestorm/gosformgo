@@ -6,7 +6,7 @@
 .sf-grid td { padding: 0.25rem 0.2rem; vertical-align: top; }
 .sf-grid th:first-child, .sf-grid td:first-child { padding-left: 0.75rem; }
 .sf-grid th:last-child, .sf-grid td:last-child { padding-right: 0.75rem; }
-.sf-grid th.sf-grow { width: 100%; }
+.sf-grid th.sf-fill { width: 100%; }
 .sf-grid td .sf-input { width: 100%; min-width: 5.5rem; }
 .sf-grid td .sf-select { min-width: 4.5rem; }
 .sf-grid tbody tr:last-child td { padding-bottom: 0.6rem; }

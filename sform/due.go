@@ -6,13 +6,13 @@ import (
 	"time"
 )
 
-// Termin na dacie (ADR 0056 pkt 5): due="14" mówi, że data jest terminem, i ile dni przed nim ostrzegać. Za polem
-// stoi, ile zostało („za 3 dni”, „termin jutro”) albo o ile termin minął, z tonem: ostrzeżenie w oknie due dni,
+// Termin na dacie (ADR 0056 pkt 5): duedays="14" mówi, że data jest terminem, i ile dni przed nim ostrzegać. Za polem
+// stoi, ile zostało („za 3 dni”, „termin jutro”) albo o ile termin minął, z tonem: ostrzeżenie w oknie duedays dni,
 // błąd po terminie. Dzień liczy zegar biblioteki (clock), więc podgląd w testach jest stały.
 
-// dueNote daje napis i ton terminu; pusty napis, gdy pole jest puste albo element nie ma due.
+// dueNote daje napis i ton terminu; pusty napis, gdy pole jest puste albo element nie ma duedays.
 func dueNote(n *Node, value string, loc locale) (string, string) {
-	raw, ok := n.attrs["due"]
+	raw, ok := n.attrs["duedays"]
 	if !ok || value == "" {
 		return "", ""
 	}
@@ -56,14 +56,14 @@ func (r *renderer) due(n *Node, value string) (string, string) { return dueNote(
 
 func (t *texter) due(n *Node, value string) (string, string) { return dueNote(n, value, t.st.loc()) }
 
-// cellDue daje napis terminu komórki tabeli: kolumna type="date" z due i pole wiersza z datą (ADR 0056 krok 6).
+// cellDue daje napis terminu komórki tabeli: kolumna type="date" z duedays i pole wiersza z datą (ADR 0056 krok 6).
 func (rt *Runtime) cellDue(grid *Node, row int, field string) (string, string) {
 	col := columnOf(grid, field)
 	if col == nil || len(col.Children) != 1 {
 		return "", ""
 	}
 	ed := col.Children[0]
-	raw, ok := ed.attrs["due"]
+	raw, ok := ed.attrs["duedays"]
 	if !ok {
 		return "", ""
 	}

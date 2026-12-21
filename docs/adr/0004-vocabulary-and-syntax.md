@@ -22,7 +22,7 @@ Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez w
 17. **Słownik użyty w przykładach:** `form`, `tabs`/`tab`, `fields`, `group`, `row`, `split`, `buttons`,
     `edit`, `number`, `date`, `check`, `choice`, `button`, `note`, `output`, `grid`/`column`,
     `actions`/`action`, `menu`/`submenu`/`menuitem`, `toolbar`, `separator`, `status`.
-    Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines`.
+    Wskazówki układu, które wystarczyły w trzech przykładach: `as`, `width`, `grow`, `columns`, `lines` (`grow` to od 2026-12-21 `width="fill"`, ADR 0046 pkt 6).
     Rozstrzygnięcia Michała z 2026-12-17: **[U] menu tak, przed v0.1.0** (`menu`/`submenu`/`menuitem`, `separator`;
     wykonane, ADR 0037), **[U] pasek narzędzi `toolbar`** zaraz po menu (wykonane, ADR 0038); **[U] `split` i `status`** przed v0.1.0
     (wykonane, ADR 0039); `output` bez decyzji (dziś zastępują go `readonly` i komunikaty).

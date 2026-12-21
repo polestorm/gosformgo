@@ -257,7 +257,7 @@ func attrs(groups ...map[string]attrSpec) map[string]attrSpec {
 var stateAttrs = map[string]attrSpec{"name": name, "visible": boolRef}
 
 // Wskazówki układu: opt-in, tylko nazwane wartości (ustalenia, pkt 4).
-var hints = map[string]attrSpec{"width": enum("narrow", "wide"), "grow": boolLit}
+var hints = map[string]attrSpec{"width": enum("narrow", "wide", "fill")}
 
 // Atrybuty wspólne kontrolek z wartością.
 var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{

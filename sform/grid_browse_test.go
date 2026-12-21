@@ -12,7 +12,7 @@ import (
 
 const listForm = `<form name="ListForm">
   <grid name="Items" caption="Faktury" sortable="true" pagesize="3" enabled="{Unlocked}" onopen="ItemOpen" onselect="ItemSelect">
-    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Name" caption="Nazwa" width="fill"/>
     <column field="Issued" caption="Data" sorted="desc"/>
     <column field="Amount" caption="Kwota" sortable="false"/>
     <column field="Paid" caption="Zapłacona" visible="{ShowPaid}"/>
@@ -114,7 +114,7 @@ func TestBrowseGridShowsRowsOfTheSource(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<caption>Faktury</caption>`,
-		`<th scope="col" class="sf-grow" aria-sort="none"><button type="button" class="sf-sort" data-sf-sort="Name">Nazwa</button></th>`,
+		`<th scope="col" class="sf-fill" aria-sort="none"><button type="button" class="sf-sort" data-sf-sort="Name">Nazwa</button></th>`,
 		`<th scope="col" class="sf-date" aria-sort="descending"><button type="button" class="sf-sort" data-sf-sort="Issued">Data</button></th>`,
 		`<th scope="col" class="sf-num">Kwota</th>`, // sortable="false": bez przycisku
 		`<tr data-sf-row="1" id="sf-ListForm-Items-row-1" tabindex="0"><td>alfa</td><td class="sf-date">05.12.2026</td><td class="sf-num">20</td><td class="sf-mark"><span class="sf-bool"><span class="sf-hidden-text">nie</span></span></td>`,

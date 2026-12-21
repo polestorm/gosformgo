@@ -1,7 +1,7 @@
 Termin na dacie
 ═══════════════
 
-Atrybut due="dni" mówi, że data jest terminem, i
+Atrybut duedays mówi, że data jest terminem, i
 ile dni przed nim ostrzegać. Za polem stoi, ile
 zostało; w oknie ostrzeżenia napis jest
 pomarańczowy, po terminie czerwony.
@@ -15,7 +15,7 @@ Ważność szkolenia
 Termin działania CAPA
 ▕2026-12-09     ▦▏ 8 days overdue
 
-To samo w kolumnie tabeli: due na kolumnie
+To samo w kolumnie tabeli: duedays na kolumnie
 type="date".
 
 Przyrządy do wzorcowania

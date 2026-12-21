@@ -307,11 +307,12 @@ func (r *renderer) part(n *Node, name, tag, class string, draw func()) {
 // sizing zamienia wskazówki układu na klasy; liczb w pliku formularza nie ma.
 func (r *renderer) sizing(n *Node) string {
 	class := ""
-	if w := r.lit(n, "width"); w != "" {
+	switch w := r.lit(n, "width"); w {
+	case "":
+	case "fill":
+		class += " sf-fill" // zajmuje miejsce, które zostało po pozostałych
+	default:
 		class += " sf-w-" + w
-	}
-	if r.lit(n, "grow") == "true" {
-		class += " sf-grow"
 	}
 	return class
 }

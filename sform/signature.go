@@ -88,7 +88,7 @@ func covered(n *Node) []string {
 
 func init() {
 	base := attrs(valueControl, map[string]attrSpec{"name": required(name), "meaning": textRef, "covers": textLit, "onsign": required(event)})
-	for _, key := range []string{"update", "onchange", "grow"} {
+	for _, key := range []string{"update", "onchange"} {
 		delete(base, key)
 	}
 	register("signature", &element{

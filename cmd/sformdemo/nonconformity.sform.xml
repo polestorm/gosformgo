@@ -39,7 +39,7 @@
     </group>
     <group caption="Działania" icon="task" visible="{IsHeld}">
       <grid name="Actions" caption="Korekcje i działania korygujące" readonly="{IsClosed}" editable="true" insertable="true" deletable="true" onnewrow="ActionNew" ondelete="ActionDelete">
-        <column field="What" caption="Działanie" grow="true" required="true"/>
+        <column field="What" caption="Działanie" width="fill" required="true"/>
         <column field="Kind" caption="Rodzaj" type="choice" source="ActionKinds" required="true"/>
         <column field="Person" caption="Odpowiada" type="choice" source="People" required="true"/>
         <column field="Due" caption="Termin" type="date" required="true" min="{DetectedDay}"/>

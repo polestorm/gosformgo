@@ -22,12 +22,12 @@ func init() {
 			{Test: `not(string(@as) = ('datetime', 'time') and @precision)`, Code: CodeConflict, Message: `a date with a time cannot have "precision"`},
 			{Test: `not(string(@as) = 'time' and (@min or @max))`, Code: CodeConflict, Message: `<date as="time"> cannot have "min" or "max"`},
 			{Test: `not(string(@as) = ('datetime', 'time') and @value and not(starts-with(string(@value), '{')))`, Code: CodeConflict, Message: `a date with a time takes its value from the program`},
-			{Test: `not(@due and (string(@as) = 'time' or @precision))`, Code: CodeConflict, Message: `due needs a day: not with as="time" nor with "precision"`},
+			{Test: `not(@duedays and (string(@as) = 'time' or @precision))`, Code: CodeConflict, Message: `duedays needs a day: not with as="time" nor with "precision"`},
 		},
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
 			"as": enum("date", "datetime", "time"), "step": intLit, // step: co ile minut podpowiadać
-			"due": intLit, // termin: ile dni przed nim ostrzegać (due.go)
+			"duedays": intLit, // termin: ile dni przed nim ostrzegać (due.go)
 		}),
 		css: pickerCSS, js: pickerJS,
 		flow: true, control: true, leaf: true,
@@ -52,8 +52,8 @@ func init() {
 					p.fail(n.Line, CodeConflict, "<date as=%q> takes its value from the program", as)
 				}
 			}
-			if _, ok := n.attrs["due"]; ok && (as == "time" || n.attrs["precision"].Raw != "") {
-				p.fail(n.Line, CodeConflict, `due needs a day: not with as="time" nor with "precision"`)
+			if _, ok := n.attrs["duedays"]; ok && (as == "time" || n.attrs["precision"].Raw != "") {
+				p.fail(n.Line, CodeConflict, `duedays needs a day: not with as="time" nor with "precision"`)
 			}
 		},
 		goType: reflect.TypeFor[Date](),

@@ -17,7 +17,7 @@
       <edit name="Street" caption="Ulica i numer"/>
       <row caption="Kod i miejscowość">
         <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
-        <edit name="City" grow="true"/>
+        <edit name="City" width="fill"/>
       </row>
       <edit name="Email" caption="E-mail" format="email"/>
       <edit name="Phone" caption="Telefon" format="phone"/>

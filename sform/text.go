@@ -145,7 +145,7 @@ type block []string
 type textCtx struct {
 	fields bool // w siatce pól: etykietę rysuje siatka
 	row    bool // w wierszu: pole ma naturalną szerokość
-	fill   bool // w wierszu: pole grow dostało wolne miejsce i zajmuje całe w
+	fill   bool // w wierszu: pole z width="fill" dostało wolne miejsce i zajmuje całe w
 }
 
 type texter struct {

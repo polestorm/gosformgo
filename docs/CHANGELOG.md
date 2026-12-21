@@ -192,6 +192,8 @@
   application; `App.SettingsOwner` keeps settings under a person rather than under a browser session; `Window.Owner` gives the owner of a window, as `Create.Owner` does.
 - Text in the warning tone (deadlines, notes, verdicts, states) is a clear orange in every built-in look, set by
   `--sf-warn-text`, instead of a brownish mix with the text colour that looked close to the red of errors.
+- Renamed attributes (ADR 0046 pt 6, ADR 0056): `grow="true"` is now `width="fill"`, and `due="N"` on `<date>` and on
+  a date column is now `duedays="N"`. The old names are refused.
 - `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
   `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user

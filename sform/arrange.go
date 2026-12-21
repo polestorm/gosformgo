@@ -162,12 +162,12 @@ func (r *renderer) arrangeAs(owner *Node, kids []*Node, layout string, c ctx) {
 	}
 }
 
-// side: dzieci obok siebie. Bez grow dzielą szerokość po równo i zawijają się poniżej najmniejszej szerokości;
-// z grow pozostałe biorą tyle, ile potrzebują. Pola stoją z tytułem w swojej komórce.
+// side: dzieci obok siebie. Bez width="fill" dzielą szerokość po równo i zawijają się poniżej najmniejszej
+// szerokości; gdy któreś ma width="fill", pozostałe biorą tyle, ile potrzebują. Pola stoją z tytułem w swojej komórce.
 func (r *renderer) side(kids []*Node, fixed bool, c ctx) {
 	class := "sf-hz"
-	if slices.ContainsFunc(kids, func(k *Node) bool { return k.attrs["grow"].Raw == "true" }) {
-		class += " sf-hz-grow"
+	if slices.ContainsFunc(kids, func(k *Node) bool { return k.attrs["width"].Raw == "fill" }) {
+		class += " sf-hz-fill"
 	}
 	if fixed {
 		class += " sf-fixed"

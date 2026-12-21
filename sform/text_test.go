@@ -309,7 +309,7 @@ func TestTextFootnotes(t *testing.T) {
 // REQ: TXT-004
 func TestTextRowShrinks(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="RowShrink"><row>
-  <edit name="Code" caption="Kod" width="narrow"/><edit name="City" caption="Miasto" grow="true"/><edit name="Street" caption="Ulica"/>
+  <edit name="Code" caption="Kod" width="narrow"/><edit name="City" caption="Miasto" width="fill"/><edit name="Street" caption="Ulica"/>
 </row></form>`))
 	if err != nil {
 		t.Fatal(err)

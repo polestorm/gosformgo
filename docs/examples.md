@@ -24,7 +24,7 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
       <edit name="Street" caption="Ulica i numer"/>
       <row caption="Kod i miejscowość">
         <edit name="PostalCode" format="postal-code-pl" width="narrow"/>
-        <edit name="City" grow="true"/>
+        <edit name="City" width="fill"/>
       </row>
       <edit name="Email" caption="E-mail" format="email"/>
       <edit name="Phone" caption="Telefon"/>
@@ -56,7 +56,7 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
   </group>
 
   <grid name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" caption="Nazwa" grow="true" required="true"/>
+    <column field="Name" caption="Nazwa" width="fill" required="true"/>
     <column field="Quantity" caption="Ilość" type="number" decimals="3" min="0"/>
     <column field="Unit" caption="J.m." type="choice" source="Units"/>
     <column field="NetPrice" caption="Cena netto" type="number" decimals="2"/>
@@ -116,13 +116,13 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
     <button action="Edit"/>
     <button action="Delete"/>
     <separator/>
-    <edit name="Search" placeholder="Szukaj nazwy lub NIP" grow="true" update="typing" onchange="FilterChange"/>
+    <edit name="Search" placeholder="Szukaj nazwy lub NIP" width="fill" update="typing" onchange="FilterChange"/>
     <check name="OnlyActive" caption="Tylko aktywni" value="true" onchange="FilterChange"/>
   </toolbar>
 
   <split>
     <grid name="Customers" source="Customers" selected="Selected" readonly="true" onactivate="EditExecute">
-      <column field="Name" caption="Nazwa" grow="true"/>
+      <column field="Name" caption="Nazwa" width="fill"/>
       <column field="NIP" caption="NIP"/>
       <column field="City" caption="Miejscowość"/>
       <column field="Since" caption="Klient od" type="date"/>

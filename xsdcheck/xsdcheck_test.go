@@ -93,7 +93,7 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 		{"missing name of the form", "<form>\n</form>", sform.CodeMissingAttribute},
 		{"wizard with a neighbour", wrap(`<edit name="E"/><wizard name="W"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard>`), sform.CodeConflict},
 		{"wizard with one page", wrap(`<wizard name="W"><page name="P1" caption="1"/></wizard>`), sform.CodeMissingAttribute},
-		{"due without a day", wrap(`<date name="A" as="time" due="3"/>`), sform.CodeConflict},
+		{"due without a day", wrap(`<date name="A" as="time" duedays="3"/>`), sform.CodeConflict},
 		{"lifecycle without stages", wrap(`<lifecycle name="A"/>`), sform.CodeMissingAttribute},
 		{"duplicate name", wrap("<edit name=\"A\"/>\n<group caption=\"G\"><date name=\"A\"/></group>"), sform.CodeDuplicateName},
 	}

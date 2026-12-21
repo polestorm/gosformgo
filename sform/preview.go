@@ -319,7 +319,7 @@ func (p *previewer) fill(v reflect.Value, c rowColumn, i int) {
 		v.Set(reflect.ValueOf(NewDecimal(int64(i*7%10+1), 0)))
 	case v.Type() == timeType:
 		y, m, d := p.now.Date()
-		if c.editor != nil && c.editor.attrs["due"].Raw != "" {
+		if c.editor != nil && c.editor.attrs["duedays"].Raw != "" {
 			d -= 4 // kolumna terminów: pierwsze wiersze po terminie, żeby podgląd pokazał wszystkie tony
 		}
 		v.Set(reflect.ValueOf(time.Date(y, m, d+i*3, 0, 0, 0, 0, time.Local)))

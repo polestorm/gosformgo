@@ -43,7 +43,7 @@ func renderRow(r *renderer, n *Node, c ctx) {
 }
 
 // textRow: komórki obok siebie jak flex na stronie: za szeroki wiersz najpierw zwęża pola bez stałej szerokości,
-// a dopiero to, co nie mieści się nawet wtedy, idzie do następnego wiersza; pole grow bierze wolne miejsce.
+// a dopiero to, co nie mieści się nawet wtedy, idzie do następnego wiersza; pole z width="fill" bierze wolne miejsce.
 func textRow(t *texter, n *Node, w int, c textCtx) block {
 	inner := textCtx{row: true}
 	var kids []*Node
@@ -62,8 +62,8 @@ func textRow(t *texter, n *Node, w int, c textCtx) block {
 			used += gap + width(parts[k])
 			k++
 		}
-		for i := range k { // wolne miejsce w tym wierszu dostaje pole grow
-			if kids[i].attrs["grow"].Raw == "true" && used < w {
+		for i := range k { // wolne miejsce w tym wierszu dostaje pole z width="fill"
+			if kids[i].attrs["width"].Raw == "fill" && used < w {
 				parts[i] = t.node(kids[i], width(parts[i])+w-used, textCtx{row: true, fill: true})
 				break
 			}

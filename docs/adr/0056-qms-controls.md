@@ -48,19 +48,19 @@ zatwierdzenia” (pliki `cmd/sformdemo/gallery/qms-*.sform.xml`), testem z wymag
 
 | Krok | Co | Stan | Wymaganie |
 |---|---|---|---|
-| 1 | termin: atrybut `due="N"` na `<date>` (`due.go`) | zrobione, czeka na zatwierdzenie | CTL-060 |
+| 1 | termin: atrybut `duedays="N"` na `<date>` (`due.go`) | zrobione, czeka na zatwierdzenie | CTL-060 |
 | 2 | `<links>` (`links.go`) | zrobione, czeka na zatwierdzenie | CTL-061 |
 | 3 | `<lifecycle>` (`lifecycle.go`, etapy wspólne z `<stages>`) | zrobione, czeka na zatwierdzenie | CTL-062 |
 | 4 | `<diff>` (`diff.go`) | zrobione, czeka na zatwierdzenie | CTL-063 |
 | 5 | `<measurements>` (`measurements.go`) | zrobione, czeka na zatwierdzenie | CTL-064 |
-| 6 | `due` na kolumnie `type="date"` w `<grid>` (`due.go`, `cellDue`) | zrobione, czeka na zatwierdzenie | CTL-060 |
+| 6 | `duedays` na kolumnie `type="date"` w `<grid>` (`due.go`, `cellDue`) | zrobione, czeka na zatwierdzenie | CTL-060 |
 | 7 | `<tiles>`, wskaźniki (`tiles.go`) | zrobione, czeka na zatwierdzenie | CTL-065 |
 | 8 | `<comments>`, uwagi przeglądających (`comments.go`) | zrobione, czeka na zatwierdzenie | CTL-066 |
 | 9 | `<causes>`, 5 × dlaczego (`causes.go`) | zrobione, czeka na zatwierdzenie; Ishikawa później | CTL-067 |
 
 Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z przykładami):
 
-- **Termin** to atrybut, nie element: `due="N"` (dni ostrzeżenia, 0 = tylko po terminie). Napis stoi za polem jak
+- **Termin** to atrybut, nie element: `duedays="N"` (dni ostrzeżenia, 0 = tylko po terminie; do 2026-12-21 `due="N"`, przemianowany decyzją Michała [U], bo z samego `due` nie widać, że jednostką są dni; `due="7d"` odrzucone: osobna mała składnia, a okna ostrzeżeń w QMS liczy się w dniach). Napis stoi za polem jak
   jednostka i czytnik czyta go razem z polem; ton: zwykły, ostrzeżenie w oknie N dni (także „dziś”), błąd po
   terminie. Nie idzie z `as="time"` ani z `precision`. Dzień liczy zegar biblioteki, więc podgląd w testach jest
   stały, a w demo przykład „starzeje się” z dniami.
@@ -79,7 +79,7 @@ Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z pr
   bez kopii w JavaScripcie). Wynik poza granicami nie jest błędem pola, tylko zapisem niezgodności
   (`Measurements.Out`); błędem jest wpis, który nie jest liczbą, a przy `required` brak wyniku (wytyka przycisk
   domyślny, jak `<checklist>`). Pola zbiera wspólne `data-sf-collect`/`data-sf-part` w `sform.js`.
-- **Termin w kolumnie** tabeli: `due` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
+- **Termin w kolumnie** tabeli: `duedays` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
   w polu (`dueText`).
 - **`<tiles>`**: wartość przychodzi od programu już jako tekst (program wie, jak ją zaokrąglić i czy to procent),
   ton i kierunek zmiany (`up`, `down`) też; kliknięcie woła `onopen` z numerem w `Tiles.Chosen`.

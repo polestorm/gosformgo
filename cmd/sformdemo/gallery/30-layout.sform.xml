@@ -11,13 +11,13 @@
     <!-- row: jedno pole z kilku kontrolek, z tytułem w kolumnie tytułów. -->
     <row caption="Kod i miasto">
       <edit name="Code" width="narrow"/>
-      <edit name="City" grow="true"/>
+      <edit name="City" width="fill"/>
     </row>
   </group>
   <!-- horizontal: wszystko obok siebie; pole z grow bierze resztę miejsca. captions="above": tytuły nad polami. -->
   <note>Wyszukiwanie: pola w jednym rzędzie, tytuły nad nimi.</note>
   <group as="area" caption="Wyszukiwanie" layout="horizontal" captions="above">
-    <edit name="Query" caption="Szukaj" grow="true"/>
+    <edit name="Query" caption="Szukaj" width="fill"/>
     <date name="From" caption="Od"/>
     <date name="To" caption="Do"/>
   </group>

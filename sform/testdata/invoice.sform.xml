@@ -12,7 +12,7 @@
   </group>
 
   <grid name="Lines" caption="Pozycje" onchange="LineChange" editable="true" editing="always">
-    <column field="Name" caption="Nazwa" grow="true" required="true"/>
+    <column field="Name" caption="Nazwa" width="fill" required="true"/>
     <column field="Quantity" caption="Ilość" type="number" decimals="3" min="0"/>
     <column field="Unit" caption="J.m." type="choice" source="Units"/>
     <column field="NetPrice" caption="Cena netto" type="number" decimals="2"/>

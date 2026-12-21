@@ -3,7 +3,7 @@
   <grid name="Invoices" sortable="true" filterable="true" resizable="true" hideable="true" movable="true" pagesize="10" multiselect="true" dragselect="true" onpost="InvoicePost">
     <column field="Number" caption="Numer" hideable="false"/>
     <column field="Issued" caption="Data" sorted="desc"/>
-    <column field="Buyer" caption="Nabywca" grow="true" editable="true" type="edit" required="true" maxlength="60"/>
+    <column field="Buyer" caption="Nabywca" width="fill" editable="true" type="edit" required="true" maxlength="60"/>
     <column field="Gross" caption="Brutto" type="number" format="money" summary="sum"/>
     <column field="Sent" caption="Wysłana" sortable="false"/>
     <action name="Send" caption="Wyślij" icon="send" enabled="{CanSend}" onclick="SendClick"/>

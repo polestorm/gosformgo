@@ -18,7 +18,7 @@ func fixedClock(t *testing.T) {
 // REQ: CTL-060
 func TestDue(t *testing.T) {
 	fixedClock(t)
-	form, err := Parse(strings.NewReader(`<form name="F"><date name="A" due="7"/></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><date name="A" duedays="7"/></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,12 +38,12 @@ func TestDue(t *testing.T) {
 			t.Errorf("%q: %q %q %q, want %q %q %q", c.value, en, pl, tone, c.en, c.pl, c.tone)
 		}
 	}
-	for _, src := range []string{`<date name="A" as="time" due="7"/>`, `<date name="A" precision="month" due="7"/>`} {
+	for _, src := range []string{`<date name="A" as="time" duedays="7"/>`, `<date name="A" precision="month" duedays="7"/>`} {
 		if _, err := Parse(strings.NewReader(`<form name="F">` + src + `</form>`)); err == nil || !strings.Contains(err.Error(), CodeConflict) {
 			t.Errorf("%s: want sform.conflict, got %v", src, err)
 		}
 	}
-	html := renderOne(t, `<form name="F"><date name="A" value="2026-12-05" due="7"/></form>`)
+	html := renderOne(t, `<form name="F"><date name="A" value="2026-12-05" duedays="7"/></form>`)
 	if !strings.Contains(html, `<span class="sf-due sf-tone-danger" id="sf-F-A-unit">12 days overdue</span>`) || !strings.Contains(html, `aria-describedby="sf-F-A-unit"`) {
 		t.Errorf("the page does not show the due date: %s", html)
 	}
@@ -52,7 +52,7 @@ func TestDue(t *testing.T) {
 // REQ: CTL-060
 func TestDueColumn(t *testing.T) {
 	fixedClock(t)
-	form, err := Parse(strings.NewReader(`<form name="F"><grid name="G"><column field="Next" type="date" due="7"/><column field="Plain" type="date"/></grid></form>`))
+	form, err := Parse(strings.NewReader(`<form name="F"><grid name="G"><column field="Next" type="date" duedays="7"/><column field="Plain" type="date"/></grid></form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
