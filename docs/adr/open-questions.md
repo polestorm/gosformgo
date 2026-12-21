@@ -98,3 +98,4 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   Także w zwykłym polu Chrome podkreśla dopiero po edycji albo po wejściu użytkownika do pola, nie od razu po
   włączeniu (2026-12-17). Sprawdzone bez skutku: fokus ze skryptu, powrót fokusu do pola po kliknięciu przycisku
   (u Michała gorzej), pusta edycja `execCommand`. Własne sprawdzanie usunęłoby i tę różnicę.
+- Liczba pytań w `<causes>` (ADR 0059, „Otwarte”): domyślna piątka czy brak górnej granicy z bezpiecznikiem; czy `steps` przemianować (np. `maxwhys`).

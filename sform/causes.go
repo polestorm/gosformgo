@@ -36,8 +36,9 @@ func (c *Causes) Root() string {
 
 func init() {
 	register("causes", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"steps": intLit}),
-		flow:  true, control: true, leaf: true, noCell: true,
+		domain: "qms",
+		attrs:  attrs(valueControl, map[string]attrSpec{"steps": intLit}),
+		flow:   true, control: true, leaf: true, noCell: true,
 		goType: reflect.TypeFor[Causes](),
 		bind:   func(field any) *binding { p := field.(*Causes); return &binding{ctl: &p.Control, ext: p} },
 		preview: func(*previewer, *Node) any {

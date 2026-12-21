@@ -63,8 +63,9 @@ func (m *Measurements) Out() int {
 
 func init() {
 	register("measurements", &element{
-		attrs: attrs(valueControl, map[string]attrSpec{"decimals": intLit}),
-		flow:  true, control: true, leaf: true, noCell: true,
+		domain: "qms",
+		attrs:  attrs(valueControl, map[string]attrSpec{"decimals": intLit}),
+		flow:   true, control: true, leaf: true, noCell: true,
 		goType: reflect.TypeFor[Measurements](),
 		bind:   func(field any) *binding { p := field.(*Measurements); return &binding{ctl: &p.Control, ext: p} },
 		preview: func(*previewer, *Node) any {

@@ -75,10 +75,13 @@ type element struct {
 	// masthead: element stoi nad tytułem formularza, jako pierwszy na stronie (pasek aplikacji).
 	masthead bool
 	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).
-	bottom   bool
-	text     bool // element ma treść tekstową
-	flow     bool // może stać wprost w formularzu, zakładce i grupie
-	window   bool // wypełnia okno sam: jedyne dziecko formularza (kreator, ADR 0057)
+	bottom bool
+	text   bool // element ma treść tekstową
+	flow   bool // może stać wprost w formularzu, zakładce i grupie
+	window bool // wypełnia okno sam: jedyne dziecko formularza (kreator, ADR 0057)
+	// domain: kontrolka dziedzinowa (np. "qms"), nie ogólna (ADR 0059). Rdzeń jej nie zna, a ona korzysta tylko
+	// z zestawu pomocników, który byłby API modułu dziedziny (TestDomainBoundary); pusty to słownik podstawowy.
+	domain   string
 	control  bool // kontrolka z wartością
 	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.

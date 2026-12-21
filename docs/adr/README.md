@@ -64,5 +64,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0056](0056-qms-controls.md) | kontrolki dla QMS.Studio: termin `due`, `<links>`, `<lifecycle>`, `<diff>` (do zatwierdzenia); dalej pomiary | 1 |
 | [0057](0057-wizard.md) | kreator `<wizard>` z krokami `<page>`: jedyna treść okna na szarym tle, postęp, stopka z `App.HelpLink`; do zatwierdzenia | 1 |
 | [0058](0058-sign-in-window.md) | logowanie własnym oknem programu: `App.Guard`, `App.SettingsOwner`, `Window.Restart`; zlecenie SLOGIC | 1 |
+| [0059](0059-domain-controls.md) | kontrolki dziedzinowe: pole `domain` i test granicy teraz, moduły, API rozszerzeń i przestrzenie nazw po spełnieniu warunku | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
