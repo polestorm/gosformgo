@@ -41,10 +41,14 @@ Rozróżnienie, które z tego wyszło:
    8601; wybór jako `value` pozycji, nie podpis; pusta wartość to brak wpisu, nie zero; tabela to wiersze z polami
    kolumn, drzewo to wiersze z wierszami w środku; wybór zapisu (`<lookup>`) to zapis z polami kolumn.
 
+5. **[U] Element ogólny `<value name="…">`** (Michał, 2026-12-22), nie element nazwany jak pole (`<Title>`). Zmiana
+   nazwy pola (np. `LastName` na `FamilyName`) zmienia wtedy wartość atrybutu, a nie strukturę dokumentu i jego
+   schematu; nazwy z obcych baz danych, które nie są poprawnymi nazwami elementów XML (spacje, kropki, cyfra na
+   początku), są poprawną wartością atrybutu. Typ każdej wartości sprawdza XSD 1.1 przez przypisanie typu według
+   warunku (`xs:alternative` z testem `@name = '…'`), które obsługuje goxsdgo z goxpath3go.
+
 ## Do ustalenia
 
-- kształt elementów: ogólny `<value name="Title">` czy element nazwany jak pole (`<Title>`), co pozwala na schemat
-  XSD 1.0 z typem każdego pola;
 - przestrzeń nazw i rozszerzenie pliku danych (np. `*.sdata.xml`);
 - kształt danych każdej kontrolki w rejestrze, z którego wynikają czytanie, zapis i schemat;
 - pierwszy krok: dane przykładów z galerii przeniesione z zaczepów `preview` w Go do plików danych.
