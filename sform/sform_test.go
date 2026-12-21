@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -183,6 +185,35 @@ func TestInvoiceHTML(t *testing.T) {
 	}
 	if !bytes.Equal(got.Bytes(), want) {
 		t.Errorf("HTML differs from %s; run go test -update and review the diff", golden)
+	}
+}
+
+// Błąd o zbędnym tekście wskazuje sam tekst (wiersz i kolumnę), a nie element, który go zawiera;
+// błąd składni XML też ma kolumnę. Kolumna liczy znaki, nie bajty.
+// REQ: FMT-002
+func TestErrorPosition(t *testing.T) {
+	src := "<form name=\"F\">\n  <lookup name=\"A\" caption=\"K\">\n    <column field=\"Name\" caption=\"N\"/>\n" +
+		"    <column field=\"City\" caption=\"Ł\"/> werwwre\n  </lookup>\n  <edit name=\"B\"/>\n\n   abc <!-- x -->\n</form>"
+	_, err := Parse(strings.NewReader(src))
+	var errs Errors
+	if !errors.As(err, &errs) {
+		t.Fatalf("expected Errors, got %v", err)
+	}
+	var got []string
+	for _, e := range errs {
+		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Column, e.Code))
+	}
+	want := []string{"4:40 " + CodeUnexpectedText, "8:4 " + CodeUnexpectedText}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v\n%v", got, want, err)
+	}
+	if s := errs[0].Error(); !strings.HasPrefix(s, "line 4, column 40: <lookup> cannot contain text") {
+		t.Errorf("message %q", s)
+	}
+
+	_, err = Parse(strings.NewReader("<form name=\"F\">\n  <edit name=\"A\"></form>"))
+	if !errors.As(err, &errs) || errs[0].Code != CodeXML || errs[0].Line != 2 || errs[0].Column == 0 {
+		t.Errorf("XML error without a position: %v", err)
 	}
 }
 

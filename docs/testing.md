@@ -883,3 +883,11 @@ pytania z polem; „Nie” wróciło do formularza (historia 1 wpis); „Tak” 
 `go test ./sform` bez zmian wzorców (okno pytania nie ma wzorca HTML). Chrome, próbny program z `<close confirm
 confirmskip>`: pole pod przyciskami, za kreską przez całą kartę, mniejszym przygaszonym tekstem. Okna bez
 `confirmskip` w Chrome nie oglądałam; reguła arkusza ukrywa wtedy całą sekcję pól.
+
+## 2026-12-21: pozycja zbędnego tekstu i kolumna w `sform.Error`
+
+Zgłoszenie STUDIO (uwaga Michała): `sform.unexpected-text` wskazywał wiersz elementu nadrzędnego. Teraz wiersz
+i kolumnę pierwszego niebiałego znaku tekstu (licznik przyrostowy na surowym pliku, tylko gdy tekst nie jest
+pusty); błąd składni XML też ma kolumnę. `TestErrorPosition` (FMT-002) na przykładzie STUDIO z literą „Ł” przed
+tekstem (kolumna w znakach). `go vet ./...`, `go test ./...`, `cmd/sformdemo`, `tools/schemacheck`,
+`internal/project` przechodzą; wzorce bez zmian.

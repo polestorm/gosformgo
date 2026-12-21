@@ -1,7 +1,8 @@
 # Error codes
 
 Every problem found in a form file is an `sform.Error` with a stable code, the line in the file and a message in
-English. A program may translate the message by the code.
+English. `Column` (characters, from 1) is given where the place is narrower than an element: malformed XML and text
+where none is allowed, which is reported where the text starts; otherwise it is 0. A program may translate the message by the code.
 
 | Code | Constant |
 |---|---|

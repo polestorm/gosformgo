@@ -5,7 +5,7 @@ Status: przyjęte
 | Id | Wymaganie |
 |---|---|
 | FMT-001 | `Parse` zwraca drzewo formularza i kontrakt: pola zadeklarowane przez formularz, procedury zdarzeń, wartości i źródła wymagane od programu oraz pola wierszy tabel (ADR 0003). |
-| FMT-002 | Każdy błąd w pliku ma stały kod (`docs/errors.md`) i numer wiersza; element i atrybut spoza słownika, brak wymaganego atrybutu, zła wartość, powtórzona nazwa i element w złym miejscu są odrzucane (K1). |
+| FMT-002 | Każdy błąd w pliku ma stały kod (`docs/errors.md`) i numer wiersza; błąd składni XML i zbędny tekst mają też kolumnę (w znakach), a zbędny tekst wskazuje wiersz samego tekstu, nie elementu; element i atrybut spoza słownika, brak wymaganego atrybutu, zła wartość, powtórzona nazwa i element w złym miejscu są odrzucane (K1). |
 | FMT-003 | Nazwa w klamrach wskazująca kontrolkę tego samego formularza jest dozwolona tylko dla pola zaznaczenia w atrybucie logicznym (ADR 0003 pkt 13a). |
 | FMT-004 | Grupy stojące kolejno w kontenerze bez `layout` stają obok siebie, jeśli się mieszczą; `<group as="area">` nie ma ramki i daje się ukryć jak każdy kontener (ADR 0046). |
 | FMT-006 | Schemat XSD 1.0 formatu (`sform schema`, `schema/sform.xsd`, ADR 0042) powstaje z rejestru i jest aktualny; przyjmuje każdy plik repozytorium, który przyjmuje parser, a odrzuca nieznany element i atrybut, wartość spoza listy, brak wymaganego atrybutu i plik, który nie zaczyna się od `<form>`. Element główny może wskazać schemat (`xsi:noNamespaceSchemaLocation`), inne nie. |

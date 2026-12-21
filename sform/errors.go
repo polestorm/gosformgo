@@ -24,13 +24,21 @@ const (
 )
 
 // Error is one problem found in a form file.
+//
+// Line is the line of the element the problem belongs to; for text where none is allowed, it is the line of the
+// text itself. Column counts characters from 1 and is 0 when only the line is known: it is given for malformed
+// XML and for unexpected text.
 type Error struct {
 	Code    string
 	Line    int
+	Column  int
 	Message string
 }
 
 func (e *Error) Error() string {
+	if e.Column > 0 {
+		return fmt.Sprintf("line %d, column %d: %s [%s]", e.Line, e.Column, e.Message, e.Code)
+	}
 	return fmt.Sprintf("line %d: %s [%s]", e.Line, e.Message, e.Code)
 }
 

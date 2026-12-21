@@ -170,6 +170,9 @@
 - A run of fields where no field has a caption beside it has no caption column (ADR 0046, point 12): a search field
   or a row of check boxes without captions now lines up with what stands below it. A caption that can change (`var`
   or braces) still counts, so the layout does not jump.
+- `sform.Error` has a `Column` (characters, from 1; 0 when only the line is known). Text where none is allowed
+  (`sform.unexpected-text`) is now reported at the text itself, not at the line of the element that holds it, and
+  malformed XML gets a column too.
 
 - Prototype: the sform parser with a contract and stable error codes, the HTML renderer with one shared style
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`

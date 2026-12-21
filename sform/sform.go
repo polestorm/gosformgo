@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Value is an attribute value: a literal, or a name whose value the program supplies (written {Name}).
@@ -34,6 +35,7 @@ type Node struct {
 	attrs  map[string]Value
 	raw    []xml.Attr
 	vars   []string // var: atrybuty, które program może zmieniać (ADR 0043)
+	text   position // miejsce pierwszego niebiałego znaku treści; zero, gdy treść jest pusta
 	finder string   // procedura szukająca wyboru zapisu: source albo klucz kolumny bez niego (finderKey)
 }
 
@@ -179,6 +181,9 @@ func Parse(r io.Reader) (*Form, error) {
 			if p.errs[i].Line != p.errs[j].Line {
 				return p.errs[i].Line < p.errs[j].Line
 			}
+			if p.errs[i].Column != p.errs[j].Column {
+				return p.errs[i].Column < p.errs[j].Column
+			}
 			return p.errs[i].Message < p.errs[j].Message
 		})
 		return nil, p.errs
@@ -240,6 +245,46 @@ func (p *parser) fail(line int, code, format string, args ...any) {
 	p.errs = append(p.errs, &Error{Code: code, Line: line, Message: fmt.Sprintf(format, args...)})
 }
 
+func (p *parser) failAt(at position, code, format string, args ...any) {
+	p.errs = append(p.errs, &Error{Code: code, Line: at.line, Column: at.column, Message: fmt.Sprintf(format, args...)})
+}
+
+// position to wiersz i kolumna w pliku, liczone od 1; kolumna w znakach.
+type position struct{ line, column int }
+
+// lineCounter zamienia przesunięcie w bajtach na wiersz i kolumnę. Przesunięcia rosną, więc liczy przyrostowo.
+type lineCounter struct {
+	data            []byte
+	off, line, from int // from: początek bieżącego wiersza
+}
+
+func (c *lineCounter) at(off int) position {
+	if c.line == 0 {
+		c.line = 1
+	}
+	for ; c.off < off; c.off++ {
+		if c.data[c.off] == '\n' {
+			c.line, c.from = c.line+1, c.off+1
+		}
+	}
+	return position{c.line, utf8.RuneCount(c.data[c.from:off]) + 1}
+}
+
+// firstText szuka pierwszego niebiałego znaku od off (treść elementu w surowym pliku); -1, gdy go nie ma.
+func firstText(data []byte, off int) int {
+	for i := off; i < len(data) && data[i] != '<'; i++ {
+		switch data[i] {
+		case ' ', '\t', '\r', '\n':
+		default:
+			return i
+		}
+	}
+	if bytes.HasPrefix(data[off:], []byte("<![CDATA[")) {
+		return off
+	}
+	return -1
+}
+
 // read buduje surowe drzewo elementów; znaczenie sprawdza dopiero element.
 func (p *parser) read(r io.Reader) *Node {
 	data, err := io.ReadAll(io.LimitReader(r, maxFormBytes+1))
@@ -256,14 +301,15 @@ func (p *parser) read(r io.Reader) *Node {
 	var stack []*Node
 	var texts [][]byte // treść otwartych elementów; składana na końcu, bo może przyjść w wielu kawałkach
 	count := 0
+	lines := lineCounter{data: data}
 	for {
+		off := int(d.InputOffset())
 		tok, err := d.Token()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			line, _ := d.InputPos()
-			p.fail(line, CodeXML, "%v", err)
+			p.failAt(lines.at(int(d.InputOffset())), CodeXML, "%v", err)
 			return nil
 		}
 		switch t := tok.(type) {
@@ -290,7 +336,13 @@ func (p *parser) read(r io.Reader) *Node {
 			stack, texts = stack[:k], texts[:k]
 		case xml.CharData:
 			if len(stack) > 0 {
-				texts[len(texts)-1] = append(texts[len(texts)-1], t...)
+				k := len(stack) - 1
+				texts[k] = append(texts[k], t...)
+				if stack[k].text.line == 0 && len(bytes.TrimSpace(t)) > 0 {
+					if i := firstText(data, off); i >= 0 {
+						stack[k].text = lines.at(i)
+					}
+				}
 			}
 		}
 	}
@@ -343,7 +395,11 @@ func (p *parser) element(n *Node) {
 
 	n.Text = strings.TrimSpace(n.Text)
 	if !spec.text && n.Text != "" {
-		p.fail(n.Line, CodeUnexpectedText, "<%s> cannot contain text", n.Kind)
+		at := n.text
+		if at.line == 0 {
+			at = position{n.Line, 0}
+		}
+		p.failAt(at, CodeUnexpectedText, "<%s> cannot contain text", n.Kind)
 	}
 
 	outer := p.scope
