@@ -66,5 +66,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0058](0058-sign-in-window.md) | logowanie własnym oknem programu: `App.Guard`, `App.SettingsOwner`, `Window.Restart`; zlecenie SLOGIC | 1 |
 | [0059](0059-domain-controls.md) | kontrolki dziedzinowe: pole `domain` i test granicy teraz, moduły, API rozszerzeń i przestrzenie nazw po spełnieniu warunku | 1 |
 | [0060](0060-hidden-content.md) | treść poza widokiem: pasek przewijania stale widoczny (`App.SystemScrollbars` wyłącza) i cień przy krawędzi | 1 |
+| [0061](0061-form-data.md) | dane formularza w XML, osobno od szablonu (opcjonalnie `<data>` w pliku); szczegóły do ustalenia | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
