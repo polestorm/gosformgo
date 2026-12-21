@@ -86,7 +86,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		if plain {
 			class = "sf-area sf-collapsible"
 		}
-		r.tag("details", with(at, a("class", class), on("open", groupOpen(r.st, n)))...)
+		r.tag("details", with(at, a("class", class), a("data-sf-node", n.Key), on("open", groupOpen(r.st, n)))...)
 		r.tag("summary")
 		r.icon(r.lit(n, "icon"))
 		r.esc(caption)
@@ -100,7 +100,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 	if plain {
 		// Obszar: bez ramki; tytuł, jeśli jest, stoi nad treścią i nazywa obszar dla czytników ekranu.
 		id := r.id(n) + "-caption"
-		r.tag("div", with(at, a("class", "sf-area"), when(caption != "", a("role", "group")), when(caption != "", a("aria-labelledby", id)))...)
+		r.tag("div", with(at, a("class", "sf-area"), a("data-sf-node", n.Key), when(caption != "", a("role", "group")), when(caption != "", a("aria-labelledby", id)))...)
 		r.b.WriteString("\n")
 		if caption != "" {
 			r.tag("div", a("class", "sf-area-caption"), a("id", id))
@@ -114,7 +114,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		r.end("div")
 		return
 	}
-	r.tag("fieldset", with(at, a("class", "sf-group"))...)
+	r.tag("fieldset", with(at, a("class", "sf-group"), a("data-sf-node", n.Key))...)
 	if caption != "" {
 		r.tag("legend")
 		r.icon(r.lit(n, "icon"))

@@ -48,7 +48,7 @@ func TestLayoutModes(t *testing.T) {
 			[]string{`data-sf-node="A" class="sf-field sf-above"`, `data-sf-node="B" class="sf-field"><label class="sf-label"`, `data-sf-node="C" class="sf-field sf-above"`}, nil},
 		{"area: bez ramki, tytuł nazywa obszar",
 			`<form name="F"><group name="G" as="area" caption="Szukaj"><edit name="Q" caption="Q"/></group></form>`,
-			[]string{`<div data-sf-vis="G" class="sf-area" role="group" aria-labelledby="sf-F-G-caption">`, `<div class="sf-area-caption" id="sf-F-G-caption">Szukaj</div>`}, []string{`<fieldset`}},
+			[]string{`<div data-sf-vis="G" class="sf-area" data-sf-node="G" role="group" aria-labelledby="sf-F-G-caption">`, `<div class="sf-area-caption" id="sf-F-G-caption">Szukaj</div>`}, []string{`<fieldset`}},
 		{"row: jedno pole z kilku kontrolek, tytuł w kolumnie tytułów",
 			`<form name="F"><edit name="S" caption="Ulica"/><row caption="Miasto"><edit name="Z" width="narrow"/><edit name="C" grow="true"/></row></form>`,
 			[]string{`<div data-sf-vis="_2" class="sf-field"><span class="sf-label" id="sf-F-_2-label">Miasto</span>`}, nil},

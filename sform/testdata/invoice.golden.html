@@ -1,7 +1,7 @@
 <form class="sf-form" data-sform="InvoiceForm" novalidate spellcheck="false">
 <h1 class="sf-title">Faktura</h1>
-<fieldset data-sf-vis="_2" class="sf-group"><legend>Nagłówek</legend>
-<div data-sf-vis="_3" class="sf-area">
+<fieldset data-sf-vis="_2" class="sf-group" data-sf-node="_2"><legend>Nagłówek</legend>
+<div data-sf-vis="_3" class="sf-area" data-sf-node="_3">
 <div class="sf-hz">
 <div class="sf-hz-item"><div data-sf-node="Number" class="sf-cell sf-readonly"><label class="sf-label" for="sf-InvoiceForm-Number">Numer</label>
 <input id="sf-InvoiceForm-Number" name="Number" data-sf-value="Number" readonly type="text" class="sf-input">
@@ -51,7 +51,7 @@
 </div>
 </div>
 <div class="sf-hz">
-<div class="sf-hz-item"><fieldset data-sf-vis="_11" class="sf-group"><legend>Podsumowanie</legend>
+<div class="sf-hz-item"><fieldset data-sf-vis="_11" class="sf-group" data-sf-node="_11"><legend>Podsumowanie</legend>
 <div class="sf-fields">
 <div data-sf-node="NetTotal" class="sf-field sf-readonly"><label class="sf-label" for="sf-InvoiceForm-NetTotal">Netto</label>
 <div class="sf-control"><input id="sf-InvoiceForm-NetTotal" name="NetTotal" data-sf-value="NetTotal" readonly type="text" inputmode="decimal" class="sf-input sf-number" data-decimals="2">
@@ -68,7 +68,7 @@
 </div>
 </fieldset>
 </div>
-<div class="sf-hz-item"><fieldset data-sf-vis="SplitPaymentPanel" class="sf-group"><legend>Podzielona płatność</legend>
+<div class="sf-hz-item"><fieldset data-sf-vis="SplitPaymentPanel" class="sf-group" data-sf-node="SplitPaymentPanel"><legend>Podzielona płatność</legend>
 <p class="sf-note" data-sf-node="_12">Ta faktura wymaga adnotacji „mechanizm podzielonej płatności”.</p>
 <div class="sf-fields sf-untitled">
 <div data-sf-node="SplitPayment" class="sf-field"><div class="sf-control"><label class="sf-check"><input id="sf-InvoiceForm-SplitPayment" name="SplitPayment" data-sf-value="SplitPayment" type="checkbox"> Dodaj adnotację</label>

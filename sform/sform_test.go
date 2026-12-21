@@ -301,7 +301,7 @@ func TestGroupsStandSideBySide(t *testing.T) {
 	if err := form.HTML(&b, &Values{Bools: map[string]bool{"Wide": false}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := b.String(); !strings.Contains(got, "<div data-sf-vis=\"Both\" hidden class=\"sf-area\">\n<div class=\"sf-hz\">") || strings.Count(got, `class="sf-group"`) != 2 {
+	if got := b.String(); !strings.Contains(got, "<div data-sf-vis=\"Both\" hidden class=\"sf-area\" data-sf-node=\"Both\">\n<div class=\"sf-hz\">") || strings.Count(got, `class="sf-group" data-sf-node=`) != 2 {
 		t.Errorf("an area not rendered as a hideable row of two groups:\n%s", got)
 	}
 }

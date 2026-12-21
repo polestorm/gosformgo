@@ -63,7 +63,7 @@ func TestBadgeUnitAndCollapsibleGroup(t *testing.T) {
 	for _, want := range []string{
 		`<p class="sf-note sf-badge sf-tone-warning" data-sf-node="Status">Otwarta</p>`,
 		`<p class="sf-note sf-tone-warning"`,
-		`class="sf-group sf-collapsible"><summary>Pomiar</summary>`, // collapsed: bez open
+		`class="sf-group sf-collapsible" data-sf-node="_3"><summary>Pomiar</summary>`, // collapsed: bez open
 		`<p class="sf-hint">Wypełnia laboratorium.</p>`,
 		`<span class="sf-unit" id="sf-AddForm-Weight-unit">kg</span>`,
 		`aria-describedby="sf-AddForm-Weight-unit"`,

@@ -66,7 +66,7 @@ func renderSplit(r *renderer, n *Node, c ctx) {
 	if fixedOf(n) {
 		class += " sf-fixed"
 	}
-	r.tag("div", with(at, a("class", class), a("data-sf-split", n.Key), a("data-sf-size", strconv.Itoa(size)))...)
+	r.tag("div", with(at, a("class", class), a("data-sf-node", n.Key), a("data-sf-split", n.Key), a("data-sf-size", strconv.Itoa(size)))...)
 	r.b.WriteString("\n")
 	for i, ch := range n.Children {
 		if i == 1 {
