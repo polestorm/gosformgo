@@ -58,5 +58,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0050](0050-empty-cells.md) | puste komórki liczby i daty: wskaźnik w wierszu, `nil` to pusto; program bez struktury Go dostaje i podaje `nil` | 12, 47 |
 | [0051](0051-debug-log.md) | dziennik debugowania `<debug lines>`: tylko przy `App.Debug`, wiersze przez `Window.Debug` | 4, 17 |
 | [0052](0052-appbar-themes.md) | pasek aplikacji `<appbar>` (nazwa, wersja, `<user>`, `<themes>`, `<close>`), style wbudowane w bibliotekę | 4, 17 |
+| [0053](0053-last-page-closed.md) | `App.LastPageClosed`: program dowiaduje się, że zamknięto ostatnią stronę aplikacji | 17 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

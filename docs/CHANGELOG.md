@@ -141,6 +141,9 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- `App.LastPageClosed` tells a program on the user's own machine that the user closed the last page of the
+  application, some seconds after it went, so a reload or a modal window does not count (ADR 0053). Pages keep one
+  request open to the program per browser; without the function they open nothing.
 - `Window.Confirm` asks a `Question` from the program with the same answers, default refusal and "Don't show this
   message again" as `confirm` in a file (ADR 0040, point 15); the caller names the question in `Question.Skip`.
   The default answer of a question window now has the focus when the window opens, so Enter right away refuses.

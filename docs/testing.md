@@ -849,3 +849,12 @@ daje `true` bez okna, `App.AskAgain` przywraca pytanie, bez `App` `true`. `TestC
 z „OK” i zdaniem o przywróconych pytaniach.
 Chrome, próbny program: po „Przywróć pytania” okno z tym zdaniem i „OK”.
 Chrome: okno pytania otwiera się z fokusem na „Anuluj”; Enter bez klikania w stronę zamyka je odmową.
+
+## 2026-12-21: `App.LastPageClosed` (ADR 0053)
+
+`TestLastPageClosed` (także z `-race`, zwłoka skrócona do 150 ms): dwie strony jednego właściciela, zamknięcie
+pierwszej nie woła niczego; zamknięcie drugiej i nowy strumień w czasie zwłoki (przeładowanie) też nie; po
+zamknięciu ostatniej jedno wywołanie z właścicielem, a strona innego właściciela liczy się osobno. Bez funkcji strona
+nie ma `data-sf-presence`, a `~presence` daje 404.
+Chrome, próbny program: dwie karty trzymają jedną blokadę i jeden strumień; po zamknięciu pierwszej druga go przejmuje,
+przeładowanie nie woła funkcji, a po zamknięciu ostatniej karty program wypisał wywołanie po ok. 5 s.

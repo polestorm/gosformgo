@@ -1036,6 +1036,9 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 			attrs += ` data-sf-theme="` + esc(theme) + `"`
 		}
 	}
+	if rt.app != nil && rt.app.LastPageClosed != nil {
+		attrs += ` data-sf-presence="` + esc(rt.base+presencePath) + `"`
+	}
 	if rt.id != "" {
 		attrs += fmt.Sprintf(` data-sf-idle="%d"`, int(rt.app.idleTimeout().Seconds()))
 	}

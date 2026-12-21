@@ -7,6 +7,17 @@
   var notice = document.querySelector(".sf-notice");
   var inert = function () { var f = document.querySelector(".sf-form"); return !f || f.inert; };
 
+  // Obecność (App.LastPageClosed, ADR 0053): program chce wiedzieć, że zamknięto ostatnią stronę aplikacji. Połączenie
+  // trzyma jedna strona przeglądarki naraz (blokada Web Locks), żeby wiele okien nie zajęło wszystkich połączeń
+  // HTTP/1.1 do programu; gdy ta strona zniknie, blokadę i połączenie przejmuje następna. Bez Web Locks (strona poza
+  // bezpiecznym kontekstem) łączy się każda strona.
+  var presence = root.getAttribute("data-sf-presence");
+  if (presence) {
+    var watch = function () { return new Promise(function () { new EventSource(presence); }); };
+    if (navigator.locks) navigator.locks.request("sform-presence " + new URL(presence, location.href).href, watch);
+    else watch();
+  }
+
   // Egzemplarz bez zdarzeń wygasa; strona ostrzega wcześniej i pozwala go przedłużyć.
   var idle = Number(root.getAttribute("data-sf-idle"));
   if (idle > 0 && notice) {

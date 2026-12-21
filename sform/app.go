@@ -52,6 +52,14 @@ type App struct {
 	// windows were closed; a program on the user's own machine may, for example, stop its server. It runs in
 	// its own goroutine.
 	Quit func(owner any)
+	// LastPageClosed is called when the user closed the last page of the application: a program on the user's own
+	// machine, opened in a browser window, may end with it, as a desktop program ends with its last window. Set,
+	// every page keeps a request open to the program (one per browser, whatever the number of windows), and the
+	// call comes some seconds after the last one ends, so reloading a page or going to a modal window does not
+	// count. It is called once each time the last page goes, in its own goroutine; sform itself ends nothing.
+	// Leave it nil in a program serving many users: then pages open nothing. Server.Shutdown waits for these
+	// requests, so give it a deadline or use Server.Close.
+	LastPageClosed func(owner any)
 	// Themes are the looks a user may choose with <themes> in the <appbar>: names from Themes or of the program's
 	// own looks in CSS. Empty means all the built-in ones. The choice holds in all the user's windows and, with
 	// Settings, the next time too.
@@ -90,6 +98,7 @@ type App struct {
 	gone      map[string]string     // zamknięte przez Close: dokąd prowadziło zamknięcie
 	goneOrder []string
 	now       func() time.Time
+	presence  presence // otwarte strony według właściciela, dla LastPageClosed (presence.go)
 }
 
 // Create is what a form constructor receives.
@@ -466,6 +475,10 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 
 	if r.URL.Path == "/" {
 		relativeRedirect(w, a.main+"/")
+		return
+	}
+	if r.URL.Path == "/"+presencePath && a.LastPageClosed != nil {
+		a.servePresence(w, r, owner)
 		return
 	}
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/"+closedPath); ok {
