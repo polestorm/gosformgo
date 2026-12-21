@@ -59,6 +59,7 @@ Status: przyjęte
 | CTL-053 | Puste komórki liczby i daty (ADR 0050): pole wiersza `*Decimal`, `*int64`, `*time.Time` itd. z `nil` to pusta komórka: bez tekstu, po wypełnionych w porządku rosnącym, poza sumą; wyczyszczony edytor daje `nil`, a pusta komórka wymaganej kolumny nie przechodzi zatwierdzenia. Program bez struktury Go dostaje i podaje `nil` dla pustej liczby i daty. |
 | CTL-054 | Dziennik debugowania (ADR 0051): `<debug lines="N">`, najwyżej jeden w formularzu, istnieje na stronie tylko przy `App.Debug` (w podglądzie zawsze); `Window.Debug` dopisuje wiersze, okno trzyma 500 ostatnich. Użytkownik zwija go do jednego wiersza z ostatnim wpisem; okno to pamięta. |
 | CTL-055 | Pasek aplikacji (ADR 0052): `<appbar>` z nazwą i wersją od programu; `<user>` tylko przy `App.User`; `<themes>` ze stylami z `App.Themes`, wybór obowiązuje w następnych oknach i trafia do magazynu ustawień; `<close>` zamyka okna użytkownika, woła `App.Quit` i prowadzi na stronę zamknięcia. |
+| CTL-056 | „Nie pokazuj więcej tego komunikatu” (ADR 0040 pkt 6–11): `confirmskip="true"` obok `confirm`/`confirmdelete` dokłada do okna pytania pole wyboru; zaznaczone razem z „Tak” zapamiętuje zgodę właściciela w ustawieniach aplikacji (także po ponownym uruchomieniu), „Nie” niczego nie zapamiętuje; zmiana stałego tekstu pytania w pliku pyta od nowa; `type="askagain"` przywraca pytania bez udziału programu; `confirmskip` bez pytania jest błędem. |
 
 Status: szkic
 

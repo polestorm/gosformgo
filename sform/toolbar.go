@@ -40,8 +40,8 @@ func init() {
 		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"icon": required(enum(IconNames()...)), "caption": required(textRef), "enabled": lock(boolRef),
-			"onclick": event, "toggle": boolLit, "down": boolLit, "confirm": textRef,
-		}, actionAttr),
+			"onclick": event, "toggle": boolLit, "down": boolLit,
+		}, confirmAttrs, actionAttr),
 		clickable: true,
 		check: func(p *parser, n *Node) {
 			toggle := n.attrs["toggle"].Raw == "true"

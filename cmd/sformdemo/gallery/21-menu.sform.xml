@@ -22,6 +22,8 @@
     <submenu caption="Edycja">
       <menuitem name="Find" caption="Znajdź" icon="search" shortcut="Ctrl+F" onclick="FindClick"/>
       <menuitem name="Refresh" caption="Odśwież" shortcut="F9" onclick="RefreshClick"/>
+      <!-- askagain: czynność biblioteki, przywraca pytania pominięte przez „Nie pokazuj więcej” (confirmskip). -->
+      <menuitem name="AskAgain" caption="Przywróć pytania" type="askagain"/>
     </submenu>
     <menuitem name="Help" caption="Pomoc" shortcut="Shift+F2" onclick="HelpClick"/>
   </menu>

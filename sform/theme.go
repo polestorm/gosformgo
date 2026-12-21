@@ -55,44 +55,55 @@ func (a *App) offeredThemes() []string {
 }
 
 type storedApp struct {
-	Theme *string `json:"theme,omitempty"`
+	Theme   *string  `json:"theme,omitempty"`
+	Skipped []string `json:"skipped,omitempty"` // pytania, na które właściciel zgodził się na stałe (confirm.go)
 }
 
-// themeOf: styl właściciela; bez jego wyboru domyślny.
+// appOf: ustawienia aplikacji właściciela, wczytane z magazynu przy pierwszym użyciu; bez magazynu żyją tyle co
+// program. Wołać pod a.mu.
+func (a *App) appOf(owner string) *storedApp {
+	if s, ok := a.stored[owner]; ok {
+		return s
+	}
+	s := &storedApp{}
+	if a.Settings != nil {
+		if data, err := a.Settings.Load(owner, appSettings); err == nil && json.Unmarshal(data, s) != nil {
+			s = &storedApp{}
+		}
+	}
+	if a.stored == nil {
+		a.stored = map[string]*storedApp{}
+	}
+	a.stored[owner] = s
+	return s
+}
+
+// keepApp zapisuje ustawienia aplikacji właściciela w magazynie, jeśli program go ma. Wołać pod a.mu.
+func (a *App) keepApp(owner string, s *storedApp) {
+	if a.Settings != nil {
+		data, _ := json.Marshal(s)
+		a.Settings.Save(owner, appSettings, data)
+	}
+}
+
+// themeOf: styl właściciela; bez jego wyboru (albo gdy wybranego nie ma już na liście) domyślny.
 func (a *App) themeOf(owner string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if t, ok := a.chosen[owner]; ok {
-		return t
+	if s := a.appOf(owner); s.Theme != nil && slices.Contains(a.offeredThemes(), *s.Theme) {
+		return *s.Theme
 	}
-	theme := a.Theme
-	if a.Settings != nil {
-		var s storedApp
-		if data, err := a.Settings.Load(owner, appSettings); err == nil && json.Unmarshal(data, &s) == nil &&
-			s.Theme != nil && slices.Contains(a.offeredThemes(), *s.Theme) {
-			theme = *s.Theme
-		}
-	}
-	if a.chosen == nil {
-		a.chosen = map[string]string{}
-	}
-	a.chosen[owner] = theme
-	return theme
+	return a.Theme
 }
 
-// chooseTheme zapisuje wybór użytkownika; strona przełączyła się już sama.
+// chooseTheme zapamiętuje wybór właściciela; styl spoza listy nic nie zmienia.
 func (a *App) chooseTheme(owner, theme string) {
 	if !slices.Contains(a.offeredThemes(), theme) {
 		return
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.chosen == nil {
-		a.chosen = map[string]string{}
-	}
-	a.chosen[owner] = theme
-	if a.Settings != nil {
-		data, _ := json.Marshal(storedApp{Theme: &theme})
-		a.Settings.Save(owner, appSettings, data)
-	}
+	s := a.appOf(owner)
+	s.Theme = &theme
+	a.keepApp(owner, s)
 }

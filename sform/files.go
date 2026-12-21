@@ -42,7 +42,7 @@ type Files struct {
 }
 
 func init() {
-	base := attrs(valueControl, map[string]attrSpec{"accept": textLit, "confirmdelete": textRef})
+	base := attrs(valueControl, map[string]attrSpec{"accept": textLit}, confirmDeleteAttrs)
 	delete(base, "update")
 	delete(base, "required") // przeglądarka nie zna listy, a program sam wie, ilu plików potrzebuje
 	register("files", &element{

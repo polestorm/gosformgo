@@ -86,8 +86,8 @@ type App struct {
 	classes   map[string]*formClass
 	main      string
 	instances map[string]*Runtime
-	chosen    map[string]string // styl wybrany przez właściciela (theme.go)
-	gone      map[string]string // zamknięte przez Close: dokąd prowadziło zamknięcie
+	stored    map[string]*storedApp // ustawienia aplikacji według właściciela: styl, pytania bez pytania (theme.go)
+	gone      map[string]string     // zamknięte przez Close: dokąd prowadziło zamknięcie
 	goneOrder []string
 	now       func() time.Time
 }

@@ -8,6 +8,7 @@ const askFormName = "SformAsk"
 
 const askSource = `<form name="SformAsk">
   <note name="Question"/>
+  <check name="Skip" caption="{SkipText}" visible="{Skippable}"/>
   <buttons>
     <button name="A4" caption="{Answer4}" result="{Answer4}" visible="{Has4}"/>
     <button name="A3" caption="{Answer3}" result="{Answer3}" visible="{Has3}"/>
@@ -18,9 +19,12 @@ const askSource = `<form name="SformAsk">
 
 type askForm struct {
 	Question       Note
+	Skip           Check // „Nie pokazuj więcej tego komunikatu” przy confirmskip (confirm.go)
 	A1, A2, A3, A4 Button
 
-	answers []string
+	answers   []string
+	skippable bool
+	skipText  string
 }
 
 func (f *askForm) answer(i int) string {
@@ -30,13 +34,15 @@ func (f *askForm) answer(i int) string {
 	return ""
 }
 
-func (f *askForm) Answer1() string { return f.answer(0) }
-func (f *askForm) Answer2() string { return f.answer(1) }
-func (f *askForm) Answer3() string { return f.answer(2) }
-func (f *askForm) Answer4() string { return f.answer(3) }
-func (f *askForm) Has2() bool      { return len(f.answers) > 1 }
-func (f *askForm) Has3() bool      { return len(f.answers) > 2 }
-func (f *askForm) Has4() bool      { return len(f.answers) > 3 }
+func (f *askForm) Answer1() string  { return f.answer(0) }
+func (f *askForm) Answer2() string  { return f.answer(1) }
+func (f *askForm) Answer3() string  { return f.answer(2) }
+func (f *askForm) Answer4() string  { return f.answer(3) }
+func (f *askForm) Has2() bool       { return len(f.answers) > 1 }
+func (f *askForm) Has3() bool       { return len(f.answers) > 2 }
+func (f *askForm) Has4() bool       { return len(f.answers) > 3 }
+func (f *askForm) Skippable() bool  { return f.skippable }
+func (f *askForm) SkipText() string { return f.skipText }
 
 // Okno powodu (ADR 0022 pkt 6): pytanie, pole na powód wymagane przed „OK” i „Anuluj”. Hasła biblioteka nie
 // pyta: to osobna odpowiedzialność programu (RegisterDialog).

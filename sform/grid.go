@@ -123,9 +123,9 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
-			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "confirmdelete": textRef, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
+			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
 			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
-		}),
+		}, confirmDeleteAttrs),
 		children: []string{"column", "action"},
 		flow:     true, leaf: true, rowScope: true, plainEvents: []string{"oncancel"},
 		check: func(p *parser, n *Node) {

@@ -42,8 +42,8 @@ func init() {
 	register("menuitem", &element{
 		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
-			"caption": required(textRef), "enabled": lock(boolRef), "onclick": event, "shortcut": textLit, "confirm": textRef,
-		}, actionAttr),
+			"caption": required(textRef), "enabled": lock(boolRef), "onclick": event, "shortcut": textLit,
+		}, confirmAttrs, actionAttr),
 		clickable: true,
 		check: func(p *parser, n *Node) {
 			if s, ok := n.attrs["shortcut"]; ok {

@@ -25,7 +25,7 @@
         <item value="major" caption="Duża"/>
       </choice>
       <edit name="Description" caption="Opis" lines="6" format="markdown" required="true" hint="Co stwierdzono, względem jakiego wymagania i jak to wykryto." readonly="{IsDecided}"/>
-      <files name="Evidence" caption="Dowody" accept="pdf,png,jpg" readonly="{IsDecided}" confirmdelete="Usunąć ten dowód z karty?"/>
+      <files name="Evidence" caption="Dowody" accept="pdf,png,jpg" readonly="{IsDecided}" confirmdelete="Usunąć ten dowód z karty?" confirmskip="true"/>
       <viewer name="EvidenceView" caption="Podgląd dowodu" from="Evidence" visible="{HasEvidence}"/>
     </group>
     <group name="DecisionPart" caption="Ocena i decyzja" icon="confirm" visible="{IsHeld}">

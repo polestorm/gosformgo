@@ -46,7 +46,7 @@ func TestAppbar(t *testing.T) {
 	if data, _ := store.Load("local", appSettings); !strings.Contains(string(data), `"storm"`) {
 		t.Errorf("the store keeps %s", data)
 	}
-	app.chosen = nil // jak po ponownym uruchomieniu: wybór wraca z magazynu
+	app.stored = nil // jak po ponownym uruchomieniu: wybór wraca z magazynu
 	if _, _, again := wb.open("/"); !strings.Contains(again, `data-sf-theme="storm"`) || !strings.Contains(again, `<option value="storm" selected>`) {
 		t.Error("the next window should have the chosen look")
 	}

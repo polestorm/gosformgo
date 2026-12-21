@@ -676,7 +676,11 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 			if h, ok := n.attrs["onclick"]; ok {
 				rt.call(h.Raw)
 			}
-			if a, ok := n.attrs["type"]; ok {
+			if a, ok := n.attrs["type"]; ok && a.Raw == askAgainAction {
+				if rt.app != nil { // bez App (podgląd, samo Bind) nie ma czego przywracać
+					rt.app.AskAgain(rt.settingsOwner())
+				}
+			} else if ok {
 				rt.acting = n.Key
 				rt.method(actionMethod).Call([]reflect.Value{reflect.ValueOf(Action(a.Raw))})
 			}

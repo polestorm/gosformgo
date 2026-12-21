@@ -129,10 +129,119 @@ func TestConfirmChecked(t *testing.T) {
 	for source, code := range map[string]string{
 		`<grid name="T" confirmdelete="Usunąć?"><column field="A" caption="A"/></grid>`: CodeConflict,
 		`<edit name="E" caption="E" confirm="Na pewno?"/>`:                              CodeUnknownAttribute,
+		`<button name="B" caption="B" confirmskip="true"/>`:                             CodeConflict,
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
 			t.Errorf("%s: want %s, got %v", source, code, err)
 		}
+	}
+}
+
+const skipForm = `<form name="SkipForm">
+  <menu>
+    <submenu caption="Plik">
+      <menuitem name="Again" caption="Przywróć pytania" type="askagain"/>
+    </submenu>
+  </menu>
+  <buttons>
+    <button name="Drop" caption="Usuń" confirm="Na pewno usunąć?" confirmskip="true" onclick="DropClick"/>
+    <button name="Plain" caption="Wyczyść" confirm="Wyczyścić?" onclick="PlainClick"/>
+  </buttons>
+</form>`
+
+type skipTarget struct {
+	Again          MenuItem
+	Drop, Plain    Button
+	dropped, plain int
+}
+
+func (f *skipTarget) DropClick()  { f.dropped++ }
+func (f *skipTarget) PlainClick() { f.plain++ }
+
+// Pole „Nie pokazuj więcej tego komunikatu” (ADR 0040 pkt 6–9): tylko przy confirmskip, zapamiętuje zgodę,
+// nie odmowę, w ustawieniach aplikacji właściciela; askagain przywraca pytania.
+// REQ: CTL-056
+func TestConfirmSkip(t *testing.T) {
+	form, err := Parse(strings.NewReader(skipForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range form.Contract.Handlers {
+		if h.Name == actionMethod {
+			t.Error("askagain alone should not ask the program for an Action method")
+		}
+	}
+	target := &skipTarget{}
+	store := FileSettings(t.TempDir())
+	app := NewApp("pl")
+	app.Settings = store
+	if _, err := app.Add(form, target); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	c, path, _ := wb.open("/SkipForm/")
+
+	// reply otwiera okno pytania, sprawdza pole, odpowiada (z zaznaczonym polem albo bez) i wraca do formularza.
+	reply := func(got eventResponse, field bool, button string, tick bool) {
+		t.Helper()
+		askPath := resolve(path, got.Go)
+		if !strings.HasPrefix(askPath, "/SformAsk/") {
+			t.Fatalf("the action should ask first, got %+v", got)
+		}
+		ask, _, page := wb.open(askPath)
+		shown := strings.Contains(page, "Nie pokazuj więcej tego komunikatu") && !strings.Contains(page, `data-sf-node="Skip" hidden`)
+		if shown != field {
+			t.Errorf("the field shown: %v, want %v", shown, field)
+		}
+		ask.send("click", button, map[string]any{"Skip": tick})
+		c, _, _ = wb.open(path)
+		c.send("sync", "", nil)
+	}
+	asks := func(name string) bool {
+		t.Helper()
+		got := c.send("click", name, nil)
+		if got.Go == "" {
+			return false
+		}
+		reply(got, name == "Drop", "A2", false)
+		return true
+	}
+
+	// Bez confirmskip pola nie ma; „Nie” z zaznaczonym polem niczego nie zapamiętuje.
+	reply(c.send("click", "Plain", nil), false, "A2", false)
+	reply(c.send("click", "Drop", nil), true, "A1", true)
+	if target.dropped != 0 || !asks("Drop") {
+		t.Fatal("No with the field ticked should neither act nor remember")
+	}
+	// „Tak” z zaznaczonym polem: czynność idzie i odtąd bez pytania, także w nowym oknie i po ponownym uruchomieniu.
+	reply(c.send("click", "Drop", nil), true, "A2", true)
+	before := target.dropped
+	if asks("Drop") || target.dropped != before+1 {
+		t.Errorf("the remembered question should not be asked again (dropped %d)", target.dropped)
+	}
+	if data, _ := store.Load("local", appSettings); !strings.Contains(string(data), `"skipped"`) {
+		t.Errorf("the store keeps %s", data)
+	}
+	app.stored = nil // jak po ponownym uruchomieniu
+	if asks("Drop") {
+		t.Error("the consent should come back from the store")
+	}
+	// Inne pytanie (bez confirmskip) pyta dalej.
+	if !asks("Plain") {
+		t.Error("another question should still be asked")
+	}
+	// askagain przywraca pytania i nie woła programu.
+	c.send("click", "Again", nil)
+	if !asks("Drop") {
+		t.Error("after askagain the question should be asked again")
+	}
+	// Zmiana stałego tekstu w pliku to inne pytanie.
+	app.skip("local", "SkipForm\x1fDrop\x1fconfirm\x1fNa pewno usunąć?")
+	changed := &Runtime{form: &Form{Root: &Node{attrs: map[string]Value{"name": {Raw: "SkipForm"}}}}}
+	n := &Node{attrs: map[string]Value{"name": {Raw: "Drop"}, "confirm": {Raw: "Usunąć na pewno?"}}}
+	if app.skipped("local", changed.questionKey(n, "confirm")) {
+		t.Error("a changed question should be asked again")
 	}
 }

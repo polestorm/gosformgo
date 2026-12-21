@@ -826,3 +826,11 @@ kolejnych zdarzeniach i pokazuje ostatni wpis.
 mieszany bez zmian; tytuł w klamrze i w `var` liczy się jako tytuł; tytuł nad polem i podpis pola wyboru kolumny nie
 potrzebują. Wzorce HTML `customer` i `invoice` oraz tekstowe `30-layout` przejrzane. Chrome: galeria „Układ”, grupa
 „Bez tytułów”: pole i pola wyboru zaczynają się tam, gdzie notatka pod nimi.
+
+## 2026-12-21: „Nie pokazuj więcej tego komunikatu” (ADR 0040 pkt 6–11)
+
+`TestConfirmSkip`: pole tylko przy `confirmskip`; „Nie” z zaznaczonym polem nic nie zapamiętuje; „Tak” z polem
+zapamiętuje zgodę w magazynie ustawień (wraca po wyzerowaniu pamięci App); inne pytanie pyta dalej; `askagain`
+przywraca pytanie i nie dopisuje `Action` do kontraktu; zmieniony stały tekst pytania pyta od nowa.
+`TestConfirmChecked`: `confirmskip` bez pytania to `conflict`. Chrome, próbny program z `App`: okno
+pytania z polem pod pytaniem; po zaznaczeniu i „Tak” przycisk działa bez pytania, po `askagain` pytanie wraca.

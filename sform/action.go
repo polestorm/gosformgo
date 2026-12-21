@@ -28,7 +28,8 @@ const (
 const actionMethod = "Action"
 
 // actionAttr to atrybut type elementów, które się klika.
-var actionAttr = map[string]attrSpec{"type": enum("save", "delete", "new", "cancel", "first", "prior", "next", "last")}
+// askagain wykonuje sama biblioteka (confirm.go), więc nie dopisuje metody Action do kontraktu.
+var actionAttr = map[string]attrSpec{"type": enum("save", "delete", "new", "cancel", "first", "prior", "next", "last", askAgainAction)}
 
 // checksForm: element wymaga poprawnego formularza (przycisk domyślny albo czynność save).
 func checksForm(n *Node) bool {
@@ -45,11 +46,11 @@ func (p *parser) actions(root *Node) {
 	var first *Node
 	var walk func(n *Node)
 	walk = func(n *Node) {
-		if _, ok := n.attrs["type"]; ok && vocabulary[n.Kind].clickable {
+		if a, ok := n.attrs["type"]; ok && vocabulary[n.Kind].clickable {
 			if _, click := n.attrs["onclick"]; click {
 				p.fail(n.Line, CodeConflict, "<%s> has both type and onclick: a standard action or a procedure, not both", n.Kind)
 			}
-			if first == nil {
+			if first == nil && a.Raw != askAgainAction {
 				first = n
 			}
 		}

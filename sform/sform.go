@@ -472,6 +472,7 @@ func (p *parser) check(n *Node) {
 			p.fail(n.Line, CodeConflict, "<%s>: a control with a name takes its value from the field %s; a value in braces is for a control without a name", n.Kind, n.attrs["name"].Raw)
 		}
 	}
+	p.checkConfirmSkip(n)
 	if spec.check != nil {
 		spec.check(p, n)
 	}
