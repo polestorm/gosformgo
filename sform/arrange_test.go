@@ -52,6 +52,19 @@ func TestLayoutModes(t *testing.T) {
 		{"row: jedno pole z kilku kontrolek, tytuł w kolumnie tytułów",
 			`<form name="F"><edit name="S" caption="Ulica"/><row caption="Miasto"><edit name="Z" width="narrow"/><edit name="C" grow="true"/></row></form>`,
 			[]string{`<div data-sf-vis="_2" class="sf-field"><span class="sf-label" id="sf-F-_2-label">Miasto</span>`}, nil},
+		{"bez tytułów: odcinek bez kolumny tytułów i bez pustych komórek (pkt 12)",
+			`<form name="F"><edit name="S" placeholder="Szukaj"/><row><check name="A" caption="A"/><check name="B" caption="B"/></row></form>`,
+			[]string{`<div class="sf-fields sf-untitled">`, `<div data-sf-node="S" class="sf-field"><div class="sf-control">`, `class="sf-field"><div class="sf-row" role="group">`},
+			[]string{`<span class="sf-label">`, `id="sf-F-_2-label"`}},
+		{"mieszany: pole bez tytułu wśród pól z tytułami stoi w kolumnie kontrolek",
+			`<form name="F"><edit name="S" placeholder="Szukaj"/><edit name="N" caption="Nazwa"/></form>`,
+			[]string{`<div class="sf-fields">`, `<div data-sf-node="S" class="sf-field"><span class="sf-label"></span>`}, []string{`sf-untitled`}},
+		{"tytuł zmienny liczy się jako tytuł, także pusty: układ nie skacze",
+			`<form name="F"><edit name="S" caption="{Title}"/><edit name="T" var="caption"/></form>`,
+			[]string{`<div class="sf-fields">`}, []string{`sf-untitled`}},
+		{"tytuł nad polem i podpis pola wyboru nie potrzebują kolumny",
+			`<form name="F"><edit name="M" caption="Uwagi" lines="3"/><check name="C" caption="Zgoda"/></form>`,
+			[]string{`<div class="sf-fields sf-untitled">`}, nil},
 	} {
 		got := layoutHTML(t, tc.src, nil)
 		for _, w := range tc.want {

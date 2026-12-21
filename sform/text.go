@@ -486,7 +486,7 @@ func (t *texter) node(n *Node, w int, c textCtx) block {
 }
 
 // html daje odbiorcę HTML z tym samym stanem: zaczepy etykiety pytają przez niego o atrybuty.
-func (t *texter) html() *renderer { return &renderer{st: t.st, root: t.root} }
+func (t *texter) html() *renderer { return &renderer{st: t.st, root: t.root, tree: t.f} }
 
 func (t *texter) text(n *Node, key string) string {
 	s, _ := t.st.textProp(n, key)

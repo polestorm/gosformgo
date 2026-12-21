@@ -31,6 +31,16 @@ Od
 Do
 ▕               ▦▏
 
+Pola bez tytułów stoją równo z resztą grupy.
+
+┌─ Bez tytułów ────────────────────────────────┐
+│ ▕                                          ▏ │
+│ ☐ Otwarte  ☐ Moje                            │
+│                                              │
+│ Pola wyżej zaczynają się tam, gdzie ta       │
+│ notatka.                                     │
+└──────────────────────────────────────────────┘
+
 Dwie kolumny poniżej zostają obok siebie także w
 wąskim oknie.
 

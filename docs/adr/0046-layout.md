@@ -81,6 +81,14 @@ kontenera.
 11. **[U] Odbiorca tekstowy przy `fixed="true"` dopasowuje się do szerokości terminala** (Michał, 2026-12-20,
     wariant A): co się nie mieści, rysuje pod sobą. Terminal nie ma wygodnego przewijania w bok, a rozsypany rysunek
     jest gorszy niż zmieniony układ.
+12. **[U] Odcinek pól bez żadnego tytułu nie ma kolumny tytułów** (Michał przez SLOGIC, 2026-12-21). Pole wyszukiwania
+    bez `caption` i `<row>` z polami wyboru stały wcięte o odstęp kolumn względem siatki pod nimi. Reguła
+    (`arrange.go`, `titled`): pole potrzebuje kolumny, gdy ma tytuł obok siebie, stały niepusty albo zmienny (`var`,
+    klamra), także pusty w danej chwili, żeby układ nie skakał w trakcie pracy. Pole z tytułem nad sobą i kontrolka,
+    która niesie podpis sama (pole wyboru), kolumny nie potrzebują; ukrycie pola nie ma znaczenia. Odcinek bez
+    takiego pola dostaje klasę `sf-untitled` (jedna kolumna) i nie ma pustych komórek tytułu. Odcinek mieszany bez
+    zmian: pole bez tytułu stoi w kolumnie kontrolek. Odbiorca tekstowy już tak rysował (szerokość kolumny to
+    najdłuższy tytuł). Sam CSS z `:has` odrzucony: działałby tylko w przeglądarce i zostawiał puste tytuły w HTML.
 
 ## Skutki
 

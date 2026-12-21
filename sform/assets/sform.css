@@ -53,6 +53,8 @@
    przesuwają. */
 .sf-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sf-gap) 1rem; align-items: first baseline; }
 .sf-field { display: contents; }
+/* Odcinek pól bez żadnego tytułu: jedna kolumna, pola równo z tym, co pod nimi (ADR 0046 pkt 12). */
+.sf-fields.sf-untitled { grid-template-columns: minmax(0, 1fr); }
 .sf-label-top { align-self: start; padding-top: 0.4rem; }
 .sf-req { color: var(--sf-err); }
 .sf-block > .sf-label { display: block; margin-bottom: 0.25rem; }

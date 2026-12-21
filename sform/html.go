@@ -156,7 +156,7 @@ type snapshot struct {
 }
 
 func (f *Form) render(st state, lv *live) *snapshot {
-	r := &renderer{st: st, form: f.Contract.FormName, root: f.Root, live: lv, snap: &snapshot{
+	r := &renderer{st: st, form: f.Contract.FormName, root: f.Root, tree: f, live: lv, snap: &snapshot{
 		leaf: map[string]string{}, hidden: map[string]bool{}, off: map[string]bool{}, editable: map[string]bool{}, clickable: map[string]bool{}, shown: map[string]bool{},
 	}}
 	r.formElement(f.Root)
@@ -180,6 +180,7 @@ type renderer struct {
 	st   state
 	form string
 	root *Node // element <form>: opcje całego formularza
+	tree *Form // formularz: które atrybuty są zmienne (var, klamra)
 	live *live
 	snap *snapshot
 }
@@ -187,6 +188,7 @@ type renderer struct {
 // ctx mówi elementowi, gdzie stoi: od tego zależy, gdzie trafia etykieta i czy element w ogóle widać.
 type ctx struct {
 	fields   bool   // w siatce pól: etykieta w osobnej komórce
+	untitled bool   // siatka pól bez kolumny tytułów: żadne pole odcinka nie ma tytułu obok (ADR 0046 pkt 12)
 	row      bool   // w wierszu: kontrolki obok siebie
 	fallback string // nazwa dla czytników ekranu, gdy kontrolka nie ma etykiety
 	shown    bool   // wszystkie kontenery nadrzędne są widoczne
@@ -336,7 +338,7 @@ func (r *renderer) field(n *Node, c ctx) {
 		switch {
 		case mode == labelOwn || !hasLabel:
 			// Bez osobnej etykiety komórka etykiety zostaje pusta.
-			if c.fields {
+			if c.fields && !c.untitled {
 				r.tag("span", a("class", class))
 				r.end("span")
 			}

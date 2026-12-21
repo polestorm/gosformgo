@@ -67,6 +67,26 @@ func (r *renderer) above(n *Node) bool {
 	return false
 }
 
+// titled: pole potrzebuje kolumny tytułów, bo ma tytuł obok siebie: stały niepusty albo zmienny (var, klamra),
+// także gdy teraz jest pusty, żeby układ nie skakał w trakcie pracy. Pole z tytułem nad sobą i kontrolka, która
+// niesie podpis sama (pole wyboru), kolumny nie potrzebują. Ukrycie pola nie ma znaczenia z tego samego powodu.
+// Odcinek, w którym żadne pole nie ma tytułu, nie ma kolumny tytułów (ADR 0046 pkt 12); odbiorca tekstowy
+// i tak nie zostawia miejsca na pustą kolumnę, bo jej szerokość to najdłuższy tytuł.
+func (r *renderer) titled(n *Node) bool {
+	if r.above(n) {
+		return false
+	}
+	if spec := vocabulary[n.Kind]; spec.render == nil && spec.label != nil {
+		if mode, _ := spec.label(r, n); mode == labelOwn {
+			return false
+		}
+	}
+	if v, ok := n.attrs["caption"]; ok && (v.Raw != "" || v.Ref) {
+		return true
+	}
+	return r.tree != nil && r.tree.Variable(n, "caption")
+}
+
 // run to odcinek dzieci rysowany razem: pola w kolumnie tytułów, kontenery w rzędzie albo jeden element.
 type run struct {
 	kind string // "fields", "row" albo "one"
@@ -123,12 +143,16 @@ func (r *renderer) arrangeAs(owner *Node, kids []*Node, layout string, c ctx) {
 		switch rn.kind {
 		case "fields":
 			class := "sf-fields"
+			untitled := !slices.ContainsFunc(rn.kids, r.titled)
+			if untitled {
+				class += " sf-untitled"
+			}
 			if fixed {
 				class += " sf-fixed"
 			}
 			r.tag("div", a("class", class))
 			r.b.WriteString("\n")
-			r.flow(rn.kids, ctx{fields: true, fallback: c.fallback, shown: c.shown})
+			r.flow(rn.kids, ctx{fields: true, untitled: untitled, fallback: c.fallback, shown: c.shown})
 			r.end("div")
 		case "row":
 			r.side(rn.kids, fixed, c)

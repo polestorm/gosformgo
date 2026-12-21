@@ -819,3 +819,10 @@ wysokości okna (836 px), bez przewijania.
 `TestDebugLog` (uzupełnienie): dziennik startuje rozwinięty; po zdarzeniu `open` z `false` strona ma `<details>`
 bez `open` i ostatni wpis w nagłówku. Chrome, galeria „Zdarzenia wspólne”: zwinięty dziennik zostaje zwinięty po
 kolejnych zdarzeniach i pokazuje ostatni wpis.
+
+## 2026-12-21: odcinek pól bez tytułów (ADR 0046 pkt 12)
+
+`TestLayoutModes` (cztery nowe przypadki): odcinek bez tytułów ma `sf-untitled` i nie ma pustych `sf-label`; odcinek
+mieszany bez zmian; tytuł w klamrze i w `var` liczy się jako tytuł; tytuł nad polem i podpis pola wyboru kolumny nie
+potrzebują. Wzorce HTML `customer` i `invoice` oraz tekstowe `30-layout` przejrzane. Chrome: galeria „Układ”, grupa
+„Bez tytułów”: pole i pola wyboru zaczynają się tam, gdzie notatka pod nimi.

@@ -24,9 +24,11 @@ func renderRow(r *renderer, n *Node, c ctx) {
 			class += " sf-above"
 		}
 		r.tag("div", with(at, a("class", class))...)
-		r.tag("span", a("class", "sf-label"), a("id", r.id(n)+"-label"))
-		r.esc(label)
-		r.end("span")
+		if !c.untitled {
+			r.tag("span", a("class", "sf-label"), a("id", r.id(n)+"-label"))
+			r.esc(label)
+			r.end("span")
+		}
 		r.tag("div", a("class", "sf-row"), a("role", "group"), when(label != "", a("aria-labelledby", r.id(n)+"-label")))
 		r.b.WriteString("\n")
 		r.flow(n.Children, inner)

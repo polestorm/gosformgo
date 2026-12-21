@@ -21,6 +21,16 @@
     <date name="From" caption="Od"/>
     <date name="To" caption="Do"/>
   </group>
+  <!-- Pola bez żadnego tytułu nie mają kolumny tytułów: stoją równo z tym, co pod nimi. -->
+  <note>Pola bez tytułów stoją równo z resztą grupy.</note>
+  <group caption="Bez tytułów">
+    <edit name="Filter" placeholder="Szukaj w liście"/>
+    <row>
+      <check name="Open" caption="Otwarte"/>
+      <check name="Mine" caption="Moje"/>
+    </row>
+    <note>Pola wyżej zaczynają się tam, gdzie ta notatka.</note>
+  </group>
   <!-- fixed: układ się nie przestawia; w wąskim oknie przeglądarka przewija stronę w bok. Notatka rozdziela
        obszary, które inaczej stanęłyby obok siebie. -->
   <note>Dwie kolumny poniżej zostają obok siebie także w wąskim oknie.</note>

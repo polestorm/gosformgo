@@ -141,6 +141,9 @@
 - The warning tone is a lighter orange in the light themes, with dark marks on filled fields, so it no longer
   looks like the danger tone; text in the warning tone uses a deeper shade of it.
 - The matrix keeps its column widths when a cell is chosen: the tick has its own place at the left.
+- A run of fields where no field has a caption beside it has no caption column (ADR 0046, point 12): a search field
+  or a row of check boxes without captions now lines up with what stands below it. A caption that can change (`var`
+  or braces) still counts, so the layout does not jump.
 
 - Prototype: the sform parser with a contract and stable error codes, the HTML renderer with one shared style
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`
