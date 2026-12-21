@@ -25,9 +25,13 @@
   <nav class="play-list" id="samples" aria-label="Przykłady">
 {{samples}}  </nav>
   <section class="play-source">
+    <div class="play-tabs" role="tablist" aria-label="Pliki przykładu">
+      <button type="button" role="tab" id="tab-form" aria-selected="true" title="Szablon: kontrolki, układ, nazwy i procedury">Formularz <span class="play-file" id="file-form"></span></button>
+      <button type="button" role="tab" id="tab-data" aria-selected="false" title="Wartości: to, co wpisał użytkownik, i to, co podaje program (ADR 0061)">Dane <span class="play-file" id="file-data"></span></button>
+    </div>
     <div class="play-editor">
       <pre class="hl" aria-hidden="true"><code id="colored"></code></pre>
-      <textarea id="source" spellcheck="false" autocomplete="off" aria-label="Plik formularza"></textarea>
+      <textarea id="source" spellcheck="false" autocomplete="off" aria-labelledby="tab-form"></textarea>
     </div>
     <ul id="problems" class="play-problems"></ul>
   </section>

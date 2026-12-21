@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="TilesForm" at="2026-12-22">
+  <value name="Quality">
+    <field name="items">
+      <row><field name="caption">Open nonconformities</field><field name="value">12</field><field name="trend">up</field><field name="note">3 more than in November</field><field name="tone">warning</field></row>
+      <row><field name="caption">CAPA overdue</field><field name="value">2</field><field name="note">CAPA-2026-004, CAPA-2026-009</field><field name="tone">danger</field></row>
+      <row><field name="caption">Training done</field><field name="value">94.5</field><field name="unit">%</field><field name="trend">up</field><field name="tone">success</field></row>
+      <row><field name="caption">Complaints this year</field><field name="value">7</field><field name="trend">down</field></row>
+    </field>
+  </value>
+</data>

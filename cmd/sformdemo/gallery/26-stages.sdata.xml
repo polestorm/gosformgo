@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="StagesForm" at="2026-12-22">
+  <value name="Card">held</value>
+  <value name="Document">approved</value>
+  <value name="Order">2</value>
+  <value name="OrderStages">
+    <row><field name="value">1</field><field name="caption">OrderStages 1</field></row>
+    <row><field name="value">2</field><field name="caption">OrderStages 2</field></row>
+    <row><field name="value">3</field><field name="caption">OrderStages 3</field></row>
+    <row><field name="value">4</field><field name="caption">OrderStages 4</field></row>
+  </value>
+</data>

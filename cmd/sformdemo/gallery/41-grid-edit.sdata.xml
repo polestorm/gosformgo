@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="TableEditForm" at="2026-12-22">
+  <value name="Lines">
+    <row>
+      <field name="Product">
+        <field name="Code">Kod 1</field>
+        <field name="Name">Osoba 1</field>
+      </field>
+      <field name="Quantity">1</field>
+      <field name="Unit">szt.</field>
+      <field name="Due">2026-12-22</field>
+    </row>
+    <row>
+      <field name="Product">
+        <field name="Code">Kod 2</field>
+        <field name="Name">Osoba 2</field>
+      </field>
+      <field name="Quantity">8</field>
+      <field name="Unit">kg</field>
+      <field name="Due">2026-12-25</field>
+    </row>
+    <row>
+      <field name="Product">
+        <field name="Code">Kod 3</field>
+        <field name="Name">Osoba 3</field>
+      </field>
+      <field name="Quantity">5</field>
+      <field name="Unit">szt.</field>
+      <field name="Due">2026-12-28</field>
+    </row>
+    <row>
+      <field name="Product">
+        <field name="Code">Kod 4</field>
+        <field name="Name">Osoba 4</field>
+      </field>
+      <field name="Quantity">2</field>
+      <field name="Unit">kg</field>
+      <field name="Due">2026-12-31</field>
+    </row>
+    <row>
+      <field name="Product">
+        <field name="Code">Kod 5</field>
+        <field name="Name">Osoba 5</field>
+      </field>
+      <field name="Quantity">9</field>
+      <field name="Unit">szt.</field>
+      <field name="Due">2027-01-03</field>
+    </row>
+  </value>
+  <value name="People">
+    <row><field name="Name">Osoba 1</field><field name="Role">Rola 1</field><field name="Active">true</field></row>
+    <row><field name="Name">Osoba 2</field><field name="Role">Rola 2</field></row>
+    <row><field name="Name">Osoba 3</field><field name="Role">Rola 3</field><field name="Active">true</field></row>
+    <row><field name="Name">Osoba 4</field><field name="Role">Rola 4</field></row>
+    <row><field name="Name">Osoba 5</field><field name="Role">Rola 5</field><field name="Active">true</field></row>
+  </value>
+</data>

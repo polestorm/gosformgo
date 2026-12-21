@@ -51,7 +51,16 @@ type binding struct {
 // locale to język okna: od niego zależy zapis liczb i komunikaty biblioteki.
 type locale struct {
 	lang  string
-	dates string // układ daty z ustawień programu; pusty znaczy zwyczaj języka
+	dates string           // układ daty z ustawień programu; pusty znaczy zwyczaj języka
+	now   func() time.Time // dzisiejsza chwila okna; nil to zegar
+}
+
+// today to chwila, od której liczą się terminy.
+func (l locale) today() time.Time {
+	if l.now != nil {
+		return l.now()
+	}
+	return clock()
 }
 
 // Zwyczajowy zapis daty w językach; pozostałe dostają zapis ISO.

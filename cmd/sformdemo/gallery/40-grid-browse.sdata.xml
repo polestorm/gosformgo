@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="BrowseForm" at="2026-12-22">
+  <value name="Invoices">
+    <row><field name="Number">Numer 1</field><field name="Customer">Nabywca 1</field><field name="Net">1</field></row>
+    <row><field name="Number">Numer 2</field><field name="Customer">Nabywca 2</field><field name="Net">8</field></row>
+    <row><field name="Number">Numer 3</field><field name="Customer">Nabywca 3</field><field name="Net">5</field></row>
+    <row><field name="Number">Numer 4</field><field name="Customer">Nabywca 4</field><field name="Net">2</field></row>
+    <row><field name="Number">Numer 5</field><field name="Customer">Nabywca 5</field><field name="Net">9</field></row>
+    <row><field name="Number">Numer 6</field><field name="Customer">Nabywca 6</field><field name="Net">6</field></row>
+    <row><field name="Number">Numer 7</field><field name="Customer">Nabywca 7</field><field name="Net">3</field></row>
+    <row><field name="Number">Numer 8</field><field name="Customer">Nabywca 8</field><field name="Net">10</field></row>
+    <row><field name="Number">Numer 9</field><field name="Customer">Nabywca 9</field><field name="Net">7</field></row>
+    <row><field name="Number">Numer 10</field><field name="Customer">Nabywca 10</field><field name="Net">4</field></row>
+    <row><field name="Number">Numer 11</field><field name="Customer">Nabywca 11</field><field name="Net">1</field></row>
+    <row><field name="Number">Numer 12</field><field name="Customer">Nabywca 12</field><field name="Net">8</field></row>
+    <row><field name="Number">Numer 13</field><field name="Customer">Nabywca 13</field><field name="Net">5</field></row>
+    <row><field name="Number">Numer 14</field><field name="Customer">Nabywca 14</field><field name="Net">2</field></row>
+    <row><field name="Number">Numer 15</field><field name="Customer">Nabywca 15</field><field name="Net">9</field></row>
+    <row><field name="Number">Numer 16</field><field name="Customer">Nabywca 16</field><field name="Net">6</field></row>
+  </value>
+</data>

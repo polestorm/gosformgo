@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="StatesForm" at="2026-12-22">
+  <value name="On">true</value>
+  <value name="Name">Kaniula 18G</value>
+  <value name="Size">120</value>
+  <value name="Type">a</value>
+  <value name="Weight">a</value>
+  <value name="Urgent">true</value>
+  <value name="Level">4</value>
+  <value name="NameRead">Kaniula 18G</value>
+  <value name="SizeRead">120</value>
+  <value name="TypeRead">a</value>
+  <value name="WeightRead">a</value>
+  <value name="UrgentRead">true</value>
+  <value name="LevelRead">4</value>
+  <value name="NameOff">Kaniula 18G</value>
+  <value name="SizeOff">120</value>
+  <value name="TypeOff">a</value>
+  <value name="WeightOff">a</value>
+  <value name="UrgentOff">true</value>
+  <value name="LevelOff">4</value>
+</data>

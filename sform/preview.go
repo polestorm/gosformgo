@@ -22,6 +22,10 @@ type Preview struct {
 	// Called, when set, learns about every call of a procedure: the attribute that names it, its name and
 	// the number of the row, or -1.
 	Called func(event, procedure string, row int)
+	// Data, when set, holds the sample values instead of the ones the preview makes up: the values of the
+	// controls, the values in braces (unless Bools or Texts give them), the lists and the records a lookup
+	// finds. A control the data leaves out stays empty. See ADR 0061.
+	Data *Data
 }
 
 // Defaults returns the true/false values the form expects from its program, as a preview starts with them:
@@ -46,6 +50,9 @@ func (Preview) Defaults(form *Form) map[string]bool {
 // Run starts the form. It fails with a *BindError for a form that uses something a program cannot supply yet.
 func (p Preview) Run(form *Form) (*Runtime, error) {
 	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: clock()}
+	if p.Data != nil && !p.Data.At.IsZero() {
+		pr.now = p.Data.At
+	}
 	called := pr.Called
 	if called == nil {
 		called = func(string, string, int) {}
@@ -69,11 +76,19 @@ func (p Preview) Run(form *Form) (*Runtime, error) {
 		var v reflect.Value
 		if spec.preview != nil {
 			v = reflect.ValueOf(spec.preview(pr, form.byKey[f.Name])).Elem()
+			if p.Data != nil {
+				if err := pr.fromData(v, f.Name); err != nil {
+					return nil, err
+				}
+			}
 		} else {
 			v = reflect.New(spec.goType).Elem()
 		}
 		fields = append(fields, reflect.StructField{Name: f.Name, Type: v.Type()})
 		values = append(values, v)
+	}
+	if err := pr.checkData(); err != nil {
+		return nil, err
 	}
 	target := reflect.New(reflect.StructOf(fields))
 	for i, v := range values {
@@ -85,6 +100,17 @@ func (p Preview) Run(form *Form) (*Runtime, error) {
 		return nil, err
 	}
 	pr.rt = rt
+	rt.today = func() time.Time { return pr.now }
+	for _, b := range rt.bound {
+		if c, ok := b.ext.(calendarBinding); ok {
+			c.state().now = rt.today
+		}
+	}
+	if p.Data != nil {
+		if err := rt.loadData(p.Data); err != nil {
+			return nil, err
+		}
+	}
 	rt.debug.on = true
 	rt.close = func(result string) { pr.Called("result", result, -1) } // okna, które można by zamknąć, tu nie ma
 	rt.created()
@@ -99,6 +125,61 @@ type previewer struct {
 	names map[string]string // pole zapisu → nagłówek jego kolumny
 	stubs map[string]reflect.Value
 	now   time.Time
+}
+
+// dataValue to wartość z danych podglądu albo nil.
+func (p *previewer) dataValue(name string) *DataValue {
+	if p.Data == nil {
+		return nil
+	}
+	return p.Data.Value(name)
+}
+
+// fromData zastępuje przykładowe dane pola tymi z dokumentu: kontrolka zaczyna pusta (wartość wpisze
+// loadData po związaniu), a zapisy, które znajduje wybór zapisu, pochodzą z danych. Sprawdza też listy
+// i zapisy wyszukiwania, żeby błąd w nich miał wiersz.
+func (p *previewer) fromData(v reflect.Value, name string) error {
+	if l, ok := v.Addr().Interface().(*previewLookup); ok {
+		for _, f := range p.form.Contract.Finders {
+			if f.Grid == "" && f.Field == name {
+				if dv := p.dataValue(finderKey(f)); dv != nil {
+					all := reflect.New(reflect.SliceOf(l.row.Type())).Elem()
+					if err := decodeData(dv, all, "the records "+finderKey(f)); err != nil {
+						return Errors{err.(*Error)}
+					}
+					l.all = all
+				}
+			}
+		}
+		return nil
+	}
+	if r, ok := v.Addr().Interface().(rowsHolder); ok {
+		rows := r.rowsValue()
+		rows.Set(reflect.MakeSlice(rows.Type(), 0, 0))
+		return nil
+	}
+	for i := range v.NumField() {
+		if _, ok := dataName(v.Type(), v.Type().Field(i)); ok {
+			v.Field(i).SetZero()
+		}
+	}
+	return nil
+}
+
+// checkData sprawdza w danych listy i zapisy wyszukiwania, których podgląd użyje.
+func (p *previewer) checkData() error {
+	if p.Data == nil {
+		return nil
+	}
+	for _, s := range p.form.Contract.Sources {
+		if dv := p.dataValue(s); dv != nil {
+			var items []Item
+			if err := decodeData(dv, reflect.ValueOf(&items).Elem(), "the list "+s); err != nil {
+				return Errors{err.(*Error)}
+			}
+		}
+	}
+	return nil
 }
 
 // procedures tworzy funkcję dla każdej nazwy, której formularz wymaga od programu.
@@ -124,6 +205,9 @@ func (p *previewer) procedures(target reflect.Value) {
 	for _, v := range p.form.Contract.Values {
 		switch v.Type {
 		case "bool":
+			if dv := p.dataValue(v.Name); dv != nil {
+				bools[v.Name] = dv.Text == "true"
+			}
 			p.stubs[v.Name] = reflect.ValueOf(func() bool {
 				if b, ok := p.Bools[v.Name]; ok {
 					return b
@@ -132,6 +216,9 @@ func (p *previewer) procedures(target reflect.Value) {
 			})
 		case "text", "date", "number":
 			sample := map[string]string{"text": v.Name, "date": p.now.Format("2006-01-02"), "number": "10"}[v.Type]
+			if dv := p.dataValue(v.Name); dv != nil {
+				sample = dv.Text
+			}
 			p.stubs[v.Name] = reflect.ValueOf(func() string {
 				if t, ok := p.Texts[v.Name]; ok {
 					return t
@@ -141,7 +228,12 @@ func (p *previewer) procedures(target reflect.Value) {
 		}
 	}
 	for _, s := range p.form.Contract.Sources {
-		p.stubs[s] = reflect.ValueOf(func() []Item { return previewItems(s) })
+		items := previewItems(s)
+		if dv := p.dataValue(s); dv != nil {
+			items = nil
+			_ = decodeData(dv, reflect.ValueOf(&items).Elem(), "the list "+s) // sprawdzone w fromData
+		}
+		p.stubs[s] = reflect.ValueOf(func() []Item { return items })
 	}
 	for _, f := range p.form.Contract.Finders {
 		rec := recordType(target.Elem(), f)
@@ -149,6 +241,10 @@ func (p *previewer) procedures(target reflect.Value) {
 			continue
 		}
 		all := p.records(rec, f.Columns, 30)
+		if dv := p.dataValue(finderKey(f)); dv != nil {
+			all = reflect.New(reflect.SliceOf(rec)).Elem()
+			_ = decodeData(dv, all, "the records "+finderKey(f)) // sprawdzone w fromData
+		}
 		p.stubs[finderKey(f)] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
 			func(in []reflect.Value) []reflect.Value { return []reflect.Value{previewFind(all, in[0].String())} })
 	}

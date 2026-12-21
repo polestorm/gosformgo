@@ -1,0 +1,12 @@
+# Dane formularza (DATA)
+
+Dokument danych `*.sdata.xml` według ADR 0061: wartości formularza osobno od szablonu.
+
+Status: przyjęte
+
+| ID | Wymaganie |
+|---|---|
+| DATA-001 | Każdy przykład galerii ma plik danych; dane wczytane do podglądu wracają z okna (`Window.Data`) co do bajta. |
+| DATA-002 | `ReadData` odrzuca dokument bez `<data>` w przestrzeni `urn:polestorm:sform:data`, z nieznanym elementem albo atrybutem, z wartością bez nazwy albo podaną dwa razy, z mieszanką `<field>`, `<row>` i `<item>`, uszkodzony XML i zbyt głęboki; każdy błąd ma stały kod i wiersz. |
+| DATA-003 | Wartości trafiają do kontrolek według formularza: tekst, liczba z kropką, data ISO 8601, tak/nie, pozycja wyboru, wiersze tabeli, drzewo z zagnieżdżenia. Nazwa, której formularz nie ma, pole wiersza, którego zapis nie ma, i wartość niepasująca do typu dają błąd z kodem i wierszem dokumentu; dane innego formularza są odrzucane. |
+| DATA-004 | Strona `/play/` pokazuje plik formularza i plik danych przykładu w dwóch kartach edytora; podgląd bierze wartości z danych, a błąd w danych wskazuje dokument danych i jego wiersz. |

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="EditForm" at="2026-12-22">
+  <value name="Short">tekst</value>
+  <value name="Fixed">nie zmienisz</value>
+  <value name="Off">nieaktywne</value>
+  <value name="NoTools">bez kopiowania i czyszczenia</value>
+</data>

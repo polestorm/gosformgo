@@ -7,6 +7,22 @@
   var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme"), font = byId("font");
   var bools = {}, texts = {}, timer = null, seq = 0, scroll = 0;
   var live = null; // adres działającego formularza programu, dopóki nikt nie zmienił źródła
+  // Dwa pliki przykładu: szablon formularza i jego dane (ADR 0061). Edytor pokazuje jeden z nich naraz.
+  var files = { form: "", data: "" }, active = "form", tabs = { form: byId("tab-form"), data: byId("tab-data") };
+  function choose(which) {
+    files[active] = source.value;
+    active = which;
+    ["form", "data"].forEach(function (k) { tabs[k].setAttribute("aria-selected", String(k === which)); });
+    source.setAttribute("aria-labelledby", "tab-" + which);
+    source.value = files[which];
+    source.scrollTop = source.scrollLeft = 0;
+    painted = { text: [], html: [] };
+    color();
+  }
+  function named(form, data) {
+    byId("file-form").textContent = form || "";
+    byId("file-data").textContent = data || (files.data ? "" : "(brak)");
+  }
 
   function el(tag, text, cls) {
     var e = document.createElement(tag);
@@ -106,9 +122,11 @@
   // quiet: użytkownik pisze w edytorze, więc podgląd nie może zabrać mu kursora.
   function render(quiet) {
     var mine = ++seq;
-    remember("sform-play", source.value);
+    files[active] = source.value;
+    remember("sform-play", files.form);
+    remember("sform-play-data", files.data);
     fetch("render", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ xml: source.value, bools: bools, texts: texts }) })
+      body: JSON.stringify({ xml: files.form, data: files.data, bools: bools, texts: texts }) })
       .then(function (r) { return r.json(); })
       .then(function (resp) { if (mine === seq) show(resp, quiet); })
       .catch(function () { state.textContent = "Brak połączenia z programem"; });
@@ -117,9 +135,14 @@
   function show(resp, quiet) {
     problems.replaceChildren.apply(problems, (resp.problems || []).map(function (p) {
       var li = el("li");
-      var b = el("button", (p.line ? "wiersz " + p.line + ": " : "") + p.message + (p.code ? " [" + p.code + "]" : ""));
+      var where = (p.file === "data" ? "dane, " : "") + (p.line ? "wiersz " + p.line + ": " : "");
+      var b = el("button", where + p.message + (p.code ? " [" + p.code + "]" : ""));
       b.type = "button";
-      b.addEventListener("click", function () { goToLine(p.line); });
+      b.addEventListener("click", function () {
+        var file = p.file === "data" ? "data" : "form";
+        if (file !== active) choose(file);
+        goToLine(p.line);
+      });
       li.appendChild(b);
       return li;
     }));
@@ -269,10 +292,14 @@
   function open(button) {
     mark(button);
     remember("sform-play-sample", button.getAttribute("data-sample"));
-    fetch("sample/" + button.getAttribute("data-sample")).then(function (r) { return r.text(); }).then(function (text) {
-      source.value = text;
-      source.scrollTop = source.scrollLeft = 0;
-      color();
+    var n = button.getAttribute("data-sample");
+    Promise.all([fetch("sample/" + n).then(function (r) { return r.text(); }),
+      fetch("sample/" + n + "/files").then(function (r) { return r.json(); })]).then(function (got) {
+      files = { form: got[0], data: got[1].data || "" };
+      named(got[1].form, got[1].dataFile && got[1].data ? got[1].dataFile : "");
+      active = "data"; // choose przepisze edytor do pliku, który był otwarty
+      source.value = files.data;
+      choose(recall("sform-play-tab") === "data" ? "data" : "form");
       bools = {};
       texts = {};
       render(false);
@@ -321,6 +348,16 @@
   // Adres może wskazać przykład (?sample=N, np. z /play/keys); wtedy on ma pierwszeństwo.
   var asked = new URLSearchParams(location.search).get("sample");
   var last = asked !== null ? asked : recall("sform-play-sample"), text = asked !== null ? "" : recall("sform-play");
-  if (last === "" && text) { source.value = text; color(); render(false); }
+  ["form", "data"].forEach(function (k) {
+    tabs[k].addEventListener("click", function () { if (k !== active) { choose(k); remember("sform-play-tab", k); } });
+  });
+  if (last === "" && text) {
+    files = { form: text, data: recall("sform-play-data") || "" };
+    named("", "");
+    active = "data";
+    source.value = files.data;
+    choose(recall("sform-play-tab") === "data" ? "data" : "form");
+    render(false);
+  }
   else open(document.querySelector('[data-sample="' + (last || "0") + '"]') || document.querySelector("[data-sample]"));
 })();

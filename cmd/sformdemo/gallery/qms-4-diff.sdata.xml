@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="DiffForm" at="2026-12-22">
+  <value name="Procedure">
+    <field name="old">The quality inspector takes a sample once a shift and writes the result on the measurement sheet.</field>
+    <field name="new">The operator takes a sample every two hours and writes the result on the measurement sheet; the quality inspector checks the sheet once a shift.</field>
+  </value>
+  <value name="Side">
+    <field name="old">The quality inspector takes a sample once a shift and writes the result on the measurement sheet.</field>
+    <field name="new">The operator takes a sample every two hours and writes the result on the measurement sheet; the quality inspector checks the sheet once a shift.</field>
+  </value>
+</data>

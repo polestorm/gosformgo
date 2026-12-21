@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="CausesForm" at="2026-12-22">
+  <value name="RootCause">
+    <field name="problem">Housing cracked in the drop test</field>
+    <field name="whys">
+      <item>The wall is thinner than drawn at the corner</item>
+      <item>The mould wears at the corner</item>
+      <item>The mould is not in the maintenance plan</item>
+    </field>
+  </value>
+</data>

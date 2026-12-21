@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ButtonForm" at="2026-12-22">
+  <value name="Sending">
+    <field name="value">40</field>
+    <field name="max">100</field>
+    <field name="text">40 / 100</field>
+  </value>
+</data>

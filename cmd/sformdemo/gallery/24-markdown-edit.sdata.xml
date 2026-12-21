@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="MarkdownEditForm" at="2026-12-22">
+  <value name="Description">Wpisz coś, np. błendny wyras 
+
+- pierwszy punkt
+- drugi punkt</value>
+  <value name="Accepted">Pole, którego **nie można** zmienić, pokazuje gotowy tekst.</value>
+  <value name="Code">XKR-22b</value>
+</data>

@@ -12,10 +12,17 @@ import (
 )
 
 // Każdy przykład da się uruchomić bez programu, a galeria pokazuje każdy element formatu.
+// REQ: DATA-004
 func TestEverySampleRuns(t *testing.T) {
 	for _, s := range append(append(append([]playSample{}, gallerySamples...), demoSamples...), trialSamples...) {
 		if resp, run := playRender(playRequest{XML: string(s.text)}); run == nil {
 			t.Errorf("%s: %+v", s.name, resp.Problems)
+		}
+		if s.file != "" && s.data == nil {
+			t.Errorf("%s: the gallery sample has no data file (ADR 0061)", s.file)
+		}
+		if resp, run := playRender(playRequest{XML: string(s.text), Data: string(s.data)}); s.data != nil && run == nil {
+			t.Errorf("%s with its data: %+v", s.name, resp.Problems)
 		}
 	}
 	shown := map[string]bool{}
@@ -103,5 +110,18 @@ func TestPlayServer(t *testing.T) {
 	// Błąd pliku wraca z wierszem i kodem, bez uruchomionego formularza.
 	if _, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\">\n<bogus/>\n</form>"}`); !strings.Contains(resp, `"run":0`) || !strings.Contains(resp, fmt.Sprintf(`"line":%d`, 2)) {
 		t.Errorf("a broken file: %s", resp)
+	}
+}
+
+// Błąd w danych wskazuje dokument danych i jego wiersz, a nie formularz.
+func TestPlayDataProblems(t *testing.T) {
+	form := `<form name="F"><edit name="Title"/></form>`
+	resp, run := playRender(playRequest{XML: form, Data: "<data xmlns=\"urn:polestorm:sform:data\">\n<value name=\"Nothing\">x</value></data>"})
+	if run != nil || len(resp.Problems) != 1 || resp.Problems[0].File != "data" || resp.Problems[0].Line != 2 {
+		t.Errorf("got %+v", resp.Problems)
+	}
+	resp, run = playRender(playRequest{XML: form, Data: "<data/>"})
+	if run != nil || len(resp.Problems) != 1 || resp.Problems[0].File != "data" {
+		t.Errorf("got %+v", resp.Problems)
 	}
 }

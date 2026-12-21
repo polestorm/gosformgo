@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ChecklistForm" at="2026-12-22">
+  <value name="CleaningSteps">
+    <row><field name="value">1</field><field name="caption">CleaningSteps 1</field></row>
+    <row><field name="value">2</field><field name="caption">CleaningSteps 2</field></row>
+    <row><field name="value">3</field><field name="caption">CleaningSteps 3</field></row>
+    <row><field name="value">4</field><field name="caption">CleaningSteps 4</field></row>
+  </value>
+</data>

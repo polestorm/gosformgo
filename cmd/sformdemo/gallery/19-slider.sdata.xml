@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="SliderForm" at="2026-12-22">
+  <value name="Humidity">45</value>
+  <value name="Level">4</value>
+  <value name="Rating">good</value>
+  <value name="Fixed">7</value>
+</data>

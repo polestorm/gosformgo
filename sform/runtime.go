@@ -61,6 +61,7 @@ type Runtime struct {
 	acting      string                          // klucz przycisku, którego czynność standardowa właśnie trwa
 	userChanged func(n *Node)                   // użytkownik zmienił kontrolkę: program bez struktury zdejmuje swój komunikat
 	debug       debugLog                        // dziennik debugowania okna (debug.go)
+	today       func() time.Time                // chwila okna podglądu z danymi (ADR 0061); nil to zegar
 	dropped     func()                          // okno znika: zdarzenie destroy programu bez struktury (program.go)
 	failure     error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
 	absent      map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
@@ -336,7 +337,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 
 // --- stan dla renderera: struktura programu zamiast pliku ---
 
-func (rt *Runtime) locale() locale { return locale{lang: rt.Lang, dates: rt.DateFormat} }
+func (rt *Runtime) locale() locale { return locale{lang: rt.Lang, dates: rt.DateFormat, now: rt.today} }
 func (rt *Runtime) loc() locale    { return rt.locale() }
 
 func (rt *Runtime) call(name string) reflect.Value {

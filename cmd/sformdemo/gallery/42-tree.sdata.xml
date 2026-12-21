@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="TreeForm" at="2026-12-22">
+  <value name="Units">
+    <row>
+      <field name="Name">Nazwa 1</field>
+      <field name="Head">Kierownik 1</field>
+      <row>
+        <field name="Name">Nazwa 2</field>
+        <field name="Head">Kierownik 2</field>
+        <row><field name="Name">Nazwa 3</field><field name="Head">Kierownik 3</field></row>
+        <row><field name="Name">Nazwa 4</field><field name="Head">Kierownik 4</field></row>
+      </row>
+      <row>
+        <field name="Name">Nazwa 5</field>
+        <field name="Head">Kierownik 5</field>
+        <row><field name="Name">Nazwa 6</field><field name="Head">Kierownik 6</field></row>
+      </row>
+    </row>
+    <row>
+      <field name="Name">Nazwa 7</field>
+      <field name="Head">Kierownik 7</field>
+      <row><field name="Name">Nazwa 8</field><field name="Head">Kierownik 8</field></row>
+    </row>
+  </value>
+  <value name="Folders">
+    <row>
+      <field name="Name">Nazwa 1</field>
+      <row>
+        <field name="Name">Nazwa 2</field>
+        <row><field name="Name">Nazwa 3</field></row>
+        <row><field name="Name">Nazwa 4</field></row>
+      </row>
+      <row>
+        <field name="Name">Nazwa 5</field>
+        <row><field name="Name">Nazwa 6</field></row>
+      </row>
+    </row>
+    <row>
+      <field name="Name">Nazwa 7</field>
+      <row><field name="Name">Nazwa 8</field></row>
+    </row>
+  </value>
+  <value name="Sections">
+    <row><field name="value">General</field><field name="caption">Ogólne</field></row>
+    <row>
+      <field name="value">Data</field>
+      <field name="caption">Dane</field>
+      <row><field name="value">Import</field><field name="caption">Import</field></row>
+      <row><field name="value">Export</field><field name="caption">Eksport</field></row>
+    </row>
+    <row><field name="value">Print</field><field name="caption">Wydruk</field></row>
+  </value>
+</data>

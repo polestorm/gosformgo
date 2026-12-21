@@ -26,7 +26,7 @@ func dueNote(n *Node, value string, loc locale) (string, string) {
 
 // dueText liczy napis i ton terminu t przy oknie ostrzeżenia window dni; wspólne dla pola i kolumny tabeli.
 func dueText(t time.Time, window int, loc locale) (string, string) {
-	now := clock()
+	now := loc.today()
 	day := func(t time.Time) int {
 		y, m, d := t.Date()
 		return int(time.Date(y, m, d, 12, 0, 0, 0, time.UTC).Unix() / 86400)

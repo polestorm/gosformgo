@@ -24,7 +24,7 @@ import (
 //go:embed play/*.html play/*.js play/*.css
 var playFiles embed.FS
 
-//go:embed gallery/*.sform.xml
+//go:embed gallery/*.sform.xml gallery/*.sdata.xml
 var galleryFiles embed.FS
 
 // playSample to formularz, od którego można zacząć próbę.
@@ -32,6 +32,7 @@ type playSample struct {
 	name string
 	text []byte
 	file string // plik galerii; pusty dla formularzy programu
+	data []byte // plik danych przykładu (*.sdata.xml, ADR 0061); pusty: podgląd wymyśla dane sam
 }
 
 // gallerySamples to formularze pokazujące kontrolki, w kolejności nazw plików; tytuł jest w formularzu.
@@ -40,39 +41,46 @@ var gallerySamples = func() []playSample {
 	files, err := galleryFiles.ReadDir("gallery")
 	must(err)
 	for _, f := range files {
+		base, ok := strings.CutSuffix(f.Name(), ".sform.xml")
+		if !ok {
+			continue
+		}
 		text, err := galleryFiles.ReadFile("gallery/" + f.Name())
 		must(err)
+		data, _ := galleryFiles.ReadFile("gallery/" + base + ".sdata.xml")
 		caption, _ := parse(text).Root.Attr("caption")
-		out = append(out, playSample{caption.Raw, text, f.Name()})
+		out = append(out, playSample{caption.Raw, text, f.Name(), data})
 	}
 	return out
 }()
 
 // demoSamples to formularze programu demonstracyjnego; tutaj bez swoich procedur.
 var demoSamples = []playSample{
-	{"Klient", customerForm, ""},
-	{"Faktura", invoiceForm, ""},
-	{"Lista faktur", invoicesForm, ""},
-	{"Struktura", unitsForm, ""},
-	{"Plan audytów", planForm, ""},
-	{"Niezgodność", nonconformityForm, ""},
-	{"Certyfikat", certificateForm, ""},
-	{"Menu", menuForm, ""},
+	{"Klient", customerForm, "", nil},
+	{"Faktura", invoiceForm, "", nil},
+	{"Lista faktur", invoicesForm, "", nil},
+	{"Struktura", unitsForm, "", nil},
+	{"Plan audytów", planForm, "", nil},
+	{"Niezgodność", nonconformityForm, "", nil},
+	{"Certyfikat", certificateForm, "", nil},
+	{"Menu", menuForm, "", nil},
 }
 
 // trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
-var trialSamples = []playSample{{"Próba skrótów", keysForm, ""}}
+var trialSamples = []playSample{{"Próba skrótów", keysForm, "", nil}}
 
 // playThemes to style do wyboru: wbudowane w bibliotekę; pierwszy idzie za ustawieniem systemu.
 var playThemes = sform.Themes("pl")
 
 type playRequest struct {
 	XML   string            `json:"xml"`
+	Data  string            `json:"data"` // dokument danych; pusty: dane przykładowe podglądu
 	Bools map[string]bool   `json:"bools"`
 	Texts map[string]string `json:"texts"`
 }
 
 type playProblem struct {
+	File    string `json:"file"` // "data" dla dokumentu danych, pusty dla formularza
 	Line    int    `json:"line"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -123,27 +131,41 @@ func (r *playRun) called(event, procedure string, row int) {
 
 // playRender sprawdza plik i uruchamia formularz; run jest puste, gdy plik ma błędy.
 func playRender(req playRequest) (resp playResponse, run *playRun) {
-	form, err := sform.Parse(strings.NewReader(req.XML))
-	if err != nil {
+	report := func(file string, err error) {
 		var problems sform.Errors
 		var one *sform.Error
 		switch {
 		case errors.As(err, &problems):
 			for _, p := range problems {
-				resp.Problems = append(resp.Problems, playProblem{p.Line, p.Code, p.Message})
+				resp.Problems = append(resp.Problems, playProblem{file, p.Line, p.Code, p.Message})
 			}
 		case errors.As(err, &one):
-			resp.Problems = append(resp.Problems, playProblem{one.Line, one.Code, one.Message})
+			resp.Problems = append(resp.Problems, playProblem{file, one.Line, one.Code, one.Message})
 		default:
-			resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
+			resp.Problems = append(resp.Problems, playProblem{File: file, Message: err.Error()})
 		}
+	}
+	form, err := sform.Parse(strings.NewReader(req.XML))
+	if err != nil {
+		report("", err)
 		return resp, nil
 	}
+	var data *sform.Data
+	if strings.TrimSpace(req.Data) != "" {
+		if data, err = sform.ReadData(strings.NewReader(req.Data)); err != nil {
+			report("data", err)
+			return resp, nil
+		}
+	}
 	run = &playRun{}
-	preview := sform.Preview{Bools: req.Bools, Texts: req.Texts, Called: run.called}
+	preview := sform.Preview{Bools: req.Bools, Texts: req.Texts, Called: run.called, Data: data}
 	rt, err := preview.Run(form)
 	if err != nil {
-		resp.Problems = append(resp.Problems, playProblem{Message: err.Error()})
+		file := ""
+		if data != nil {
+			file = "data" // błąd po sprawdzeniu formularza dotyczy danych
+		}
+		report(file, err)
 		return resp, nil
 	}
 	rt.Lang, rt.Markdown, rt.DatePicker = "pl", markdown.Render, true
@@ -152,7 +174,11 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 
 	c, defaults := form.Contract, preview.Defaults(form)
 	for _, v := range c.Values {
-		resp.Values = append(resp.Values, playValue{v.Name, v.Type, defaults[v.Name]})
+		on := defaults[v.Name]
+		if dv := data.Value(v.Name); dv != nil {
+			on = dv.Text == "true"
+		}
+		resp.Values = append(resp.Values, playValue{v.Name, v.Type, on})
 	}
 	for _, src := range c.Sources {
 		resp.Contract = append(resp.Contract, "lista "+src)
@@ -330,6 +356,21 @@ func playHandler(theme string) http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write(samples[n].text)
+	})
+	// Plik danych przykładu i nazwy obu plików: strona pokazuje je w dwóch kartach edytora.
+	mux.HandleFunc("GET /play/sample/{n}/files", func(w http.ResponseWriter, r *http.Request) {
+		n, err := strconv.Atoi(r.PathValue("n"))
+		if err != nil || n < 0 || n >= len(samples) {
+			http.NotFound(w, r)
+			return
+		}
+		s := samples[n]
+		form, data := s.file, ""
+		if form != "" {
+			data = strings.TrimSuffix(form, ".sform.xml") + ".sdata.xml"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"form": form, "dataFile": data, "data": string(s.data)})
 	})
 	mux.HandleFunc("POST /play/render", func(w http.ResponseWriter, r *http.Request) {
 		var req playRequest

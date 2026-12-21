@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="SplitForm" at="2026-12-22">
+  <value name="Sections">
+    <row><field name="value">General</field><field name="caption">Ogólne</field></row>
+    <row>
+      <field name="value">Data</field>
+      <field name="caption">Dane</field>
+      <row><field name="value">Import</field><field name="caption">Import</field></row>
+      <row><field name="value">Export</field><field name="caption">Eksport</field></row>
+    </row>
+    <row><field name="value">Print</field><field name="caption">Wydruk</field></row>
+  </value>
+  <value name="Active">true</value>
+  <value name="State">
+    <field name="text">Gotowy</field>
+  </value>
+  <value name="Saved">
+    <field name="text">Zapisano 12:04</field>
+    <field name="tone">success</field>
+  </value>
+</data>

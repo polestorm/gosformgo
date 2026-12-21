@@ -13,6 +13,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `CTL` | `controls.md` | kontrolki potrzebne do MVP i komponent tabeli | przyjęte CTL-001–015, reszta szkic |
 | `APP` | `app.md` | program z wieloma formularzami, egzemplarze, właściciel | przyjęte |
 | `TXT` | `text.md` | odbiorca tekstowy: ASCII i Unicode, układ w zadanej szerokości | przyjęte |
+| `DATA` | `data.md` | dokument danych formularza `*.sdata.xml` (ADR 0061) | przyjęte |
 
 ## Szkic a wymaganie przyjęte
 

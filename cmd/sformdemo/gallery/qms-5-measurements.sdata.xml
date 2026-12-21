@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="MeasurementsForm" at="2026-12-22">
+  <value name="Receiving">
+    <field name="rows">
+      <row><field name="feature">Length</field><field name="nominal">25.00</field><field name="lower">24.95</field><field name="upper">25.05</field><field name="unit">mm</field><field name="result">25.02</field></row>
+      <row><field name="feature">Width</field><field name="nominal">12.00</field><field name="lower">11.95</field><field name="upper">12.05</field><field name="unit">mm</field><field name="result">12.08</field></row>
+      <row><field name="feature">Hole</field><field name="nominal">6.00</field><field name="lower">6.00</field><field name="upper">6.10</field><field name="unit">mm</field></row>
+      <row><field name="feature">Hardness</field><field name="lower">58</field><field name="unit">HRC</field></row>
+      <row><field name="feature">Mass</field><field name="upper">40</field><field name="unit">g</field><field name="result">38.5</field></row>
+    </field>
+  </value>
+</data>

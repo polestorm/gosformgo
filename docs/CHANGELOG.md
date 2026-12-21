@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Form data documents (`*.sdata.xml`, ADR 0061): the values of a form kept apart from the form, in XML in the
+  namespace `urn:polestorm:sform:data`. `<value name="…">` holds a plain value, a list of `<item>`, a record of
+  `<field name="…">` or rows (`<row>`; a tree nests its rows). `ReadData` reads one, `Data.WriteTo` writes it in a
+  fixed layout, `Window.Data` takes the values from a window and `Window.LoadData` puts them back; `Preview.Data`
+  runs a preview on given values instead of made-up ones, including values in braces, lists and the records a lookup
+  finds. `at` on `<data>` is the moment the values hold for: a preview counts deadlines from it. Errors have the
+  codes `sform.data`, `sform.data-name`, `sform.data-value` and `sform.data-too-big`.
+- Every sample of the gallery has its data file, and `/play/` shows the form and its data in two tabs; a change in
+  either runs the preview again.
 - `App.AddProgram` adds forms handled by a program without a Go struct for each form, such as an interpreter
   (ADR 0047, step 1): `Program.Listens` lists the events it handles, `Program.Handle` receives them, and
   `Window.Get` and `Window.Set` read and change the state of a window by name. `UserError` is a message shown to the

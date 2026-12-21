@@ -1,0 +1,194 @@
+package sform
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func dataBytes(t *testing.T, d *Data) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	if _, err := d.WriteTo(&b); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// TestDataDump wypisuje dane, które podgląd wymyśla dla przykładów galerii (go test -run TestDataDump -dump):
+// punkt wyjścia dla plików *.sdata.xml, nie wzorzec.
+func TestDataDump(t *testing.T) {
+	dir := os.Getenv("SFORM_DATA_DUMP")
+	if dir == "" {
+		t.Skip("SFORM_DATA_DUMP not set")
+	}
+	was := clock
+	clock = func() time.Time { return time.Date(2026, 12, 22, 0, 0, 0, 0, time.Local) }
+	defer func() { clock = was }()
+	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
+	for _, path := range samples {
+		form := mustParseFile(t, path)
+		rt, err := Preview{}.Run(form)
+		if err != nil {
+			t.Fatal(path, err)
+		}
+		out := dataBytes(t, (&Window{rt: rt}).Data())
+		name := strings.TrimSuffix(filepath.Base(path), ".sform.xml") + ".sdata.xml"
+		if err := os.WriteFile(filepath.Join(dir, name), out, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func mustParseFile(t *testing.T, path string) *Form {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	form, err := Parse(f)
+	if err != nil {
+		t.Fatal(path, err)
+	}
+	return form
+}
+
+// TestGalleryDataRoundTrip: dane przykładu wczytane do podglądu wracają z okna co do bajta (ADR 0061).
+func TestGalleryDataRoundTrip(t *testing.T) { // REQ: DATA-001
+	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
+	if len(samples) == 0 {
+		t.Fatal("the gallery is not here")
+	}
+	for _, path := range samples {
+		dataPath := strings.TrimSuffix(path, ".sform.xml") + ".sdata.xml"
+		src, err := os.ReadFile(dataPath)
+		if err != nil {
+			t.Errorf("%s: no data file: %v", filepath.Base(path), err)
+			continue
+		}
+		d, err := ReadData(bytes.NewReader(src))
+		if err != nil {
+			t.Errorf("%s: %v", filepath.Base(dataPath), err)
+			continue
+		}
+		form := mustParseFile(t, path)
+		rt, err := Preview{Data: d}.Run(form)
+		if err != nil {
+			t.Errorf("%s: %v", filepath.Base(dataPath), err)
+			continue
+		}
+		if got := dataBytes(t, (&Window{rt: rt}).Data()); !bytes.Equal(got, src) {
+			t.Errorf("%s: the data does not come back as it was:\n%s", filepath.Base(dataPath), got)
+		}
+	}
+}
+
+func TestReadDataProblems(t *testing.T) { // REQ: DATA-002
+	cases := []struct{ src, code string }{
+		{`<data/>`, CodeData},
+		{`<data xmlns="urn:x"/>`, CodeData},
+		{`<form xmlns="urn:polestorm:sform:data"/>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value>x</value></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A"/><value name="A"/></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A"><row/><item/></value></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data" colour="red"/>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A">`, CodeData},
+		{"<data xmlns=\"urn:polestorm:sform:data\">" + strings.Repeat("<value name=\"A\"><row>", 20) + "</row></value></data>", CodeDataTooDeep},
+	}
+	for _, c := range cases {
+		_, err := ReadData(strings.NewReader(c.src))
+		var es Errors
+		if !errors.As(err, &es) || es[0].Code != c.code {
+			t.Errorf("%s: got %v, want %s", c.src, err, c.code)
+		}
+	}
+}
+
+const dataForm = `<form name="F">
+  <edit name="Title" caption="Tytuł"/>
+  <number name="Budget" caption="Budżet"/>
+  <date name="Due" caption="Termin"/>
+  <check name="Urgent" caption="Pilne"/>
+  <choice name="Kind" caption="Rodzaj"><item value="a" caption="A"/><item value="b" caption="B"/></choice>
+  <grid name="Actions" editable="true">
+    <column field="Action" caption="Działanie"/>
+    <column field="Hours" caption="Godziny" type="number"/>
+  </grid>
+  <tree name="Units"><column field="Unit" caption="Jednostka"/></tree>
+</form>`
+
+func TestLoadData(t *testing.T) { // REQ: DATA-003
+	form, err := Parse(strings.NewReader(dataForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := `<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="F" at="2027-01-10">
+  <value name="Title">Audyt &lt;dostawcy&gt;</value>
+  <value name="Budget">1250.50</value>
+  <value name="Due">2027-01-15</value>
+  <value name="Urgent">true</value>
+  <value name="Kind">b</value>
+  <value name="Actions">
+    <row><field name="Action">Przegląd</field><field name="Hours">2.5</field></row>
+    <row><field name="Action">Wizyta</field><field name="Hours">6</field></row>
+  </value>
+  <value name="Units">
+    <row>
+      <field name="Unit">Zarząd</field>
+      <row><field name="Unit">Jakość</field></row>
+      <row>
+        <field name="Unit">Produkcja</field>
+        <row><field name="Unit">Montaż</field></row>
+      </row>
+    </row>
+  </value>
+</data>
+`
+	d, err := ReadData(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, err := Preview{Data: d}.Run(form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(dataBytes(t, (&Window{rt: rt}).Data())); got != src {
+		t.Errorf("got\n%s\nwant\n%s", got, src)
+	}
+	html := rt.render().html
+	for _, want := range []string{"Audyt &lt;dostawcy&gt;", "Montaż", "Wizyta"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the form does not show %q", want)
+		}
+	}
+
+	bad := []struct{ value, code string }{
+		{`<value name="Nothing">x</value>`, CodeDataName},
+		{`<value name="Budget">1 250,50</value>`, CodeDataValue},
+		{`<value name="Due">15.01.2027</value>`, CodeDataValue},
+		{`<value name="Urgent">yes</value>`, CodeDataValue},
+		{`<value name="Actions"><row><field name="Colour">red</field></row></value>`, CodeDataName},
+		{`<value name="Title"><item>a</item></value>`, CodeDataValue},
+	}
+	for _, c := range bad {
+		d, err := ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data">` + "\n" + c.value + `</data>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = Preview{Data: d}.Run(form)
+		var es Errors
+		if !errors.As(err, &es) || es[0].Code != c.code || es[0].Line != 2 {
+			t.Errorf("%s: got %v, want %s on line 2", c.value, err, c.code)
+		}
+	}
+	d, _ = ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data" form="G"/>`))
+	if _, err := (Preview{Data: d}).Run(form); err == nil {
+		t.Error("data of another form was taken")
+	}
+}

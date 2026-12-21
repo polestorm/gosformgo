@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); szczegóły i wdrożenie do ustalenia.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P], reszta do ustalenia.
 
 ## Kontekst
 
@@ -55,7 +55,48 @@ Rozróżnienie, które z tego wyszło:
 7. **[P] Pola tabeli, drzewa i wyboru zapisu** jako `<field name="…">`, z tego samego powodu co `<value name>`:
    kolumny z obcych baz mają nazwy, które nie są nazwami elementów XML.
 
+8. **[U] Pierwszy krok: dane przykładów galerii w osobnych plikach `*.sdata.xml`** (Michał, 2026-12-22), a strona
+   `/play/` pokazuje oba pliki: formularz i dane, w dwóch kartach edytora.
+
+## Wdrożenie, krok 1 (2026-12-22, Claude pod nieobecność Michała; wszystko [P])
+
+Decyzje podjęte przy pisaniu kodu, do przeglądu:
+
+9. **[P] Kształt wartości bez opisu w rejestrze.** Wynika z pola kontrolki w Go, jednakowo dla każdej kontrolki
+   (`sform/data_window.go`), więc nowa kontrolka nie potrzebuje niczego, żeby mieć dane:
+   - wybór zapisu (`<lookup>`): pola wybranego zapisu (`<field>`), brak wpisu, gdy nic nie wybrano;
+   - tabela i kalendarz: wiersze (`<row>`) z polami kolumn; drzewo: wiersze z wierszami dzieci w środku, bez pola
+     rodzica (wynika z zagnieżdżenia), a klucz zapisu tylko wtedy, gdy jest polem programu, nie służbowym;
+   - kontrolka z jedną wartością (`Value`, `Values`, `Text`): tekst albo lista `<item>`;
+   - każda inna (`<tiles>`, `<links>`, `<causes>`, `<progress>`, `<matrix>` …): swoje pola jako `<field>`, nazwane
+     małymi literami jak atrybuty (`items`, `state`, `problem`); lista zapisów w polu to `<row>`, lista tekstów
+     `<item>`, mapa (`<checklist>`) pola nazwane kluczami. Przykład: `<value name="Quality"><field name="items">
+     <row>…</row></field></value>`. Dłuższe niż przy tabeli, ale bez niedomówień: nazwa pola mówi, co to jest.
+   Opis w rejestrze (pierwotnie „do ustalenia”) okazał się niepotrzebny do czytania i zapisu; wróci, gdy powstanie
+   schemat danych generowany z formularza (pkt 15).
+10. **[P] Wartości od programu w tym samym dokumencie**: wartości w klamrach i listy `source` to też `<value name>`,
+    bo nazwy formularza są jednym zbiorem (kolizję odrzuca parser, `sform.name-conflict`). Lista to wiersze z polami
+    `value`, `caption`, `disabled`, `hint`; zapisy, które znajduje wybór zapisu, to wiersze pod nazwą jego źródła.
+    Dzięki temu jeden plik niesie wszystko, czego formularz potrzebuje do narysowania (rozróżnienie z kontekstu:
+    dane kontrolek i dane bez miejsca w szablonie). Działający program podaje te wartości sam, więc
+    `Window.LoadData` je pomija; korzysta z nich podgląd.
+11. **[P] Atrybut `at` na `<data>`**: chwila, na którą wartości są aktualne (ISO 8601). Podgląd liczy od niej terminy
+    (`duedays`) i pokazuje miesiąc kalendarza, więc przykład wygląda tak samo każdego dnia, a nie starzeje się
+    (wcześniej dane podglądu liczyły się od dziś). `Window.Data` wpisuje dzisiejszą chwilę okna.
+12. **[P] Wartość pusta**: tekst pusty, fałsz, zero całkowite, pusta lista i nil nie trafiają do zapisu; kwota 0
+    (`Decimal`) jest wartością i trafia. Brak wpisu w `LoadData` zostawia kontrolkę, jak jest; wpis pusty
+    (`<value name="X"/>`) ją opróżnia. W podglądzie z danymi kontrolka bez wpisu jest pusta: przykład pokazuje
+    dokładnie to, co w pliku.
+13. **[P] Plik binarny** (`<file>`, `<files>`, `<viewer>`): treść w base64 po 76 znaków w wierszu (RFC 2045), przy
+    czytaniu odstępy się pomija. Tekst z końcami wierszy zapisuje się zwykłymi końcami wierszy, nie `&#xA;`.
+14. **[P] API**: `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
+    `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
+    `sform.data-too-big`; limit 8 MiB i 32 poziomy zagnieżdżenia.
+
 ## Do ustalenia
 
-- kształt danych każdej kontrolki w rejestrze, z którego wynikają czytanie, zapis i schemat;
-- pierwszy krok: dane przykładów z galerii przeniesione z zaczepów `preview` w Go do plików danych.
+15. schemat danych: ogólny `schema/sdata.xsd` (sama budowa dokumentu) i generowany z formularza schemat XSD 1.1
+    z typem każdej wartości (`xs:alternative`, pkt 5);
+16. `<data>` wewnątrz `<form>` (pkt 2 i 6): parser formularza jeszcze go nie przyjmuje;
+17. czy zaczepy `preview` z danymi w Go zostają dla formularzy bez pliku danych (STUDIO, nowe formularze, formularze
+    programu na `/play/`). Na razie zostają: podgląd bez danych wymyśla je jak dotąd.
