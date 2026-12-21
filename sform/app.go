@@ -87,6 +87,18 @@ type App struct {
 	Owner func(r *http.Request) (key string, value any, ok bool)
 	// Login is the address a request without an owner is sent to; when empty the answer is 401.
 	Login string
+	// Guard tells whether owner may open form by its address. It returns "" to let the request in, or the name of
+	// the form to open instead, for example a sign-in window for a guest. It is asked when an address opens a form
+	// and on every request of an open window, so a window that the owner may no longer use leads to the other form.
+	// Forms opened by a procedure (Open, ShowModal) are not asked about: the program decides those itself. A program
+	// that signs people in with its own window lets App.Owner always answer ok, with a guest as the value, and uses
+	// Guard and Window.Restart.
+	Guard func(owner any, form string) (instead string)
+	// SettingsOwner gives the key under which the settings of owner are kept (Settings, the chosen look, questions
+	// not to ask again), when they belong to a person rather than to the key App.Owner returned, for example a
+	// browser session that a guest signs in to. It is asked every time, so the answer may change while windows are
+	// open. "" or nil means the key App.Owner returned.
+	SettingsOwner func(owner any) string
 	// IdleTimeout is how long an instance lives without requests; the default is 30 minutes. An instance
 	// whose procedure is running, or that waits for a modal window, does not expire.
 	IdleTimeout time.Duration
@@ -499,6 +511,9 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	name, rest, slash := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 	cl := a.classes[name]
+	if cl != nil && slash && a.guarded(w, r, owner, name, rest) {
+		return
+	}
 	switch {
 	case cl == nil:
 		http.NotFound(w, r)
@@ -545,6 +560,34 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 			http.StripPrefix("/"+name+"/"+id, rt.Handler()).ServeHTTP(w, r)
 		}
 	}
+}
+
+// guarded pyta App.Guard, czy właściciel może wejść do formularza name; rest to dalsza część adresu po nazwie.
+// Odmowa prowadzi stronę do formularza wskazanego przez program, zdarzenie dostaje to samo jako przejście; zasoby
+// strony (arkusz, skrypt) idą zawsze, bo nic nie zdradzają, a strona odmowy też ich potrzebuje.
+func (a *App) guarded(w http.ResponseWriter, r *http.Request, owner ownerInfo, name, rest string) bool {
+	if a.Guard == nil {
+		return false
+	}
+	instead := a.Guard(owner.value, name)
+	if instead == "" || instead == name || a.classes[instead] == nil {
+		return false
+	}
+	up := "../" // od adresu klasy albo formularza dodanego
+	page := rest == ""
+	if _, after, ok := strings.Cut(rest, "/"); ok && a.classes[name].fixed == nil {
+		up, page = "../../", after == "" // egzemplarz: /Nazwa/id/
+	}
+	switch {
+	case r.Method != http.MethodGet:
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(eventResponse{Go: up + instead + "/"})
+	case page:
+		relativeRedirect(w, up+instead+"/")
+	default:
+		return false
+	}
+	return true
 }
 
 func messageOf(err error) string {
@@ -687,6 +730,18 @@ func (rt *Runtime) showInstead(target *Runtime) {
 	target.reshow.Store(true)
 	rt.st.Lock()
 	rt.nav = rt.base + target.path
+	rt.st.Unlock()
+}
+
+// Restart closes every window of the owner of this form, this one too, and sends the browser to the start of the
+// application, where App.Guard decides which form opens: the main form for a person who has just signed in, the
+// sign-in window for one who has just signed out. Call it from an event procedure, after the program changed who
+// the owner is.
+func (w *Window) Restart() {
+	rt := w.app()
+	rt.app.CloseOwner(rt.owner.key)
+	rt.st.Lock()
+	rt.nav = rt.base
 	rt.st.Unlock()
 }
 

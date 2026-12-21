@@ -108,6 +108,11 @@ func (rt *Runtime) settable() bool {
 }
 
 func (rt *Runtime) settingsOwner() string {
+	if rt.app != nil && rt.app.SettingsOwner != nil {
+		if key := rt.app.SettingsOwner(rt.owner.value); key != "" {
+			return key
+		}
+	}
 	if rt.owner.key == "" {
 		return "local"
 	}
