@@ -75,8 +75,19 @@ zostają układem.
 - Znak wodny z boku, obraz tła nagłówka, animacja przejść, styl Aero albo Wizard 97: to wygląd, wybiera go motyw
   (ADR 0052), nie plik formularza.
 - Własne przyciski w stopce: na razie nie; gdy będą potrzebne, jako `<button>` w `<wizard>` poza krokami.
-- Kreator w kreatorze i kreator obok innych kontrolek w oknie: **[P]** nie, `<wizard>` jest jedyną treścią
-  `<form>` (poza `<appbar>`, `<menu>`), bo stopka i przyciski są przyciskami okna.
+- Kreator w kreatorze i kreator obok innych kontrolek w oknie: nie (pkt „Okno kreatora”).
+
+## Okno kreatora
+
+**[U] `<wizard>` jest jedyną treścią okna** (Michał, 2026-12-21: „jedyna treść okna”). Poza nim w `<form>` nic nie
+stoi (także `<appbar>` i `<menu>`: kreator to okno zadania, nie okno programu); stopka kreatora jest stopką okna,
+a Zakończ i Anuluj zwracają wynik okna jak w oknach dialogowych (ADR 0022), więc `ShowAndWait` daje wynik kreatora.
+
+**[U] Okno „prawie na cały ekran”** (Michał, tamże: „z marginesami, ale w tle może być szaro jak w oknach
+modalnych (confirm…)”): kreator stoi jak okno modalne (`sf-modal`, szare tło) w ramce na prawie całą szerokość
+i wysokość okna przeglądarki, z marginesem dookoła; stopka przyklejona do dołu ramki, obszar kroku przewija się
+sam, gdy krok jest dłuższy niż ekran. Szerokość bierze to samo, co `width="full"` w oknie modalnym (ADR 0046
+pkt 13). Odbiorca tekstowy rysuje kreator na całą szerokość terminala.
 
 ## Co trzeba dorobić w rdzeniu
 
@@ -89,8 +100,8 @@ zostają układem.
 
 ## Pytania otwarte
 
-1. Czy `<wizard>` ma być jedyną treścią okna (prościej, stopka to stopka okna), czy elementem, który może stać
-   w oknie obok innych kontrolek?
+1. ~~Jedyna treść okna czy element obok innych?~~ Rozstrzygnięte: jedyna treść, okno prawie na cały ekran na
+   szarym tle (wyżej).
 2. Odnośnik w stopce: z atrybutu (`link`, `linkcaption`) czy wspólny dla programu (`App.HelpLink`), jak nazwa
    i wersja?
 3. Postęp: zawsze ścieżka etapów i „Krok N z M”, czy atrybut `progress` z wyborem (etapy, sam licznik, nic)?
