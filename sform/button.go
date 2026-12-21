@@ -9,6 +9,10 @@ type Button struct {
 
 func init() {
 	register("button", &element{
+		formAsserts: []AssertInfo{
+			{Test: `count(.//button[string(@default) = 'true']) le 1`, Code: CodeConflict, Message: `only one button can be the default one`},
+			{Test: `count(.//button[string(@cancel) = 'true']) le 1`, Code: CodeConflict, Message: `only one button can be the cancel one`},
+		},
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": lock(boolRef), "default": boolLit, "cancel": boolLit, "onclick": event, "result": textRef,
 		}, confirmAttrs, actionAttr),

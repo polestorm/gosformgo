@@ -175,6 +175,10 @@ func treeItems(t treeBinding) []treeItem {
 
 func init() {
 	register("tree", &element{
+		asserts: []AssertInfo{
+			{Test: `not(column and node)`, Code: CodeConflict, Message: `<tree> lists either <column> elements (records from the program) or <node> elements (nodes from the file), not both`},
+			{Test: `count(.//node) = count(distinct-values(.//node/string(@value)))`, Code: CodeConflict, Message: `<node> value is repeated in the tree`},
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "collapsed": boolLit, "onselect": event, "onopen": event,
 		}),

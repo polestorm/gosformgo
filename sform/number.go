@@ -33,6 +33,11 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@step) or string(@as) = ('spinner', 'slider')`, Code: CodeConflict, Message: `step needs as="spinner" or as="slider"`},
+			{Test: `not((@vertical or @ticks) and not(string(@as) = 'slider'))`, Code: CodeConflict, Message: `vertical and ticks need as="slider"`},
+			{Test: `not(string(@as) = 'slider' and not(@min and @max))`, Code: CodeMissingAttribute, Message: `as="slider" needs "min" and "max"`},
+		},
 		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
 			"format": enum("money", "quantity"), // czym jest liczba; zapis wynika z tego i z języka
 			"as":     enum("field", "spinner", "slider"), "step": {kind: kindNumber}, "ticks": {kind: kindNumber}}),

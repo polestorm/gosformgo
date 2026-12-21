@@ -91,6 +91,9 @@ type element struct {
 	// record: wartością pola wiersza jest zapis (struktura), a nie tekst, liczba czy data.
 	record bool
 	check  func(p *parser, n *Node)
+	// asserts: reguły elementu w XPath 2.0 dla schematu XSD 1.1 (assert.go); te same, które sprawdza check.
+	// formAsserts: reguły formularza (np. najwyżej jeden <debug>), stawiane na elemencie głównym.
+	asserts, formAsserts []AssertInfo
 
 	// Strona programu.
 	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy

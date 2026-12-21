@@ -38,6 +38,10 @@ jobs:
       - name: schema
         working-directory: tools/schemacheck
         run: go vet ./... && go test ./...
+      # Sprawdzanie schematem XSD 1.1 to opt-in w osobnym module (ADR 0055).
+      - name: xsd 1.1 check
+        working-directory: xsdcheck
+        run: go vet ./... && go test ./...
       - name: race detector
         if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
         run: go test -race -short ./...

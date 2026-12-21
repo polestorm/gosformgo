@@ -24,6 +24,11 @@ func init() {
 	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit, "filterable": boolLit})
 	delete(base, "update")
 	register("transfer", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
+			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},
+			{Test: `count(item) = count(distinct-values(item/string(@value)))`, Code: CodeConflict, Message: `<item> value is repeated`},
+		},
 		attrs:    base,
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true, noCell: true,

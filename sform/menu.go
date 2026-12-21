@@ -24,6 +24,9 @@ type MenuItem struct {
 
 func init() {
 	register("menu", &element{
+		asserts: []AssertInfo{
+			{Test: `count(.//@shortcut) = count(distinct-values(.//@shortcut/string()))`, Code: CodeConflict, Message: `a shortcut is used twice in the menu`},
+		},
 		attrs:    map[string]attrSpec{"caption": textLit},
 		children: []string{"submenu", "menuitem"},
 		top:      true, leaf: true, container: true,

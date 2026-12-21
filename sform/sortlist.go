@@ -33,9 +33,10 @@ func init() {
 		attrs:    base,
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true, noCell: true,
-		check:  func(p *parser, n *Node) { uniqueItems(p, n) },
-		goType: reflect.TypeFor[SortList](),
-		bind:   func(field any) *binding { p := field.(*SortList); return &binding{ctl: &p.Control, ext: p} },
+		check:   func(p *parser, n *Node) { uniqueItems(p, n) },
+		asserts: []AssertInfo{{Test: `count(item) = count(distinct-values(item/string(@value)))`, Code: CodeConflict, Message: `<item> value is repeated`}},
+		goType:  reflect.TypeFor[SortList](),
+		bind:    func(field any) *binding { p := field.(*SortList); return &binding{ctl: &p.Control, ext: p} },
 		init: func(b *binding, n *Node, _ staticState) {
 			if items := staticItems(n); len(items) > 0 {
 				b.ext.(*SortList).Items = items

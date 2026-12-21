@@ -20,6 +20,7 @@ where none is allowed, which is reported where the text starts; otherwise it is 
 | `sform.too-large` | `sform.CodeTooLarge` |
 | `sform.not-variable` | `sform.CodeNotVariable` |
 | `sform.window-gone` | `sform.CodeWindowGone` |
+| `sform.schema` | `sform.CodeSchema` |
 
 `sform.too-large`: the file is over 1 MiB, has more than 10,000 elements or nests them deeper than 50 levels.
 
@@ -30,3 +31,7 @@ undone and reported in `Runtime.Warnings` (ADR 0043).
 `sform.window-gone`: a window shown with `Window.ShowAndWait` disappeared without the user's decision: it expired,
 the owner's windows were closed or the program removed it (ADR 0047). The waiting procedure should give up what it
 was doing rather than take it as a cancel.
+
+`sform.schema`: the optional check by the XML Schema 1.1 (`sform.UseSchemaChecker`, module `xsdcheck`, ADR 0055)
+found a problem that has no nearer code; the message names the rule of the recommendation, such as
+`cvc-complex-type.5`.

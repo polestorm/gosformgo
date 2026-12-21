@@ -17,6 +17,12 @@ type Date struct {
 func init() {
 	date := attrSpec{kind: kindDate, ref: true}
 	register("date", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@step) or string(@as) = ('datetime', 'time')`, Code: CodeConflict, Message: `step needs as="datetime" or as="time"`},
+			{Test: `not(string(@as) = ('datetime', 'time') and @precision)`, Code: CodeConflict, Message: `a date with a time cannot have "precision"`},
+			{Test: `not(string(@as) = 'time' and (@min or @max))`, Code: CodeConflict, Message: `<date as="time"> cannot have "min" or "max"`},
+			{Test: `not(string(@as) = ('datetime', 'time') and @value and not(starts-with(string(@value), '{')))`, Code: CodeConflict, Message: `a date with a time takes its value from the program`},
+		},
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
 			"as": enum("date", "datetime", "time"), "step": intLit, // step: co ile minut podpowiadać

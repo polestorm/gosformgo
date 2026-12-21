@@ -1,0 +1,144 @@
+package xsdcheck
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/polestorm/gosformgo/sform"
+)
+
+const root = ".."
+
+// Plik, który biblioteka przyjmuje, przechodzi też schemat 1.1: asercje nie odrzucają niczego, co parser
+// uważa za poprawne.
+// REQ: FMT-009
+func TestSchemaAcceptsEveryFormOfTheRepository(t *testing.T) {
+	if _, err := Schema(); err != nil {
+		t.Fatal(err)
+	}
+	count, took := 0, time.Duration(0)
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".sform.xml") {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if _, err := sform.Parse(strings.NewReader(string(data))); err != nil {
+			return nil
+		}
+		count++
+		start := time.Now()
+		errs := Check(data)
+		took += time.Since(start)
+		for _, e := range errs {
+			t.Errorf("%s: %v", path, e)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count < 40 {
+		t.Errorf("only %d form files checked", count)
+	}
+	t.Logf("%d form files valid by the XSD 1.1 schema, %v in all", count, took)
+}
+
+// Reguła złamana w pliku: parser i schemat 1.1 odrzucają go z tym samym kodem i w tym samym wierszu. Reguły
+// całego formularza (najwyżej jeden <debug>) schemat stawia na <form>, bo asercja widzi tylko swój element
+// i to, co w nim; wiersz jest wtedy wierszem formularza.
+// REQ: FMT-009
+func TestSchemaAgreesWithTheParser(t *testing.T) {
+	wrap := func(body string) string { return "<form name=\"F\">\n" + body + "\n</form>" }
+	cases := []struct{ name, src, code string }{
+		// Nazwy zaczynające się od „form:” to reguły całego formularza.
+		{"type and onclick", wrap(`<button caption="a" type="save" onclick="Go"/>`), sform.CodeConflict},
+		{"question option without a question", wrap(`<button caption="a" onclick="Go" confirmskip="true"/>`), sform.CodeConflict},
+		{"same yes and no", wrap(`<button caption="a" onclick="Go" confirm="Sure?" confirmyes="X" confirmno="X"/>`), sform.CodeConflict},
+		{"name and value in braces", wrap(`<edit name="A" value="{B}"/>`), sform.CodeConflict},
+		{"date step without time", wrap(`<date name="A" step="15"/>`), sform.CodeConflict},
+		{"time with min", wrap(`<date name="A" as="time" min="2026-01-01"/>`), sform.CodeConflict},
+		{"time with a literal value", wrap(`<date name="A" as="datetime" value="2026-01-01"/>`), sform.CodeConflict},
+		{"markdown in one line", wrap(`<edit name="A" format="markdown"/>`), sform.CodeConflict},
+		{"collapsed without collapsible", wrap(`<group caption="G" collapsed="true"><edit name="A"/></group>`), sform.CodeConflict},
+		{"collapsible without caption", wrap(`<group collapsible="true"><edit name="A"/></group>`), sform.CodeMissingAttribute},
+		{"collapsible and tabbed", wrap(`<group caption="G" collapsible="true" layout="tabbed"><edit name="A" caption="A"/></group>`), sform.CodeConflict},
+		{"dragselect alone", wrap(`<grid name="T" dragselect="true"><column field="A"/></grid>`), sform.CodeConflict},
+		{"confirmdelete without deletable", wrap(`<grid name="T" confirmdelete="Delete?"><column field="A"/></grid>`), sform.CodeConflict},
+		{"sorting with editing always", wrap(`<grid name="T" editing="always" sortable="true"><column field="A"/></grid>`), sform.CodeConflict},
+		{"badge with a format", wrap(`<note as="badge" format="markdown">x</note>`), sform.CodeConflict},
+		{"number step without a spinner", wrap(`<number name="A" step="2"/>`), sform.CodeConflict},
+		{"ticks without a slider", wrap(`<number name="A" ticks="5"/>`), sform.CodeConflict},
+		{"slider without max", wrap(`<number name="A" as="slider" min="0"/>`), sform.CodeMissingAttribute},
+		{"source and items", wrap(`<choice name="A" source="S"><item value="x"/></choice>`), sform.CodeConflict},
+		{"neither source nor items", wrap(`<choice name="A"/>`), sform.CodeMissingAttribute},
+		{"many with a value", wrap(`<choice name="A" multiple="true" value="x"><item value="x"/></choice>`), sform.CodeConflict},
+		{"slider with one item", wrap(`<choice name="A" as="slider"><item value="x"/></choice>`), sform.CodeConflict},
+		{"repeated item", wrap(`<choice name="A"><item value="x"/><item value="x"/></choice>`), sform.CodeConflict},
+		{"repeated sortlist item", wrap(`<sortlist name="A"><item value="x"/><item value="x"/></sortlist>`), sform.CodeConflict},
+		{"repeated node", wrap(`<tree name="A"><node value="x"/><node value="x"/></tree>`), sform.CodeConflict},
+		{"form: two debug logs", wrap(`<debug/><debug/>`), sform.CodeConflict},
+		{"form: two default buttons", wrap(`<button caption="a" default="true"/><button caption="b" default="true"/>`), sform.CodeConflict},
+		{"editor option without its type", wrap(`<grid name="T"><column field="A" min="2"/></grid>`), sform.CodeUnknownAttribute},
+		{"unknown attribute", wrap(`<edit name="A" colour="red"/>`), sform.CodeUnknownAttribute},
+		{"unknown element", wrap(`<blink/>`), sform.CodeUnknownElement},
+		{"value out of its list", wrap(`<edit name="A" width="200px"/>`), sform.CodeBadValue},
+		{"missing name of the form", "<form>\n</form>", sform.CodeMissingAttribute},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := sform.Parse(strings.NewReader(c.src))
+			var parsed sform.Errors
+			if !errors.As(err, &parsed) {
+				t.Fatalf("the parser accepts it: %v", err)
+			}
+			line := 0
+			for _, e := range parsed {
+				if e.Code == c.code {
+					line = e.Line
+				}
+			}
+			if line == 0 {
+				t.Fatalf("the parser gives no %s:\n%v", c.code, err)
+			}
+			schemaErrs := Check([]byte(c.src))
+			for _, e := range schemaErrs {
+				if e.Code == c.code {
+					if strings.HasPrefix(c.name, "form: ") {
+						line = 1
+					}
+					if e.Line != line {
+						t.Errorf("the schema gives %s in line %d, the parser in line %d", c.code, e.Line, line)
+					}
+					return
+				}
+			}
+			t.Errorf("the schema gives no %s; it gives:\n%v", c.code, schemaErrs)
+		})
+	}
+}
+
+// Włączone sprawdzanie nie zmienia wyniku Parse dla poprawnego pliku, a do błędów parsera nie dokłada
+// drugiego z tym samym kodem.
+// REQ: FMT-009
+func TestEnable(t *testing.T) {
+	if err := Enable(); err != nil {
+		t.Fatal(err)
+	}
+	defer Disable()
+	if _, err := sform.Parse(strings.NewReader(`<form name="F"><edit name="A"/></form>`)); err != nil {
+		t.Fatal(err)
+	}
+	_, err := sform.Parse(strings.NewReader(`<form name="F"><grid name="T" dragselect="true"><column field="A"/></grid></form>`))
+	var errs sform.Errors
+	if !errors.As(err, &errs) || len(errs) != 1 || errs[0].Code != sform.CodeConflict {
+		t.Errorf("want one sform.conflict, got %v", err)
+	}
+}

@@ -16,6 +16,12 @@ var tabsJS string
 // layout="tabbed" robi z dzieci karty, a otwartą kartę pamięta egzemplarz (ADR 0023).
 func init() {
 	register("group", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@collapsed and not(string(@collapsible) = 'true'))`, Code: CodeConflict, Message: `<group collapsed> needs collapsible="true"`},
+			{Test: `not(string(@collapsible) = 'true' and not(@caption))`, Code: CodeMissingAttribute, Message: `a collapsible <group> needs a caption to click`},
+			{Test: `not(string(@icon) != '' and not(@caption))`, Code: CodeMissingAttribute, Message: `the icon of a <group> needs a caption to stand next to`},
+			{Test: `not(string(@collapsible) = 'true' and (string(@layout) = 'tabbed' or starts-with(string(@layout), '{')))`, Code: CodeConflict, Message: `a collapsible <group> cannot have layout="tabbed": a tab strip does not fold`},
+		},
 		attrs: attrs(stateAttrs, iconAttr, hints, layoutAttrs, map[string]attrSpec{
 			"caption": textRef, "hint": textRef, "collapsible": boolLit, "collapsed": boolLit, "copyable": boolLit,
 			"as": enum("family", "area"),

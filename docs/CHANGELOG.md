@@ -173,6 +173,12 @@
 - `sform.Error` has a `Column` (characters, from 1; 0 when only the line is known). Text where none is allowed
   (`sform.unexpected-text`) is now reported at the text itself, not at the line of the element that holds it, and
   malformed XML gets a column too.
+- XML Schema 1.1 of the format (ADR 0055): `sform.Schema11`, `sform schema -xsd11` and `schema/sform11.xsd` add the
+  parser's rules as `xs:assert`, each test starting with an XPath comment that names the parser's code and message
+  (`sform.AssertOf` reads it); `ElementInfo.Asserts` lists them. Checking by it is opt-in: the new module
+  `github.com/polestorm/gosformgo/xsdcheck` (goxsdgo v0.8.0 with its XSD 1.1 module) gives `Enable`, which
+  hooks it into `Parse` through `sform.UseSchemaChecker`, and `Check`. The library itself still has no
+  dependencies; a program that does not import the module carries no validator. New error code `sform.schema`.
 
 - Prototype: the sform parser with a contract and stable error codes, the HTML renderer with one shared style
   sheet, the event server for a local window, a temporary editable table, side-by-side panels, the `sform`

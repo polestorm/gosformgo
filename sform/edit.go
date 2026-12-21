@@ -19,6 +19,9 @@ type Edit struct {
 
 func init() {
 	register("edit", &element{
+		asserts: []AssertInfo{
+			{Test: `not(string(@format) = 'markdown' and (not(@lines) or string(@lines) = '1' or string(@secret) = 'true'))`, Code: CodeConflict, Message: `format="markdown" needs a field with "lines" greater than 1, and not a secret one`},
+		},
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": textRef, "placeholder": textRef, "maxlength": intLit, "lines": intLit,
 			"format": enum(append(slices.Sorted(maps.Keys(formats)), "markdown")...), "mask": textLit, "secret": boolLit, "spelling": boolLit,

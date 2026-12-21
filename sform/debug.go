@@ -25,6 +25,9 @@ const (
 
 func init() {
 	register("debug", &element{
+		formAsserts: []AssertInfo{
+			{Test: `count(.//debug) le 1`, Code: CodeConflict, Message: `a form has at most one <debug>`},
+		},
 		attrs: map[string]attrSpec{"lines": intLit},
 		flow:  true, leaf: true, css: debugCSS, js: debugJS,
 		check: func(p *parser, n *Node) {

@@ -29,6 +29,9 @@ type ElementInfo struct {
 	Events []EventInfo
 	// Root is set for the element a file starts with.
 	Root bool
+	// Asserts are rules about the element's attributes and children that the XSD 1.1 schema states as assertions;
+	// the parser checks the same rules itself.
+	Asserts []AssertInfo
 }
 
 // AttributeInfo describes one attribute of an element.
@@ -94,6 +97,7 @@ func Vocabulary() []ElementInfo {
 			}
 		}
 		slices.Sort(info.Children)
+		info.Asserts = assertsOf(e)
 		out = append(out, info)
 	}
 	return out

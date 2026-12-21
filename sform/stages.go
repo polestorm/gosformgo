@@ -20,6 +20,11 @@ type Stages struct {
 
 func init() {
 	register("stages", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
+			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},
+			{Test: `count(item) = count(distinct-values(item/string(@value)))`, Code: CodeConflict, Message: `<item> value is repeated`},
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "value": textLit,
 			"source": {kind: kindSource}, "tone": textRef}),
 		children: []string{"item"},

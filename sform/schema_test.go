@@ -11,8 +11,14 @@ import (
 
 // REQ: FMT-006
 func TestSchemaIsCurrent(t *testing.T) {
+	schemaIsCurrent(t, Schema, "../schema/sform.xsd")
+	schemaIsCurrent(t, Schema11, "../schema/sform11.xsd")
+}
+
+func schemaIsCurrent(t *testing.T, write func(io.Writer) error, path string) {
+	t.Helper()
 	var b bytes.Buffer
-	if err := Schema(&b); err != nil {
+	if err := write(&b); err != nil {
 		t.Fatal(err)
 	}
 	d := xml.NewDecoder(bytes.NewReader(b.Bytes()))
@@ -23,7 +29,6 @@ func TestSchemaIsCurrent(t *testing.T) {
 			t.Fatalf("the schema is not well-formed XML: %v", err)
 		}
 	}
-	const path = "../schema/sform.xsd"
 	if *update {
 		if err := os.WriteFile(path, b.Bytes(), 0o644); err != nil {
 			t.Fatal(err)

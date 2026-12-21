@@ -17,6 +17,15 @@ type Choice struct {
 
 func init() {
 	register("choice", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
+			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},
+			{Test: `not(string(@multiple) = 'true' and (@as or @value or @required))`, Code: CodeConflict, Message: `<choice multiple="true"> cannot have "as", "value" or "required"`},
+			{Test: `not((@vertical or @ticks) and not(string(@as) = 'slider'))`, Code: CodeConflict, Message: `vertical and ticks need as="slider"`},
+			{Test: `not(string(@as) = 'slider' and item and (count(item) lt 2 or count(item) gt 12))`, Code: CodeConflict, Message: `as="slider" needs 2 to 12 items`},
+			{Test: `not(string(@as) = 'slider' and item[string(@enabled) = 'false'])`, Code: CodeConflict, Message: `as="slider" cannot have a disabled item`},
+			{Test: `count(item) = count(distinct-values(item/string(@value)))`, Code: CodeConflict, Message: `<item> value is repeated`},
+		},
 		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{
 			"value": textRef, "as": enum("dropdown", "radio", "list", "slider"), "source": {kind: kindSource}, "multiple": boolLit,
 		}),

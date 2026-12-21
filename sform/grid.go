@@ -120,6 +120,11 @@ type gridState interface {
 
 func init() {
 	register("grid", &element{
+		asserts: []AssertInfo{
+			{Test: `not(@dragselect and not(string(@multiselect) = 'true'))`, Code: CodeConflict, Message: `dragselect needs multiselect="true"`},
+			{Test: `not(@confirmdelete and not(string(@deletable) = 'true'))`, Code: CodeConflict, Message: `confirmdelete needs deletable="true"`},
+			{Test: `not(string(@editing) = 'always' and (@sortable or @filterable or @pagesize))`, Code: CodeConflict, Message: `sortable, filterable and pagesize do not go with editing="always"`},
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,

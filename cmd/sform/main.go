@@ -16,7 +16,8 @@ import (
 
 const usage = `usage:
   sform check    FILE.sform.xml                       validate the file
-  sform schema   [-o sform.xsd]                       print the XML Schema of the format, for editors
+  sform schema   [-xsd11] [-o sform.xsd]              print the XML Schema of the format, for editors;
+                                                      -xsd11: XML Schema 1.1 with the rules as assertions
   sform vocabulary                                    print the elements, attributes and events as JSON
   sform contract FILE.sform.xml                       list the names the program has to provide
   sform skeleton [-package main] FILE.sform.xml       print Go source for the program side of the form
@@ -46,6 +47,7 @@ func run(cmd string, args []string, out io.Writer) error {
 	width := fs.Int("width", columns(), "width of the text in characters")
 	unicode := fs.Bool("unicode", false, "draw frames and marks with Unicode characters")
 	color := fs.Bool("color", false, "add ANSI colours (for a terminal)")
+	xsd11 := fs.Bool("xsd11", false, "write the XML Schema 1.1, with assertions")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -59,6 +61,9 @@ func run(cmd string, args []string, out io.Writer) error {
 	}
 	switch cmd {
 	case "schema":
+		if *xsd11 {
+			return sform.Schema11(out)
+		}
 		return sform.Schema(out)
 	case "vocabulary":
 		enc := json.NewEncoder(out)

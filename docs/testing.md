@@ -891,3 +891,15 @@ i kolumnę pierwszego niebiałego znaku tekstu (licznik przyrostowy na surowym p
 pusty); błąd składni XML też ma kolumnę. `TestErrorPosition` (FMT-002) na przykładzie STUDIO z literą „Ł” przed
 tekstem (kolumna w znakach). `go vet ./...`, `go test ./...`, `cmd/sformdemo`, `tools/schemacheck`,
 `internal/project` przechodzą; wzorce bez zmian.
+
+## 2026-12-21: schemat XSD 1.1 i sprawdzanie nim jako opt-in (ADR 0055)
+
+Moduł `xsdcheck` (goxsdgo v0.8.0, goxsdgo/xsd11 v0.8.0, goxpath3go v0.2.0): schemat 1.1 (70 asercji) się kompiluje;
+45 plików `*.sform.xml` przyjętych przez parser przechodzi go w 7,5 ms łącznie; 32 złamane reguły dają ten sam kod
+co parser, w tym samym wierszu (dwie reguły formularza w wierszu `<form>`). Pierwszy przebieg wychwycił trzy
+rozjazdy: `starts-with(@value, …)` na atrybucie liczbowym (wartość ma typ, więc trzeba `string()`), przypadek
+testowy, który parser przyjmuje (`decimals` na kolumnie bez `type`, ADR 0049), i wiersz reguł formularza.
+Rozmiar (M4, `-trimpath -ldflags="-s -w"`): program z samym `sform.Parse` 8,93 MB, z `xsdcheck.Enable()` 12,00 MB.
+20 uruchomień na `nonconformity.sform.xml`: 0,46 s bez, 0,67 s z kompilacją schematu przy każdym starcie.
+`go vet`, `go test` w module głównym, `cmd/sformdemo`, `tools/schemacheck`, `xsdcheck`; `internal/project` przechodzi;
+`schema/sform.xsd` bez zmian.

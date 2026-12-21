@@ -21,6 +21,9 @@ type Note struct {
 
 func init() {
 	register("note", &element{
+		asserts: []AssertInfo{
+			{Test: `not(string(@format) != '' and string(@as) = 'badge')`, Code: CodeConflict, Message: `<note as="badge"> is one short text and cannot have "format"`},
+		},
 		// as="document": dłuższy tekst do czytania (instrukcja, licencja), z zachowanym podziałem na wiersze.
 		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document", "badge"), "tone": textRef, "format": enum("markdown")}),
 		text:  true, flow: true, leaf: true, css: noteCSS, js: noteJS,

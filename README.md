@@ -93,7 +93,10 @@ Where it is weaker, by design or for now:
 
 A form file can point an XML editor to the schema on its root element:
 `<form name="CustomerForm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schema/sform.xsd">`.
-The schema gives hints and basic checks; `sform check` is the full check.
+The schema gives hints and basic checks; `sform check` is the full check. `schema/sform11.xsd` (`sform schema -xsd11`)
+is the same schema for XML Schema 1.1 with the parser's rules as assertions; the separate module
+`github.com/polestorm/gosformgo/xsdcheck` makes `Parse` check by it as well, opt-in, so a program without it carries
+no validator.
 
 ```
 go run ./cmd/sform check    sform/testdata/customer.sform.xml

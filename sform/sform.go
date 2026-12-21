@@ -175,6 +175,7 @@ func Parse(r io.Reader) (*Form, error) {
 			p.finish(root)
 			p.checkVars(root)
 		}
+		p.checkBySchema(p.src)
 	}
 	if len(p.errs) > 0 {
 		sort.SliceStable(p.errs, func(i, j int) bool {
@@ -234,6 +235,7 @@ type finder struct {
 type parser struct {
 	errs     Errors
 	contract Contract
+	src      []byte // tekst pliku, dla zewnętrznego sprawdzenia schematem (UseSchemaChecker)
 
 	fields, handlers, refs, sources []declared
 	finders                         []finder
@@ -296,6 +298,7 @@ func (p *parser) read(r io.Reader) *Node {
 		p.fail(1, CodeTooLarge, "the file is larger than %d bytes", maxFormBytes)
 		return nil
 	}
+	p.src = data
 	d := xml.NewDecoder(bytes.NewReader(data))
 	var root *Node
 	var stack []*Node
