@@ -1,0 +1,16 @@
+Analiza przyczyn
+════════════════
+
+5 × dlaczego: problem podaje program, użytkownik
+odpowiada na kolejne pytania. Następne pytanie
+pojawia się po odpowiedzi na poprzednie;
+ostatnia odpowiedź to przyczyna źródłowa.
+
+Dlaczego obudowa pękła? *
+Problem: Housing cracked in the drop test
+1. Why? The wall is thinner than drawn at the
+   corner
+2. Why? The mould wears at the corner
+3. Why? The mould is not in the maintenance
+   plan [Root cause]
+4. Why?

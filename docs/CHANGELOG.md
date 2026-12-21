@@ -179,6 +179,8 @@
   `github.com/polestorm/gosformgo/xsdcheck` (goxsdgo v0.8.0 with its XSD 1.1 module) gives `Enable`, which
   hooks it into `Parse` through `sform.UseSchemaChecker`, and `Check`. The library itself still has no
   dependencies; a program that does not import the module carries no validator. New error code `sform.schema`.
+- `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
+  `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user
   enters results and the library marks each one within or outside the limits as it changes (ADR 0056). `due` also
   works on a grid column with `type="date"`.

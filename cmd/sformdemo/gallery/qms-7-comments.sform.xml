@@ -1,0 +1,4 @@
+<form name="CommentsForm" caption="Uwagi przeglądających">
+  <note>Uwagi do dokumentu albo zmiany: kto, kiedy, treść i czy uwaga jest załatwiona. „Dodaj uwagę” woła onadd z tekstem w Comments.Draft, „Oznacz jako załatwioną” woła onresolve.</note>
+  <comments name="Review" caption="Przegląd procedury PR-07" onadd="AddComment" onresolve="ResolveComment"/>
+</form>

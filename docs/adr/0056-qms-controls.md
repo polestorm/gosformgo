@@ -1,6 +1,6 @@
 # 0056 Kontrolki dla QMS.Studio: najpierw te, które wynikają wprost z normy (rozeznanie)
 
-Status: **rozeznanie, kroki 1–6 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
+Status: **rozeznanie, kroki 1–9 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
 punkty to **[P]**, dopóki Michał nie zatwierdzi przykładów. Nazwy elementów są robocze i nazywają znaczenie, nie wygląd (ADR 0002).
 
 ## Kontekst
@@ -54,6 +54,9 @@ zatwierdzenia” (pliki `cmd/sformdemo/gallery/qms-*.sform.xml`), testem z wymag
 | 4 | `<diff>` (`diff.go`) | zrobione, czeka na zatwierdzenie | CTL-063 |
 | 5 | `<measurements>` (`measurements.go`) | zrobione, czeka na zatwierdzenie | CTL-064 |
 | 6 | `due` na kolumnie `type="date"` w `<grid>` (`due.go`, `cellDue`) | zrobione, czeka na zatwierdzenie | CTL-060 |
+| 7 | `<tiles>`, wskaźniki (`tiles.go`) | zrobione, czeka na zatwierdzenie | CTL-065 |
+| 8 | `<comments>`, uwagi przeglądających (`comments.go`) | zrobione, czeka na zatwierdzenie | CTL-066 |
+| 9 | `<causes>`, 5 × dlaczego (`causes.go`) | zrobione, czeka na zatwierdzenie; Ishikawa później | CTL-067 |
 
 Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z przykładami):
 
@@ -78,6 +81,17 @@ Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z pr
   domyślny, jak `<checklist>`). Pola zbiera wspólne `data-sf-collect`/`data-sf-part` w `sform.js`.
 - **Termin w kolumnie** tabeli: `due` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
   w polu (`dueText`).
+- **`<tiles>`**: wartość przychodzi od programu już jako tekst (program wie, jak ją zaokrąglić i czy to procent),
+  ton i kierunek zmiany (`up`, `down`) też; kliknięcie woła `onopen` z numerem w `Tiles.Chosen`.
+- **`<comments>`**: szkic nowej uwagi w `Comments.Draft`; „Dodaj uwagę” woła `onadd` tylko z niepustym szkicem,
+  zapis uwagi (autor, czas) robi program. „Oznacz jako załatwioną” woła `onresolve` z numerem w `Comments.Chosen`.
+  Odpowiedzi na uwagi (wątki) na razie nie ma.
+- **`<causes>`** to tylko 5 × dlaczego: problem od programu, kolejne pytanie po odpowiedzi, `steps` od 2 do 20,
+  ostatnia odpowiedź to przyczyna źródłowa (`Causes.Root`). Diagram Ishikawy (przyczyny w kategoriach) to osobny
+  element, gdy będzie potrzebny. Znane: po odpowiedzi i Tab nowe pole pojawia się, ale kursor nie trafia do niego.
+- **DRY**: obudowa z tytułem, napis pustej listy, przycisk zdarzenia elementu i wywołanie procedury z atrybutu są
+  w `parts.go` (`partOpen`, `partNone`, `actButton`, `callOn`, `actArg`); `<links>`, `<tiles>` i `<comments>` się
+  na nich składają. Liczenie różnic zostaje w `diff.go`, dopóki nie pojawi się drugi użytkownik poza sform.
 - Przycisk w środku elementu woła zdarzenie elementu przez wspólne `data-sf-act` i `data-sf-arg` w `sform.js`
   (zamiast osobnego skryptu na każdy element).
 

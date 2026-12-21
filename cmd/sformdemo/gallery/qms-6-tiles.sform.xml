@@ -1,0 +1,4 @@
+<form name="TilesForm" caption="Wskaźniki">
+  <note>Kafelki z wartością, jednostką, kierunkiem zmiany i objaśnieniem. Wartości i tony liczy program; kliknięcie kafelka woła onopen, np. żeby otworzyć listę niezgodności.</note>
+  <tiles name="Quality" caption="Jakość w grudniu" onopen="OpenIndicator"/>
+</form>

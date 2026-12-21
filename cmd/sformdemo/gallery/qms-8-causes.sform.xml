@@ -1,0 +1,4 @@
+<form name="CausesForm" caption="Analiza przyczyn">
+  <note>5 × dlaczego: problem podaje program, użytkownik odpowiada na kolejne pytania. Następne pytanie pojawia się po odpowiedzi na poprzednie; ostatnia odpowiedź to przyczyna źródłowa.</note>
+  <causes name="RootCause" caption="Dlaczego obudowa pękła?" required="true"/>
+</form>

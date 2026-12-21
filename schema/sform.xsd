@@ -29,7 +29,7 @@
   <xs:simpleType name="date.ref"><xs:union memberTypes="date ref"/></xs:simpleType>
   <xs:element name="form" type="form.type">
     <xs:unique name="controlName">
-      <xs:selector xpath=".//button | .//buttons | .//calendar | .//cell | .//check | .//checklist | .//choice | .//date | .//diff | .//edit | .//file | .//files | .//grid | .//group | .//history | .//lifecycle | .//links | .//lookup | .//matrix | .//measurements | .//menuitem | .//note | .//number | .//progress | .//row | .//signature | .//sortlist | .//split | .//stages | .//submenu | .//tool | .//transfer | .//tree | .//viewer"/>
+      <xs:selector xpath=".//button | .//buttons | .//calendar | .//causes | .//cell | .//check | .//checklist | .//choice | .//comments | .//date | .//diff | .//edit | .//file | .//files | .//grid | .//group | .//history | .//lifecycle | .//links | .//lookup | .//matrix | .//measurements | .//menuitem | .//note | .//number | .//progress | .//row | .//signature | .//sortlist | .//split | .//stages | .//submenu | .//tiles | .//tool | .//transfer | .//tree | .//viewer"/>
       <xs:field xpath="@name"/>
     </xs:unique>
   </xs:element>
@@ -154,6 +154,34 @@
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="decimals"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="format"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onopen"/><xs:enumeration value="onselect"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="tools"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
+  </xs:complexType>
+  <xs:complexType name="causes.type">
+    <xs:attribute name="name" type="name"/>
+    <xs:attribute name="caption" type="text"/>
+    <xs:attribute name="captions">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"/><xs:enumeration value="above"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="enabled" type="bool.ref"/>
+    <xs:attribute name="grow" type="bool.ref"/>
+    <xs:attribute name="hint" type="text"/>
+    <xs:attribute name="onchange" type="name"/>
+    <xs:attribute name="onclick" type="name"/>
+    <xs:attribute name="onenter" type="name"/>
+    <xs:attribute name="onexit" type="name"/>
+    <xs:attribute name="onhover" type="name"/>
+    <xs:attribute name="readonly" type="bool.ref"/>
+    <xs:attribute name="required" type="bool.ref"/>
+    <xs:attribute name="steps" type="integer.ref"/>
+    <xs:attribute name="update">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="enabled"/><xs:enumeration value="grow"/><xs:enumeration value="hint"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="steps"/><xs:enumeration value="update"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="visible" type="bool.ref"/>
+    <xs:attribute name="width">
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
   <xs:complexType name="cell.type">
     <xs:attribute name="name" type="name"/>
@@ -347,6 +375,20 @@
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="hint"/><xs:enumeration value="levels"/><xs:enumeration value="value"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
   </xs:complexType>
+  <xs:complexType name="comments.type">
+    <xs:attribute name="name" type="name" use="required"/>
+    <xs:attribute name="caption" type="text"/>
+    <xs:attribute name="onadd" type="name"/>
+    <xs:attribute name="onclick" type="name"/>
+    <xs:attribute name="onenter" type="name"/>
+    <xs:attribute name="onexit" type="name"/>
+    <xs:attribute name="onhover" type="name"/>
+    <xs:attribute name="onresolve" type="name"/>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="onadd"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onresolve"/><xs:enumeration value="visible"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="visible" type="bool.ref"/>
+  </xs:complexType>
   <xs:complexType name="date.type">
     <xs:attribute name="name" type="name"/>
     <xs:attribute name="as">
@@ -506,9 +548,11 @@
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
       <xs:element name="calendar" type="calendar.type"/>
+      <xs:element name="causes" type="causes.type"/>
       <xs:element name="check" type="check.type"/>
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
+      <xs:element name="comments" type="comments.type"/>
       <xs:element name="date" type="date.type"/>
       <xs:element name="debug" type="debug.type"/>
       <xs:element name="diff" type="diff.type"/>
@@ -533,6 +577,7 @@
       <xs:element name="split" type="split.type"/>
       <xs:element name="stages" type="stages.type"/>
       <xs:element name="status" type="status.type"/>
+      <xs:element name="tiles" type="tiles.type"/>
       <xs:element name="toolbar" type="toolbar.type"/>
       <xs:element name="transfer" type="transfer.type"/>
       <xs:element name="tree" type="tree.type"/>
@@ -567,7 +612,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="anchor"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="down"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="events"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="focus"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="oncreate"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onselect"/><xs:enumeration value="onshow"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="pin"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="shortcut"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="spellingswitch"/><xs:enumeration value="startover"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="text"/><xs:enumeration value="ticks"/><xs:enumeration value="toggle"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="anchor"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="down"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="events"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="focus"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="oncreate"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onresolve"/><xs:enumeration value="onselect"/><xs:enumeration value="onshow"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="pin"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="shortcut"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="spellingswitch"/><xs:enumeration value="startover"/><xs:enumeration value="step"/><xs:enumeration value="steps"/><xs:enumeration value="summary"/><xs:enumeration value="text"/><xs:enumeration value="ticks"/><xs:enumeration value="toggle"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="width">
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="wide"/><xs:enumeration value="full"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
@@ -625,9 +670,11 @@
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
       <xs:element name="calendar" type="calendar.type"/>
+      <xs:element name="causes" type="causes.type"/>
       <xs:element name="check" type="check.type"/>
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
+      <xs:element name="comments" type="comments.type"/>
       <xs:element name="date" type="date.type"/>
       <xs:element name="debug" type="debug.type"/>
       <xs:element name="diff" type="diff.type"/>
@@ -650,6 +697,7 @@
       <xs:element name="sortlist" type="sortlist.type"/>
       <xs:element name="split" type="split.type"/>
       <xs:element name="stages" type="stages.type"/>
+      <xs:element name="tiles" type="tiles.type"/>
       <xs:element name="transfer" type="transfer.type"/>
       <xs:element name="tree" type="tree.type"/>
       <xs:element name="viewer" type="viewer.type"/>
@@ -685,7 +733,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onselect"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onresolve"/><xs:enumeration value="onselect"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="steps"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
     <xs:attribute name="width">
@@ -975,6 +1023,7 @@
   <xs:complexType name="row.type">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="button" type="button.type"/>
+      <xs:element name="causes" type="causes.type"/>
       <xs:element name="check" type="check.type"/>
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
@@ -1007,7 +1056,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="display"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="display"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="steps"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
   </xs:complexType>
@@ -1081,9 +1130,11 @@
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
       <xs:element name="calendar" type="calendar.type"/>
+      <xs:element name="causes" type="causes.type"/>
       <xs:element name="check" type="check.type"/>
       <xs:element name="checklist" type="checklist.type"/>
       <xs:element name="choice" type="choice.type"/>
+      <xs:element name="comments" type="comments.type"/>
       <xs:element name="date" type="date.type"/>
       <xs:element name="debug" type="debug.type"/>
       <xs:element name="diff" type="diff.type"/>
@@ -1106,6 +1157,7 @@
       <xs:element name="sortlist" type="sortlist.type"/>
       <xs:element name="split" type="split.type"/>
       <xs:element name="stages" type="stages.type"/>
+      <xs:element name="tiles" type="tiles.type"/>
       <xs:element name="transfer" type="transfer.type"/>
       <xs:element name="tree" type="tree.type"/>
       <xs:element name="viewer" type="viewer.type"/>
@@ -1129,7 +1181,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"/><xs:enumeration value="typing"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
-      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onselect"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="accept"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="cancel"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="collapsible"/><xs:enumeration value="comment"/><xs:enumeration value="confirm"/><xs:enumeration value="confirmanswers"/><xs:enumeration value="confirmdelete"/><xs:enumeration value="confirmno"/><xs:enumeration value="confirmskip"/><xs:enumeration value="confirmyes"/><xs:enumeration value="copyable"/><xs:enumeration value="covers"/><xs:enumeration value="decimals"/><xs:enumeration value="default"/><xs:enumeration value="deletable"/><xs:enumeration value="display"/><xs:enumeration value="dragselect"/><xs:enumeration value="due"/><xs:enumeration value="editable"/><xs:enumeration value="editing"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="first"/><xs:enumeration value="fixed"/><xs:enumeration value="format"/><xs:enumeration value="from"/><xs:enumeration value="grow"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="icon"/><xs:enumeration value="icons"/><xs:enumeration value="insertable"/><xs:enumeration value="layout"/><xs:enumeration value="levels"/><xs:enumeration value="lines"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="meaning"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="multiselect"/><xs:enumeration value="nextonenter"/><xs:enumeration value="onadd"/><xs:enumeration value="oncancel"/><xs:enumeration value="onchange"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="ondelete"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onmove"/><xs:enumeration value="onnewrow"/><xs:enumeration value="onopen"/><xs:enumeration value="onpost"/><xs:enumeration value="onresolve"/><xs:enumeration value="onselect"/><xs:enumeration value="onsign"/><xs:enumeration value="ordered"/><xs:enumeration value="pagesize"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="result"/><xs:enumeration value="secret"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="steps"/><xs:enumeration value="summary"/><xs:enumeration value="ticks"/><xs:enumeration value="tone"/><xs:enumeration value="tools"/><xs:enumeration value="unit"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="vertical"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="visible" type="bool.ref"/>
   </xs:complexType>
@@ -1214,6 +1266,19 @@
     <xs:attribute name="var">
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
     </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="tiles.type">
+    <xs:attribute name="name" type="name" use="required"/>
+    <xs:attribute name="caption" type="text"/>
+    <xs:attribute name="onclick" type="name"/>
+    <xs:attribute name="onenter" type="name"/>
+    <xs:attribute name="onexit" type="name"/>
+    <xs:attribute name="onhover" type="name"/>
+    <xs:attribute name="onopen" type="name"/>
+    <xs:attribute name="var">
+      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onopen"/><xs:enumeration value="visible"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="visible" type="bool.ref"/>
   </xs:complexType>
   <xs:complexType name="tool.type">
     <xs:attribute name="name" type="name"/>

@@ -936,3 +936,12 @@ granicami. `TestDueColumn` (CTL-060). Pierwszy przebieg pokazał, że strona nie
 (`rt.force`) poza trybem pisania. `TestRandomForms` odrzucił `±` i `·` w tekście ASCII: znaki idą z zestawu
 odbiorcy (`glyphs`). Chrome, ciemny motyw: wpis 5,98 przy granicy 6,00 daje „Poniżej dolnej granicy”, licznik
 4 / 5 · poza granicami: 2, kursor przechodzi do następnego pola; kolumna terminów z trzema tonami.
+
+## 2026-12-21: `<tiles>`, `<comments>`, `<causes>` (ADR 0056 kroki 7–9)
+
+`TestTiles`, `TestComments`, `TestCauses` (CTL-065–067); wzorce tekstowe trzech przykładów przejrzane. `<links>` przeszedł
+na wspólne części z `parts.go` bez zmiany HTML (wzorce bez różnic). Chrome, styl „Laboratorium”: kafelki z tonami
+i strzałkami; uwagi z przyciskiem przy niezałatwionej (napis „Załatwione” mylił się ze stanem „Załatwiona”, zmieniony
+na „Oznacz jako załatwioną”); w 5 × dlaczego numery znikały (wiersz jest siatką), stawia je licznik CSS. Wpis
+czwartej odpowiedzi i Tab: pojawia się piąte pytanie, przyczyna źródłowa przechodzi niżej, ale kursor trafia za
+element, nie do nowego pola.

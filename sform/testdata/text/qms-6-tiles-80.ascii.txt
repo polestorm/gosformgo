@@ -1,0 +1,12 @@
+Wskaźniki
+=========
+
+Kafelki z wartością, jednostką, kierunkiem zmiany i objaśnieniem. Wartości i
+tony liczy program; kliknięcie kafelka woła onopen, np. żeby otworzyć listę
+niezgodności.
+
+Jakość w grudniu
+- Open nonconformities: 12 ^ (3 more than in November)
+- CAPA overdue: 2 (CAPA-2026-004, CAPA-2026-009)
+- Training done: 94.5 % ^
+- Complaints this year: 7 v

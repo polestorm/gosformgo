@@ -267,3 +267,100 @@ func TestMeasurements(t *testing.T) {
 		t.Errorf("a result outside the limits blocks saving: saved %d, out %d, error %q", q.saved, q.Parts.Out(), q.Parts.Error)
 	}
 }
+
+type boardTarget struct {
+	Quality   Tiles
+	Review    Comments
+	RootCause Causes
+	opened    []int
+	resolved  []int
+	added     []string
+}
+
+func (b *boardTarget) OpenIndicator() { b.opened = append(b.opened, b.Quality.Chosen) }
+func (b *boardTarget) ResolveComment() {
+	b.resolved = append(b.resolved, b.Review.Chosen)
+	b.Review.Items[b.Review.Chosen].Resolved = true
+}
+func (b *boardTarget) AddComment() {
+	b.added = append(b.added, b.Review.Draft)
+	b.Review.Items = append(b.Review.Items, Comment{Author: "Ja", Text: b.Review.Draft})
+	b.Review.Draft = ""
+}
+
+const boardForm = `<form name="F">
+  <tiles name="Quality" onopen="OpenIndicator"/>
+  <comments name="Review" caption="Uwagi" onadd="AddComment" onresolve="ResolveComment"/>
+  <causes name="RootCause" caption="Przyczyny" steps="3"/>
+</form>`
+
+// REQ: CTL-065
+func TestTiles(t *testing.T) {
+	b := &boardTarget{Quality: Tiles{Items: []Tile{{Caption: "Otwarte", Value: "12", Trend: "up", Tone: "warning"}, {Caption: "Szkolenia", Value: "94", Unit: "%"}}}}
+	c := bindLive(t, boardForm, b)
+	for _, arg := range []string{"open:1", "open:9", "open:x", "open:"} {
+		c.arg = arg
+		c.send("element", "Quality", nil)
+	}
+	if len(b.opened) != 1 || b.opened[0] != 1 {
+		t.Errorf("opened %v", b.opened)
+	}
+	html := renderOne(t, `<form name="F"><tiles name="T"/></form>`)
+	if !strings.Contains(html, `class="sf-tiles"`) || strings.Contains(html, "data-sf-act") {
+		t.Errorf("tiles without onopen: %s", html)
+	}
+}
+
+// REQ: CTL-066
+func TestComments(t *testing.T) {
+	b := &boardTarget{Review: Comments{Items: []Comment{{Author: "Ewa", Text: "Brak podpisu"}, {Author: "Jan", Text: "OK", Resolved: true}}}}
+	c := bindLive(t, boardForm, b)
+	c.arg = "add" // pusty szkic: nic
+	c.send("element", "Review", map[string]any{"Review": "  "})
+	c.arg = "resolve:1" // już załatwiona
+	c.send("element", "Review", nil)
+	if len(b.added) != 0 || len(b.resolved) != 0 {
+		t.Fatalf("added %v, resolved %v", b.added, b.resolved)
+	}
+	c.arg = "add"
+	resp := c.send("element", "Review", map[string]any{"Review": "Dodać numer wersji"})
+	if len(b.added) != 1 || b.added[0] != "Dodać numer wersji" || b.Review.Draft != "" {
+		t.Fatalf("added %v, draft %q", b.added, b.Review.Draft)
+	}
+	if html := patchOf(resp, "Review"); !strings.Contains(html, "Dodać numer wersji</div>") || strings.Contains(html, "\nDodać numer wersji</textarea>") {
+		t.Errorf("the new comment and the empty draft: %s", html)
+	}
+	c.arg = "resolve:0"
+	c.send("element", "Review", nil)
+	if len(b.resolved) != 1 || !b.Review.Items[0].Resolved {
+		t.Errorf("resolved %v", b.resolved)
+	}
+}
+
+// REQ: CTL-067
+func TestCauses(t *testing.T) {
+	b := &boardTarget{RootCause: Causes{Problem: "Pęknięta obudowa"}}
+	c := bindLive(t, boardForm, b)
+	why := func(answers map[string]string) map[string]any {
+		text, _ := json.Marshal(answers)
+		return map[string]any{"RootCause": string(text)}
+	}
+	resp := c.send("change", "RootCause", why(map[string]string{"0": "Cienka ścianka"}))
+	html := patchOf(resp, "RootCause")
+	if b.RootCause.Root() != "Cienka ścianka" || strings.Count(html, `<li class="sf-why`) != 2 || !strings.Contains(html, "Przyczyna źródłowa") {
+		t.Fatalf("one answer: %v, %s", b.RootCause.Whys, html)
+	}
+	c.send("change", "RootCause", why(map[string]string{"0": "Cienka ścianka", "1": "Zużyta forma", "2": "Brak przeglądu", "3": "ponad steps"}))
+	if len(b.RootCause.Whys) != 3 || b.RootCause.Root() != "Brak przeglądu" {
+		t.Errorf("three answers, steps=3: %q", b.RootCause.Whys)
+	}
+	c.send("change", "RootCause", why(map[string]string{"0": "Cienka ścianka", "1": "Zużyta forma", "2": ""}))
+	if len(b.RootCause.Whys) != 2 || b.RootCause.Root() != "Zużyta forma" {
+		t.Errorf("an empty last answer drops: %q", b.RootCause.Whys)
+	}
+	for _, src := range []string{`<causes name="A" steps="1"/>`, `<causes name="A" steps="30"/>`} {
+		if _, err := Parse(strings.NewReader(`<form name="F">` + src + `</form>`)); err == nil || !strings.Contains(err.Error(), CodeBadValue) {
+			t.Errorf("%s: want sform.bad-value, got %v", src, err)
+		}
+	}
+}

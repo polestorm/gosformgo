@@ -1,0 +1,16 @@
+Uwagi przeglądających
+=====================
+
+Uwagi do dokumentu albo zmiany: kto, kiedy,
+treść i czy uwaga jest załatwiona. „Dodaj uwagę”
+woła onadd z tekstem w Comments.Draft, „Oznacz
+jako załatwioną” woła onresolve.
+
+Przegląd procedury PR-07
+- Ewa Sowa, 2026-12-15 09:15 [Resolved]
+  Section 4: the sampling plan does not say who
+  keeps the records.
+- Jan Kos, 2026-12-16 14:15
+  Please add the reference to the calibration
+  procedure.
+[+ Add comment]

@@ -60,39 +60,24 @@ func linksOf(st state, n *Node) []Link {
 // linksEvent: open:<numer> otwiera zapis, add prosi o nowe powiązanie.
 func linksEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	l := b.ext.(*Links)
-	verb, rest, _ := strings.Cut(arg, ":")
-	switch verb {
+	switch verb, i := actArg(arg, len(l.Items)); verb {
 	case "open":
-		i, err := strconv.Atoi(rest)
-		if h, ok := n.attrs["onopen"]; ok && err == nil && i >= 0 && i < len(l.Items) {
+		if i >= 0 {
 			l.Chosen = i
-			rt.call(h.Raw)
+			callOn(rt, n, "onopen")
 		}
 	case "add":
-		if h, ok := n.attrs["onadd"]; ok {
-			rt.call(h.Raw)
-		}
+		callOn(rt, n, "onadd")
 	}
 }
 
 func renderLinks(r *renderer, n *Node, c ctx) {
 	items := linksOf(r.st, n)
-	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
 	_, opens := n.attrs["onopen"]
 	_, adds := n.attrs["onadd"]
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
-	label, hasLabel := r.st.textProp(n, "caption")
-	r.tag("div", a("class", "sf-links"), a("id", r.id(n)), a("data-sf-node", n.Key), on("hidden", !visible), a("role", "group"),
-		when(hasLabel, a("aria-labelledby", r.id(n)+"-label")), when(!hasLabel, a("aria-label", r.message("links"))))
-	if hasLabel {
-		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
-		r.esc(label)
-		r.end("div")
-	}
+	enabled := r.partOpen(n, c, "sf-links", "links")
 	if len(items) == 0 {
-		r.tag("div", a("class", "sf-links-none"))
-		r.esc(r.message("no-links"))
-		r.end("div")
+		r.partNone("sf-links-none", "no-links")
 	} else {
 		r.tag("ul")
 		for i, l := range items {
@@ -114,10 +99,7 @@ func renderLinks(r *renderer, n *Node, c ctx) {
 		r.end("ul")
 	}
 	if adds {
-		r.tag("button", a("type", "button"), a("class", "sf-link-add"), a("data-sf-act", n.Key), a("data-sf-arg", "add"), on("disabled", !enabled))
-		r.icon("add")
-		r.esc(r.message("add-link"))
-		r.end("button")
+		r.actButton(n, "sf-link-add", "add", "add", r.message("add-link"), enabled)
 	}
 	r.end("div")
 }

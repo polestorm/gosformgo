@@ -1,0 +1,14 @@
+/* Uwagi przeglądających: autor i czas nad treścią, załatwione przygaszone; pole nowej uwagi na końcu. */
+.sf-comments ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.sf-comment-item { padding: 0.45rem 0.6rem; border: 1px solid var(--sf-line); border-radius: 6px; background: var(--sf-surface); }
+.sf-comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; font-size: 0.85rem; }
+.sf-comment-author { font-weight: 600; }
+.sf-comment-at { color: var(--sf-muted); font-variant-numeric: tabular-nums; }
+.sf-comment-state { margin-left: auto; color: var(--tone-text, var(--tone)); }
+.sf-comment-resolve { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; border: 0; background: none;
+  color: var(--sf-accent); font: inherit; cursor: pointer; }
+.sf-comment-resolve:disabled { color: var(--sf-off); cursor: default; }
+.sf-comment-text { margin-top: 0.15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sf-comment-done .sf-comment-text { color: var(--sf-muted); }
+.sf-comments-none { color: var(--sf-muted); }
+.sf-comment-new { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: end; margin-top: 0.5rem; }
