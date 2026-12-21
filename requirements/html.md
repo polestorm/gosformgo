@@ -9,3 +9,4 @@ Status: przyjęte
 | HTML-003 | Wartości podane przez program pod nazwami w klamrach sterują widocznością i dostępnością. |
 | HTML-004 | Każdy tekst z pliku i z programu jest escapowany. |
 | HTML-005 | Wygląd całego programu zmienia motyw: nazwa motywu jest atrybutem strony, a arkusz programu nadpisuje zmienne `--sf-*`; kontrolki nie dostają klas motywu (ADR 0010). |
+| HTML-006 | Treść poza widokiem (ADR 0060): każdy przewijany obszar formularza ma pasek przewijania widoczny stale tam, gdzie przeglądarka na to pozwala (opis `::-webkit-scrollbar` w arkuszu rdzenia, bez `scrollbar-color` i `scrollbar-width`, które w Chrome przywracają pasek nakładany), oraz cień przy krawędzi, za którą jest jeszcze treść. `App.SystemScrollbars` zostawia paski systemowi (`data-sf-scrollbars="system"` na stronie); cień zostaje. |

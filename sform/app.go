@@ -75,6 +75,12 @@ type App struct {
 	// own looks in CSS. Empty means all the built-in ones. The choice holds in all the user's windows and, with
 	// Settings, the next time too.
 	Themes []string
+	// SystemScrollbars leaves scroll bars as the system draws them. By default every scrolling area of a form keeps
+	// its scroll bar in sight where the browser allows it (Chrome, Edge, Safari), even where the system hides scroll
+	// bars until one scrolls (macOS), because hidden content should not go unnoticed; a shade at the edge shows more
+	// content in every browser either way. A program's own CSS that sets scrollbar-color or scrollbar-width turns
+	// the steady bars off in Chrome.
+	SystemScrollbars bool
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string

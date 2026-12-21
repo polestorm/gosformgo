@@ -2,6 +2,7 @@ package sform
 
 import (
 	"bytes"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -134,6 +135,38 @@ func TestFullWidthForm(t *testing.T) {
 	for _, rule := range []string{".sf-form.sf-full { max-width: none;", ".sf-form.sf-full .sf-fields { max-width: 42rem; }"} {
 		if !strings.Contains(stylesheet, rule) {
 			t.Errorf("the style sheet lacks %q", rule)
+		}
+	}
+}
+
+// REQ: HTML-006
+func TestSteadyScrollbars(t *testing.T) {
+	css := Stylesheet()
+	for _, want := range []string{"::-webkit-scrollbar", `[data-sf-scrollbars="system"]`, "animation-timeline: scroll(nearest block)", ".sf-wizard-body"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the style sheet lacks %s", want)
+		}
+	}
+	// Standardowe właściwości paska w Chrome wyłączają ::-webkit-scrollbar, więc arkusz ich nie używa.
+	for _, banned := range []string{"scrollbar-color:", "scrollbar-width:"} {
+		if strings.Contains(css, banned) {
+			t.Errorf("the style sheet sets %s, which brings back overlay scroll bars in Chrome", banned)
+		}
+	}
+	for _, system := range []bool{false, true} {
+		form, _ := Parse(strings.NewReader(`<form name="F"><edit name="A"/></form>`))
+		type target struct{ A Edit }
+		app := NewApp("pl")
+		app.SystemScrollbars = system
+		rt, err := app.Add(form, &target{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(rt.Handler())
+		page := (&liveClient{t: t, srv: srv}).get("/")
+		srv.Close()
+		if strings.Contains(page, `data-sf-scrollbars="system"`) != system {
+			t.Errorf("SystemScrollbars %v: the page says %v", system, !system)
 		}
 	}
 }

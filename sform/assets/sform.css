@@ -216,3 +216,62 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 .sf-form.sf-full .sf-fields { max-width: 42rem; }
 .sf-page:has(> .sf-form.sf-full) > :is(.sf-window-tools, .sf-notice) { max-width: none; margin-inline: 1.5rem; }
 .sf-modal .sf-form.sf-full { width: calc(100vw - 3rem); max-width: none; }
+
+/* Treść poza widokiem (ADR 0060). W programie, w którym ukryta treść jest ryzykiem, przewijany obszar musi to
+   pokazać, choć macOS chowa paski przewijania do czasu przewijania.
+   1. Pasek zawsze widoczny: Chrome, Edge i Safari porzucają pasek nakładany, gdy strona opisze jego wygląd. Nie
+      używamy scrollbar-color ani scrollbar-width, bo Chrome od wersji 121 pomija wtedy ::-webkit-scrollbar i wraca do
+      paska nakładanego. App.SystemScrollbars (data-sf-scrollbars="system") zostawia paski systemowi.
+   2. Cień przy krawędzi, za którą jest jeszcze treść, w każdej przeglądarce (także w Firefoksie, gdzie paska nie da
+      się utrwalić): tło przewija się razem z treścią i zasłania cień, gdy dojdzie się do końca. Przewijane obszary
+      w pionie są wymienione tutaj; nowy dopisz do listy, a gdy ma inne tło niż --sf-surface, ustaw --sf-scroll-bg.
+      Ramka tabeli przewijana w bok ma własny cień i strzałki (scroll.css). */
+:is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar { width: 11px; height: 11px; }
+:is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sf-text) 35%, transparent) padding-box; border: 3px solid transparent; border-radius: 6px;
+}
+:is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--sf-text) 55%, transparent);
+}
+:is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar-track,
+:is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar-corner { background: transparent; }
+
+.sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-rich, .sf-debug-log) {
+  --sf-scroll-bg: var(--sf-surface);
+  --sf-scroll-shade: color-mix(in srgb, var(--sf-text) 22%, transparent);
+  background-image:
+    linear-gradient(var(--sf-scroll-bg) 30%, transparent), linear-gradient(transparent, var(--sf-scroll-bg) 70%),
+    radial-gradient(farthest-side at 50% 0, var(--sf-scroll-shade), transparent),
+    radial-gradient(farthest-side at 50% 100%, var(--sf-scroll-shade), transparent);
+  background-position: top, bottom, top, bottom;
+  background-size: 100% 2rem, 100% 2rem, 100% 0.75rem, 100% 0.75rem;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.sf-page .sf-debug-log { --sf-scroll-bg: #0a0f0b; --sf-scroll-shade: rgb(62 240 122 / 0.35); --sf-scroll-pad: 0.4rem; }
+.sf-page .sf-wizard-body { --sf-scroll-pad: 1rem; }
+.sf-page .sf-document { --sf-scroll-pad: 0.75rem; }
+.sf-page .sf-list { --sf-scroll-pad: 0.2rem; }
+/* Tam, gdzie przeglądarka zna animację sterowaną przewijaniem (Chrome, Edge, Safari), cień leży nad treścią, więc nie
+   zasłaniają go pola i listy z własnym tłem przy krawędzi. Pojawia się po pierwszych 2 rem przewijania (górny)
+   i znika na ostatnich 2 rem (dolny); obszar bez przewijania nie ma osi czasu, więc cienia nie ma. Pole pisania
+   w gotowym tekście (.sf-rich) zostaje przy cieniu w tle: jego ::before to podpowiedź pustego pola. Przyklejony
+   element liczy się od krawędzi wewnętrznego odstępu obszaru, więc cień przesuwa się o ten odstęp (--sf-scroll-pad). */
+@supports (animation-timeline: scroll()) {
+  .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log) { background-image: none; }
+  .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log)::before,
+  .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log)::after {
+    content: ""; position: sticky; z-index: 3; display: block; height: 0.75rem; pointer-events: none; opacity: 0;
+    animation: linear both; animation-timeline: scroll(nearest block);
+  }
+  .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log)::before {
+    top: calc(-1 * var(--sf-scroll-pad, 0px)); margin-bottom: -0.75rem; background: radial-gradient(farthest-side at 50% 0, var(--sf-scroll-shade), transparent);
+    animation-name: sf-shade-show; animation-range: 0 2rem;
+  }
+  .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log)::after {
+    bottom: calc(-1 * var(--sf-scroll-pad, 0px)); margin-top: -0.75rem; background: radial-gradient(farthest-side at 50% 100%, var(--sf-scroll-shade), transparent);
+    animation-name: sf-shade-hide; animation-range: calc(100% - 2rem) 100%;
+  }
+}
+@keyframes sf-shade-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sf-shade-hide { from { opacity: 1; } to { opacity: 0; } }

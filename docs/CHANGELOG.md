@@ -194,6 +194,9 @@
   `--sf-warn-text`, instead of a brownish mix with the text colour that looked close to the red of errors.
 - Renamed attributes (ADR 0046 pt 6, ADR 0056): `grow="true"` is now `width="fill"`, and `due="N"` on `<date>` and on
   a date column is now `duedays="N"`. The old names are refused.
+- Content out of view is never hidden silently (ADR 0060): every scrolling area of a form keeps its scroll bar in
+  sight where the browser allows it, even on macOS, and shows a shade at the edge beyond which there is more.
+  `App.SystemScrollbars` leaves the scroll bars to the system.
 - `<tiles>` shows indicators from the program, `<comments>` the remarks of reviewers with a box for a new one, and
   `<causes>` a five-whys analysis that marks the last answer as the root cause (ADR 0056).
 - `<measurements>`: a table of characteristics with nominal values, limits and units from the program; the user
