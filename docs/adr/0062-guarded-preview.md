@@ -18,7 +18,7 @@ STUDIO poprosiło o jawną opcję (zgłoszenie z 2026-12-22, wcześniej w `open-
    sprawdza wtedy nazwy hosta. Domyślnie (`false`) wszystko zostaje jak było.
 2. **[U] Tylko podgląd.** `App` bez `Owner` dalej odpowiada wyłącznie lokalnie; program z kontami ma już
    `App.Owner`, który mówi, komu wolno. Wariant „także `App` bez kont” odrzucony jako szerszy, niż potrzeba.
-3. **[P] Żeton zostaje.** Każde zdarzenie dalej wymaga żetonu ze strony, więc obca strona nie wyśle zdarzenia
+3. **[U] Żeton zostaje** (Michał, 2026-12-22: „ok”). Każde zdarzenie dalej wymaga żetonu ze strony, więc obca strona nie wyśle zdarzenia
    cudzymi ciasteczkami. Nagłówka `Origin` sform nie sprawdza (ani przed, ani po tej zmianie); pliki mają
    `Cross-Origin-Resource-Policy: same-origin`.
 4. **[U] Odpowiedzialność wywołującego** (Michał, 2026-12-22: „zrób wersję prostszą”) jest zapisana w komentarzu pola: kto ustawi `Guarded` i wystawi
