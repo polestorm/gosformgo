@@ -128,7 +128,9 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 15. **[P] Schemat danych generowany z formularza** (`DataSchema`, `sform dataschema`): XSD 1.1 w przestrzeni danych;
     `<value>` i `<field>` dostają typ według `@name` przez `xs:alternative`, ostatnia alternatywa to `xs:error`
     (nieznana nazwa), `xs:unique` pilnuje nazw wartości. Typy proste: `text`, `bool` (`true|false`), `integer`,
-    `decimal` (cyfry z kropką), `moment` (data albo data z czasem ISO), `binary` (base64); wybór z pozycjami w pliku
+    `decimal` (cyfry z kropką), `moment` (data albo data z czasem ISO), `binary` (pusty element z `contentref`
+    i `size`, oba albo żaden; treść w `<content id>` na końcu, `xs:key`/`xs:keyref` pilnują, że odsyłacz trafia
+    w istniejącą treść, a identyfikator się nie powtarza; pkt 13); wybór z pozycjami w pliku
     zawęża wartość do nich. Typy wynikają z pól Go tak jak zapis (pkt 9), więc schemat i `Window.Data` mówią to
     samo; nazwy pól schemat porównuje dokładnie, a `ReadData` przyjmuje też różnicę wielkości liter. Ogólny,
     stały schemat samej budowy dokumentu okazał się zbędny: generowany sprawdza więcej, a budowę i tak pilnuje
