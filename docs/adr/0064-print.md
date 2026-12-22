@@ -154,6 +154,16 @@ PDF ta sama ikona otwiera stronę HTML do druku. Nazwa pliku: tytuł elementu, n
 Podsumowanie: **cały formularz** drukuje się bez żadnego atrybutu (przycisk `type="print"` albo program),
 **wybrane elementy** dostają `tools="print"`.
 
+### 5b. Puste pola na wydruku wypełnionego zapisu
+
+**[U] Pokazywane** (Michał, 2026-12-23: „B (A jako opcja, ale może być po prostu opcją w kodzie lub ustawieniach,
+żebyśmy mogli kiedyś ją włączyć) a w samym programie może być arbitralnie B”). W trybie `card` pole bez wartości stoi
+na wydruku z podpisem i kreską („—”), więc każda kopia formularza ma ten sam układ, a brak wartości widać wprost
+(audytor odróżnia „nie wpisano” od „nie było pola”). Pominięcie pustych pól (wariant z ADR 0029 pkt 3 w QMS.Studio)
+zostaje **tylko jako opcja w kodzie**: pole `PrintOptions.SkipEmpty` (domyślnie `false`), bez atrybutu w pliku
+formularza i bez przełącznika dla użytkownika; programy, np. QMS.Studio, drukują z pustymi polami. Tryb `blank`
+zawsze pokazuje wszystkie pola z miejscem do wpisania.
+
 ### 6. Kolejność
 
 1. Odbiorca „HTML do druku” w rdzeniu: zaczep `drawPrint` dla każdego elementu, tryb `card`, wzorce galerii.
@@ -178,8 +188,7 @@ Gdy wydruk będzie działał, ten sam odbiorca obsłuży kontrolki, które tylko
 
 ## Do ustalenia
 
-1. Czy wydruk w trybie `card` ma pokazywać puste pola (dziś propozycja: nie, jak ADR 0029 pkt 3 w QMS.Studio:
-   „pola puste nie zajmują miejsca w wydruku wypełnionego zapisu”).
+1. ~~Puste pola w trybie `card`~~ Rozstrzygnięte (niżej, „Puste pola”).
 2. Nazwy: `print="hide|only"`, `type="print"`/`"printblank"`, `PrintOptions`.
 3. Który font wbudować w `gosformgo/pdf` i czy PDF/A ma być domyślny.
 4. Czy `sheet` dostaje dane jako `[]*Data` czy przez `Query` jak `<grid>` (dla tysięcy zapisów z bazy).
