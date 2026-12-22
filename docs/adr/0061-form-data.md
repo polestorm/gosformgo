@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkt 11 przyjęty [U]), reszta do ustalenia.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkty 9, 10 i 11 przyjęte [U]), reszta do ustalenia.
 
 ## Kontekst
 
@@ -62,7 +62,7 @@ Rozróżnienie, które z tego wyszło:
 
 Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
-9. **[P] Kształt wartości bez opisu w rejestrze.** Wynika z pola kontrolki w Go, jednakowo dla każdej kontrolki
+9. **[U] Kształt wartości bez opisu w rejestrze** (przyjęty przez Michała 2026-12-22). Wynika z pola kontrolki w Go, jednakowo dla każdej kontrolki
    (`sform/data_window.go`), więc nowa kontrolka nie potrzebuje niczego, żeby mieć dane:
    - wybór zapisu (`<lookup>`): pola wybranego zapisu (`<field>`), brak wpisu, gdy nic nie wybrano;
    - tabela i kalendarz: wiersze (`<row>`) z polami kolumn; drzewo: wiersze z wierszami dzieci w środku, bez pola
@@ -74,7 +74,7 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
      <row>…</row></field></value>`. Dłuższe niż przy tabeli, ale bez niedomówień: nazwa pola mówi, co to jest.
    Opis w rejestrze (pierwotnie „do ustalenia”) okazał się niepotrzebny do czytania i zapisu; wróci, gdy powstanie
    schemat danych generowany z formularza (pkt 15).
-10. **[P] Wartości od programu w tym samym dokumencie**: wartości w klamrach i listy `source` to też `<value name>`,
+10. **[U] Wartości od programu w tym samym dokumencie** (przyjęte przez Michała 2026-12-22): wartości w klamrach i listy `source` to też `<value name>`,
     bo nazwy formularza są jednym zbiorem (kolizję odrzuca parser, `sform.name-conflict`). Lista to wiersze z polami
     `value`, `caption`, `disabled`, `hint`; zapisy, które znajduje wybór zapisu, to wiersze pod nazwą jego źródła.
     Zapisy wyszukiwania noszą nazwę źródła (`source`), a w kolumnie tabeli bez źródła `Tabela.Kolumna`; wybór zapisu
