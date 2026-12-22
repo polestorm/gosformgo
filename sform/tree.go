@@ -175,6 +175,10 @@ func treeItems(t treeBinding) []treeItem {
 
 func init() {
 	register("tree", &element{
+		doc: "Records arranged in a tree, from the program or from node elements written in the file.",
+		docs: map[string]string{
+			"collapsed": "Whether only the roots are shown when the form opens.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(column and node)`, Code: CodeConflict, Message: `<tree> lists either <column> elements (records from the program) or <node> elements (nodes from the file), not both`},
 			{Test: `count(.//node) = count(distinct-values(.//node/string(@value)))`, Code: CodeConflict, Message: `<node> value is repeated in the tree`},
@@ -210,7 +214,13 @@ func init() {
 
 // node: węzeł drzewa stałego. Węzły zagnieżdżają się w sobie; value jest kluczem, label tekstem.
 func init() {
-	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "collapsed": boolLit}, children: []string{"node"}})
+	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "collapsed": boolLit}, children: []string{"node"},
+		doc: "A node of a tree written in the file; nodes inside it are its children.",
+		docs: map[string]string{
+			"value":     "The value the program gets when the user chooses the node.",
+			"caption":   "The text the tree shows; the value when not given.",
+			"collapsed": "Whether the node starts folded.",
+		}})
 }
 
 // checkTree: kolumny opisują zapisy programu, węzły są zapisami z pliku; jedno albo drugie. Wartości węzłów

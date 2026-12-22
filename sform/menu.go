@@ -24,6 +24,7 @@ type MenuItem struct {
 
 func init() {
 	register("menu", &element{
+		doc: "The menu bar of the window, at the very top of the form.",
 		asserts: []AssertInfo{
 			{Test: `count(.//@shortcut) = count(distinct-values(.//@shortcut/string()))`, Code: CodeConflict, Message: `a shortcut is used twice in the menu`},
 		},
@@ -35,6 +36,10 @@ func init() {
 		css: menuCSS, js: menuJS,
 	})
 	register("submenu", &element{
+		doc: "A list of commands that opens from the menu bar or from another list.",
+		docs: map[string]string{
+			"caption": "The text of the list in the menu.",
+		},
 		ownEventsOnly: true,
 		attrs:         attrs(stateAttrs, iconAttr, map[string]attrSpec{"caption": required(textRef), "enabled": lock(boolRef)}),
 		children:      []string{"submenu", "menuitem", "separator"},
@@ -43,6 +48,10 @@ func init() {
 		bind:          func(field any) *binding { return &binding{ctl: &field.(*Panel).Control} },
 	})
 	register("menuitem", &element{
+		doc: "A command of the menu; it works like a button.",
+		docs: map[string]string{
+			"caption": "The text of the command.",
+		},
 		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": lock(boolRef), "onclick": event, "shortcut": textLit,
@@ -58,7 +67,8 @@ func init() {
 		goType: reflect.TypeFor[MenuItem](),
 		bind:   func(field any) *binding { return &binding{ctl: &field.(*MenuItem).Control} },
 	})
-	register("separator", &element{attrs: map[string]attrSpec{}})
+	register("separator", &element{attrs: map[string]attrSpec{},
+		doc: "A line that divides commands of a menu or tools of a toolbar into groups."})
 }
 
 // checkMenu: menu nie jest puste, a skrót nie powtarza się w całym menu.

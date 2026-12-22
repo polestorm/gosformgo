@@ -29,6 +29,13 @@ var splitStarts = map[string]int{"narrow": 30, "half": 50, "wide": 70}
 
 func init() {
 	register("split", &element{
+		doc: "Two parts side by side with a border the user moves, such as a list on the left and details on the right. In a narrow window the parts stand one under the other.",
+		docs: map[string]string{
+			"first":        "How much of the width the first part gets when the form opens; the user's own choice wins.",
+			"first=narrow": "About a third.",
+			"first=half":   "Half.",
+			"first=wide":   "About two thirds.",
+		},
 		attrs:    attrs(stateAttrs, map[string]attrSpec{"first": enum("narrow", "half", "wide")}),
 		children: []string{"@flow"},
 		flow:     true, container: true,

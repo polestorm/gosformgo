@@ -9,7 +9,9 @@ import (
 
 // documented to elementy, które mają już opis swój i każdego atrybutu; lista rośnie, aż obejmie cały słownik.
 var documented = []string{"button", "check", "choice", "column", "date", "edit", "form", "grid", "group", "lookup",
-	"note", "number", "row", "appbar", "buttons", "close", "debug", "item", "themes", "user"}
+	"note", "number", "row", "appbar", "buttons", "close", "debug", "item", "themes", "user",
+	"menu", "submenu", "menuitem", "separator", "toolbar", "tool", "status", "cell",
+	"split", "wizard", "page", "tree", "node", "calendar"}
 
 func TestVocabularyDocs(t *testing.T) { // REQ: API-008
 	style := func(where, doc string) {

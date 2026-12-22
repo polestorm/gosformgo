@@ -66,7 +66,8 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="none"/><xs:enumeration value="optional"/><xs:enumeration value="required"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="tone">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"/><xs:enumeration value="info"/><xs:enumeration value="success"/><xs:enumeration value="warning"/><xs:enumeration value="danger"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"><xs:annotation><xs:documentation xml:lang="en">No particular meaning.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="info"><xs:annotation><xs:documentation xml:lang="en">Information worth noticing.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="success"><xs:annotation><xs:documentation xml:lang="en">Something went well or is done.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="warning"><xs:annotation><xs:documentation xml:lang="en">Something needs attention.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="danger"><xs:annotation><xs:documentation xml:lang="en">Something is wrong or late.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
@@ -217,6 +218,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="calendar.type">
+    <xs:annotation><xs:documentation xml:lang="en">A month plan: a grid of days with the entries the program gives.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="column" type="column.type"/>
     </xs:choice>
@@ -232,8 +234,12 @@
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onday" type="name"/>
-    <xs:attribute name="ondayopen" type="name"/>
+    <xs:attribute name="onday" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user points to another day.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="ondayopen" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a day with Enter or a double click, usually to add an entry.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onenter" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the element gets the cursor.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -243,9 +249,15 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onmonth" type="name"/>
-    <xs:attribute name="onopen" type="name"/>
-    <xs:attribute name="onselect" type="name"/>
+    <xs:attribute name="onmonth" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the month changes, so the program can load its entries.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="onopen" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens an entry with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="onselect" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user selects an entry; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="decimals"/><xs:enumeration value="duedays"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="format"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onclick"/><xs:enumeration value="onday"/><xs:enumeration value="ondayopen"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onmonth"/><xs:enumeration value="onopen"/><xs:enumeration value="onselect"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="tools"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -310,12 +322,16 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="cell.type">
+    <xs:annotation><xs:documentation xml:lang="en">A cell of the status bar; the first takes the rest of the room, the others what they need.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="text" type="text"/>
+    <xs:attribute name="text" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The text of the cell when the form opens; the program changes it.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="tone">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"/><xs:enumeration value="info"/><xs:enumeration value="success"/><xs:enumeration value="warning"/><xs:enumeration value="danger"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"><xs:annotation><xs:documentation xml:lang="en">No particular meaning.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="info"><xs:annotation><xs:documentation xml:lang="en">Information worth noticing.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="success"><xs:annotation><xs:documentation xml:lang="en">Something went well or is done.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="warning"><xs:annotation><xs:documentation xml:lang="en">Something needs attention.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="danger"><xs:annotation><xs:documentation xml:lang="en">Something is wrong or late.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1387,7 +1403,8 @@
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="tone">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"/><xs:enumeration value="info"/><xs:enumeration value="success"/><xs:enumeration value="warning"/><xs:enumeration value="danger"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"><xs:annotation><xs:documentation xml:lang="en">No particular meaning.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="info"><xs:annotation><xs:documentation xml:lang="en">Information worth noticing.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="success"><xs:annotation><xs:documentation xml:lang="en">Something went well or is done.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="warning"><xs:annotation><xs:documentation xml:lang="en">Something needs attention.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="danger"><xs:annotation><xs:documentation xml:lang="en">Something is wrong or late.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
@@ -1451,7 +1468,9 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onopen" type="name"/>
+    <xs:attribute name="onopen" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a record with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="onadd"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onopen"/><xs:enumeration value="visible"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -1648,6 +1667,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="menu.type">
+    <xs:annotation><xs:documentation xml:lang="en">The menu bar of the window, at the very top of the form.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="menuitem" type="menuitem.type"/>
       <xs:element name="submenu" type="submenu.type"/>
@@ -1682,11 +1702,12 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="menuitem.type">
+    <xs:annotation><xs:documentation xml:lang="en">A command of the menu; it works like a button.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the command.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="confirm" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before the action runs. The default answer is no.</xs:documentation></xs:annotation>
@@ -1714,9 +1735,12 @@
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="shortcut" type="text"/>
+    <xs:attribute name="shortcut" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The key combination that runs the command, written as in Delphi: Ctrl, then Shift, then the key, such as Ctrl+S or F9. On a Mac, Ctrl means Cmd.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="type">
-      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="save"/><xs:enumeration value="delete"/><xs:enumeration value="new"/><xs:enumeration value="cancel"/><xs:enumeration value="first"/><xs:enumeration value="prior"/><xs:enumeration value="next"/><xs:enumeration value="last"/><xs:enumeration value="askagain"/></xs:restriction></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">A standard action the library does itself, without a procedure.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="save"><xs:annotation><xs:documentation xml:lang="en">Saves the record, after checking the form as the default button does.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="delete"><xs:annotation><xs:documentation xml:lang="en">Deletes the record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="new"><xs:annotation><xs:documentation xml:lang="en">Starts a new record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="cancel"><xs:annotation><xs:documentation xml:lang="en">Drops the changes of the record, without checking the fields.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="first"><xs:annotation><xs:documentation xml:lang="en">Goes to the first record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="prior"><xs:annotation><xs:documentation xml:lang="en">Goes to the previous record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="next"><xs:annotation><xs:documentation xml:lang="en">Goes to the next record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="last"><xs:annotation><xs:documentation xml:lang="en">Goes to the last record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="askagain"><xs:annotation><xs:documentation xml:lang="en">Brings back every question the user chose not to see again.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1727,15 +1751,18 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="node.type">
+    <xs:annotation><xs:documentation xml:lang="en">A node of a tree written in the file; nodes inside it are its children.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="node" type="node.type"/>
     </xs:choice>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text the tree shows; the value when not given.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="collapsed" type="bool.ref"/>
+    <xs:attribute name="collapsed" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether the node starts folded.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value the program gets when the user chooses the node.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1860,6 +1887,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="page.type">
+    <xs:annotation><xs:documentation xml:lang="en">One step of a wizard; its caption is the title of the step.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
@@ -1900,7 +1928,7 @@
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The title of the step.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="captions">
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
@@ -1913,10 +1941,10 @@
       <xs:annotation><xs:documentation xml:lang="en">Whether the layout keeps its shape in a narrow window, as a desktop form does, instead of wrapping rows and moving captions above. Inherited by the containers inside.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="hint" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">A sentence under the title that says what the step is for.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="icon">
-      <xs:annotation><xs:documentation xml:lang="en">The meaning of the picture shown with the element, chosen from a fixed list; the theme draws it.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the picture shown with the title of the step.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="add"/><xs:enumeration value="address"/><xs:enumeration value="attachment"/><xs:enumeration value="cancel"/><xs:enumeration value="certificate"/><xs:enumeration value="chart"/><xs:enumeration value="clear"/><xs:enumeration value="close"/><xs:enumeration value="comment"/><xs:enumeration value="company"/><xs:enumeration value="confirm"/><xs:enumeration value="contact"/><xs:enumeration value="copy"/><xs:enumeration value="data"/><xs:enumeration value="date"/><xs:enumeration value="delete"/><xs:enumeration value="document"/><xs:enumeration value="down"/><xs:enumeration value="download"/><xs:enumeration value="edit"/><xs:enumeration value="email"/><xs:enumeration value="error"/><xs:enumeration value="favorite"/><xs:enumeration value="filter"/><xs:enumeration value="folder"/><xs:enumeration value="help"/><xs:enumeration value="history"/><xs:enumeration value="home"/><xs:enumeration value="image"/><xs:enumeration value="info"/><xs:enumeration value="invoice"/><xs:enumeration value="key"/><xs:enumeration value="left"/><xs:enumeration value="link"/><xs:enumeration value="list"/><xs:enumeration value="money"/><xs:enumeration value="neutral"/><xs:enumeration value="note"/><xs:enumeration value="open"/><xs:enumeration value="people"/><xs:enumeration value="person"/><xs:enumeration value="print"/><xs:enumeration value="product"/><xs:enumeration value="refresh"/><xs:enumeration value="right"/><xs:enumeration value="save"/><xs:enumeration value="search"/><xs:enumeration value="security"/><xs:enumeration value="send"/><xs:enumeration value="settings"/><xs:enumeration value="structure"/><xs:enumeration value="success"/><xs:enumeration value="task"/><xs:enumeration value="time"/><xs:enumeration value="undo"/><xs:enumeration value="up"/><xs:enumeration value="upload"/><xs:enumeration value="warning"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="layout">
@@ -2043,6 +2071,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="separator.type">
+    <xs:annotation><xs:documentation xml:lang="en">A line that divides commands of a menu or tools of a toolbar into groups.</xs:documentation></xs:annotation>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -2149,6 +2178,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="split.type">
+    <xs:annotation><xs:documentation xml:lang="en">Two parts side by side with a border the user moves, such as a list on the left and details on the right. In a narrow window the parts stand one under the other.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="button" type="button.type"/>
       <xs:element name="buttons" type="buttons.type"/>
@@ -2196,7 +2226,8 @@
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="first">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"/><xs:enumeration value="half"/><xs:enumeration value="wide"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">How much of the width the first part gets when the form opens; the user&#39;s own choice wins.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="narrow"><xs:annotation><xs:documentation xml:lang="en">About a third.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="half"><xs:annotation><xs:documentation xml:lang="en">Half.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="wide"><xs:annotation><xs:documentation xml:lang="en">About two thirds.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="fixed" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the layout keeps its shape in a narrow window, as a desktop form does, instead of wrapping rows and moving captions above. Inherited by the containers inside.</xs:documentation></xs:annotation>
@@ -2245,7 +2276,9 @@
     <xs:attribute name="source" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the list the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="tone" type="text"/>
+    <xs:attribute name="tone" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="value" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2258,11 +2291,13 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="status.type">
+    <xs:annotation><xs:documentation xml:lang="en">The status bar at the bottom of the window, with cells the program fills.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="cell" type="cell.type"/>
     </xs:choice>
     <xs:attribute name="anchor">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="window"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">What the bar belongs to.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="window"><xs:annotation><xs:documentation xml:lang="en">The window: the bar stands at its bottom even under short content. Without it the bar follows the content and keeps to the bottom only when the content is long.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
@@ -2310,6 +2345,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="submenu.type">
+    <xs:annotation><xs:documentation xml:lang="en">A list of commands that opens from the menu bar or from another list.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="menuitem" type="menuitem.type"/>
       <xs:element name="separator" type="separator.type"/>
@@ -2319,7 +2355,7 @@
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the list in the menu.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="captions">
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
@@ -2380,7 +2416,9 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onopen" type="name"/>
+    <xs:attribute name="onopen" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a record with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onopen"/><xs:enumeration value="visible"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -2390,11 +2428,12 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="tool.type">
+    <xs:annotation><xs:documentation xml:lang="en">A button of the toolbar; it works like a button and shows its icon.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the tool, shown as its tooltip and read by screen readers.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="confirm" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before the action runs. The default answer is no.</xs:documentation></xs:annotation>
@@ -2412,7 +2451,9 @@
     <xs:attribute name="confirmyes" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text of the accepting answer, instead of the usual one.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="down" type="bool.ref"/>
+    <xs:attribute name="down" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether a toggle tool is pressed when the form opens.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2423,9 +2464,12 @@
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="toggle" type="bool.ref"/>
+    <xs:attribute name="toggle" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether the tool stays pressed after a click until the next click, such as Bold.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="type">
-      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="save"/><xs:enumeration value="delete"/><xs:enumeration value="new"/><xs:enumeration value="cancel"/><xs:enumeration value="first"/><xs:enumeration value="prior"/><xs:enumeration value="next"/><xs:enumeration value="last"/><xs:enumeration value="askagain"/></xs:restriction></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">A standard action the library does itself, without a procedure.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="save"><xs:annotation><xs:documentation xml:lang="en">Saves the record, after checking the form as the default button does.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="delete"><xs:annotation><xs:documentation xml:lang="en">Deletes the record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="new"><xs:annotation><xs:documentation xml:lang="en">Starts a new record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="cancel"><xs:annotation><xs:documentation xml:lang="en">Drops the changes of the record, without checking the fields.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="first"><xs:annotation><xs:documentation xml:lang="en">Goes to the first record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="prior"><xs:annotation><xs:documentation xml:lang="en">Goes to the previous record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="next"><xs:annotation><xs:documentation xml:lang="en">Goes to the next record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="last"><xs:annotation><xs:documentation xml:lang="en">Goes to the last record.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="askagain"><xs:annotation><xs:documentation xml:lang="en">Brings back every question the user chose not to see again.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2436,6 +2480,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="toolbar.type">
+    <xs:annotation><xs:documentation xml:lang="en">A row of buttons with icons under the menu, for the most used commands.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="separator" type="separator.type"/>
       <xs:element name="tool" type="tool.type"/>
@@ -2530,6 +2575,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="tree.type">
+    <xs:annotation><xs:documentation xml:lang="en">Records arranged in a tree, from the program or from node elements written in the file.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="column" type="column.type"/>
       <xs:element name="node" type="node.type"/>
@@ -2540,7 +2586,9 @@
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="collapsed" type="bool.ref"/>
+    <xs:attribute name="collapsed" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether only the roots are shown when the form opens.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2556,8 +2604,12 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onopen" type="name"/>
-    <xs:attribute name="onselect" type="name"/>
+    <xs:attribute name="onopen" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a record with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="onselect" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user selects a record; it gets its number in the rows.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="as"/><xs:enumeration value="browse"/><xs:enumeration value="caption"/><xs:enumeration value="captions"/><xs:enumeration value="collapsed"/><xs:enumeration value="decimals"/><xs:enumeration value="duedays"/><xs:enumeration value="editable"/><xs:enumeration value="enabled"/><xs:enumeration value="field"/><xs:enumeration value="filterable"/><xs:enumeration value="format"/><xs:enumeration value="hideable"/><xs:enumeration value="hint"/><xs:enumeration value="mask"/><xs:enumeration value="max"/><xs:enumeration value="maxlength"/><xs:enumeration value="min"/><xs:enumeration value="movable"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onopen"/><xs:enumeration value="onselect"/><xs:enumeration value="placeholder"/><xs:enumeration value="precision"/><xs:enumeration value="readonly"/><xs:enumeration value="required"/><xs:enumeration value="resizable"/><xs:enumeration value="sortable"/><xs:enumeration value="sorted"/><xs:enumeration value="source"/><xs:enumeration value="spelling"/><xs:enumeration value="step"/><xs:enumeration value="summary"/><xs:enumeration value="tools"/><xs:enumeration value="update"/><xs:enumeration value="value"/><xs:enumeration value="visible"/><xs:enumeration value="width"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -2602,6 +2654,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="wizard.type">
+    <xs:annotation><xs:documentation xml:lang="en">A wizard: steps the user goes through one at a time with Back, Next, Finish and Cancel. It is the only content of its window.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="page" type="page.type"/>
     </xs:choice>
@@ -2618,17 +2671,27 @@
     <xs:attribute name="fixed" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the layout keeps its shape in a narrow window, as a desktop form does, instead of wrapping rows and moving captions above. Inherited by the containers inside.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="link" type="text"/>
-    <xs:attribute name="linkcaption" type="text"/>
-    <xs:attribute name="oncancel" type="name"/>
+    <xs:attribute name="link" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">An address shown in the footer of every step, such as the help page.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="linkcaption" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The text of the link; the address when not given.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="oncancel" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user cancels; without it the window closes.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onenter" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the element gets the cursor.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="onexit" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the element loses the cursor.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onfinish" type="name"/>
-    <xs:attribute name="onstep" type="name"/>
+    <xs:attribute name="onfinish" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user finishes, after the fields of the last step are checked.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="onstep" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called before the wizard moves to another step; the program may send it elsewhere or keep it.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="readonly" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can see but not change the value. A read-only container makes everything inside it read-only.</xs:documentation></xs:annotation>
     </xs:attribute>

@@ -89,6 +89,14 @@ type calendarBinding interface {
 
 func init() {
 	register("calendar", &element{
+		doc: "A month plan: a grid of days with the entries the program gives.",
+		docs: map[string]string{
+			"onday":     "The procedure called when the user points to another day.",
+			"ondayopen": "The procedure called when the user opens a day with Enter or a double click, usually to add an entry.",
+			"onmonth":   "The procedure called when the month changes, so the program can load its entries.",
+			"onselect":  "The procedure called when the user selects an entry; it gets its number in the rows.",
+			"onopen":    "The procedure called when the user opens an entry with Enter or a double click; it gets its number in the rows.",
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef),
 			"onselect": event, "onopen": event, "onday": event, "ondayopen": event, "onmonth": event,

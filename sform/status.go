@@ -25,6 +25,11 @@ type StatusCell struct {
 
 func init() {
 	register("status", &element{
+		doc: "The status bar at the bottom of the window, with cells the program fills.",
+		docs: map[string]string{
+			"anchor":        "What the bar belongs to.",
+			"anchor=window": "The window: the bar stands at its bottom even under short content. Without it the bar follows the content and keeps to the bottom only when the content is long.",
+		},
 		attrs:    map[string]attrSpec{"caption": textLit, "anchor": enum("window")},
 		children: []string{"cell"},
 		bottom:   true, leaf: true, container: true,
@@ -36,6 +41,11 @@ func init() {
 		render: renderStatus, drawText: textStatus, css: statusCSS,
 	})
 	register("cell", &element{
+		doc: "A cell of the status bar; the first takes the rest of the room, the others what they need.",
+		docs: map[string]string{
+			"text": "The text of the cell when the form opens; the program changes it.",
+			"tone": "The meaning of the text; the theme gives the colour.",
+		},
 		ownEventsOnly: true,
 		attrs:         attrs(stateAttrs, map[string]attrSpec{"text": textLit, "tone": enum(tones...)}),
 		check: func(p *parser, n *Node) {

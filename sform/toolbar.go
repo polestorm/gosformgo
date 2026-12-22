@@ -25,6 +25,7 @@ type ToolButton struct {
 
 func init() {
 	register("toolbar", &element{
+		doc:      "A row of buttons with icons under the menu, for the most used commands.",
 		attrs:    map[string]attrSpec{"caption": textLit},
 		children: []string{"tool", "separator"},
 		top:      true, leaf: true, container: true,
@@ -37,6 +38,12 @@ func init() {
 		css: toolbarCSS, js: toolbarJS,
 	})
 	register("tool", &element{
+		doc: "A button of the toolbar; it works like a button and shows its icon.",
+		docs: map[string]string{
+			"caption": "The name of the tool, shown as its tooltip and read by screen readers.",
+			"toggle":  "Whether the tool stays pressed after a click until the next click, such as Bold.",
+			"down":    "Whether a toggle tool is pressed when the form opens.",
+		},
 		ownEventsOnly: true,
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"icon": required(enum(IconNames()...)), "caption": required(textRef), "enabled": lock(boolRef),

@@ -36,6 +36,14 @@ type WebLink struct {
 
 func init() {
 	register("wizard", &element{
+		doc: "A wizard: steps the user goes through one at a time with Back, Next, Finish and Cancel. It is the only content of its window.",
+		docs: map[string]string{
+			"onstep":      "The procedure called before the wizard moves to another step; the program may send it elsewhere or keep it.",
+			"onfinish":    "The procedure called when the user finishes, after the fields of the last step are checked.",
+			"oncancel":    "The procedure called when the user cancels; without it the window closes.",
+			"link":        "An address shown in the footer of every step, such as the help page.",
+			"linkcaption": "The text of the link; the address when not given.",
+		},
 		attrs: map[string]attrSpec{"name": required(name), "onstep": event, "onfinish": event, "oncancel": event,
 			"link": textRef, "linkcaption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef)},
 		formAsserts: []AssertInfo{{Test: `not(wizard) or count(*) = 1`, Code: CodeConflict, Message: `<wizard> fills its window: it must be the only element of the form`}},
@@ -53,6 +61,12 @@ func init() {
 		render:  renderWizard, drawText: textWizard, css: wizardCSS,
 	})
 	register("page", &element{
+		doc: "One step of a wizard; its caption is the title of the step.",
+		docs: map[string]string{
+			"caption": "The title of the step.",
+			"hint":    "A sentence under the title that says what the step is for.",
+			"icon":    "The meaning of the picture shown with the title of the step.",
+		},
 		attrs:    attrs(iconAttr, layoutAttrs, map[string]attrSpec{"name": required(name), "caption": required(textRef), "hint": textRef, "visible": boolRef}),
 		children: []string{"@flow"}, container: true, region: true,
 		goType: panelType, bind: bindPanel,
