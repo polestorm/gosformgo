@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); do potwierdzenia [P] zostały pkt 3, 4, 7 i adres przestrzeni nazw w pkt 6, do ustalenia pkt 16–17.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; `<data>` w `<form>` przyjęte do zrobienia (pkt 16), do ustalenia pkt 17.
 
 ## Kontekst
 
@@ -35,9 +35,9 @@ Rozróżnienie, które z tego wyszło:
 2. **[U] Szablon i dane osobno.** Docelowo dane to osobny plik. Opcja na później: element `<data>` w pliku formularza,
    który zawiera dokument danych, żeby w przykładzie wszystko było w jednym miejscu. Wartości nie wpisujemy w atrybuty
    szablonu (`value`): element stały i wpisywany mają być rozdzielone, jak na dłoni.
-3. **[P] Dane nie powtarzają szablonu.** Dokument danych zna nazwy i wartości; rodzaj kontrolki i typ wartości bierze
+3. **[U] Dane nie powtarzają szablonu** (Michał, 2026-12-22). Dokument danych zna nazwy i wartości; rodzaj kontrolki i typ wartości bierze
    z formularza, jedynego źródła tego, co jest.
-4. **[P] Zasady wartości**: kwoty i liczby jako tekst dziesiętny z kropką (`1250.00`, ADR 0008); data i czas w ISO
+4. **[U] Zasady wartości** (Michał, 2026-12-22): kwoty i liczby jako tekst dziesiętny z kropką (`1250.00`, ADR 0008); data i czas w ISO
    8601; wybór jako `value` pozycji, nie podpis; pusta wartość to brak wpisu, nie zero; tabela to wiersze z polami
    kolumn, drzewo to wiersze z wierszami w środku; wybór zapisu (`<lookup>`) to zapis z polami kolumn.
 
@@ -51,8 +51,8 @@ Rozróżnienie, które z tego wyszło:
    `<data>` deklaruje ją jako domyślną, więc należą do niej `<value>` i to, co w środku (`<field>`, `<row>`), a nic
    poza nim; ten sam zapis w osobnym pliku i jako element w pliku formularza, gdzie elementy szablonu zostają bez
    przestrzeni nazw, a walidator sprawdza każdą część jej schematem. Atrybut `form` na `<data>` ma tylko osobny plik.
-   **[P]** Adres przestrzeni: `urn:polestorm:sform:data` (nazwa, nie adres w sieci, niezależna od domeny).
-7. **[P] Pola tabeli, drzewa i wyboru zapisu** jako `<field name="…">`, z tego samego powodu co `<value name>`:
+   **[U]** (Michał, 2026-12-22) Adres przestrzeni: `urn:polestorm:sform:data` (nazwa, nie adres w sieci, niezależna od domeny).
+7. **[U] Pola tabeli, drzewa i wyboru zapisu** (Michał, 2026-12-22) jako `<field name="…">`, z tego samego powodu co `<value name>`:
    kolumny z obcych baz mają nazwy, które nie są nazwami elementów XML.
 
 8. **[U] Pierwszy krok: dane przykładów galerii w osobnych plikach `*.sdata.xml`** (Michał, 2026-12-22), a strona
@@ -142,6 +142,7 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
 ## Do ustalenia
 
-16. `<data>` wewnątrz `<form>` (pkt 2 i 6): parser formularza jeszcze go nie przyjmuje;
+16. `<data>` wewnątrz `<form>` (pkt 2 i 6): **[U] tak** (Michał, 2026-12-22); parser formularza jeszcze go nie
+    przyjmuje, szczegóły wdrożenia do ustalenia;
 17. czy zaczepy `preview` z danymi w Go zostają dla formularzy bez pliku danych (STUDIO, nowe formularze, formularze
     programu na `/play/`). Na razie zostają: podgląd bez danych wymyśla je jak dotąd.
