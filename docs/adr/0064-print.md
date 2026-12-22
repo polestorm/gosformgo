@@ -159,7 +159,8 @@ Podsumowanie: **cały formularz** drukuje się bez żadnego atrybutu (przycisk `
 1. Odbiorca „HTML do druku” w rdzeniu: zaczep `drawPrint` dla każdego elementu, tryb `card`, wzorce galerii.
    Od razu działa w przeglądarce (Ctrl+P na stronie wydruku).
 2. Czynność `type="print"`, `Window.Print`, `App.PrintHeader`, atrybut `print`, narzędzie `tools="print"` na elemencie.
-3. Moduł `gosformgo/pdf` (po wydaniu podpisanego tagu gopdfgo; dziś `v0.1.1` nie ma podpisu).
+3. Moduł `gosformgo/pdf` na gopdfgo `v0.2.0` (podpisany tag na `a6f8907`, wydany 2026-12-22 na prośbę SFORM; podpis
+   sprawdzony `git tag -v`).
 4. Tryby `blank` i `sheet`.
 5. Kontrolki raportowe (niżej).
 
