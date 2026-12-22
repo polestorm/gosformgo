@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P], reszta do ustalenia.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkt 11 przyjęty [U]), reszta do ustalenia.
 
 ## Kontekst
 
@@ -83,9 +83,11 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     Dzięki temu jeden plik niesie wszystko, czego formularz potrzebuje do narysowania (rozróżnienie z kontekstu:
     dane kontrolek i dane bez miejsca w szablonie). Działający program podaje te wartości sam, więc
     `Window.LoadData` je pomija; korzysta z nich podgląd.
-11. **[P] Atrybut `at` na `<data>`**: chwila, na którą wartości są aktualne (ISO 8601). Podgląd liczy od niej terminy
+11. **[U] Atrybut `at` na `<data>`** (przyjęty przez Michała 2026-12-22): chwila, na którą wartości są aktualne (ISO 8601). Podgląd liczy od niej terminy
     (`duedays`) i pokazuje miesiąc kalendarza, więc przykład wygląda tak samo każdego dnia, a nie starzeje się
-    (wcześniej dane podglądu liczyły się od dziś). `Window.Data` wpisuje dzisiejszą chwilę okna.
+    (wcześniej dane podglądu liczyły się od dziś). `Window.Data` wpisuje dzisiejszą chwilę okna;
+    `Window.LoadData` pomija `at`, bo działający program liczy terminy od prawdziwego dnia. Atrybut jest
+    nieobowiązkowy: bez niego podgląd liczy od zegara.
 12. **[P] Wartość pusta**: tekst pusty, fałsz, zero całkowite, pusta lista i nil nie trafiają do zapisu; kwota 0
     (`Decimal`) jest wartością i trafia. Brak wpisu w `LoadData` zostawia kontrolkę, jak jest; wpis pusty
     (`<value name="X"/>`) ją opróżnia. W podglądzie z danymi kontrolka bez wpisu jest pusta: przykład pokazuje
