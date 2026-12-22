@@ -3,6 +3,7 @@ package sform
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 )
 
@@ -249,6 +250,9 @@ func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 		if err := decodeData(dv, f, what); err != nil {
 			return err
 		}
+		if err := itemData(dv, n, what); err != nil {
+			return err
+		}
 		if e := ctl.FieldByName("Empty"); e.IsValid() {
 			e.SetBool(empty)
 		}
@@ -263,6 +267,26 @@ func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 		return nil
 	}
 	return decodeData(dv, ctl, what)
+}
+
+// itemData sprawdza wartość kontrolki z pozycjami zapisanymi w pliku formularza: wartość spoza nich to błąd, jak
+// w schemacie danych (enumeracja w DataSchema), a nie pierwsza pozycja wybrana po cichu przez przeglądarkę.
+// Lista ze źródła (source) nie ma pozycji w pliku, więc jej wartości sprawdza program.
+func itemData(dv *DataValue, n *Node, what string) error {
+	items := staticItems(n)
+	if len(items) == 0 {
+		return nil
+	}
+	values := dv.Items
+	if dv.Text != "" {
+		values = append(values, dv.Text)
+	}
+	for _, v := range values {
+		if !slices.ContainsFunc(items, func(it Item) bool { return it.Value == v }) {
+			return &Error{Code: CodeDataValue, Line: dv.Line, Message: fmt.Sprintf("%s: %q is not an item of the form", what, v)}
+		}
+	}
+	return nil
 }
 
 // setTreeData wpisuje drzewo: wiersze po kolei od korzenia, rodzic z zagnieżdżenia; zapis bez klucza dostaje
