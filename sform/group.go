@@ -16,6 +16,16 @@ var tabsJS string
 // layout="tabbed" robi z dzieci karty, a otwartą kartę pamięta egzemplarz (ADR 0023).
 func init() {
 	register("group", &element{
+		defaults: map[string]string{"as": "family", "layout": "auto"},
+		doc:      "A container of controls that belong together, or a part of the window.",
+		docs: map[string]string{
+			"caption":     "The title of the group.",
+			"as":          "What the group means.",
+			"as=family":   "The children belong together: the group has a frame with its title and screen readers announce it.",
+			"as=area":     "Only a part of the room, without a frame.",
+			"collapsible": "Whether the user may fold the group to its title.",
+			"collapsed":   "Whether the group is folded when the form opens.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@collapsed and not(string(@collapsible) = 'true'))`, Code: CodeConflict, Message: `<group collapsed> needs collapsible="true"`},
 			{Test: `not(string(@collapsible) = 'true' and not(@caption))`, Code: CodeMissingAttribute, Message: `a collapsible <group> needs a caption to click`},

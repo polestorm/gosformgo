@@ -98,6 +98,14 @@ type element struct {
 	// asserts: reguły elementu w XPath 2.0 dla schematu XSD 1.1 (assert.go); te same, które sprawdza check.
 	// formAsserts: reguły formularza (np. najwyżej jeden <debug>), stawiane na elemencie głównym.
 	asserts, formAsserts []AssertInfo
+	// doc: opis elementu dla edytorów i schematu (po angielsku, jedno–dwa zdania, bez znaczników); docs: opisy
+	// atrybutów własnych elementu i doprecyzowania wspólnych (klucz "atrybut" albo "atrybut=wartość"), ważniejsze
+	// niż opis wspólny z attrDocs (docs.go).
+	doc  string
+	docs map[string]string
+	// defaults: wartość atrybutu z listy, gdy plik jej nie podaje (as="field"); tylko do opisu w słowniku, zachowanie
+	// ustala kod elementu. Atrybut dziedziczony ma ją tylko na elemencie głównym: niżej brak znaczy „jak kontener”.
+	defaults map[string]string
 
 	// Strona programu.
 	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
@@ -281,6 +289,23 @@ func bindPanel(field any) *binding { return &binding{ctl: &field.(*Panel).Contro
 
 func init() {
 	register("form", &element{
+		defaults: map[string]string{"update": "commit", "layout": "auto"},
+		doc:      "The root of a form file: one window of the program with its controls.",
+		docs: map[string]string{
+			"caption":        "The title of the window.",
+			"oncreate":       "The procedure called once, after the form is loaded, to fill it.",
+			"onshow":         "The procedure called every time the window is shown.",
+			"startover":      "Whether the form is made anew every time it opens, forgetting what the user typed, instead of keeping its state after closing.",
+			"pin":            "Whether the window has the pin that keeps the user's column layout and similar settings; set false to leave it out.",
+			"focus":          "The name of the control that has the cursor when the window opens.",
+			"width":          "How wide the form is.",
+			"width=wide":     "Room for a wide table.",
+			"width=full":     "The whole width of the window; the fields keep their own widths.",
+			"events":         "How the form finds the procedures of elements that do not name them.",
+			"events=by-name": "An element without onclick calls the procedure named after it, such as SaveClick; the program decides which ones it has.",
+			"spellingswitch": "Whether the user gets a switch in the window header that turns spell checking on and off.",
+			"copyable":       "Whether the user can copy the whole form as text, with an icon in its header.",
+		},
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": down(enum("commit", "typing")),
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,

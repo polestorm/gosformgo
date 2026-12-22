@@ -19,6 +19,21 @@ type Edit struct {
 
 func init() {
 	register("edit", &element{
+		doc: "A text field: one line, or several with lines.",
+		docs: map[string]string{
+			"value":                 "The text the field has when the form opens.",
+			"format":                "The kind of text the field expects; the library checks it and writes it the usual way.",
+			"format=email":          "An e-mail address.",
+			"format=iban":           "A bank account number in the IBAN form.",
+			"format=nip":            "A Polish tax identification number (NIP).",
+			"format=pesel":          "A Polish personal identification number (PESEL).",
+			"format=phone":          "A telephone number.",
+			"format=postal-code-pl": "A Polish postal code, 00-000.",
+			"format=regon":          "A Polish business register number (REGON).",
+			"format=markdown":       "Formatted text written in Markdown, with a toolbar; needs lines.",
+			"lines":                 "The number of lines the field shows; more than one makes a field for longer text.",
+			"secret":                "Whether the text is hidden as it is typed, for passwords.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(string(@format) = 'markdown' and (not(@lines) or string(@lines) = '1' or string(@secret) = 'true'))`, Code: CodeConflict, Message: `format="markdown" needs a field with "lines" greater than 1, and not a secret one`},
 		},

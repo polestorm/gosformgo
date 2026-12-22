@@ -17,6 +17,18 @@ type Date struct {
 func init() {
 	date := attrSpec{kind: kindDate, ref: true}
 	register("date", &element{
+		defaults: map[string]string{"as": "date"},
+		doc:      "A date field, or a date with a time, or a time.",
+		docs: map[string]string{
+			"value":       "The date the field has when the form opens, in ISO 8601 (2027-01-15).",
+			"as":          "What the field holds.",
+			"as=date":     "A date.",
+			"as=datetime": "A date with a time, to the minute.",
+			"as=time":     "A time of day, to the minute.",
+			"min":         "The earliest date allowed, in ISO 8601.",
+			"max":         "The latest date allowed, in ISO 8601.",
+			"step":        "The step of the time in minutes.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@step) or string(@as) = ('datetime', 'time')`, Code: CodeConflict, Message: `step needs as="datetime" or as="time"`},
 			{Test: `not(string(@as) = ('datetime', 'time') and @precision)`, Code: CodeConflict, Message: `a date with a time cannot have "precision"`},

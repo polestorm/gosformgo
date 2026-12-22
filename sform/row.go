@@ -2,6 +2,7 @@ package sform
 
 func init() {
 	register("row", &element{
+		doc:   "A container whose children stand side by side in one row.",
 		attrs: attrs(stateAttrs, map[string]attrSpec{"caption": textRef}), container: true, compound: true,
 		children: []string{"button", "@control"}, flow: true,
 		goType: panelType, bind: bindPanel, render: renderRow, drawText: textRow,

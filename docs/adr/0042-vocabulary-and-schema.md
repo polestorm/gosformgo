@@ -31,6 +31,21 @@ zewnątrz. Michał wybrał tę pracę 2026-12-18 („rób 1”).
    schematu, a pliki z nieznanym elementem, atrybutem, wartością spoza listy, bez wymaganej nazwy albo nie od
    `<form>` są odrzucane. Biblioteka zostaje bez zależności (K8).
 6. **[U] `sform vocabulary`** wypisuje opis jako JSON dla narzędzi spoza Go.
+7. **[P] Opisy elementów, atrybutów i wartości w słowniku** (2026-12-22, prośba Michała przez STUDIO: podpowiedź
+   w edytorze „jak w popularnych edytorach”). Jedno źródło zostaje w Go, schemat powstaje z niego automatem:
+   - `ElementInfo.Doc`, `AttributeInfo.Doc` i `AttributeInfo.ValueDocs` (wartość → opis, tylko tam, gdzie znaczenie
+     nie jest oczywiste); po angielsku, jedno–dwa zdania, bez znaczników;
+   - opis atrybutu wspólnego (`caption`, `hint`, `enabled`, `update` …) stoi raz, w `sform/docs.go`; element
+     doprecyzowuje go albo opisuje własne atrybuty polem `docs` przy swoim `register` (klucz `atrybut` albo
+     `atrybut=wartość`), a siebie polem `doc`. Opis siedzi więc tam, gdzie element (reguła „każdy element w swoim
+     pliku”), a nie w osobnym pliku danych, który łatwo rozjechałby się z rejestrem;
+   - `Schema` i `Schema11` wypisują opisy jako `<xs:annotation><xs:documentation xml:lang="en">` przy typie
+     elementu, atrybucie i wartości z listy, więc pokazują je też zewnętrzne edytory XML;
+   - `Default` podaje też wartość domyślną atrybutu z listy (`as="field"`, `editing="row"`, `layout="auto"`), gdy
+     zachowanie jej nie zależy od kontenera; atrybut dziedziczony ma ją tylko na `<form>`;
+   - test `TestVocabularyDocs` pilnuje stylu, literówek w kluczach i listy elementów już opisanych; na początek 13
+     najczęstszych (form, edit, number, date, check, choice, lookup, button, row, group, grid, column, note),
+     lista rośnie, aż obejmie cały słownik.
 
 ## Konsekwencje
 

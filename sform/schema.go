@@ -86,6 +86,9 @@ func writeSchema(w io.Writer, v11 bool) error {
 			mixed = ` mixed="true"`
 		}
 		fmt.Fprintf(&b, "  <xs:complexType name=%q%s>\n", e.Name+".type", mixed)
+		if e.Doc != "" {
+			b.WriteString("    " + schemaDoc(e.Doc) + "\n")
+		}
 		if len(e.Children) > 0 {
 			b.WriteString("    <xs:choice minOccurs=\"0\" maxOccurs=\"unbounded\">\n")
 			for _, ch := range e.Children {
@@ -99,21 +102,21 @@ func writeSchema(w io.Writer, v11 bool) error {
 				use = ` use="required"`
 			}
 			if a.Type == "names" {
-				fmt.Fprintf(&b, "    <xs:attribute name=%q>\n      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base=\"xs:string\">", a.Name)
+				fmt.Fprintf(&b, "    <xs:attribute name=%q>\n%s      <xs:simpleType><xs:list><xs:simpleType><xs:restriction base=\"xs:string\">", a.Name, attrDoc(a))
 				for _, v := range a.Values {
-					fmt.Fprintf(&b, "<xs:enumeration value=%q/>", v)
+					b.WriteString(enumeration(a, v))
 				}
 				b.WriteString("</xs:restriction></xs:simpleType></xs:list></xs:simpleType>\n    </xs:attribute>\n")
 				continue
 			}
 			if a.Type == "enum" {
-				fmt.Fprintf(&b, "    <xs:attribute name=%q%s>\n      <xs:simpleType>", a.Name, use)
+				fmt.Fprintf(&b, "    <xs:attribute name=%q%s>\n%s      <xs:simpleType>", a.Name, use, attrDoc(a))
 				if a.Program {
 					b.WriteString(`<xs:union memberTypes="ref"><xs:simpleType>`)
 				}
 				b.WriteString(`<xs:restriction base="xs:string">`)
 				for _, v := range a.Values {
-					fmt.Fprintf(&b, "<xs:enumeration value=%q/>", v)
+					b.WriteString(enumeration(a, v))
 				}
 				b.WriteString(`</xs:restriction>`)
 				if a.Program {
@@ -126,7 +129,11 @@ func writeSchema(w io.Writer, v11 bool) error {
 			if a.Program && slices.Contains([]string{"bool", "integer", "number", "date"}, t) {
 				t += ".ref"
 			}
-			fmt.Fprintf(&b, "    <xs:attribute name=%q type=%q%s/>\n", a.Name, t, use)
+			if a.Doc == "" {
+				fmt.Fprintf(&b, "    <xs:attribute name=%q type=%q%s/>\n", a.Name, t, use)
+			} else {
+				fmt.Fprintf(&b, "    <xs:attribute name=%q type=%q%s>\n%s    </xs:attribute>\n", a.Name, t, use, attrDoc(a))
+			}
 		}
 		if v11 {
 			for _, a := range e.Asserts {
@@ -145,6 +152,27 @@ const xsiSpace = "http://www.w3.org/2001/XMLSchema-instance"
 
 // schemaAttr: element główny może wskazać schemat (xsi:noNamespaceSchemaLocation) i zadeklarować do tego
 // przedrostek xsi; to wskazówka dla edytora, nie część formularza.
+// schemaDoc to opis ze słownika jako xs:documentation: edytory XML pokazują go w podpowiedzi.
+func schemaDoc(doc string) string {
+	return `<xs:annotation><xs:documentation xml:lang="en">` + escapeData(doc) + `</xs:documentation></xs:annotation>`
+}
+
+// attrDoc to opis atrybutu we własnym wierszu albo nic.
+func attrDoc(a AttributeInfo) string {
+	if a.Doc == "" {
+		return ""
+	}
+	return "      " + schemaDoc(a.Doc) + "\n"
+}
+
+// enumeration to wartość z listy, z opisem, gdy go ma.
+func enumeration(a AttributeInfo, v string) string {
+	if d := a.ValueDocs[v]; d != "" {
+		return fmt.Sprintf("<xs:enumeration value=%q>%s</xs:enumeration>", v, schemaDoc(d))
+	}
+	return fmt.Sprintf("<xs:enumeration value=%q/>", v)
+}
+
 func schemaAttr(n *Node, ra xml.Attr) bool {
 	if !vocabulary[n.Kind].root {
 		return false

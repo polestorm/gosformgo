@@ -17,6 +17,17 @@ type Choice struct {
 
 func init() {
 	register("choice", &element{
+		defaults: map[string]string{"as": "dropdown"},
+		doc:      "A choice from a list of items written in the file or supplied by the program.",
+		docs: map[string]string{
+			"value":       "The value of the item chosen when the form opens.",
+			"as":          "How the user sees the items.",
+			"as=dropdown": "A list that opens from the field.",
+			"as=radio":    "All the items at once, one to pick.",
+			"as=list":     "A list box showing several items.",
+			"as=slider":   "Points on a scale, for an ordered list.",
+			"vertical":    "Whether the items or the slider stand upright instead of in a row.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
 			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},

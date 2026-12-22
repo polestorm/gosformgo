@@ -10,6 +10,10 @@ type Check struct {
 
 func init() {
 	register("check", &element{
+		doc: "A check box: a yes or no value.",
+		docs: map[string]string{
+			"value": "Whether the box is checked when the form opens.",
+		},
 		attrs: attrs(valueControl, map[string]attrSpec{"value": boolRef}),
 		flow:  true, control: true, leaf: true, boolValue: true,
 		goType: reflect.TypeFor[Check](),

@@ -82,6 +82,12 @@ type lookupBinding interface {
 
 func init() {
 	register("lookup", &element{
+		doc: "A field that finds a record by what the user types, such as a supplier by name or tax number.",
+		docs: map[string]string{
+			"source":      "The name of the program's search that finds the records.",
+			"display":     "The field of the chosen record the field shows; the first column when not given.",
+			"placeholder": "A sample of what to type, shown in the empty field.",
+		},
 		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit, "browse": enum("dialog")}),
 		// Kolumny listy podpowiedzi są polami zapisu, jak kolumny tabeli; procedura zmiany nie dostaje wiersza.
 		children: []string{"column"},

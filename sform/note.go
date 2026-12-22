@@ -21,6 +21,17 @@ type Note struct {
 
 func init() {
 	register("note", &element{
+		defaults: map[string]string{"as": "line"},
+		doc:      "Text for the user to read, such as an instruction or a state; the text is the content of the element.",
+		docs: map[string]string{
+			"as":              "What the text is.",
+			"as=line":         "A short line.",
+			"as=document":     "A longer text that keeps its lines and indents.",
+			"as=badge":        "A short state, such as Draft or Approved, coloured by its tone.",
+			"format":          "The language the text is written in.",
+			"format=markdown": "Markdown, with headings, lists and links; the program supplies the converter.",
+			"tone":            "The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(string(@format) != '' and string(@as) = 'badge')`, Code: CodeConflict, Message: `<note as="badge"> is one short text and cannot have "format"`},
 		},

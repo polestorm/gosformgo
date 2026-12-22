@@ -32,6 +32,8 @@ type ElementInfo struct {
 	// Asserts are rules about the element's attributes and children that the XSD 1.1 schema states as assertions;
 	// the parser checks the same rules itself.
 	Asserts []AssertInfo
+	// Doc says what the element is, in English, one or two sentences without markup; empty when not yet described.
+	Doc string
 }
 
 // AttributeInfo describes one attribute of an element.
@@ -56,6 +58,11 @@ type AttributeInfo struct {
 	Fixed bool
 	// Default is the value of an attribute the file does not give; empty means the element's built-in behaviour.
 	Default string
+	// Doc says what the attribute does, in English, one or two sentences without markup; empty when not yet
+	// described.
+	Doc string
+	// ValueDocs says what some of the Values mean, by value; a value whose meaning is plain has no entry.
+	ValueDocs map[string]string
 }
 
 // EventInfo describes an event an element raises.
@@ -76,17 +83,20 @@ func Vocabulary() []ElementInfo {
 	for _, elementName := range slices.Sorted(maps.Keys(vocabulary)) {
 		e := vocabulary[elementName]
 		info := ElementInfo{Name: elementName, Text: e.text, Control: e.control, Clickable: e.clickable, RowScope: e.rowScope,
-			Root: e.root}
+			Root: e.root, Doc: e.doc}
 		specs, when := variants(e)
 		for key, as := range specs {
 			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required,
-				braceable(key, as), inheritNames[as.inherit], when[key], fixedAttrs[key], attrDefault(key, as)})
+				braceable(key, as), inheritNames[as.inherit], when[key], fixedAttrs[key], cmp.Or(attrDefault(key, as), e.defaults[key]), "", nil})
 			if as.kind == kindEvent {
 				info.Events = append(info.Events, EventInfo{Attr: key, Name: strings.TrimPrefix(key, "on"),
 					Row: e.rowScope && !slices.Contains(e.plainEvents, key)})
 			}
 		}
 		info.Attributes = append(info.Attributes, AttributeInfo{Name: "var", Type: "names", Values: varNames(elementName), Fixed: true})
+		for i := range info.Attributes {
+			describe(e, &info.Attributes[i])
+		}
 		slices.SortFunc(info.Attributes, func(a, b AttributeInfo) int {
 			return cmp.Or(cmp.Compare(btoi(a.Name != "name"), btoi(b.Name != "name")), strings.Compare(a.Name, b.Name))
 		})
@@ -101,6 +111,20 @@ func Vocabulary() []ElementInfo {
 		out = append(out, info)
 	}
 	return out
+}
+
+// describe dopisuje opis atrybutu i jego wartości: najpierw własny elementu, potem wspólny.
+func describe(e *element, a *AttributeInfo) {
+	doc := func(key string) string { return cmp.Or(e.docs[key], attrDocs[key]) }
+	a.Doc = doc(a.Name)
+	for _, v := range a.Values {
+		if d := doc(a.Name + "=" + v); d != "" {
+			if a.ValueDocs == nil {
+				a.ValueDocs = map[string]string{}
+			}
+			a.ValueDocs[v] = d
+		}
+	}
 }
 
 // variants to atrybuty elementu razem z tymi, które dopuszcza dopiero wartość innego atrybutu (attrsFor, np.

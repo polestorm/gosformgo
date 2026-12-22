@@ -33,6 +33,23 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
+		defaults: map[string]string{"as": "field"},
+		doc:      "A number field: an amount, a quantity or any decimal number.",
+		docs: map[string]string{
+			"value":           "The number the field has when the form opens, written with a dot.",
+			"as":              "How the user gives the number.",
+			"as=field":        "Typed in a field.",
+			"as=spinner":      "Typed, or changed step by step with up and down arrows.",
+			"as=slider":       "Chosen on a scale; needs min and max.",
+			"format":          "What the number means; it decides how it is written in the user's language.",
+			"format=money":    "An amount of money, with two decimals and grouped thousands.",
+			"format=quantity": "A quantity, with grouped thousands.",
+			"min":             "The smallest value allowed.",
+			"max":             "The largest value allowed.",
+			"step":            "The step of the arrows or the slider; 1 when not given.",
+			"ticks":           "On a slider, a mark with its number every this many units.",
+			"unit":            "The unit shown after the number, such as kg or %.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@step) or string(@as) = ('spinner', 'slider')`, Code: CodeConflict, Message: `step needs as="spinner" or as="slider"`},
 			{Test: `not((@vertical or @ticks) and not(string(@as) = 'slider'))`, Code: CodeConflict, Message: `vertical and ticks need as="slider"`},
