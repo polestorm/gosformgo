@@ -38,6 +38,8 @@ field complete
 field control
 field css
 field ctl
+field doc
+field docs
 field domain
 field drawTextInput
 field editable
