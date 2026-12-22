@@ -55,6 +55,7 @@ type Runtime struct {
 
 	converted map[string][2]string // notatka → tekst i jego HTML
 
+	guarded     bool // dostępu pilnuje wywołujący (Preview.Guarded, ADR 0062): bez sprawdzania nazwy lokalnej
 	form        *Form
 	method      func(name string) reflect.Value // procedura programu o tej nazwie
 	value       reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
@@ -917,8 +918,9 @@ func (rt *Runtime) newHandler() http.Handler {
 	})
 	mux.HandleFunc("POST /event", rt.serveEvent)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Program z właścicielami sam mówi, komu wolno; bez nich formularz jest oknem tej maszyny.
-		if !(rt.app != nil && rt.app.Owner != nil) && !localRequest(r) {
+		// Program z właścicielami sam mówi, komu wolno, a podgląd z Guarded ma strażnika u wywołującego; bez nich
+		// formularz jest oknem tej maszyny.
+		if !rt.guarded && !(rt.app != nil && rt.app.Owner != nil) && !localRequest(r) {
 			http.Error(w, "this form is served to the local machine only", http.StatusForbidden)
 			return
 		}

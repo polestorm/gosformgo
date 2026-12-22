@@ -98,9 +98,5 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   Także w zwykłym polu Chrome podkreśla dopiero po edycji albo po wejściu użytkownika do pola, nie od razu po
   włączeniu (2026-12-17). Sprawdzone bez skutku: fokus ze skryptu, powrót fokusu do pola po kliknięciu przycisku
   (u Michała gorzej), pusta edycja `execCommand`. Własne sprawdzanie usunęłoby i tę różnicę.
-- **Podgląd pod nazwą publiczną (zgłoszenie STUDIO, 2026-12-22, do decyzji Michała).** `Runtime` bez `App`
-  (`sform.Preview`) i `App` bez `Owner` odpowiadają tylko nazwie lokalnej (`localRequest` patrzy na `Host`, K5),
-  więc w hostowanej wersji edytora gostudiogo podgląd dostaje 403. STUDIO tymczasowo przekazuje żądanie z nazwą
-  `localhost` po sprawdzeniu sesji konta (gostudiogo ADR 0002 pkt 9, czeka na zgodę). Propozycja STUDIO: jawna
-  opcja „dostępu pilnuje program osadzający”, np. `Preview{Guarded: true}` albo pole `Runtime`. To osłabienie K5
-  dla jednego wywołującego, więc tylko za zgodą Michała; bez niej nic w gosformgo się nie zmienia.
+- ~~**Podgląd pod nazwą publiczną (zgłoszenie STUDIO, 2026-12-22).**~~ Rozstrzygnięte: `Preview.Guarded`, tylko podgląd
+  (Michał, 2026-12-22; ADR 0062).

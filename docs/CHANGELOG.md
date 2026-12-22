@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Preview.Guarded`: a caller that guards access itself, such as an editor behind its own accounts, lets the
+  preview answer under a public host name. Without it a preview still serves only the local machine; the page
+  token is still needed for every event (ADR 0062).
 - `<wizard>`: Cancel asks "Discard what was entered?" first when the user has entered something; No, the default,
   keeps the wizard open (ADR 0057, now approved).
 - Descriptions in the vocabulary: `ElementInfo.Doc`, `AttributeInfo.Doc` and `AttributeInfo.ValueDocs`, in

@@ -26,6 +26,12 @@ type Preview struct {
 	// controls, the values in braces (unless Bools or Texts give them), the lists and the records a lookup
 	// finds. A control the data leaves out stays empty. See ADR 0061.
 	Data *Data
+	// Guarded says that the caller itself guards access to the preview, for example behind the session of its
+	// own accounts, so the preview also answers requests to a public host name. Without it, as a local window,
+	// the preview serves only requests to this machine (localhost or a loopback address). Setting it is the
+	// caller's responsibility: a caller that sets it and lets anyone reach the handler shows the preview to
+	// anyone. The token of the page is still required for every event. See ADR 0062.
+	Guarded bool
 }
 
 // Defaults returns the true/false values the form expects from its program, as a preview starts with them:
@@ -112,6 +118,7 @@ func (p Preview) Run(form *Form) (*Runtime, error) {
 		}
 	}
 	rt.debug.on = true
+	rt.guarded = p.Guarded
 	rt.close = func(result string) { pr.Called("result", result, -1) } // okna, które można by zamknąć, tu nie ma
 	rt.created()
 	return rt, nil

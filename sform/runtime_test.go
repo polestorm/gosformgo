@@ -1185,3 +1185,54 @@ func TestThemeIsOneAttributeAndVariables(t *testing.T) {
 		}
 	}
 }
+
+// Podgląd z Preview.Guarded odpowiada także pod nazwą publiczną, bo dostępu pilnuje wywołujący; żeton strony
+// nadal jest wymagany. Bez Guarded nazwa publiczna dostaje odmowę.
+// REQ: SAFE-004
+func TestPreviewGuarded(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><edit name="Name" caption="Nazwa"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	do := func(srv *httptest.Server, method, path, token, body string) (int, string) {
+		t.Helper()
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		req.Host = "studio.example.com"
+		if token != "" {
+			req.Header.Set("X-Sform-Token", token)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(b)
+	}
+	for _, guarded := range []bool{false, true} {
+		rt, err := Preview{Guarded: guarded}.Run(form)
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(rt.Handler())
+		t.Cleanup(srv.Close)
+		status, page := do(srv, "GET", "/", "", "")
+		if !guarded {
+			if status != http.StatusForbidden {
+				t.Errorf("a preview without Guarded under a public name: %d", status)
+			}
+			continue
+		}
+		if status != 200 {
+			t.Fatalf("a guarded preview under a public name: %d", status)
+		}
+		if status, _ := do(srv, "POST", "/event", "", `{"version":0}`); status != http.StatusForbidden {
+			t.Errorf("an event without a token: %d", status)
+		}
+		token := tokenRe.FindStringSubmatch(page)[1]
+		body := `{"version":0,"values":{"Name":"x"},"event":{"kind":"change","name":"Name"}}`
+		if status, out := do(srv, "POST", "/event", token, body); status != 200 {
+			t.Errorf("an event with the token: %d %s", status, out)
+		}
+	}
+}

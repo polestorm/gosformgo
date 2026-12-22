@@ -67,5 +67,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0059](0059-domain-controls.md) | kontrolki dziedzinowe: pole `domain` i test granicy teraz, moduły, API rozszerzeń i przestrzenie nazw po spełnieniu warunku | 1 |
 | [0060](0060-hidden-content.md) | treść poza widokiem: pasek przewijania stale widoczny (`App.SystemScrollbars` wyłącza) i cień przy krawędzi | 1 |
 | [0061](0061-form-data.md) | dane formularza w XML (`*.sdata.xml`, `<value name>`), osobno od szablonu; krok 1: czytanie, zapis, podgląd i galeria | 1 |
+| [0062](0062-guarded-preview.md) | `Preview.Guarded`: podgląd pod nazwą publiczną, gdy dostępu pilnuje wywołujący (wyjątek od K5, tylko podgląd) | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
