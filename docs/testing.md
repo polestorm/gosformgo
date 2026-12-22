@@ -956,3 +956,20 @@ kreatora; parser zgłasza teraz w wierszu `<form>`). Pierwsza nazwa kroku `<step
 w `<matrix>` (panika rejestru), stąd `<page>`. Chrome, styl „Laboratorium”: okno na szarym tle w podglądzie, Dalej
 z pustym „Plik skryptu” pokazuje „Wypełnij to pole”, Enter po wpisaniu przechodzi do kroku 2 (dziennik: `onstep`),
 kursor w liście tabel. Esc i ostatniego kroku w przeglądarce nie oglądałam (są w teście).
+
+## 2026-12-22: dane formularza `*.sdata.xml` (ADR 0061)
+
+Commity 1947942, a5bb591, fb66020. `TestGalleryDataRoundTrip` (DATA-001): dla 43 przykładów galerii dane wczytane
+do podglądu wracają z `Window.Data` co do bajta (zapisy wyszukiwania pominięte, bo okno ich nie zwraca).
+`TestReadDataProblems` (DATA-002): 9 rodzajów złego dokumentu, każdy z kodem. `TestLoadData` (DATA-003): pełny
+obieg na formularzu z każdym rodzajem wartości i drzewem trzypoziomowym, sześć złych wartości z kodem i wierszem 2,
+dane innego formularza odrzucone. `TestEverySampleRuns`, `TestPlayDataProblems` (DATA-004). `TestDataSchema` w
+`xsdcheck` (DATA-005): schemat XSD 1.1 generowany dla każdego z 43 formularzy kompiluje się w goxsdgo i przyjmuje
+jego dane; siedem złych dokumentów (kwota z przecinkiem, data `15.01.2027`, pozycja spoza listy, nieznana nazwa,
+nieznane pole wiersza, tekst w polu liczby, powtórzona wartość) odrzuconych z wierszem 2. `TestDataCommands`
+(DATA-006). Pierwszy obieg znalazł: listę `<transfer>` (pole `Values` bez `multiple`), mapę odpowiedzi
+`<checklist>` o poziom wyżej niż w moim pliku, kwotę „1 250,50” przyjmowaną przez `ParseDecimal` (dane wymagają
+cyfr z kropką). Pamięć typów podglądu (pytanie STUDIO): `reflect.StructOf` dla tego samego kształtu 100 000 razy
++3 KB sterty, dla 100 000 różnych kształtów jednopolowych +38 MB (go 1.26, M4). Chrome na 8766: karta „Dane” na
+stronie Przegląd, zmiana wartości w danych zmienia podgląd, „99,50” daje „dane, wiersz 4: … [sform.data-value]”;
+Wskaźniki i Plan miesiąca z polskimi danymi z plików.
