@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkty 9, 10 i 11 przyjęte [U]), reszta do ustalenia.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkty 9–13 przyjęte [U]), reszta do ustalenia.
 
 ## Kontekst
 
@@ -88,11 +88,12 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     (wcześniej dane podglądu liczyły się od dziś). `Window.Data` wpisuje dzisiejszą chwilę okna;
     `Window.LoadData` pomija `at`, bo działający program liczy terminy od prawdziwego dnia. Atrybut jest
     nieobowiązkowy: bez niego podgląd liczy od zegara.
-12. **[P] Wartość pusta**: tekst pusty, fałsz, zero całkowite, pusta lista i nil nie trafiają do zapisu; kwota 0
+12. **[U] Wartość pusta** (przyjęta przez Michała 2026-12-22): tekst pusty, fałsz, zero całkowite, pusta lista i nil nie trafiają do zapisu; kwota 0
     (`Decimal`) jest wartością i trafia. Brak wpisu w `LoadData` zostawia kontrolkę, jak jest; wpis pusty
     (`<value name="X"/>`) ją opróżnia. W podglądzie z danymi kontrolka bez wpisu jest pusta: przykład pokazuje
     dokładnie to, co w pliku.
-13. **[P] Plik binarny** (`<file>`, `<files>`, `<viewer>`): treść w base64 po 76 znaków w wierszu (RFC 2045), przy
+13. **[U] Plik binarny** (`<file>`, `<files>`, `<viewer>`; base64 przyjęte przez Michała 2026-12-22, miejsce treści
+    w dokumencie do ustalenia: w polu jak dziś albo na końcu dokumentu z odsyłaczem): treść w base64 po 76 znaków w wierszu (RFC 2045), przy
     czytaniu odstępy się pomija. Tekst z końcami wierszy zapisuje się zwykłymi końcami wierszy, nie `&#xA;`.
 14. **[P] API**: `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
     `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
