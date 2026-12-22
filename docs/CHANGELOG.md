@@ -9,6 +9,10 @@
   runs a preview on given values instead of made-up ones, including values in braces, lists and the records a lookup
   finds. `at` on `<data>` is the moment the values hold for: a preview counts deadlines from it. Errors have the
   codes `sform.data`, `sform.data-name`, `sform.data-value` and `sform.data-too-big`.
+- `DataSchema` and `sform dataschema` write the XML Schema 1.1 of a form's data documents: every value and every
+  field of a row gets the type of its name. `sform data` prints the data a preview makes up, and
+  `sform check FORM DATA` checks a data document against its form; `Runtime.Data` gives the values of a form run
+  without an App.
 - Every sample of the gallery has its data file, and `/play/` shows the form and its data in two tabs; a change in
   either runs the preview again.
 - `App.AddProgram` adds forms handled by a program without a Go struct for each form, such as an interpreter

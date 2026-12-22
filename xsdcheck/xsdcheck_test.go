@@ -1,15 +1,19 @@
 package xsdcheck
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/polestorm/gosformgo/sform"
+	"github.com/polestorm/goxsdgo/xsd"
+	"github.com/polestorm/goxsdgo/xsd11"
 )
 
 const root = ".."
@@ -145,5 +149,78 @@ func TestEnable(t *testing.T) {
 	var errs sform.Errors
 	if !errors.As(err, &errs) || len(errs) != 1 || errs[0].Code != sform.CodeConflict {
 		t.Errorf("want one sform.conflict, got %v", err)
+	}
+}
+
+// Schemat danych generowany z formularza (sform.DataSchema, ADR 0061) przyjmuje dane każdego przykładu galerii
+// i odrzuca wartość nie w swoim typie, nieznaną nazwę i nieznane pole wiersza.
+// REQ: DATA-005
+func TestDataSchema(t *testing.T) {
+	compile := func(form *sform.Form) *xsd.Set {
+		t.Helper()
+		var b bytes.Buffer
+		if err := sform.DataSchema(&b, form); err != nil {
+			t.Fatal(err)
+		}
+		set, err := xsd.Config{Version: xsd.Version11, XPath: xsd11.XPath()}.Compile(fstest.MapFS{"data.xsd": {Data: b.Bytes()}}, "data.xsd")
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", form.Contract.FormName, err, b.String())
+		}
+		return set
+	}
+	samples, _ := filepath.Glob(filepath.Join(root, "cmd", "sformdemo", "gallery", "*.sform.xml"))
+	if len(samples) < 40 {
+		t.Fatalf("only %d samples", len(samples))
+	}
+	for _, path := range samples {
+		src, _ := os.ReadFile(path)
+		form, err := sform.Parse(bytes.NewReader(src))
+		if err != nil {
+			t.Fatal(path, err)
+		}
+		set := compile(form)
+		data, err := os.ReadFile(strings.TrimSuffix(path, ".sform.xml") + ".sdata.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		errs, err := set.Validate(bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(path, err)
+		}
+		for _, e := range errs {
+			t.Errorf("%s data, line %d: %s %s", filepath.Base(path), e.Line, e.Code, e.Message)
+		}
+	}
+	form, err := sform.Parse(strings.NewReader(`<form name="F">
+  <edit name="Title"/>
+  <number name="Budget"/>
+  <date name="Due"/>
+  <choice name="Kind"><item value="a" caption="A"/><item value="b" caption="B"/></choice>
+  <grid name="Rows"><column field="Hours" type="number"/></grid>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := compile(form)
+	head := `<data xmlns="urn:polestorm:sform:data" form="F">` + "\n"
+	good := head + `<value name="Title">x</value><value name="Budget">12.50</value><value name="Due">2027-01-15</value><value name="Kind">b</value><value name="Rows"><row><field name="Hours">2</field></row></value></data>`
+	if errs, _ := set.Validate(strings.NewReader(good)); len(errs) > 0 {
+		t.Errorf("good data refused: %v", errs)
+	}
+	for _, bad := range []string{
+		`<value name="Budget">12,50</value>`,
+		`<value name="Due">15.01.2027</value>`,
+		`<value name="Kind">c</value>`,
+		`<value name="Nothing">x</value>`,
+		`<value name="Rows"><row><field name="Colour">red</field></row></value>`,
+		`<value name="Rows"><row><field name="Hours">two</field></row></value>`,
+		`<value name="Title">x</value><value name="Title">y</value>`,
+	} {
+		errs, _ := set.Validate(strings.NewReader(head + bad + "</data>"))
+		if len(errs) == 0 {
+			t.Errorf("%s: accepted", bad)
+		} else if errs[0].Line != 2 {
+			t.Errorf("%s: line %d, want 2", bad, errs[0].Line)
+		}
 	}
 }

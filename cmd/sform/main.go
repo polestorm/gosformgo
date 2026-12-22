@@ -15,7 +15,9 @@ import (
 )
 
 const usage = `usage:
-  sform check    FILE.sform.xml                       validate the file
+  sform check    FILE.sform.xml [DATA.sdata.xml]      validate the file, and the data document against it
+  sform data     [-o F.sdata.xml] FILE.sform.xml      print the data a preview makes up, as a data document
+  sform dataschema [-o F.xsd] FILE.sform.xml          print the XML Schema 1.1 of the form's data documents
   sform schema   [-xsd11] [-o sform.xsd]              print the XML Schema of the format, for editors;
                                                       -xsd11: XML Schema 1.1 with the rules as assertions
   sform vocabulary                                    print the elements, attributes and events as JSON
@@ -51,7 +53,7 @@ func run(cmd string, args []string, out io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *output != "" && (cmd == "schema" || cmd == "vocabulary") {
+	if *output != "" && (cmd == "schema" || cmd == "vocabulary" || cmd == "data" || cmd == "dataschema") {
 		f, err := os.Create(*output)
 		if err != nil {
 			return err
@@ -70,7 +72,7 @@ func run(cmd string, args []string, out io.Writer) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(sform.Vocabulary())
 	}
-	if fs.NArg() != 1 {
+	if fs.NArg() != 1 && !(cmd == "check" && fs.NArg() == 2) {
 		return fmt.Errorf("%s", usage)
 	}
 	form, err := parseFile(fs.Arg(0))
@@ -80,7 +82,23 @@ func run(cmd string, args []string, out io.Writer) error {
 
 	switch cmd {
 	case "check":
+		if fs.NArg() == 2 {
+			if err := checkData(form, fs.Arg(1)); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s: ok\n", fs.Arg(1))
+			return nil
+		}
 		fmt.Fprintf(out, "%s: ok\n", fs.Arg(0))
+	case "data":
+		rt, err := sform.Preview{}.Run(form)
+		if err != nil {
+			return err
+		}
+		_, err = rt.Data().WriteTo(out)
+		return err
+	case "dataschema":
+		return sform.DataSchema(out, form)
 	case "contract":
 		printContract(out, form.Contract)
 	case "skeleton":
@@ -110,6 +128,23 @@ func run(cmd string, args []string, out io.Writer) error {
 		return form.Page(out, vals, *lang)
 	default:
 		return fmt.Errorf("unknown command %q\n%s", cmd, usage)
+	}
+	return nil
+}
+
+// checkData sprawdza dokument danych według formularza: wczytuje go do podglądu, jak strona /play/.
+func checkData(form *sform.Form, path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	d, err := sform.ReadData(f)
+	if err == nil {
+		_, err = sform.Preview{Data: d}.Run(form)
+	}
+	if err != nil {
+		return fmt.Errorf("%s:\n%w", path, err)
 	}
 	return nil
 }

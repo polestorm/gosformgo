@@ -21,6 +21,10 @@ func (w *Window) Data() *Data { return w.bound().saveData() }
 // before the first problem are already set.
 func (w *Window) LoadData(d *Data) error { return w.bound().loadData(d) }
 
+// Data returns the values of the form as a data document, like Window.Data; for a form run without an App,
+// such as a Preview.
+func (rt *Runtime) Data() *Data { return rt.saveData() }
+
 // rowsHolder to tabela, drzewo albo kalendarz: wiersze w wycinku.
 type rowsHolder interface{ rowsValue() reflect.Value }
 

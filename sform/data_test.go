@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func dataBytes(t *testing.T, d *Data) []byte {
@@ -17,31 +16,6 @@ func dataBytes(t *testing.T, d *Data) []byte {
 		t.Fatal(err)
 	}
 	return b.Bytes()
-}
-
-// TestDataDump wypisuje dane, które podgląd wymyśla dla przykładów galerii (go test -run TestDataDump -dump):
-// punkt wyjścia dla plików *.sdata.xml, nie wzorzec.
-func TestDataDump(t *testing.T) {
-	dir := os.Getenv("SFORM_DATA_DUMP")
-	if dir == "" {
-		t.Skip("SFORM_DATA_DUMP not set")
-	}
-	was := clock
-	clock = func() time.Time { return time.Date(2026, 12, 22, 0, 0, 0, 0, time.Local) }
-	defer func() { clock = was }()
-	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
-	for _, path := range samples {
-		form := mustParseFile(t, path)
-		rt, err := Preview{}.Run(form)
-		if err != nil {
-			t.Fatal(path, err)
-		}
-		out := dataBytes(t, (&Window{rt: rt}).Data())
-		name := strings.TrimSuffix(filepath.Base(path), ".sform.xml") + ".sdata.xml"
-		if err := os.WriteFile(filepath.Join(dir, name), out, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 }
 
 func mustParseFile(t *testing.T, path string) *Form {

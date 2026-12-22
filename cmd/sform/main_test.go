@@ -41,3 +41,33 @@ func TestTextCommand(t *testing.T) {
 		t.Errorf("-color: %v\n%s", err, out.String())
 	}
 }
+
+// REQ: DATA-006
+// TestDataCommands: data wypisuje dane podglądu, check sprawdza dokument danych według formularza,
+// dataschema daje schemat XSD 1.1 danych.
+func TestDataCommands(t *testing.T) {
+	dir := t.TempDir()
+	form := filepath.Join(dir, "f.sform.xml")
+	if err := os.WriteFile(form, []byte(`<form name="F"><number name="Budget" value="12.5"/></form>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := run("data", []string{form}, &out); err != nil || !strings.Contains(out.String(), `<value name="Budget">12.5</value>`) {
+		t.Fatalf("data: %v\n%s", err, out.String())
+	}
+	good := filepath.Join(dir, "good.sdata.xml")
+	os.WriteFile(good, []byte(out.String()), 0o644)
+	out.Reset()
+	if err := run("check", []string{form, good}, &out); err != nil {
+		t.Error(err)
+	}
+	bad := filepath.Join(dir, "bad.sdata.xml")
+	os.WriteFile(bad, []byte(`<data xmlns="urn:polestorm:sform:data"><value name="Budget">12,5</value></data>`), 0o644)
+	if err := run("check", []string{form, bad}, &out); err == nil || !strings.Contains(err.Error(), "sform.data-value") {
+		t.Errorf("bad data: %v", err)
+	}
+	out.Reset()
+	if err := run("dataschema", []string{form}, &out); err != nil || !strings.Contains(out.String(), `test="@name = 'Budget'"`) {
+		t.Errorf("dataschema: %v\n%s", err, out.String())
+	}
+}

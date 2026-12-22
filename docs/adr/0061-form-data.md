@@ -96,10 +96,19 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
     `sform.data-too-big`; limit 8 MiB i 32 poziomy zagnieżdżenia.
 
+15. **[P] Schemat danych generowany z formularza** (`DataSchema`, `sform dataschema`): XSD 1.1 w przestrzeni danych;
+    `<value>` i `<field>` dostają typ według `@name` przez `xs:alternative`, ostatnia alternatywa to `xs:error`
+    (nieznana nazwa), `xs:unique` pilnuje nazw wartości. Typy proste: `text`, `bool` (`true|false`), `integer`,
+    `decimal` (cyfry z kropką), `moment` (data albo data z czasem ISO), `binary` (base64); wybór z pozycjami w pliku
+    zawęża wartość do nich. Typy wynikają z pól Go tak jak zapis (pkt 9), więc schemat i `Window.Data` mówią to
+    samo; nazwy pól schemat porównuje dokładnie, a `ReadData` przyjmuje też różnicę wielkości liter. Ogólny,
+    stały schemat samej budowy dokumentu okazał się zbędny: generowany sprawdza więcej, a budowę i tak pilnuje
+    `ReadData`. Sprawdzenie: test `TestDataSchema` w module `xsdcheck` (goxsdgo) na danych całej galerii.
+    Polecenie `sform data` wypisuje dane wymyślone przez podgląd (punkt wyjścia nowego pliku), a `sform check
+    FORMULARZ DANE` sprawdza dane według formularza.
+
 ## Do ustalenia
 
-15. schemat danych: ogólny `schema/sdata.xsd` (sama budowa dokumentu) i generowany z formularza schemat XSD 1.1
-    z typem każdej wartości (`xs:alternative`, pkt 5);
 16. `<data>` wewnątrz `<form>` (pkt 2 i 6): parser formularza jeszcze go nie przyjmuje;
 17. czy zaczepy `preview` z danymi w Go zostają dla formularzy bez pliku danych (STUDIO, nowe formularze, formularze
     programu na `/play/`). Na razie zostają: podgląd bez danych wymyśla je jak dotąd.
