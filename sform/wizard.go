@@ -46,7 +46,7 @@ func init() {
 		},
 		attrs: map[string]attrSpec{"name": required(name), "onstep": event, "onfinish": event, "oncancel": event,
 			"link": textRef, "linkcaption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef)},
-		formAsserts: []AssertInfo{{Test: `not(wizard) or count(*) = 1`, Code: CodeConflict, Message: `<wizard> fills its window: it must be the only element of the form`}},
+		formAsserts: []AssertInfo{{Test: `not(wizard) or count(*[namespace-uri() != 'urn:polestorm:sform:data']) = 1`, Code: CodeConflict, Message: `<wizard> fills its window: it must be the only element of the form`}},
 		children:    []string{"page"}, window: true, container: true,
 		check: func(p *parser, n *Node) {
 			if len(n.Children) < 2 {

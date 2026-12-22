@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A form file may carry its own data document as the last element of `<form>`: `<data
+  xmlns="urn:polestorm:sform:data">`, read like a separate file, with the lines of the form file. `Form.Data` returns
+  it, a preview runs on it and `sform check FORM` checks it; giving a preview data as well is a `sform.conflict`.
+  The form schemas accept it at the end of `<form>` (ADR 0061 point 16).
 - `Preview.SampleData` makes up the sample values a preview shows without a data document, as a `Data` that can be
   saved as a form's first `*.sdata.xml`. `Preview.Run` without `Data` now runs on exactly these values, so a preview
   always draws from a data document (ADR 0061 point 17). `sform data` uses `SampleData`.

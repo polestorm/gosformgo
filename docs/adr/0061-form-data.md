@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; `<data>` w `<form>` przyjęte do zrobienia (pkt 16), pkt 17 przyjęty i wdrożony.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; punkty 16 (`<data>` w `<form>`) i 17 przyjęte i wdrożone.
 
 ## Kontekst
 
@@ -142,8 +142,15 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
 ## Do ustalenia
 
-16. `<data>` wewnątrz `<form>` (pkt 2 i 6): **[U] tak** (Michał, 2026-12-22); parser formularza jeszcze go nie
-    przyjmuje, szczegóły wdrożenia do ustalenia;
+16. `<data>` wewnątrz `<form>` (pkt 2 i 6): **[U] tak** (Michał, 2026-12-22), wdrożone tego dnia.
+    **[U] Jedno albo drugie** (Michał, 2026-12-22): formularz z własnym `<data>` i dane podane obok (osobny plik,
+    `Preview.Data`) to błąd `sform.conflict` w wierszu `<data>`, bez wybierania, które wygrywa. Szczegóły **[P]**:
+    `<data>` jest ostatnim elementem `<form>` (jak `<content>` na końcu danych), deklaruje swoją przestrzeń nazw
+    sam (`xmlns="urn:polestorm:sform:data"`) i nie ma atrybutu `form`; czyta go `ReadData` z numerami wierszy pliku
+    formularza; `Form.Data()` go zwraca, `Preview.Run` rysuje z niego, `sform check FORM` sprawdza go według
+    formularza; schemat formularza dopuszcza go na końcu przez `xs:any` z `processContents="skip"` (wartości
+    sprawdza schemat danych z `DataSchema`), a reguła „`<wizard>` jedyną treścią okna” go nie liczy. Galeria zostaje
+    przy osobnych plikach (pkt 8). Testy: `TestInlineData`, `TestSchemaAcceptsInlineData` (DATA-008).
 17. Zaczepy `preview` dla formularzy bez pliku danych (STUDIO, nowe formularze): **[U] wariant C** (Michał,
     2026-12-22). Wymyślanie zostaje, ale jako generator dokumentu danych: `Preview.SampleData` daje dane przykładowe,
     a `Preview.Run` bez `Data` najpierw je tworzy i rysuje z nich, więc podgląd ma jedną drogę, zawsze przez dane.

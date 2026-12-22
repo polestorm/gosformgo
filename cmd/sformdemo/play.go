@@ -162,7 +162,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 	rt, err := preview.Run(form)
 	if err != nil {
 		file := ""
-		if data != nil {
+		if data != nil && form.Data() == nil {
 			file = "data" // błąd po sprawdzeniu formularza dotyczy danych
 		}
 		report(file, err)
@@ -171,6 +171,9 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 	rt.Lang, rt.Markdown, rt.DatePicker = "pl", markdown.Render, true
 	rt.RichText = form.Contract.FormName == "RichTextForm" // edytor wybiera program, a nie plik formularza
 	run.handler = rt.Handler()
+	if form.Data() != nil {
+		data = form.Data() // dane zapisane w pliku formularza (ADR 0061 pkt 16)
+	}
 
 	c, defaults := form.Contract, preview.Defaults(form)
 	for _, v := range c.Values {

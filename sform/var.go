@@ -166,7 +166,7 @@ func (f *Form) clone() *Form {
 		}
 		return &c
 	}
-	g := &Form{Root: copyNode(f.Root), Contract: f.Contract}
+	g := &Form{Root: copyNode(f.Root), Contract: f.Contract, data: f.data, dataLine: f.dataLine}
 	g.index()
 	return g
 }
