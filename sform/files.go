@@ -46,6 +46,11 @@ func init() {
 	delete(base, "update")
 	delete(base, "required") // przeglądarka nie zna listy, a program sam wie, ilu plików potrzebuje
 	register("files", &element{
+		doc: "A list of attached files: the user adds several at once, opens them and removes them.",
+		docs: map[string]string{
+			"accept":        "The file extensions the list takes, without dots and separated by commas, such as pdf,png.",
+			"confirmdelete": "A question the user must accept before a file is removed.",
+		},
 		attrs: base,
 		flow:  true, control: true, leaf: true, noCell: true,
 		check:  checkAccept,

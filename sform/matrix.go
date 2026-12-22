@@ -39,6 +39,7 @@ func (m *Matrix) Level() string {
 
 func init() {
 	register("matrix", &element{
+		doc:      "A rating on two scales at once, such as a risk from its likelihood and its impact.",
 		attrs:    valueControl,
 		children: []string{"level", "columns", "rows"},
 		flow:     true, control: true, leaf: true, noCell: true,
@@ -67,11 +68,28 @@ func init() {
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   matrixCSS, js: matrixJS,
 	})
-	scale := &element{attrs: map[string]attrSpec{"caption": textLit}, children: []string{"step"}}
-	register("columns", scale)
-	register("rows", scale)
-	register("step", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "hint": textLit, "levels": textLit}})
-	register("level", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "tone": enum(tones...)}})
+	scale := func(doc string) *element {
+		return &element{attrs: map[string]attrSpec{"caption": textLit}, children: []string{"step"}, doc: doc,
+			docs: map[string]string{"caption": "The name of the scale."}}
+	}
+	register("columns", scale("The scale across the matrix, such as the impact; its steps are the columns."))
+	register("rows", scale("The scale down the matrix, such as the likelihood; its steps are the rows."))
+	register("step", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "hint": textLit, "levels": textLit},
+		doc: "One step of a scale of the matrix.",
+		docs: map[string]string{
+			"value":   "The value of the step.",
+			"caption": "The text of the step; the value when not given.",
+			"levels":  "In a step of the rows, the levels of its cells from the first column on, as level values separated by spaces.",
+		},
+	})
+	register("level", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "tone": enum(tones...)},
+		doc: "A level a cell of the matrix can have, such as low, medium or high risk.",
+		docs: map[string]string{
+			"value":   "The value of the level.",
+			"caption": "The text of the level; the value when not given.",
+			"tone":    "The meaning of the level; the theme gives the colour.",
+		},
+	})
 }
 
 type gridLevel struct{ value, label, tone string }

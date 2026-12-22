@@ -36,6 +36,11 @@ type Answer struct {
 
 func init() {
 	register("checklist", &element{
+		doc: "Questions answered from the same set of answers, each with a comment.",
+		docs: map[string]string{
+			"source": "The name of the list of questions the program supplies, instead of items written in the file.",
+			"icons":  "Whether the answers show the icon of their tone beside the text.",
+		},
 		attrs:    attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "icons": boolLit}),
 		children: []string{"answer", "item"},
 		flow:     true, control: true, leaf: true, noCell: true,
@@ -84,7 +89,18 @@ func init() {
 		css:   checklistCSS, js: checklistJS,
 	})
 	register("answer", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit,
-		"tone": enum(tones...), "comment": enum("none", "optional", "required")}})
+		"tone": enum(tones...), "comment": enum("none", "optional", "required")},
+		doc: "One answer of a checklist, the same for every question.",
+		docs: map[string]string{
+			"value":            "The value the program gets for the answer.",
+			"caption":          "The text of the answer; the value when not given.",
+			"tone":             "The meaning of the answer, such as success for Yes and danger for No; the theme gives the colour.",
+			"comment":          "Whether this answer asks for a comment.",
+			"comment=none":     "No comment field.",
+			"comment=optional": "A comment the user may give.",
+			"comment=required": "A comment the user must give, such as why the answer is No.",
+		},
+	})
 }
 
 // checkAnswer to jedna z odpowiedzi do wyboru.

@@ -35,6 +35,10 @@ type Tile struct {
 
 func init() {
 	register("tiles", &element{
+		doc: "Indicators of a dashboard: tiles with a name, a value, its unit, the direction of change and a short note. The program computes the values.",
+		docs: map[string]string{
+			"onopen": "The procedure called when the user opens a tile, such as to show its list.",
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "onopen": event}),
 		flow:  true, leaf: true, css: tilesCSS,
 		goType: reflect.TypeFor[Tiles](),

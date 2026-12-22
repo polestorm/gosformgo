@@ -65,6 +65,10 @@ func (v *Viewer) current() Attachment {
 
 func init() {
 	register("viewer", &element{
+		doc: "Shows a file in the form: a PDF, a picture or a text.",
+		docs: map[string]string{
+			"from": "The name of the file field or file list whose file it shows; without it the program gives the file.",
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "from": textLit}),
 		flow:  true, leaf: true,
 		refs: func(n *Node) []string {

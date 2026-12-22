@@ -30,6 +30,7 @@ func init() {
 	delete(base, "update")
 	delete(base, "required") // lista zawsze ma jakąś kolejność
 	register("sortlist", &element{
+		doc:      "A list whose order the user arranges.",
 		attrs:    base,
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true, noCell: true,

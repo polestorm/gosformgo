@@ -43,9 +43,9 @@ zewnątrz. Michał wybrał tę pracę 2026-12-18 („rób 1”).
      elementu, atrybucie i wartości z listy, więc pokazują je też zewnętrzne edytory XML;
    - `Default` podaje też wartość domyślną atrybutu z listy (`as="field"`, `editing="row"`, `layout="auto"`), gdy
      zachowanie jej nie zależy od kontenera; atrybut dziedziczony ma ją tylko na `<form>`;
-   - test `TestVocabularyDocs` pilnuje stylu, literówek w kluczach i listy elementów już opisanych; na początek 13
-     najczęstszych (form, edit, number, date, check, choice, lookup, button, row, group, grid, column, note),
-     lista rośnie, aż obejmie cały słownik.
+   - test `TestVocabularyDocs` pilnuje stylu, literówek w kluczach i tego, że każdy element i każdy jego atrybut
+     ma opis, więc nowy element bez opisu nie przejdzie. Opisy powstały 2026-12-22 w czterech partiach w kolejności
+     STUDIO (najczęstsze kontrolki; elementy każdego okna; menu, paski, podział, kreator, drzewo, kalendarz; reszta).
 
 ## Konsekwencje
 

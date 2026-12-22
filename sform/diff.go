@@ -24,6 +24,12 @@ type Diff struct {
 
 func init() {
 	register("diff", &element{
+		doc: "The differences between two versions of a text, word by word, such as a procedure before and after a change.",
+		docs: map[string]string{
+			"as":        "How the differences are shown.",
+			"as=inline": "One text with the removed and the added words marked.",
+			"as=split":  "Two columns: the old text and the new one.",
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "as": enum("inline", "split")}),
 		flow:  true, leaf: true, css: diffCSS,
 		goType: reflect.TypeFor[Diff](),

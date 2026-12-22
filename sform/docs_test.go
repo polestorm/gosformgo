@@ -7,12 +7,7 @@ import (
 	"testing"
 )
 
-// documented to elementy, które mają już opis swój i każdego atrybutu; lista rośnie, aż obejmie cały słownik.
-var documented = []string{"button", "check", "choice", "column", "date", "edit", "form", "grid", "group", "lookup",
-	"note", "number", "row", "appbar", "buttons", "close", "debug", "item", "themes", "user",
-	"menu", "submenu", "menuitem", "separator", "toolbar", "tool", "status", "cell",
-	"split", "wizard", "page", "tree", "node", "calendar"}
-
+// TestVocabularyDocs: każdy element słownika ma opis swój i każdego atrybutu; nowy element też go dostaje.
 func TestVocabularyDocs(t *testing.T) { // REQ: API-008
 	style := func(where, doc string) {
 		if strings.ContainsAny(doc, "<>`\n") || !strings.HasSuffix(doc, ".") || doc != strings.TrimSpace(doc) {
@@ -21,21 +16,19 @@ func TestVocabularyDocs(t *testing.T) { // REQ: API-008
 	}
 	known := map[string]bool{}
 	for _, e := range Vocabulary() {
-		if e.Doc != "" {
-			style(e.Name, e.Doc)
-		} else if slices.Contains(documented, e.Name) {
+		if e.Doc == "" {
 			t.Errorf("<%s> has no description", e.Name)
 		}
+		style(e.Name, e.Doc)
 		for _, a := range e.Attributes {
 			known[a.Name] = true
 			for _, v := range a.Values {
 				known[a.Name+"="+v] = true
 			}
-			if a.Doc != "" {
-				style(e.Name+"@"+a.Name, a.Doc)
-			} else if slices.Contains(documented, e.Name) {
+			if a.Doc == "" {
 				t.Errorf("<%s %s> has no description", e.Name, a.Name)
 			}
+			style(e.Name+"@"+a.Name, a.Doc)
 			if a.Default != "" && len(a.Values) > 0 && !slices.Contains(a.Values, a.Default) {
 				t.Errorf("<%s %s>: the default %q is not one of its values", e.Name, a.Name, a.Default)
 			}

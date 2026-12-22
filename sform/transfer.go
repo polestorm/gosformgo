@@ -24,6 +24,11 @@ func init() {
 	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit, "filterable": boolLit})
 	delete(base, "update")
 	register("transfer", &element{
+		doc: "Two lists, available and chosen: the user moves items between them.",
+		docs: map[string]string{
+			"ordered":    "Whether the user also arranges the order of the chosen items.",
+			"filterable": "Whether each list has a field that filters its items.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
 			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},

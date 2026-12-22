@@ -63,6 +63,10 @@ func (m *Measurements) Out() int {
 
 func init() {
 	register("measurements", &element{
+		doc: "A table of measurements with limits from the program; the library rates every result as within or out of limits.",
+		docs: map[string]string{
+			"decimals": "The number of digits after the decimal point of the results.",
+		},
 		domain: "qms",
 		attrs:  attrs(valueControl, map[string]attrSpec{"decimals": intLit}),
 		flow:   true, control: true, leaf: true, noCell: true,

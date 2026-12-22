@@ -35,6 +35,11 @@ type Comment struct {
 
 func init() {
 	register("comments", &element{
+		doc: "Remarks of the reviewers: who, when, what and whether it is resolved, with a field for a new remark. The program keeps the list.",
+		docs: map[string]string{
+			"onadd":     "The procedure called when the user adds a remark; the program saves it.",
+			"onresolve": "The procedure called when the user marks a remark as resolved.",
+		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "onadd": event, "onresolve": event}),
 		flow:  true, leaf: true, css: commentsCSS,
 		goType: reflect.TypeFor[Comments](),

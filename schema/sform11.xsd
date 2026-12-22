@@ -34,11 +34,12 @@
     </xs:unique>
   </xs:element>
   <xs:complexType name="action.type">
+    <xs:annotation><xs:documentation xml:lang="en">A command of a table, shown beside it or in the row; it works like a button and gets the number of the row it is for.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the command.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
@@ -59,18 +60,20 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="answer.type">
+    <xs:annotation><xs:documentation xml:lang="en">One answer of a checklist, the same for every question.</xs:documentation></xs:annotation>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the answer; the value when not given.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="comment">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="none"/><xs:enumeration value="optional"/><xs:enumeration value="required"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">Whether this answer asks for a comment.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="none"><xs:annotation><xs:documentation xml:lang="en">No comment field.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="optional"><xs:annotation><xs:documentation xml:lang="en">A comment the user may give.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="required"><xs:annotation><xs:documentation xml:lang="en">A comment the user must give, such as why the answer is No.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="tone">
-      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the answer, such as success for Yes and danger for No; the theme gives the colour.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"><xs:annotation><xs:documentation xml:lang="en">No particular meaning.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="info"><xs:annotation><xs:documentation xml:lang="en">Information worth noticing.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="success"><xs:annotation><xs:documentation xml:lang="en">Something went well or is done.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="warning"><xs:annotation><xs:documentation xml:lang="en">Something needs attention.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="danger"><xs:annotation><xs:documentation xml:lang="en">Something is wrong or late.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value the program gets for the answer.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -270,6 +273,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="causes.type">
+    <xs:annotation><xs:documentation xml:lang="en">An analysis of causes by asking why five times: each answer opens the next question, and the last one is the root cause.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -307,7 +311,9 @@
     <xs:attribute name="required" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the value must be filled in before the form&#39;s default button accepts it.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="steps" type="integer.ref"/>
+    <xs:attribute name="steps" type="integer.ref">
+      <xs:annotation><xs:documentation xml:lang="en">The largest number of questions; 5 when not given.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="update">
       <xs:annotation><xs:documentation xml:lang="en">When the program learns about a change of the value. Set on the form or a container, it applies to every control inside.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="commit"><xs:annotation><xs:documentation xml:lang="en">When the user confirms the value: Enter, leaving the field, or at once for a choice or a check box.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="typing"><xs:annotation><xs:documentation xml:lang="en">With every key the user types, for searches and filters.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
@@ -404,6 +410,7 @@
     <xs:assert test="(: sform.conflict: a control with a name takes its value from its field; a value in braces is for a control without a name :) not(@name and starts-with(string(@value), '{'))"/>
   </xs:complexType>
   <xs:complexType name="checklist.type">
+    <xs:annotation><xs:documentation xml:lang="en">Questions answered from the same set of answers, each with a comment.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="answer" type="answer.type"/>
       <xs:element name="item" type="item.type"/>
@@ -424,7 +431,9 @@
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="icons" type="bool.ref"/>
+    <xs:attribute name="icons" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether the answers show the icon of their tone beside the text.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onchange" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the value changes.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -447,7 +456,7 @@
       <xs:annotation><xs:documentation xml:lang="en">Whether the value must be filled in before the form&#39;s default button accepts it.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="source" type="name">
-      <xs:annotation><xs:documentation xml:lang="en">The name of the list the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the list of questions the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="update">
       <xs:annotation><xs:documentation xml:lang="en">When the program learns about a change of the value. Set on the form or a container, it applies to every control inside.</xs:documentation></xs:annotation>
@@ -705,11 +714,12 @@
     <xs:assert test="(: sform.unknown-attribute: &quot;update&quot; is allowed only with type=edit or type=number or type=date or type=check or type=choice or type=lookup :) not(@update) or string(@type) = ('edit', 'number', 'date', 'check', 'choice', 'lookup')"/>
   </xs:complexType>
   <xs:complexType name="columns.type">
+    <xs:annotation><xs:documentation xml:lang="en">The scale across the matrix, such as the impact; its steps are the columns.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="step" type="step.type"/>
     </xs:choice>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the scale.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -717,13 +727,16 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="comments.type">
+    <xs:annotation><xs:documentation xml:lang="en">Remarks of the reviewers: who, when, what and whether it is resolved, with a field for a new remark. The program keeps the list.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onadd" type="name"/>
+    <xs:attribute name="onadd" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user adds a remark; the program saves it.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -736,7 +749,9 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onresolve" type="name"/>
+    <xs:attribute name="onresolve" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user marks a remark as resolved.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="caption"/><xs:enumeration value="onadd"/><xs:enumeration value="onclick"/><xs:enumeration value="onenter"/><xs:enumeration value="onexit"/><xs:enumeration value="onhover"/><xs:enumeration value="onresolve"/><xs:enumeration value="visible"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -840,11 +855,13 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="diff.type">
+    <xs:annotation><xs:documentation xml:lang="en">The differences between two versions of a text, word by word, such as a procedure before and after a change.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="as">
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="inline"/><xs:enumeration value="split"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:annotation><xs:documentation xml:lang="en">How the differences are shown.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="inline"><xs:annotation><xs:documentation xml:lang="en">One text with the removed and the added words marked.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="split"><xs:annotation><xs:documentation xml:lang="en">Two columns: the old text and the new one.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
@@ -950,10 +967,13 @@
     <xs:assert test="(: sform.conflict: format=&quot;markdown&quot; needs a field with &quot;lines&quot; greater than 1, and not a secret one :) not(string(@format) = 'markdown' and (not(@lines) or string(@lines) = '1' or string(@secret) = 'true'))"/>
   </xs:complexType>
   <xs:complexType name="file.type">
+    <xs:annotation><xs:documentation xml:lang="en">A field for choosing one file.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="accept" type="text"/>
+    <xs:attribute name="accept" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The file extensions the field takes, without dots and separated by commas, such as pdf,png.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1001,10 +1021,13 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="files.type">
+    <xs:annotation><xs:documentation xml:lang="en">A list of attached files: the user adds several at once, opens them and removes them.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="accept" type="text"/>
+    <xs:attribute name="accept" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The file extensions the list takes, without dots and separated by commas, such as pdf,png.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1016,7 +1039,9 @@
       <xs:annotation><xs:documentation xml:lang="en">Which pair of answers the question offers.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="yesno"><xs:annotation><xs:documentation xml:lang="en">Yes and No.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="okcancel"><xs:annotation><xs:documentation xml:lang="en">OK and Cancel.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
-    <xs:attribute name="confirmdelete" type="text"/>
+    <xs:attribute name="confirmdelete" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before a file is removed.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="confirmno" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text of the refusing answer, instead of the usual one.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1411,6 +1436,7 @@
     <xs:assert test="(: sform.conflict: a collapsible &lt;group> cannot have layout=&quot;tabbed&quot;: a tab strip does not fold :) not(string(@collapsible) = 'true' and (string(@layout) = 'tabbed' or starts-with(string(@layout), '{')))"/>
   </xs:complexType>
   <xs:complexType name="history.type">
+    <xs:annotation><xs:documentation xml:lang="en">What was done with the record, when and by whom, newest first.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1451,15 +1477,16 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="level.type">
+    <xs:annotation><xs:documentation xml:lang="en">A level a cell of the matrix can have, such as low, medium or high risk.</xs:documentation></xs:annotation>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the level; the value when not given.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="tone">
-      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the level; the theme gives the colour.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="neutral"><xs:annotation><xs:documentation xml:lang="en">No particular meaning.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="info"><xs:annotation><xs:documentation xml:lang="en">Information worth noticing.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="success"><xs:annotation><xs:documentation xml:lang="en">Something went well or is done.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="warning"><xs:annotation><xs:documentation xml:lang="en">Something needs attention.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="danger"><xs:annotation><xs:documentation xml:lang="en">Something is wrong or late.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value of the level.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1467,6 +1494,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="lifecycle.type">
+    <xs:annotation><xs:documentation xml:lang="en">Where a record stands in its process, with the moves the program allows now. The program decides what a move does.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="item" type="item.type"/>
     </xs:choice>
@@ -1488,9 +1516,11 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onmove" type="name"/>
+    <xs:attribute name="onmove" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user chooses a move; the program changes the state.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="source" type="name">
-      <xs:annotation><xs:documentation xml:lang="en">The name of the list the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the list of stages the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1504,13 +1534,16 @@
     <xs:assert test="(: sform.conflict: &lt;item> value is repeated :) count(item) = count(distinct-values(item/string(@value)))"/>
   </xs:complexType>
   <xs:complexType name="links.type">
+    <xs:annotation><xs:documentation xml:lang="en">Records related to the current one, such as the actions of a nonconformity. The program keeps the list.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onadd" type="name"/>
+    <xs:attribute name="onadd" type="name">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user wants to add a link; the program lets them choose the record. Without it the list has no add button.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1524,7 +1557,7 @@
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="onopen" type="name">
-      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a record with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a related record.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -1606,6 +1639,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="matrix.type">
+    <xs:annotation><xs:documentation xml:lang="en">A rating on two scales at once, such as a risk from its likelihood and its impact.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="columns" type="columns.type"/>
       <xs:element name="level" type="level.type"/>
@@ -1665,6 +1699,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="measurements.type">
+    <xs:annotation><xs:documentation xml:lang="en">A table of measurements with limits from the program; the library rates every result as within or out of limits.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1676,7 +1711,7 @@
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"><xs:annotation><xs:documentation xml:lang="en">Beside the control, the captions of neighbours in one even column; in a narrow window they move above unless fixed.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="above"><xs:annotation><xs:documentation xml:lang="en">Above the control, which then takes the whole row.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="decimals" type="integer.ref">
-      <xs:annotation><xs:documentation xml:lang="en">The number of digits after the decimal point.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The number of digits after the decimal point of the results.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
@@ -2041,6 +2076,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="progress.type">
+    <xs:annotation><xs:documentation xml:lang="en">A progress bar of a long task the program runs; it shows itself only while the task runs.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2123,11 +2159,12 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="rows.type">
+    <xs:annotation><xs:documentation xml:lang="en">The scale down the matrix, such as the likelihood; its steps are the rows.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="step" type="step.type"/>
     </xs:choice>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the scale.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2142,6 +2179,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="signature.type">
+    <xs:annotation><xs:documentation xml:lang="en">A place for one person&#39;s signature under the content of the form. The program checks who signs.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2152,14 +2190,18 @@
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"><xs:annotation><xs:documentation xml:lang="en">Beside the control, the captions of neighbours in one even column; in a narrow window they move above unless fixed.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="above"><xs:annotation><xs:documentation xml:lang="en">Above the control, which then takes the whole row.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
-    <xs:attribute name="covers" type="text"/>
+    <xs:attribute name="covers" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The names of the parts of the form the signature stands under, separated by spaces. When their content changes, the signature is no longer valid.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="meaning" type="text"/>
+    <xs:attribute name="meaning" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The statement the person signs, such as Approved.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2172,7 +2214,9 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="onsign" type="name" use="required"/>
+    <xs:attribute name="onsign" type="name" use="required">
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user signs.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="readonly" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can see but not change the value. A read-only container makes everything inside it read-only.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2192,6 +2236,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="sortlist.type">
+    <xs:annotation><xs:documentation xml:lang="en">A list whose order the user arranges.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="item" type="item.type"/>
     </xs:choice>
@@ -2323,6 +2368,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="stages.type">
+    <xs:annotation><xs:documentation xml:lang="en">The stages of a process with the current one marked, such as Draft, Review, Approved.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="item" type="item.type"/>
     </xs:choice>
@@ -2339,13 +2385,13 @@
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="source" type="name">
-      <xs:annotation><xs:documentation xml:lang="en">The name of the list the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The name of the list of stages the program supplies, instead of items written in the file.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="tone" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The meaning of the current stage: neutral, info, success, warning or danger; the theme gives the colour.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="value" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value of the current stage.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2397,15 +2443,18 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="step.type">
+    <xs:annotation><xs:documentation xml:lang="en">One step of a scale of the matrix.</xs:documentation></xs:annotation>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text of the step; the value when not given.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="levels" type="text"/>
+    <xs:attribute name="levels" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">In a step of the rows, the levels of its cells from the first column on, as level values separated by spaces.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value of the step.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2466,6 +2515,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="tiles.type">
+    <xs:annotation><xs:documentation xml:lang="en">Indicators of a dashboard: tiles with a name, a value, its unit, the direction of change and a short note. The program computes the values.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2485,7 +2535,7 @@
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="onopen" type="name">
-      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a record with Enter or a double click; it gets its number in the rows.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user opens a tile, such as to show its list.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2586,6 +2636,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="transfer.type">
+    <xs:annotation><xs:documentation xml:lang="en">Two lists, available and chosen: the user moves items between them.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="item" type="item.type"/>
     </xs:choice>
@@ -2603,7 +2654,7 @@
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="filterable" type="bool.ref">
-      <xs:annotation><xs:documentation xml:lang="en">Whether the user may filter the rows by the values of a column.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">Whether each list has a field that filters its items.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
@@ -2623,7 +2674,9 @@
     <xs:attribute name="onhover" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the pointer rests on the element.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="ordered" type="bool.ref"/>
+    <xs:attribute name="ordered" type="bool.ref">
+      <xs:annotation><xs:documentation xml:lang="en">Whether the user also arranges the order of the chosen items.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="readonly" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can see but not change the value. A read-only container makes everything inside it read-only.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -2702,13 +2755,16 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="viewer.type">
+    <xs:annotation><xs:documentation xml:lang="en">Shows a file in the form: a PDF, a picture or a text.</xs:documentation></xs:annotation>
     <xs:attribute name="name" type="name" use="required">
       <xs:annotation><xs:documentation xml:lang="en">The name of the element: the program finds the control by it, and the form&#39;s procedures are named after it. Unique in the form.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="from" type="text"/>
+    <xs:attribute name="from" type="text">
+      <xs:annotation><xs:documentation xml:lang="en">The name of the file field or file list whose file it shows; without it the program gives the file.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>
     </xs:attribute>

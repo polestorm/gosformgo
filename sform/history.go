@@ -43,6 +43,7 @@ const historyRecent = 20
 
 func init() {
 	register("history", &element{
+		doc:   "What was done with the record, when and by whom, newest first.",
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
 		flow:  true, leaf: true, css: historyCSS,
 		goType: reflect.TypeFor[History](),

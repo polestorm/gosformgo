@@ -295,6 +295,10 @@ func init() {
 	})
 	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
 	register("action", &element{
+		doc: "A command of a table, shown beside it or in the row; it works like a button and gets the number of the row it is for.",
+		docs: map[string]string{
+			"caption": "The text of the command.",
+		},
 		ownEventsOnly: true,
 		attrs: attrs(iconAttr, map[string]attrSpec{
 			"name": required(name), "caption": required(textRef), "visible": boolRef, "enabled": lock(boolRef), "onclick": event,

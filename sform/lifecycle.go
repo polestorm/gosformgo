@@ -34,6 +34,11 @@ type Move struct {
 
 func init() {
 	register("lifecycle", &element{
+		doc: "Where a record stands in its process, with the moves the program allows now. The program decides what a move does.",
+		docs: map[string]string{
+			"source": "The name of the list of stages the program supplies, instead of items written in the file.",
+			"onmove": "The procedure called when the user chooses a move; the program changes the state.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
 			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},

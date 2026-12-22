@@ -4,7 +4,7 @@
 
 - Descriptions in the vocabulary: `ElementInfo.Doc`, `AttributeInfo.Doc` and `AttributeInfo.ValueDocs`, in
   English, for editors that explain attributes as they are typed; the XML schemas carry the same text as
-  `xs:documentation`. The common elements are described first. `AttributeInfo.Default` now also gives the default
+  `xs:documentation`. Every element and every attribute is described. `AttributeInfo.Default` now also gives the default
   of some listed values, such as `as="field"` and `editing="row"`.
 - Form data documents (`*.sdata.xml`, ADR 0061): the values of a form kept apart from the form, in XML in the
   namespace `urn:polestorm:sform:data`. `<value name="…">` holds a plain value, a list of `<item>`, a record of

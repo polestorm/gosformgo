@@ -20,6 +20,12 @@ type Stages struct {
 
 func init() {
 	register("stages", &element{
+		doc: "The stages of a process with the current one marked, such as Draft, Review, Approved.",
+		docs: map[string]string{
+			"value":  "The value of the current stage.",
+			"source": "The name of the list of stages the program supplies, instead of items written in the file.",
+			"tone":   "The meaning of the current stage: neutral, info, success, warning or danger; the theme gives the colour.",
+		},
 		asserts: []AssertInfo{
 			{Test: `not(@source and item)`, Code: CodeConflict, Message: `items come either from "source" or from <item> elements, not both`},
 			{Test: `@source or item`, Code: CodeMissingAttribute, Message: `needs <item> elements or a "source"`},
