@@ -63,6 +63,9 @@ func DataSchema(w io.Writer, form *Form) error {
         <xs:element name="value" minOccurs="0" maxOccurs="unbounded">
 %s        <xs:alternative type="xs:error"/>
         </xs:element>
+        <xs:element name="content" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType><xs:simpleContent><xs:extension base="xs:base64Binary"><xs:attribute name="id" type="xs:string" use="required"/></xs:extension></xs:simpleContent></xs:complexType>
+        </xs:element>
       </xs:sequence>
       <xs:attribute name="form" type="xs:string" fixed="%s"/>
       <xs:attribute name="at" type="d:moment"/>
@@ -71,13 +74,26 @@ func DataSchema(w io.Writer, form *Form) error {
       <xs:selector xpath="d:value"/>
       <xs:field xpath="@name"/>
     </xs:unique>
+    <xs:key name="contents">
+      <xs:selector xpath="d:content"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:keyref name="content-refs" refer="d:contents">
+      <xs:selector xpath=".//d:value|.//d:field"/>
+      <xs:field xpath="@contentref"/>
+    </xs:keyref>
   </xs:element>
   <xs:simpleType name="text"><xs:restriction base="xs:string"/></xs:simpleType>
   <xs:simpleType name="bool"><xs:restriction base="xs:string"><xs:pattern value="(true|false)?"/></xs:restriction></xs:simpleType>
   <xs:simpleType name="integer"><xs:restriction base="xs:string"><xs:pattern value="(-?[0-9]+)?"/></xs:restriction></xs:simpleType>
   <xs:simpleType name="decimal"><xs:restriction base="xs:string"><xs:pattern value="(-?[0-9]+(\.[0-9]+)?)?"/></xs:restriction></xs:simpleType>
   <xs:simpleType name="moment"><xs:restriction base="xs:string"><xs:pattern value="([0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?)?)?"/></xs:restriction></xs:simpleType>
-  <xs:simpleType name="binary"><xs:restriction base="xs:base64Binary"/></xs:simpleType>
+  <xs:complexType name="binary">
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="contentref" type="xs:string"/>
+    <xs:attribute name="size" type="xs:nonNegativeInteger"/>
+    <xs:assert test="exists(@contentref) = exists(@size)"/>
+  </xs:complexType>
 %s</xs:schema>
 `, escapeData(c.FormName), DataNamespace, DataNamespace, alts.String(), escapeAttr(c.FormName), g.types.String())
 	return nil
@@ -186,7 +202,9 @@ func (g *dataSchema) typeOf(t reflect.Type, enum []string) string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	if kind := simpleKind(t); kind != "" {
+	if kind := simpleKind(t); kind == "binary" {
+		return "binary" // treść pliku jest w <content>, wartość ma tylko odsyłacz i rozmiar
+	} else if kind != "" {
 		return g.simple(kind, enum)
 	}
 	switch t.Kind() {

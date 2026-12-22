@@ -217,7 +217,7 @@ func (rt *Runtime) loadData(d *Data) error {
 // setControlData wpisuje wartość do kontrolki.
 func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 	what := "the value " + dv.Name
-	empty := dv.Text == "" && len(dv.Items) == 0 && len(dv.Fields) == 0 && len(dv.Rows) == 0
+	empty := dv.Text == "" && len(dv.Items) == 0 && len(dv.Fields) == 0 && len(dv.Rows) == 0 && dv.Bytes == nil
 	switch b := ctl.Addr().Interface().(type) {
 	case lookupBinding:
 		if empty {

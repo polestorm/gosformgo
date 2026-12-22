@@ -197,13 +197,14 @@ func TestDataSchema(t *testing.T) {
   <date name="Due"/>
   <choice name="Kind"><item value="a" caption="A"/><item value="b" caption="B"/></choice>
   <grid name="Rows"><column field="Hours" type="number"/></grid>
+  <file name="Scan"/>
 </form>`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	set := compile(form)
 	head := `<data xmlns="urn:polestorm:sform:data" form="F">` + "\n"
-	good := head + `<value name="Title">x</value><value name="Budget">12.50</value><value name="Due">2027-01-15</value><value name="Kind">b</value><value name="Rows"><row><field name="Hours">2</field></row></value></data>`
+	good := head + `<value name="Title">x</value><value name="Budget">12.50</value><value name="Due">2027-01-15</value><value name="Kind">b</value><value name="Rows"><row><field name="Hours">2</field></row></value><value name="Scan"><field name="name">a.txt</field><field name="data" contentref="c1" size="2"/></value><content id="c1">b2s=</content></data>`
 	if errs, _ := set.Validate(strings.NewReader(good)); len(errs) > 0 {
 		t.Errorf("good data refused: %v", errs)
 	}
@@ -215,6 +216,10 @@ func TestDataSchema(t *testing.T) {
 		`<value name="Rows"><row><field name="Colour">red</field></row></value>`,
 		`<value name="Rows"><row><field name="Hours">two</field></row></value>`,
 		`<value name="Title">x</value><value name="Title">y</value>`,
+		`<value name="Scan"><field name="data" contentref="c9" size="2"/></value>`,
+		`<value name="Scan"><field name="data" contentref="c1"/></value><content id="c1">b2s=</content>`,
+		`<value name="Scan"><field name="data">b2s=</field></value>`,
+		`<content id="c1">b2s=</content><content id="c1">b2s=</content>`,
 	} {
 		errs, _ := set.Validate(strings.NewReader(head + bad + "</data>"))
 		if len(errs) == 0 {

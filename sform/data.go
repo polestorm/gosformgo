@@ -19,7 +19,8 @@ import (
 // Dane formularza osobno od szablonu (ADR 0061): plik *.sdata.xml z elementem <data> w przestrzeni nazw
 // DataNamespace. Dokument zna tylko nazwy i wartości; rodzaj kontrolki i typ wartości bierze z formularza.
 // Wartość to tekst, lista <item>, zapis z polami <field> albo lista wierszy <row>; wiersz drzewa trzyma swoje
-// dzieci jako <row> w środku.
+// dzieci jako <row> w środku. Treść pliku leży na końcu dokumentu w <content id>, a wartość wskazuje ją
+// atrybutem contentref i podaje rozmiar w size (ADR 0061 pkt 13): część czytana przez człowieka zostaje zwarta.
 
 // DataNamespace is the namespace of a form data document (*.sdata.xml): its root <data> and everything in it.
 const DataNamespace = "urn:polestorm:sform:data"
@@ -51,15 +52,21 @@ type Data struct {
 
 // DataValue is one value. A plain value is Text; a list of plain values is Items; a record (the fields of a
 // struct, a chosen record of a lookup) is Fields; a list of records (the rows of a grid, the items of a list) is
-// Rows, and a row of a tree holds its children in its own Rows. Name is empty for a row. Line is the line in the
-// document, 0 for a value made by the program.
+// Rows, and a row of a tree holds its children in its own Rows; the content of a file is Bytes. Name is empty for
+// a row. Line is the line in the document, 0 for a value made by the program.
 type DataValue struct {
 	Name   string
 	Text   string
 	Items  []string
 	Fields []DataValue
 	Rows   []DataValue
-	Line   int
+	// Bytes is the content of a file. The document keeps it at its end, in <content id="…">, and the value
+	// points to it with contentref and gives its size; the same content is kept once.
+	Bytes []byte
+	Line  int
+
+	ref  string // contentref przed rozwiązaniem
+	size int64
 }
 
 // Value returns the value of the given name, or nil; a nil Data has no values.
@@ -111,9 +118,11 @@ func ReadData(r io.Reader) (*Data, error) {
 }
 
 type dataReader struct {
-	dec  *xml.Decoder
-	src  []byte
-	errs Errors
+	dec      *xml.Decoder
+	src      []byte
+	errs     Errors
+	contents map[string]*dataContent
+	order    []*dataContent
 }
 
 func (r *dataReader) line() int { return 1 + bytes.Count(r.src[:r.dec.InputOffset()], []byte("\n")) }
@@ -193,6 +202,7 @@ func (r *dataReader) read() *Data {
 		return nil
 	}
 	r.attrs(root, "form", "at")
+	r.contents = map[string]*dataContent{}
 	d := &Data{Form: root.attrs["form"]}
 	if at, ok := root.attrs["at"]; ok {
 		dv := DataValue{Text: at, Line: root.line}
@@ -203,9 +213,16 @@ func (r *dataReader) read() *Data {
 	seen := map[string]bool{}
 	r.noText(root)
 	for _, ch := range root.children {
-		if ch.name != "value" {
-			r.fail(ch.line, CodeData, "<data> holds only <value>, found <%s>", ch.name)
+		if ch.name == "content" {
+			r.content(ch)
 			continue
+		}
+		if ch.name != "value" {
+			r.fail(ch.line, CodeData, "<data> holds only <value> and <content>, found <%s>", ch.name)
+			continue
+		}
+		if len(r.contents) > 0 {
+			r.fail(ch.line, CodeData, "<value> must stand before every <content>")
 		}
 		v := r.value(ch, true)
 		if seen[v.Name] {
@@ -214,7 +231,68 @@ func (r *dataReader) read() *Data {
 		seen[v.Name] = true
 		d.Values = append(d.Values, v)
 	}
+	r.resolve(d.Values)
+	for _, c := range r.order {
+		if !c.used {
+			r.fail(c.line, CodeData, "the content %q is not used by any value", c.id)
+		}
+	}
 	return d
+}
+
+// dataContent to treść pliku z <content id> na końcu dokumentu.
+type dataContent struct {
+	id    string
+	bytes []byte
+	line  int
+	used  bool
+}
+
+func (r *dataReader) content(n *dataNode) {
+	r.attrs(n, "id")
+	id := n.attrs["id"]
+	switch {
+	case id == "":
+		r.fail(n.line, CodeData, "<content> needs an id")
+		return
+	case r.contents[id] != nil:
+		r.fail(n.line, CodeData, "the content %q is given twice", id)
+		return
+	case len(n.children) > 0:
+		r.fail(n.line, CodeData, "<content> holds only base64 text")
+		return
+	}
+	b, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(n.text.String()), ""))
+	if err != nil {
+		r.fail(n.line, CodeDataValue, "the content %q is not base64: %v", id, err)
+	}
+	c := &dataContent{id: id, bytes: b, line: n.line, used: err != nil}
+	r.contents[id] = c
+	r.order = append(r.order, c)
+}
+
+// resolve wpisuje treść plików do wartości, które ją wskazują.
+func (r *dataReader) resolve(vs []DataValue) {
+	for i := range vs {
+		v := &vs[i]
+		if v.ref != "" {
+			c := r.contents[v.ref]
+			switch {
+			case c == nil:
+				r.fail(v.Line, CodeData, "the content %q is not in the document", v.ref)
+			case int64(len(c.bytes)) != v.size:
+				r.fail(v.Line, CodeDataValue, "the size says %d bytes, the content %q has %d", v.size, v.ref, len(c.bytes))
+			default:
+				v.Bytes = append([]byte{}, c.bytes...)
+			}
+			if c != nil {
+				c.used = true
+			}
+			v.ref, v.size = "", 0
+		}
+		r.resolve(v.Fields)
+		r.resolve(v.Rows)
+	}
 }
 
 func (r *dataReader) attrs(n *dataNode, allowed ...string) {
@@ -235,7 +313,7 @@ func (r *dataReader) noText(n *dataNode) {
 func (r *dataReader) value(n *dataNode, named bool) DataValue {
 	v := DataValue{Line: n.line}
 	if named {
-		r.attrs(n, "name")
+		r.attrs(n, "name", "contentref", "size")
 		name, ok := n.attrs["name"]
 		if !ok || name == "" {
 			r.fail(n.line, CodeData, "<%s> needs a name", n.name)
@@ -243,6 +321,25 @@ func (r *dataReader) value(n *dataNode, named bool) DataValue {
 		v.Name = name
 	} else {
 		r.attrs(n)
+	}
+	ref, hasRef := n.attrs["contentref"]
+	size, hasSize := n.attrs["size"]
+	switch {
+	case hasRef != hasSize:
+		r.fail(n.line, CodeData, "<%s> gives contentref and size together", n.name)
+	case hasRef:
+		got, err := strconv.ParseInt(size, 10, 64)
+		if err != nil || got < 0 {
+			r.fail(n.line, CodeData, "<%s> has a size that is not a byte count: %q", n.name, size)
+		}
+		if ref == "" {
+			r.fail(n.line, CodeData, "<%s> has an empty contentref", n.name)
+		}
+		if len(n.children) > 0 || strings.TrimSpace(n.text.String()) != "" {
+			r.fail(n.line, CodeData, "<%s> with contentref holds nothing; the content is in <content>", n.name)
+		}
+		v.ref, v.size = ref, got
+		return v
 	}
 	if len(n.children) == 0 {
 		v.Text = n.text.String()
@@ -319,8 +416,19 @@ func (d *Data) WriteTo(w io.Writer) (int64, error) {
 		b.WriteString("/>\n")
 	} else {
 		b.WriteString(">\n")
+		dw := &dataWriter{b: &b, ids: map[string]string{}}
 		for _, v := range d.Values {
-			writeData(&b, "value", v, 1)
+			dw.value("value", v, 1)
+		}
+		for i, c := range dw.contents {
+			// Po 76 znaków w wierszu, jak w poczcie (RFC 2045); przy czytaniu odstępy się pomija.
+			fmt.Fprintf(&b, "  <content id=\"c%d\">\n", i+1)
+			s := base64.StdEncoding.EncodeToString(c)
+			for len(s) > 76 {
+				b.WriteString("    " + s[:76] + "\n")
+				s = s[76:]
+			}
+			b.WriteString("    " + s + "\n  </content>\n")
 		}
 		b.WriteString("</data>\n")
 	}
@@ -342,13 +450,35 @@ func escapeData(s string) string {
 	return b.String()
 }
 
-func writeData(b *strings.Builder, tag string, v DataValue, depth int) {
+// dataWriter zapisuje wartości i zbiera treść plików na koniec dokumentu: numery c1, c2… w kolejności
+// pierwszego użycia, ta sama treść raz.
+type dataWriter struct {
+	b        *strings.Builder
+	ids      map[string]string
+	contents [][]byte
+}
+
+// ref to atrybuty odsyłacza do treści pliku.
+func (w *dataWriter) ref(content []byte) string {
+	id, ok := w.ids[string(content)]
+	if !ok {
+		w.contents = append(w.contents, content)
+		id = "c" + strconv.Itoa(len(w.contents))
+		w.ids[string(content)] = id
+	}
+	return ` contentref="` + id + `" size="` + strconv.Itoa(len(content)) + `"`
+}
+
+func (w *dataWriter) value(tag string, v DataValue, depth int) {
+	b := w.b
 	indent := strings.Repeat("  ", depth)
 	b.WriteString(indent + "<" + tag)
 	if tag != "row" {
 		b.WriteString(` name="` + escapeData(v.Name) + `"`)
 	}
 	switch {
+	case v.Bytes != nil:
+		b.WriteString(w.ref(v.Bytes) + "/>\n")
 	case len(v.Items) > 0:
 		b.WriteString(">\n")
 		for _, it := range v.Items {
@@ -364,6 +494,10 @@ func writeData(b *strings.Builder, tag string, v DataValue, depth int) {
 		if flat {
 			b.WriteString(">")
 			for _, f := range v.Fields {
+				if f.Bytes != nil {
+					b.WriteString(`<field name="` + escapeData(f.Name) + `"` + w.ref(f.Bytes) + "/>")
+					continue
+				}
 				b.WriteString(`<field name="` + escapeData(f.Name) + `">` + escapeData(f.Text) + "</field>")
 			}
 			b.WriteString("</row>\n")
@@ -371,10 +505,10 @@ func writeData(b *strings.Builder, tag string, v DataValue, depth int) {
 		}
 		b.WriteString(">\n")
 		for _, f := range v.Fields {
-			writeData(b, "field", f, depth+1)
+			w.value("field", f, depth+1)
 		}
 		for _, r := range v.Rows {
-			writeData(b, "row", r, depth+1)
+			w.value("row", r, depth+1)
 		}
 		b.WriteString(indent + "</" + tag + ">\n")
 	case v.Text == "":
@@ -422,13 +556,7 @@ func encodeData(v reflect.Value) (DataValue, bool) {
 		if v.Len() == 0 {
 			return DataValue{}, false
 		}
-		// Po 76 znaków w wierszu, jak w poczcie (RFC 2045); przy czytaniu odstępy się pomija.
-		s := base64.StdEncoding.EncodeToString(v.Bytes())
-		var lines []string
-		for len(s) > 76 {
-			lines, s = append(lines, s[:76]), s[76:]
-		}
-		return DataValue{Text: strings.Join(append(lines, s), "\n")}, true
+		return DataValue{Bytes: slices.Clone(v.Bytes())}, true
 	}
 	if s, ok := dataText(v); ok {
 		return DataValue{Text: s}, s != ""
@@ -542,16 +670,15 @@ func decodeData(dv *DataValue, v reflect.Value, what string) error {
 		return nil
 	}
 	plain := len(dv.Items) == 0 && len(dv.Fields) == 0 && len(dv.Rows) == 0
+	if dv.Bytes != nil && v.Type() != byteSliceType {
+		return bad("the content of a file fits only a file")
+	}
 	switch {
 	case v.Type() == byteSliceType:
-		if !plain {
-			return bad("expected base64 text")
+		if !plain || strings.TrimSpace(dv.Text) != "" {
+			return bad("expected the content of a file, given with contentref")
 		}
-		b, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(dv.Text), ""))
-		if err != nil {
-			return bad("not base64: %v", err)
-		}
-		v.SetBytes(b)
+		v.SetBytes(dv.Bytes)
 		return nil
 	case v.Type() == decimalType:
 		if !plain {

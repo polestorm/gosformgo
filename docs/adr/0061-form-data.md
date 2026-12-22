@@ -92,9 +92,35 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     (`Decimal`) jest wartością i trafia. Brak wpisu w `LoadData` zostawia kontrolkę, jak jest; wpis pusty
     (`<value name="X"/>`) ją opróżnia. W podglądzie z danymi kontrolka bez wpisu jest pusta: przykład pokazuje
     dokładnie to, co w pliku.
-13. **[U] Plik binarny** (`<file>`, `<files>`, `<viewer>`; base64 przyjęte przez Michała 2026-12-22, miejsce treści
-    w dokumencie do ustalenia: w polu jak dziś albo na końcu dokumentu z odsyłaczem): treść w base64 po 76 znaków w wierszu (RFC 2045), przy
-    czytaniu odstępy się pomija. Tekst z końcami wierszy zapisuje się zwykłymi końcami wierszy, nie `&#xA;`.
+13. **[U] Plik binarny** (`<file>`, `<files>`, `<viewer>`; przyjęte przez Michała 2026-12-22): treść w base64 po
+    76 znaków w wierszu (RFC 2045), przy czytaniu odstępy się pomija. Tekst z końcami wierszy zapisuje się zwykłymi
+    końcami wierszy, nie `&#xA;`.
+    **[U] Treść pliku na końcu dokumentu** (wariant Michała nr 4 z odsyłaczem, 2026-12-22). W miejscu pliku stoi
+    pusty element z odsyłaczem i rozmiarem, treść jest w `<content id>` po wszystkich `<value>`:
+
+    ```xml
+    <row><field name="name">sample.pdf</field><field name="data" contentref="c1" size="912"/></row>
+    …
+    <content id="c1">
+      JVBERi0xLjQK…
+    </content>
+    ```
+
+    Rozważane: tylko początek treści z wielokropkiem (nie da się odtworzyć danych), całość w polu jak wcześniej
+    (pola po pliku giną w base64), osobny plik na treść (trzeba nosić kilka plików). Odsyłacz zostawia część
+    czytaną przez człowieka zwartą, a dane pełne w jednym pliku. Szczegóły:
+    - nazwa `contentref` (wybór Claude'a wśród propozycji Michała: `contentref`, `ref`, `dref`, `contentid`): łączy
+      się z `<content id>` i nie myli z `refs` formularza;
+    - `size` to liczba bajtów treści; przy czytaniu musi się zgadzać (kontrola uciętej treści), a osoba czytająca
+      widzi rozmiar bez rozwijania base64;
+    - ta sama treść jest zapisana raz, a wszystkie miejsca wskazują jeden `<content>`; numery `c1`, `c2`… w kolejności
+      pierwszego użycia, więc zapis jest stały co do bajta (w przykładzie podglądu pliku 9 KB zamiast 15 KB);
+    - przy czytaniu błędem jest: odsyłacz bez treści, treść bez odsyłacza, `id` dwa razy, `contentref` bez `size`
+      albo odwrotnie, tekst w elemencie z odsyłaczem, `<value>` po `<content>`, rozmiar niezgodny z treścią;
+    - schemat danych pilnuje tego samego: `xs:key` na `<content id>`, `xs:keyref` na `contentref`, asercja
+      „oba albo żaden” na `contentref` i `size`;
+    - limit dokumentu (8 MiB) zostaje, więc załączniki mieszczą się do ok. 6 MB łącznie; na większe pliki przyda się
+      później `<content id href="…">` wskazujący plik obok (wariant 3) bez zmiany wartości formularza.
 14. **[P] API**: `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
     `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
     `sform.data-too-big`; limit 8 MiB i 32 poziomy zagnieżdżenia.

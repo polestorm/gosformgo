@@ -8,7 +8,9 @@
   fixed layout, `Window.Data` takes the values from a window and `Window.LoadData` puts them back; `Preview.Data`
   runs a preview on given values instead of made-up ones, including values in braces, lists and the records a lookup
   finds. `at` on `<data>` is the moment the values hold for: a preview counts deadlines from it. Errors have the
-  codes `sform.data`, `sform.data-name`, `sform.data-value` and `sform.data-too-big`.
+  codes `sform.data`, `sform.data-name`, `sform.data-value` and `sform.data-too-big`. The content of a file is kept
+  once at the end of the document, in `<content id="…">` (base64); the value points to it with `contentref` and
+  gives its `size`, so the values stay short to read.
 - `DataSchema` and `sform dataschema` write the XML Schema 1.1 of a form's data documents: every value and every
   field of a row gets the type of its name. `sform data` prints the data a preview makes up, and
   `sform check FORM DATA` checks a data document against its form; `Runtime.Data` gives the values of a form run

@@ -89,6 +89,14 @@ func TestReadDataProblems(t *testing.T) { // REQ: DATA-002
 		{`<data xmlns="urn:polestorm:sform:data"><value name="A"><row/><item/></value></data>`, CodeData},
 		{`<data xmlns="urn:polestorm:sform:data" colour="red"/>`, CodeData},
 		{`<data xmlns="urn:polestorm:sform:data"><value name="A">`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1" size="2"/></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1"/><content id="c1">b2s=</content></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1" size="3"/><content id="c1">b2s=</content></data>`, CodeDataValue},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1" size="2">b2s=</value><content id="c1">b2s=</content></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1" size="2"/><content id="c1">b2s=</content><content id="c1">b2s=</content></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A"/><content id="c1">b2s=</content></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><content id="c1">b2s=</content><value name="A" contentref="c1" size="2"/></data>`, CodeData},
+		{`<data xmlns="urn:polestorm:sform:data"><value name="A" contentref="c1" size="2"/><content id="c1">!!</content></data>`, CodeDataValue},
 		{"<data xmlns=\"urn:polestorm:sform:data\">" + strings.Repeat("<value name=\"A\"><row>", 20) + "</row></value></data>", CodeDataTooDeep},
 	}
 	for _, c := range cases {
