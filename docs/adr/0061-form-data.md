@@ -132,7 +132,9 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     i `size`, oba albo żaden; treść w `<content id>` na końcu, `xs:key`/`xs:keyref` pilnują, że odsyłacz trafia
     w istniejącą treść, a identyfikator się nie powtarza; pkt 13); wybór z pozycjami w pliku
     zawęża wartość do nich. Typy wynikają z pól Go tak jak zapis (pkt 9), więc schemat i `Window.Data` mówią to
-    samo; nazwy pól schemat porównuje dokładnie, a `ReadData` przyjmuje też różnicę wielkości liter. Ogólny,
+    samo; nazwy wartości i pól porównują dokładnie schemat i czytanie danych (`Window.LoadData`, `Preview.Data`):
+    inna wielkość liter to błąd `sform.data-name` (Michał, 2026-12-22: „tak, dokładnie”; wcześniej czytanie
+    przyjmowało różnicę wielkości liter i nazwę pola Go). Ogólny,
     stały schemat samej budowy dokumentu okazał się zbędny: generowany sprawdza więcej, a budowę i tak pilnuje
     `ReadData`. Sprawdzenie: test `TestDataSchema` w module `xsdcheck` (goxsdgo) na danych całej galerii.
     Polecenie `sform data` wypisuje dane wymyślone przez podgląd (punkt wyjścia nowego pliku), a `sform check

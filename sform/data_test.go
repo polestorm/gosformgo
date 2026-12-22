@@ -175,6 +175,7 @@ func TestLoadData(t *testing.T) { // REQ: DATA-003
 		{`<value name="Actions"><row><field name="Colour">red</field></row></value>`, CodeDataName},
 		{`<value name="Title"><item>a</item></value>`, CodeDataValue},
 		{`<value name="Kind">s</value>`, CodeDataValue},
+		{`<value name="Actions"><row><field name="action">x</field></row></value>`, CodeDataName}, // nazwy dokładnie, jak w schemacie
 	}
 	for _, c := range bad {
 		d, err := ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data">` + "\n" + c.value + `</data>`))

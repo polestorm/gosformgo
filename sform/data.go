@@ -82,20 +82,12 @@ func (d *Data) Value(name string) *DataValue {
 	return nil
 }
 
-// Field returns the field of the given name, or nil; a name that differs only in case matches when nothing
-// matches exactly.
+// Field returns the field of the given name, or nil. Names match exactly, as in the data schema.
 func (v *DataValue) Field(name string) *DataValue {
-	at := -1
 	for i := range v.Fields {
 		if v.Fields[i].Name == name {
 			return &v.Fields[i]
 		}
-		if at < 0 && strings.EqualFold(v.Fields[i].Name, name) {
-			at = i
-		}
-	}
-	if at >= 0 {
-		return &v.Fields[at]
 	}
 	return nil
 }
@@ -796,20 +788,13 @@ func decodeFields(dv *DataValue, v reflect.Value, what string) error {
 	return nil
 }
 
-// fieldIndex szuka pola po nazwie w zapisie: najpierw dokładnie, potem bez względu na wielkość liter.
+// fieldIndex szuka pola po nazwie w zapisie, dokładnie tak, jak je zapisuje Window.Data i opisuje schemat danych
+// (ADR 0061 pkt 15, Michał 2026-12-22); inna wielkość liter albo nazwa pola Go to błąd.
 func fieldIndex(t reflect.Type, name string) int {
-	loose := -1
 	for i := range t.NumField() {
-		got, ok := dataName(t, t.Field(i))
-		if !ok {
-			continue
-		}
-		if got == name || t.Field(i).Name == name {
+		if got, ok := dataName(t, t.Field(i)); ok && got == name {
 			return i
 		}
-		if loose < 0 && strings.EqualFold(got, name) {
-			loose = i
-		}
 	}
-	return loose
+	return -1
 }

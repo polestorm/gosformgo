@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Loading data matches the names of values and fields exactly, as the data schema does: `action` for the field
+  `Action` is an error with the code `sform.data-name`, and so is the name of the Go field.
 - `Preview.Guarded`: a caller that guards access itself, such as an editor behind its own accounts, lets the
   preview answer under a public host name. Without it a preview still serves only the local machine; the page
   token is still needed for every event (ADR 0062).
