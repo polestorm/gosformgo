@@ -54,7 +54,34 @@ func (Preview) Defaults(form *Form) map[string]bool {
 }
 
 // Run starts the form. It fails with a *BindError for a form that uses something a program cannot supply yet.
+// Without Data the preview first makes up sample data (SampleData) and runs on it, so a preview always shows a
+// data document: the same one SampleData gives and Runtime.Data returns before any change.
 func (p Preview) Run(form *Form) (*Runtime, error) {
+	if p.Data == nil {
+		d, err := p.SampleData(form)
+		if err != nil {
+			return nil, err
+		}
+		p.Data = d
+	}
+	return p.run(form)
+}
+
+// SampleData makes up the values a preview shows when it has no data document: text, numbers, dates, rows and
+// list items suited to each control, and the values in braces from Bools and Texts. It is a starting point for
+// a form's first *.sdata.xml file (the command sform data writes it). See ADR 0061 point 17.
+func (p Preview) SampleData(form *Form) (*Data, error) {
+	p.Data, p.Called = nil, nil
+	rt, err := p.run(form)
+	if err != nil {
+		return nil, err
+	}
+	return rt.saveData(), nil
+}
+
+// run to podgląd właściwy: z danymi z p.Data albo, bez nich, z wartościami, które wymyślają zaczepy preview
+// kontrolek (tylko dla SampleData).
+func (p Preview) run(form *Form) (*Runtime, error) {
 	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: clock()}
 	if p.Data != nil && !p.Data.At.IsZero() {
 		pr.now = p.Data.At

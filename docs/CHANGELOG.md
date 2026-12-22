@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Preview.SampleData` makes up the sample values a preview shows without a data document, as a `Data` that can be
+  saved as a form's first `*.sdata.xml`. `Preview.Run` without `Data` now runs on exactly these values, so a preview
+  always draws from a data document (ADR 0061 point 17). `sform data` uses `SampleData`.
 - Loading data matches the names of values and fields exactly, as the data schema does: `action` for the field
   `Action` is an error with the code `sform.data-name`, and so is the name of the Go field.
 - `Preview.Guarded`: a caller that guards access itself, such as an editor behind its own accounts, lets the

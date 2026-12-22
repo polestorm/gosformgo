@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; `<data>` w `<form>` przyjęte do zrobienia (pkt 16), do ustalenia pkt 17.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; `<data>` w `<form>` przyjęte do zrobienia (pkt 16), pkt 17 przyjęty i wdrożony.
 
 ## Kontekst
 
@@ -144,5 +144,11 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
 16. `<data>` wewnątrz `<form>` (pkt 2 i 6): **[U] tak** (Michał, 2026-12-22); parser formularza jeszcze go nie
     przyjmuje, szczegóły wdrożenia do ustalenia;
-17. czy zaczepy `preview` z danymi w Go zostają dla formularzy bez pliku danych (STUDIO, nowe formularze, formularze
-    programu na `/play/`). Na razie zostają: podgląd bez danych wymyśla je jak dotąd.
+17. Zaczepy `preview` dla formularzy bez pliku danych (STUDIO, nowe formularze): **[U] wariant C** (Michał,
+    2026-12-22). Wymyślanie zostaje, ale jako generator dokumentu danych: `Preview.SampleData` daje dane przykładowe,
+    a `Preview.Run` bez `Data` najpierw je tworzy i rysuje z nich, więc podgląd ma jedną drogę, zawsze przez dane.
+    To, co widać, jest dokumentem, który można zapisać jako pierwszy `*.sdata.xml` (tak robi `sform data`).
+    Odrzucone: A (bez zmian, wymyślone wartości jako druga, ukryta droga) i B (bez wymyślania: nowy formularz pusty,
+    `sform data` bez szkicu). Zaczepy dalej tworzą też pole właściwego typu. Zapisów wyboru zapisu (`<lookup>`)
+    okno nie zwraca, więc w danych przykładowych ich nie ma, a podgląd bez danych bierze je z zaczepu jak dotąd.
+    Test: `TestPreviewRunsOnSampleData` (DATA-007) na całej galerii.

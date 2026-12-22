@@ -91,11 +91,11 @@ func run(cmd string, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%s: ok\n", fs.Arg(0))
 	case "data":
-		rt, err := sform.Preview{}.Run(form)
+		d, err := sform.Preview{}.SampleData(form)
 		if err != nil {
 			return err
 		}
-		_, err = rt.Data().WriteTo(out)
+		_, err = d.WriteTo(out)
 		return err
 	case "dataschema":
 		return sform.DataSchema(out, form)

@@ -282,3 +282,51 @@ func TestDataInGoProgram(t *testing.T) { // REQ: DATA-003
 		t.Errorf("after the empty values: %+v %+v %q", target.Supplier, target.Actions.Rows, target.Title.Value)
 	}
 }
+
+// Podgląd bez danych rysuje z danych przykładowych (ADR 0061 pkt 17, wariant C): to, co pokazuje, to dokładnie
+// SampleData, a te same dane wczytane jawnie dają tę samą stronę.
+// REQ: DATA-007
+func TestPreviewRunsOnSampleData(t *testing.T) {
+	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
+	if len(samples) == 0 {
+		t.Fatal("the gallery is not here")
+	}
+	for _, path := range samples {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		form, err := Parse(bytes.NewReader(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sample, err := Preview{}.SampleData(form)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		var want, got bytes.Buffer
+		sample.WriteTo(&want)
+		rt, err := Preview{}.Run(form)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		rt.Data().WriteTo(&got)
+		if got.String() != want.String() {
+			t.Errorf("%s: the preview does not show its sample data:\n%s\nwant:\n%s", filepath.Base(path), got.String(), want.String())
+			continue
+		}
+		explicit, err := Preview{Data: sample}.Run(form)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		strip := func(rt *Runtime) string { return strings.ReplaceAll(rt.render().html, rt.token, "") }
+		if a, b := strip(rt), strip(explicit); a != b {
+			for i := range min(len(a), len(b)) {
+				if a[i] != b[i] {
+					t.Errorf("%s: the preview without data differs from the preview on its sample data at:\n%s\n%s", filepath.Base(path), a[max(0, i-80):min(len(a), i+80)], b[max(0, i-80):min(len(b), i+80)])
+					break
+				}
+			}
+		}
+	}
+}
