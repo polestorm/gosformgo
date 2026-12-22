@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony [P] (punkty 9–13 przyjęte [U]), reszta do ustalenia.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); do potwierdzenia [P] zostały pkt 3, 4, 7 i adres przestrzeni nazw w pkt 6, do ustalenia pkt 16–17.
 
 ## Kontekst
 
@@ -58,7 +58,7 @@ Rozróżnienie, które z tego wyszło:
 8. **[U] Pierwszy krok: dane przykładów galerii w osobnych plikach `*.sdata.xml`** (Michał, 2026-12-22), a strona
    `/play/` pokazuje oba pliki: formularz i dane, w dwóch kartach edytora.
 
-## Wdrożenie, krok 1 (2026-12-22, Claude pod nieobecność Michała; wszystko [P])
+## Wdrożenie, krok 1 (2026-12-22, Claude pod nieobecność Michała; punkty 9–15 przyjęte tego samego dnia)
 
 Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
@@ -121,11 +121,11 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
       „oba albo żaden” na `contentref` i `size`;
     - limit dokumentu (8 MiB) zostaje, więc załączniki mieszczą się do ok. 6 MB łącznie; na większe pliki przyda się
       później `<content id href="…">` wskazujący plik obok (wariant 3) bez zmiany wartości formularza.
-14. **[P] API**: `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
+14. **[U] API** (przyjęte przez Michała 2026-12-22): `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
     `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
     `sform.data-too-big`; limit 8 MiB i 32 poziomy zagnieżdżenia.
 
-15. **[P] Schemat danych generowany z formularza** (`DataSchema`, `sform dataschema`): XSD 1.1 w przestrzeni danych;
+15. **[U] Schemat danych generowany z formularza** (przyjęty przez Michała 2026-12-22) (`DataSchema`, `sform dataschema`): XSD 1.1 w przestrzeni danych;
     `<value>` i `<field>` dostają typ według `@name` przez `xs:alternative`, ostatnia alternatywa to `xs:error`
     (nieznana nazwa), `xs:unique` pilnuje nazw wartości. Typy proste: `text`, `bool` (`true|false`), `integer`,
     `decimal` (cyfry z kropką), `moment` (data albo data z czasem ISO), `binary` (pusty element z `contentref`
