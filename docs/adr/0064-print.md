@@ -120,11 +120,45 @@ nie musi nic wyłączać.
 Moduł wbudowuje jeden font z polskimi znakami na licencji pozwalającej na osadzanie (wpis w `NOTICE`); program
 może podać własne. PDF/A-2b jako opcja (`sformpdf.Archive()`), bo zapisy QMS idą do archiwum.
 
+### 5a. Co drukuje QMS.Studio: cały zapis i wybrane części
+
+Z dokumentów QMS.Studio (ADR 0010 tam, `scope-modules.md` pkt 0) wynikają dwa różne rodzaje wydruku:
+
+1. **Cały zapis, zwykle bez klikania.** Kopią zapisu i dokumentu jest PDF: powstaje sam przy podpisie, przy wydaniu
+   dokumentu i do archiwum, a jego hash trafia do ścieżki audytu; użytkownik drukuje go też ręcznie albo wysyła e-mailem.
+   To dotyczy **każdego formularza zapisu** i woła go program (`Window.Print` w `onsign`), nie przycisk na stronie.
+   Wymóg QMS: kopię da się odtworzyć co do bajta z tej samej wersji zapisu i programu, więc odbiorca wydruku musi być
+   deterministyczny (K2) i gopdfgo też jest.
+2. **Wybrane części strony**: listy („każdy zapis i lista do PDF i CSV”), zestawienia, wskaźniki, protokół przeglądu
+   zarządzania. Tu pasuje wzór z xml.pro (niżej).
+
+**Wzór z xml.pro** (`@pdfExport` w templ i `internal/server/pdfexport.js`): owija dowolną sekcję strony, dokłada przy
+niej ikonę PDF, a kliknięcie oddaje plik PDF z samej tej sekcji (z nazwą z szablonu `%pagetitle% %date%`, za oknem
+„trwa…”). Serwer w chwili rysowania strony odkłada HTML sekcji do magazynu z żetonem (12 h), a PDF robi z niego
+headless Chrome. Używane przy raportach: statystyki, protokoły, porównania, listy źródeł; nie przy formularzach do
+wpisywania.
+
+**W sform** to samo, prościej: słowo `print` w atrybucie `tools` (ADR 0048, lista narzędzi, dziedziczona w dół)
+na kontenerze, tabeli albo kontrolce raportowej:
+
+```xml
+<grid name="OpenCapas" tools="print"> … </grid>
+<group caption="Wskaźniki miesiąca" tools="print"> … </group>
+```
+
+Przy elemencie pojawia się ikona drukarki; kliknięcie drukuje **tylko ten element i to, co w nim**, tym samym
+odbiorcą wydruku (`card`, a tabela ze wszystkimi wierszami, nie tylko z bieżącej strony listy). Magazynu z żetonem nie
+trzeba: stan okna i tak trzyma serwer (K4), więc wydruk powstaje z bieżących wartości w chwili kliknięcia. Bez modułu
+PDF ta sama ikona otwiera stronę HTML do druku. Nazwa pliku: tytuł elementu, nazwa okna i data.
+
+Podsumowanie: **cały formularz** drukuje się bez żadnego atrybutu (przycisk `type="print"` albo program),
+**wybrane elementy** dostają `tools="print"`.
+
 ### 6. Kolejność
 
 1. Odbiorca „HTML do druku” w rdzeniu: zaczep `drawPrint` dla każdego elementu, tryb `card`, wzorce galerii.
    Od razu działa w przeglądarce (Ctrl+P na stronie wydruku).
-2. Czynność `type="print"`, `Window.Print`, `App.PrintHeader`, atrybut `print`.
+2. Czynność `type="print"`, `Window.Print`, `App.PrintHeader`, atrybut `print`, narzędzie `tools="print"` na elemencie.
 3. Moduł `gosformgo/pdf` (po wydaniu podpisanego tagu gopdfgo; dziś `v0.1.1` nie ma podpisu).
 4. Tryby `blank` i `sheet`.
 5. Kontrolki raportowe (niżej).
