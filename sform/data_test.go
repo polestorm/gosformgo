@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func dataBytes(t *testing.T, d *Data) []byte {
@@ -180,5 +181,94 @@ func TestLoadData(t *testing.T) { // REQ: DATA-003
 	d, _ = ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data" form="G"/>`))
 	if _, err := (Preview{Data: d}).Run(form); err == nil {
 		t.Error("data of another form was taken")
+	}
+}
+
+type dataLine struct {
+	Action string
+	Hours  *Decimal
+}
+
+type dataUnit struct {
+	ID     int `sform:"key"`
+	Parent int `sform:"parent"`
+	Unit   string
+}
+
+type dataSupplier struct{ Name, City string }
+
+type dataTarget struct {
+	Title    Edit
+	Budget   Number
+	Actions  Grid[dataLine]
+	Units    Tree[dataUnit]
+	Supplier Lookup[dataSupplier]
+}
+
+// Dane w strukturze programu Go: własne typy wierszy, pusta komórka jako nil, klucz drzewa programu zostaje.
+func TestDataInGoProgram(t *testing.T) { // REQ: DATA-003
+	form, err := Parse(strings.NewReader(`<form name="F">
+  <edit name="Title"/>
+  <number name="Budget"/>
+  <grid name="Actions"><column field="Action"/><column field="Hours" type="number"/></grid>
+  <tree name="Units"><column field="Unit"/></tree>
+  <lookup name="Supplier"><column field="Name"/><column field="City"/></lookup>
+</form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var target dataTarget
+	rt, err := Bind(form, &target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := `<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="F" at="2027-01-10">
+  <value name="Title">Audyt</value>
+  <value name="Actions">
+    <row><field name="Action">Przegląd</field><field name="Hours">2.5</field></row>
+    <row><field name="Action">Wizyta</field></row>
+  </value>
+  <value name="Units">
+    <row>
+      <field name="ID">10</field>
+      <field name="Unit">Zarząd</field>
+      <row><field name="ID">20</field><field name="Unit">Jakość</field></row>
+    </row>
+  </value>
+  <value name="Supplier">
+    <field name="Name">Plastpol</field>
+    <field name="City">Kalisz</field>
+  </value>
+</data>
+`
+	d, err := ReadData(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &Window{rt: rt}
+	if err := w.LoadData(d); err != nil {
+		t.Fatal(err)
+	}
+	if target.Actions.Rows[1].Hours != nil || target.Actions.Rows[0].Hours.String() != "2.5" {
+		t.Errorf("rows: %+v", target.Actions.Rows)
+	}
+	if u := target.Units.Rows; len(u) != 2 || u[1].Parent != 10 || u[1].ID != 20 {
+		t.Errorf("tree: %+v", u)
+	}
+	if !target.Supplier.Chosen || target.Supplier.Row.City != "Kalisz" || !target.Budget.Empty {
+		t.Errorf("lookup %+v, budget %+v", target.Supplier, target.Budget)
+	}
+	rt.today = func() time.Time { return time.Date(2027, 1, 10, 0, 0, 0, 0, time.Local) }
+	if got := string(dataBytes(t, w.Data())); got != src {
+		t.Errorf("got\n%s", got)
+	}
+	// Wpis pusty opróżnia kontrolkę, brak wpisu ją zostawia.
+	d, _ = ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data"><value name="Supplier"/><value name="Actions"/></data>`))
+	if err := w.LoadData(d); err != nil {
+		t.Fatal(err)
+	}
+	if target.Supplier.Chosen || len(target.Actions.Rows) != 0 || target.Title.Value != "Audyt" {
+		t.Errorf("after the empty values: %+v %+v %q", target.Supplier, target.Actions.Rows, target.Title.Value)
 	}
 }

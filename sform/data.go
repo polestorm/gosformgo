@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"go/token"
 	"io"
 	"reflect"
 	"slices"
@@ -401,7 +402,7 @@ func dataName(t reflect.Type, f reflect.StructField) (string, bool) {
 		}
 		return "", false
 	}
-	if t.PkgPath() == reflect.TypeFor[Data]().PkgPath() && t.Name() != "" {
+	if t.PkgPath() == reflect.TypeFor[Data]().PkgPath() && token.IsExported(t.Name()) {
 		return strings.ToLower(f.Name[:1]) + f.Name[1:], true
 	}
 	return f.Name, true
