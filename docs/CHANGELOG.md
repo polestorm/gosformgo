@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `<wizard>`: Cancel asks "Discard what was entered?" first when the user has entered something; No, the default,
+  keeps the wizard open (ADR 0057, now approved).
 - Descriptions in the vocabulary: `ElementInfo.Doc`, `AttributeInfo.Doc` and `AttributeInfo.ValueDocs`, in
   English, for editors that explain attributes as they are typed; the XML schemas carry the same text as
   `xs:documentation`. Every element and every attribute is described. `AttributeInfo.Default` now also gives the default

@@ -197,3 +197,42 @@ func TestWizardInTheFile(t *testing.T) {
 		t.Errorf("link %+v", l)
 	}
 }
+
+// Anuluj po wpisaniu danych najpierw pyta; „Nie” (domyślne) zostawia kreator, „Tak” woła oncancel i zamyka.
+// Bez wpisanych danych Anuluj nie pyta.
+// REQ: CTL-068
+func TestWizardCancelAsks(t *testing.T) {
+	form, err := Parse(strings.NewReader(wizardForm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp("pl")
+	w := &wizardTarget{}
+	if _, err := app.Add(form, w); err != nil {
+		t.Fatal(err)
+	}
+	wb := &web{t: t, app: app, srv: httptest.NewServer(app.Handler())}
+	t.Cleanup(wb.srv.Close)
+	c, path, _ := wb.open("/W/")
+	if got := c.send("element", "Import", nil); got.Go != "" || w.canceled != 0 {
+		t.Fatalf("without an argument nothing happens: %+v", got)
+	}
+	c.arg = "cancel"
+	c = answer(t, wb, path, c.send("element", "Import", map[string]any{"Script": "baza.sql"}), "Odrzucić wpisane dane?", "A1")
+	if w.canceled != 0 || w.Script.Value != "baza.sql" {
+		t.Fatalf("No should keep the wizard: canceled %d, script %q", w.canceled, w.Script.Value)
+	}
+	c.arg = "cancel"
+	answer(t, wb, path, c.send("element", "Import", nil), "Odrzucić wpisane dane?", "A2")
+	if w.canceled != 1 {
+		t.Fatalf("Yes should cancel: %d", w.canceled)
+	}
+
+	// Kreator, w którym nic nie wpisano, zamyka się bez pytania.
+	clean := &wizardTarget{}
+	c2, _ := bindWizard(t, clean, NewApp("pl"))
+	c2.arg = "cancel"
+	if got := c2.send("element", "Import", nil); strings.Contains(got.Go, "SformAsk") || clean.canceled != 1 {
+		t.Errorf("cancel without changes asked or did not cancel: %+v, %d", got, clean.canceled)
+	}
+}

@@ -128,6 +128,10 @@ func wizardEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			}
 		}
 	case "cancel":
+		// Przy wpisanych danych najpierw pytanie (ADR 0057, ADR 0040); odmowa, domyślna, zostawia kreator.
+		if rt.dirty.Load() && !rt.ask(Question{Text: rt.locale().msg("discard")}, "") {
+			return
+		}
 		callOn(rt, n, "oncancel")
 		rt.closeWith("cancel")
 	}

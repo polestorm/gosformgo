@@ -62,7 +62,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0054](0054-apps-and-studio.md) | rozeznanie: aplikacje w sform i edytor napisany w sform z Pascalem (ramki, kod, podgląd, lista właściwości) | — |
 | [0055](0055-xsd11-schema-check.md) | schemat XSD 1.1 z regułami parsera (`schema/sform11.xsd`) i sprawdzanie nim jako opt-in w osobnym module `xsdcheck` | 1, 8 |
 | [0056](0056-qms-controls.md) | kontrolki dla QMS.Studio: termin `due`, `<links>`, `<lifecycle>`, `<diff>` (do zatwierdzenia); dalej pomiary | 1 |
-| [0057](0057-wizard.md) | kreator `<wizard>` z krokami `<page>`: jedyna treść okna na szarym tle, postęp, stopka z `App.HelpLink`; do zatwierdzenia | 1 |
+| [0057](0057-wizard.md) | kreator `<wizard>` z krokami `<page>`: jedyna treść okna na szarym tle, postęp, stopka z `App.HelpLink`; zatwierdzone 2026-12-22 | 1 |
 | [0058](0058-sign-in-window.md) | logowanie własnym oknem programu: `App.Guard`, `App.SettingsOwner`, `Window.Restart`; zlecenie SLOGIC | 1 |
 | [0059](0059-domain-controls.md) | kontrolki dziedzinowe: pole `domain` i test granicy teraz, moduły, API rozszerzeń i przestrzenie nazw po spełnieniu warunku | 1 |
 | [0060](0060-hidden-content.md) | treść poza widokiem: pasek przewijania stale widoczny (`App.SystemScrollbars` wyłącza) i cień przy krawędzi | 1 |

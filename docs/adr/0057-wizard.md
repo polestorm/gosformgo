@@ -1,7 +1,7 @@
 # 0057 Kreator `<wizard>`: części stałe i zachowanie z biblioteki (rozeznanie)
 
-Status: **przyjęte, wdrożone do zatwierdzenia** · 2026-12-21. Okno, odnośnik i postęp to **[U]**; reszta **[P]**, do zatwierdzenia
-razem z przykładem.
+Status: **przyjęte i wdrożone** · 2026-12-21, zatwierdzone przez Michała 2026-12-22 (całość **[U]**, z pytaniem przy
+Anuluj).
 
 ## Kontekst
 
@@ -62,7 +62,8 @@ zostają układem.
      i dopiero potem woła `onstep`; Wstecz nie sprawdza, żeby dało się cofnąć z błędnym polem;
    - Zakończ sprawdza wszystkie widoczne kroki i woła `onfinish`, pole z błędem otwiera swój krok (jak karta,
      ADR 0023);
-   - Anuluj woła `oncancel`, a bez procedury zamyka okno; przy zmienionych danych pyta (ADR 0040, `confirm`);
+   - Anuluj przy wpisanych danych najpierw pyta „Odrzucić wpisane dane?” (ADR 0040, domyślna odmowa zostawia
+     kreator), potem woła `oncancel` i zamyka okno;
    - Enter to Dalej albo Zakończ (przycisk domyślny), Esc to Anuluj; po przejściu kursor stoi w pierwszym polu kroku;
    - krok z `visible` w klamrach jest pomijany w obie strony, gdy program mówi „nie” (np. powiązania bez relacji).
 6. **Program** (strona Go): `Wizard{Step string; To string; Control}`; przed przejściem `onstep` widzi bieżący krok
@@ -119,7 +120,7 @@ odnośnika. Adres otwiera się w nowej karcie przeglądarki (w oknie programu: w
 
 `wizard.go`, `assets/wizard.css`, przykład `cmd/sformdemo/gallery/qms-9-wizard.sform.xml` (grupa „QMS: do
 zatwierdzenia” na `/play/`), wymaganie CTL-068, testy `TestWizard`, `TestWizardInTheFile`. Rozstrzygnięcia przy
-wdrożeniu (**[P]**):
+wdrożeniu (**[U]**, zatwierdzone przez Michała 2026-12-22: „poza tym zgoda”):
 
 - krok to **`<page>`**, nie `<step>`: `<step>` to już stopień skali w `<matrix>`; nazwa jak strony w kreatorze
   DevExpress. Krok ma `name` (pole `sform.Panel` w programie, jak nazwana grupa), `caption` (wymagany), `hint`,
@@ -133,8 +134,9 @@ wdrożeniu (**[P]**):
   z 2026-12-21: wcześniej jego sekcji nie było na stronie i kreator zostawał pustą ramką);
 - `Wizard{Step, To}`: `onstep` widzi krok docelowy w `To`, może go zmienić albo wyczyścić (zostaje na miejscu);
 - Zakończ woła `onfinish` i zamyka okno z wynikiem `finish`, chyba że po procedurze któreś pole ma komunikat
-  programu; Anuluj woła `oncancel` i zamyka z wynikiem `cancel` (bez pytania o zmienione dane: do dorobienia
-  z `confirm`, ADR 0040);
+  programu; Anuluj woła `oncancel` i zamyka z wynikiem `cancel`; gdy strona przysłała jakąś zmianę (ten sam znacznik co przy
+  „Od nowa”), najpierw pyta tekstem `discard` z języka programu, bez pola „Nie pokazuj więcej” (2026-12-22, prośba
+  Michała); kreator, w którym nic nie wpisano, zamyka się bez pytania;
 - reguła „jedyna treść okna” jest ogólna: element z `window: true` w rejestrze (grupa dzieci `@window` w `<form>`),
   błąd w wierszu `<form>`, jak w schemacie XSD 1.1;
 - Enter i Esc pomijają przyciski w ukrytych krokach i wołają zdarzenie elementu, gdy przycisk ma `data-sf-act`
