@@ -68,5 +68,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0060](0060-hidden-content.md) | treść poza widokiem: pasek przewijania stale widoczny (`App.SystemScrollbars` wyłącza) i cień przy krawędzi | 1 |
 | [0061](0061-form-data.md) | dane formularza w XML (`*.sdata.xml`, `<value name>`), osobno od szablonu; krok 1: czytanie, zapis, podgląd i galeria | 1 |
 | [0062](0062-guarded-preview.md) | `Preview.Guarded`: podgląd pod nazwą publiczną, gdy dostępu pilnuje wywołujący (wyjątek od K5, tylko podgląd) | 1 |
+| [0063](0063-file-browser.md) | własne okno wyboru pliku i katalogu z adapterami `io/fs.FS`; rozeznanie, odłożone | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).
