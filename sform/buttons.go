@@ -2,6 +2,7 @@ package sform
 
 func init() {
 	register("buttons", &element{
+		doc:   "A row of buttons at the end of a form or a group, such as OK and Cancel.",
 		attrs: stateAttrs, children: []string{"button"}, flow: true, container: true,
 		goType: panelType, bind: bindPanel, render: renderButtons, drawText: textButtons,
 	})

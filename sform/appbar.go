@@ -22,6 +22,7 @@ var appbarJS string
 
 func init() {
 	register("appbar", &element{
+		doc:      "The application bar at the top of the window: the name and version of the application on the left, the elements written inside it on the right. The library draws it the same way in every application.",
 		attrs:    map[string]attrSpec{},
 		children: []string{"user", "themes", "close"},
 		top:      true, masthead: true, leaf: true, container: true,
@@ -36,10 +37,13 @@ func init() {
 		},
 		render: renderAppbar, drawText: textAppbar, css: appbarCSS, js: appbarJS,
 	})
-	for _, kind := range []string{"user", "themes"} {
-		register(kind, &element{attrs: map[string]attrSpec{}})
-	}
-	register("close", &element{attrs: confirmAttrs}) // pytanie przed zamknięciem jak na przycisku (ADR 0052 pkt 9)
+	register("user", &element{attrs: map[string]attrSpec{},
+		doc: "The person signed in to the application, as the program gives it."})
+	register("themes", &element{attrs: map[string]attrSpec{},
+		doc: "The choice of the style of the application; the user's choice is kept in the application settings."})
+	register("close", &element{attrs: confirmAttrs, // pytanie przed zamknięciem jak na przycisku (ADR 0052 pkt 9)
+		doc:  "The button that closes the application.",
+		docs: map[string]string{"confirm": "A question the user must accept before the application closes. The default answer is no."}})
 }
 
 // buildCommit: skrót commitu (4 znaki), z którego zbudowano program, z plusem przy zmianach poza commitem. go run

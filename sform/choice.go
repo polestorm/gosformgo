@@ -85,7 +85,13 @@ func init() {
 			return labelFor, r.lit(n, "vertical") == "true"
 		},
 	})
-	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "enabled": boolLit, "hint": textLit}})
+	register("item", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "enabled": boolLit, "hint": textLit},
+		doc: "One item of a list written in the file, such as an option of a choice.",
+		docs: map[string]string{
+			"value":   "The value the program gets when the user chooses the item.",
+			"caption": "The text the user sees; the value when not given.",
+			"enabled": "Whether the user can choose the item.",
+		}})
 }
 
 // checkItems: pozycje są albo w pliku, albo od programu.

@@ -77,6 +77,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="appbar.type">
+    <xs:annotation><xs:documentation xml:lang="en">The application bar at the top of the window: the name and version of the application on the left, the elements written inside it on the right. The library draws it the same way in every application.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="close" type="close.type"/>
       <xs:element name="themes" type="themes.type"/>
@@ -173,6 +174,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="buttons.type">
+    <xs:annotation><xs:documentation xml:lang="en">A row of buttons at the end of a form or a group, such as OK and Cancel.</xs:documentation></xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="button" type="button.type"/>
     </xs:choice>
@@ -518,8 +520,9 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="close.type">
+    <xs:annotation><xs:documentation xml:lang="en">The button that closes the application.</xs:documentation></xs:annotation>
     <xs:attribute name="confirm" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before the action runs. The default answer is no.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before the application closes. The default answer is no.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="confirmanswers">
       <xs:annotation><xs:documentation xml:lang="en">Which pair of answers the question offers.</xs:documentation></xs:annotation>
@@ -776,7 +779,10 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="debug.type">
-    <xs:attribute name="lines" type="integer.ref"/>
+    <xs:annotation><xs:documentation xml:lang="en">The place of the debugging log of a development build. It takes no room unless the program turns debugging on, so one file serves both builds.</xs:documentation></xs:annotation>
+    <xs:attribute name="lines" type="integer.ref">
+      <xs:annotation><xs:documentation xml:lang="en">The number of log lines the user sees at once; 8 when not given.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/><xs:enumeration value="lines"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -1358,17 +1364,18 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="item.type">
+    <xs:annotation><xs:documentation xml:lang="en">One item of a list written in the file, such as an option of a choice.</xs:documentation></xs:annotation>
     <xs:attribute name="caption" type="text">
-      <xs:annotation><xs:documentation xml:lang="en">The text that names the element for the user, such as the caption of a field or the title of a group.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text the user sees; the value when not given.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
-      <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">Whether the user can choose the item.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="value" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The value the control has when the form opens.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The value the program gets when the user chooses the item.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -2348,6 +2355,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="themes.type">
+    <xs:annotation><xs:documentation xml:lang="en">The choice of the style of the application; the user&#39;s choice is kept in the application settings.</xs:documentation></xs:annotation>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
@@ -2559,6 +2567,7 @@
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="user.type">
+    <xs:annotation><xs:documentation xml:lang="en">The person signed in to the application, as the program gives it.</xs:documentation></xs:annotation>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="all"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>
