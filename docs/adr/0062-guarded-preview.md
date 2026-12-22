@@ -21,9 +21,11 @@ STUDIO poprosiło o jawną opcję (zgłoszenie z 2026-12-22, wcześniej w `open-
 3. **[P] Żeton zostaje.** Każde zdarzenie dalej wymaga żetonu ze strony, więc obca strona nie wyśle zdarzenia
    cudzymi ciasteczkami. Nagłówka `Origin` sform nie sprawdza (ani przed, ani po tej zmianie); pliki mają
    `Cross-Origin-Resource-Policy: same-origin`.
-4. **[P] Odpowiedzialność wywołującego** jest zapisana w komentarzu pola: kto ustawi `Guarded` i wystawi
+4. **[U] Odpowiedzialność wywołującego** (Michał, 2026-12-22: „zrób wersję prostszą”) jest zapisana w komentarzu pola: kto ustawi `Guarded` i wystawi
    handler bez własnego logowania, pokazuje podgląd każdemu. Podgląd pokazuje wartości przykładowe albo z `Data`,
    a procedury programu w nim nie działają.
+   Odrzucony wariant mocniejszy: zamiast `Guarded bool` funkcja, która dla każdego żądania mówi, czy wolno (jak
+   `App.Owner`); programu nie dałoby się przez nieuwagę otworzyć dla wszystkich, ale to więcej kodu u wywołującego.
 
 ## Konsekwencje
 
