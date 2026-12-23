@@ -163,6 +163,15 @@
   border: 1px solid var(--sf-line); border-radius: calc(var(--sf-radius) * 2); box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
 }
 
+/* Strona bez skryptu (zablokowany, np. NoScript, albo niewczytany): pasek z prośbą o zezwolenie i wyblakły formularz,
+   który nie udaje, że działa. Oznaczenie data-sf-noscript zdejmuje sform.js. */
+.sf-noscript { display: none; }
+[data-sf-noscript] .sf-noscript {
+  display: block; position: sticky; top: 0; z-index: 20; margin: 0 auto 0.75rem; padding: 0.6rem 0.9rem; max-width: 44rem;
+  color: var(--sf-err); background: var(--sf-surface); border: 1px solid var(--sf-err); border-radius: var(--sf-radius);
+}
+[data-sf-noscript] .sf-form, [data-sf-noscript] .sf-window-tools { opacity: 0.45; pointer-events: none; }
+
 /* App.ModalOverForm (ADR 0010 pkt 10): pod kartą nieruchomy obraz formularza, który otworzył okno, w osobnym
    dokumencie, i półprzezroczysty cień; siłę cienia ustawia motyw zmienną --sf-modal-shade. */
 .sf-modal.sf-over { background: var(--sf-bg); }

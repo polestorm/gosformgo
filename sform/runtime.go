@@ -1057,7 +1057,9 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 		class += " sf-over"
 	}
 	rt.st.Unlock()
-	attrs := fmt.Sprintf(` data-sf-view="%d"`, rt.view.Add(1))
+	// Oznaczenie zdejmuje skrypt strony jako pierwszą czynność; zostaje, gdy skrypt jest zablokowany albo się nie
+	// wczytał, i wtedy arkusz pokazuje pasek data-sf-noscript zamiast formularza, który udaje, że działa.
+	attrs := fmt.Sprintf(` data-sf-noscript data-sf-view="%d"`, rt.view.Add(1))
 	if rt.app != nil {
 		if theme := rt.app.themeOf(rt.settingsOwner()); theme != "" {
 			attrs += ` data-sf-theme="` + esc(theme) + `"`
@@ -1092,6 +1094,7 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 		// Obraz formularza pod oknem: osobny dokument bez skryptu, więc jego nazwy i pola nie mieszają się z oknem.
 		fmt.Fprint(w, "<iframe class=\"sf-backdrop\" src=\"backdrop\" title=\"\" tabindex=\"-1\" aria-hidden=\"true\" inert></iframe>\n")
 	}
+	fmt.Fprintf(w, "<div class=\"sf-noscript\" role=\"alert\">%s</div>\n", esc(loc.msg("no-script")))
 	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n", esc(texts[0]), esc(texts[1]))
 	// Pasek komunikatów okna: przejęcie przez inne okno i zbliżające się wygaśnięcie.
 	fmt.Fprintf(w, "<div class=\"sf-notice\" role=\"alert\" hidden data-other=\"%s\" data-use=\"%s\" data-expires=\"%s\" data-extend=\"%s\"></div>\n",

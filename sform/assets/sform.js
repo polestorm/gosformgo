@@ -2,6 +2,7 @@
 // zdarzenie i wstawia HTML, który przysłał program. Wygląd i treść kontrolek powstają tylko w Go.
 (function () {
   "use strict";
+  document.documentElement.removeAttribute("data-sf-noscript"); // skrypt działa: pasek o zablokowanym skrypcie znika
   var form = document.querySelector("form[data-sform]");
   if (!form || !form.hasAttribute("data-token")) return;
 

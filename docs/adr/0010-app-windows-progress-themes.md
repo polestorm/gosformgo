@@ -53,6 +53,13 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
     Wymaganie CTL-072, test `TestModalOverForm`; w `cmd/sformdemo` włączone, flaga `-modal-over-form=false`
     przywraca szarą stronę do porównania.
 
+11. **[U] Strona bez skryptu mówi o tym** (Michał, 2026-12-23, po próbie z NoScript w Firefoxie: „pewne funkcje nie
+    działają”). Bez skryptu formularz się rysuje, ale żadne zdarzenie nie dochodzi do programu, więc przyciski nic
+    nie robią bez słowa. [P] Strona przychodzi z oznaczeniem `data-sf-noscript` na `<html>`, a `sform.js` zdejmuje je
+    jako pierwszą czynność; dopóki jest, arkusz pokazuje pasek z komunikatem `no-script` i blednie formularz. Zamiast
+    `<noscript>`, bo obejmuje też skrypt dozwolony, ale niewczytany, i nie wymaga stylu w treści strony, którego nie
+    przepuszcza polityka `default-src 'self'`. Wymaganie CTL-073, test `TestNoScriptNotice`.
+
 ## Czego to nie obejmuje
 
 - Kilku użytkowników naraz: stan formularza jest jeden na proces (pytanie otwarte „sesje”).

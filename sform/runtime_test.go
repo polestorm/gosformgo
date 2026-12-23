@@ -1000,6 +1000,26 @@ func TestAppOpensAndClosesForms(t *testing.T) {
 	}
 }
 
+// REQ: CTL-073
+func TestNoScriptNotice(t *testing.T) {
+	fx := newApp(t)
+	_, page := fx.open("MainForm")
+	for _, want := range []string{` data-sf-noscript `, `<div class="sf-noscript" role="alert">Ta strona potrzebuje JavaScriptu.`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if head, _, _ := strings.Cut(script, "var form"); !strings.Contains(head, `removeAttribute("data-sf-noscript")`) {
+		t.Error("the script should take the no-script mark off before anything else")
+	}
+	css := Stylesheet()
+	for _, want := range []string{".sf-noscript { display: none; }", "[data-sf-noscript] .sf-noscript {", "[data-sf-noscript] .sf-form"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the style sheet lacks %q", want)
+		}
+	}
+}
+
 // REQ: CTL-072
 func TestModalOverForm(t *testing.T) {
 	// Domyślnie okno modalne stoi na szarej stronie i nie ma obrazu formularza pod spodem.
@@ -1223,7 +1243,7 @@ func TestThemeIsOneAttributeAndVariables(t *testing.T) {
 	defer srv.Close()
 	c := &liveClient{t: t, srv: srv}
 	page := c.get("/DetailsForm/")
-	if !strings.Contains(page, `<html lang="pl" data-sf-view="1" data-sf-theme="coffee">`) || strings.Contains(page, `class="sf-button coffee`) {
+	if !strings.Contains(page, `<html lang="pl" data-sf-noscript data-sf-view="1" data-sf-theme="coffee">`) || strings.Contains(page, `class="sf-button coffee`) {
 		t.Errorf("the theme should be one attribute of the page:\n%s", page)
 	}
 	css := c.get("/DetailsForm/sform.css")
