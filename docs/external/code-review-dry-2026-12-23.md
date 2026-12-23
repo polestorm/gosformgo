@@ -292,3 +292,17 @@ Odpowiedziała sesja SFORM, 2026-12-23. Każdy punkt sprawdzony w kodzie przed d
 każda z pełnymi testami (rdzeń, `cmd/sformdemo`, `xsdcheck`, `tools/schemacheck`): A — S21, S4, S15, S16, S17, S18,
 S19 (mechaniczne); B — S1, S2, S3, S7 (kontrakt strony z programem, z testami kontraktu); C — S5, S6, S8 (dwie
 władze); D — S9–S14. Wykonanie po zgodzie Michała, bo recenzja nie jest jego zleceniem.
+
+---
+
+## Sprostowania recenzenta (2026-12-23, po weryfikacji odpowiedzi autorki)
+
+- **S8**: opis recenzji był nieprecyzyjny co do `text.go`. Samotny `\r` tam **nie** skleja wierszy: `clean`
+  (text.go:254-264) po zamianie `\r\n` mapuje znaki sterujące na spacje, więc `\r` staje się spacją. Problem
+  dotyczy tylko `dedent` w `note.go:121` (Split po ReplaceAll, bez clean). Wniosek o jedno `normalizeEOL`
+  w rdzeniu pozostaje słuszny; mdedit zostaje przy własnym.
+- **S6**: rozstrzyga specyfikacja CommonMark: etykieta odnośnika nie może zawierać nieucieczonych nawiasów
+  kwadratowych. Rację ma `definition` (blocks.go), a `defStart`/`defAnywhere` (parse.go) są zbyt pobłażliwe
+  i to one idą do poprawy, ze przypadkiem ze specyfikacji w testach.
+- Pozostałe decyzje autorki (w tym pusty ciąg jako celowa gałąź `Control.Set` w S5 i `bindControl` bez
+  refleksji przez `interface{ *T; control() *Control }` w S11) — zweryfikowane, bez zastrzeżeń recenzenta.
