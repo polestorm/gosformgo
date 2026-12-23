@@ -182,6 +182,7 @@
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-warning::before { -webkit-mask-image: url("icon/warning.svg"); mask-image: url("icon/warning.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-danger::before { -webkit-mask-image: url("icon/error.svg"); mask-image: url("icon/error.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note[data-sf-node="Subject"] { font-weight: 600; overflow-wrap: anywhere; }
+.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] + .sf-note[data-sf-node="Subject"] { padding-left: 2.75rem; } /* pod tekstem, nie pod rysunkiem */
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-neutral::before { -webkit-mask-image: url("icon/help.svg"); mask-image: url("icon/help.svg"); }
 
 /* Pasek komunikatów okna (inne okno, wygaśnięcie), narzędzia okna i strona zastępcza. */
