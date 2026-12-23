@@ -114,7 +114,7 @@ func (w *Window) Ask(text string, answers ...string) string {
 	if len(answers) > 4 {
 		panic("sform: Ask takes at most four answers")
 	}
-	return w.ShowModal(askFormName, &askForm{Question: Note{Text: text}, answers: answers})
+	return w.ShowModal(askFormName, &askForm{Question: Note{Text: text}, answers: answers, tone: questionTone("", len(answers))})
 }
 
 // AskReason shows a question with a field for the reason, such as "Why is the document withdrawn?", and

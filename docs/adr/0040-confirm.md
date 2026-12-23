@@ -78,7 +78,7 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
 19. **[U] Rodzaj, tytuł i jeden do trzech przycisków** (Michał przez SLOGIC, 2026-12-23: wariant „para message + ask”;
     kształt API wybrała sesja SFORM **[P]**). `Question` dostaje `Title` (tytuł okna, pusty: brak), `Kind`
     (`info`, `warning`, `error`, `question`: kolor z motywu przez znaczenie notatki i rysunek rodzaju z zestawu ikon;
-    pusty albo nieznany nic nie zmienia) i `Cancel` (własny tekst anulowania). `Answers` ma też `ok` (jeden przycisk,
+    pusty albo nieznany nic nie zmienia; zmienione w pkt 21) i `Cancel` (własny tekst anulowania). `Answers` ma też `ok` (jeden przycisk,
     tekst w `Yes`) i `yesnocancel`. Nowa metoda `Window.Choose(Question) Reply` zwraca `ReplyYes`, `ReplyNo` albo
     `ReplyCancel`; `Confirm` zostaje i pokazuje tylko dwie pary. Przycisk bezpieczny stoi ostatni, jest domyślny
     (Enter) i to on odpowiada na Esc: odmowa przy dwóch, anulowanie przy trzech, OK przy komunikacie; porzucone
@@ -94,6 +94,13 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     nazwy nie zależy: zgoda dotyczy listy, nie pliku. Odrzucone: znacznik w tekście (`{.}`), bo klamry zawsze znaczą
     pole programu; zostawienie bez nazwy. Tabela (`<grid>`) bez zmian: jej wiersz nie ma jednej nazwy, a program
     może ją wstawić w klamrach (pytanie pyta o bieżący wiersz).
+21. **[U] Każde okno pytania ma rysunek rodzaju** (Michał, 2026-12-23: „czy okienko pytania ma ikonę? albo inną
+    znaczącą? chciałbym, żeby miało. W standardzie”; przydział rodzajów wybrała Claude **[P]**). `confirm` z pliku
+    to pytanie (`question`, znak zapytania), `confirmdelete` to ostrzeżenie (`warning`, trójkąt), bo usunięcia nie
+    cofa nic w formularzu. Pusty albo nieznany `Kind` w `Question`, `Window.Ask` i pytanie kreatora o porzucenie
+    wpisanego: komunikat z jednym przyciskiem to informacja (`info`), inne okno to pytanie. Okno `askagain` to
+    informacja. Zmienia pkt 19 („pusty albo nieznany nic nie zmienia”). Okno powodu (`AskReason`) bez zmian:
+    to osobny formularz z polem.
 
 ## Konsekwencje
 

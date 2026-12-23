@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Every question window shows the picture of its kind: `confirm` is a question, `confirmdelete` a warning, and an
+  empty or unknown `Question.Kind` (also in `Window.Ask`) is a question, or information for a message with one
+  button (ADR 0040 point 21).
 - `confirmdelete` on `<files>` now shows the name of the file to be removed under the question, so the user sees
   which file the question is about (ADR 0040 point 20). A kept "Don't show again" consent still covers the whole list.
 - `Window.Choose(Question) Reply` and the new `Question` fields `Title`, `Kind` (`info`, `warning`, `error`,

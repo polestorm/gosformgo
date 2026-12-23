@@ -88,7 +88,7 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	c, path, _ := wb.open("/AskBeforeForm/")
 
 	// Przycisk: „Nie” (A1, domyślne) zostawia wszystko, „Tak” (A2) puszcza procedurę.
-	c = answer(t, wb, path, c.send("click", "Drop", nil), "Na pewno usunąć?", "A1")
+	c = answer(t, wb, path, c.send("click", "Drop", nil), "Na pewno usunąć?", "A1", "sf-tone-neutral")
 	if target.dropped != 0 {
 		t.Error("No should stop the click")
 	}
@@ -103,7 +103,7 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	}
 	// Lista plików pyta przed usunięciem.
 	c.arg = "remove:0:a.pdf"
-	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf")
+	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf", "sf-tone-warning")
 	if len(target.Docs.Items) != 2 {
 		t.Error("No should keep the file")
 	}
@@ -503,8 +503,8 @@ func TestWindowChoose(t *testing.T) {
 		t.Errorf("No of two: %v", last())
 	}
 	q = Question{Text: "Na pewno?", Kind: "zzz"}
-	if page = ask([]string{"Tak", "Nie"}, "A2", false); strings.Contains(page, "sf-tone-") {
-		t.Errorf("an unknown kind should change nothing:\n%s", page)
+	if page = ask([]string{"Tak", "Nie"}, "A2", false); !strings.Contains(page, "sf-tone-neutral") {
+		t.Errorf("an unknown kind should still show a question:\n%s", page)
 	}
 	if last() != ReplyYes {
 		t.Errorf("Yes of two: %v", last())

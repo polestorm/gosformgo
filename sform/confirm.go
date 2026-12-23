@@ -56,7 +56,7 @@ type Question struct {
 	// Title is the title of the window; empty: none.
 	Title string
 	// Kind is what the window says: "info", "warning", "error" or "question"; the theme gives the colour and
-	// the picture. Empty: a plain question, as before Kind.
+	// the picture. Empty or unknown: "info" for a message with one button, "question" otherwise.
 	Kind string
 	// Answers is the set of answers in the program's language: "yesno" (Yes and No, the default), "okcancel"
 	// (OK and Cancel), "ok" (one OK, for a message) or "yesnocancel" (Yes, No and Cancel). Confirm knows only
@@ -85,6 +85,18 @@ const (
 // questionKinds to rodzaje okna pytania i znaczenie (tone) notatki z tekstem, od którego motyw bierze kolor
 // i rysunek.
 var questionKinds = map[string]string{"info": "info", "warning": "warning", "error": "danger", "question": "neutral"}
+
+// questionTone: znaczenie notatki okna pytania. Rodzaj pusty albo nieznany nie zostawia okna bez rysunku (ADR 0040
+// pkt 21): komunikat z jednym przyciskiem to informacja, każde inne okno to pytanie.
+func questionTone(kind string, answers int) string {
+	if t, ok := questionKinds[kind]; ok {
+		return t
+	}
+	if answers == 1 {
+		return "info"
+	}
+	return "neutral"
+}
 
 // Confirm asks the question in a modal window and reports whether the user agreed. The refusal is the default
 // answer, so Enter does not agree by habit. With Skip set, a question the owner agreed to for good is not asked
@@ -163,7 +175,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		seen[t] = true
 	}
 	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.subject}, answers: answers, skippable: skip != "", skipText: loc.msg("ask-skip"),
-		title: q.Title, tone: questionKinds[q.Kind]}
+		title: q.Title, tone: questionTone(q.Kind, len(answers))}
 	f.then = func(page *Runtime, answer string) {
 		if answer != yes {
 			return
@@ -209,7 +221,10 @@ func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 
 // question czyta pytanie z atrybutów elementu; skip to klucz zgody na stałe albo "" bez confirmskip.
 func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
-	q = Question{Answers: n.attrs["confirmanswers"].Raw}
+	q = Question{Answers: n.attrs["confirmanswers"].Raw, Kind: "question"}
+	if key == "confirmdelete" {
+		q.Kind = "warning" // usunięcia nie cofnie żadne „Wstecz” (ADR 0040 pkt 21)
+	}
 	q.Text, _ = rt.textProp(n, key)
 	q.Yes, _ = rt.textProp(n, "confirmyes")
 	q.No, _ = rt.textProp(n, "confirmno")
@@ -226,7 +241,7 @@ func (rt *Runtime) askedAgain() {
 	}
 	rt.app.AskAgain(rt.settingsOwner())
 	if rt.app.classes[askFormName] != nil {
-		rt.showModal(askFormName, []any{&askForm{Question: Note{Text: rt.locale().msg("asked-again")}, answers: []string{"OK"}}})
+		rt.showModal(askFormName, []any{&askForm{Question: Note{Text: rt.locale().msg("asked-again")}, answers: []string{"OK"}, tone: "info"}})
 	}
 }
 
