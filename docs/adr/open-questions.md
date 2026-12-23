@@ -63,6 +63,11 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   `onchange` → `{Name}Change`, `onselect` → `{Name}Select` i podobne.
 - **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
   ale nikt go jeszcze nie pisał.
+- **Przyciski z samą ikoną** (Michał, 2026-12-23, „dodatek ani ważny, ani pilny”, na później). Przyciski, które
+  mają ikonę z automatu (czynność standardowa `type`, ADR 0041 pkt 7, i przyciski rysowane przez kontrolki, pkt 8),
+  mogłyby pokazywać samą ikonę, np. trybem `icononly` ustawianym w pliku sform. Do ustalenia: gdzie stoi
+  przełącznik (przycisk, grupa przycisków, formularz, aplikacja), podpis zostaje jako `title` i `aria-label`
+  dla czytnika ekranu, jak na pasku narzędzi, oraz co pokazuje odbiorca tekstowy (dziś podpis w nawiasach).
 
 ## Z budowy prototypu (2026-12-14, 2026-12-15)
 
