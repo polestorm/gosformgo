@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -53,7 +54,7 @@ func run(cmd string, args []string, out io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *output != "" && (cmd == "schema" || cmd == "vocabulary" || cmd == "data" || cmd == "dataschema") {
+	if *output != "" && slices.Contains([]string{"schema", "vocabulary", "data", "dataschema", "render", "text"}, cmd) {
 		f, err := os.Create(*output)
 		if err != nil {
 			return err
@@ -113,14 +114,6 @@ func run(cmd string, args []string, out io.Writer) error {
 			if vals, err = loadValues(*data); err != nil {
 				return err
 			}
-		}
-		if *output != "" {
-			f, err := os.Create(*output)
-			if err != nil {
-				return err
-			}
-			defer f.Close()
-			out = f
 		}
 		if cmd == "text" {
 			return form.Text(out, vals, sform.TextOptions{Width: *width, Unicode: *unicode, Lang: *lang, Color: *color})

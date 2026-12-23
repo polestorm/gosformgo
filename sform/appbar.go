@@ -241,8 +241,7 @@ const closedPath = "~closed/"
 // serveClosed: strona po zamknięciu aplikacji, z przyciskiem, który otwiera ją od nowa.
 func (a *App) serveClosed(w http.ResponseWriter, rest string) {
 	if rest == "sform.css" {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		w.Write([]byte(Stylesheet() + "\n" + a.CSS))
+		serveStylesheet(w, a)
 		return
 	}
 	title := a.Name

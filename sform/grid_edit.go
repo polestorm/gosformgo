@@ -399,10 +399,8 @@ func (e gridEditor) copyRow(row int) reflect.Value {
 }
 
 func (e gridEditor) edit(row int) {
-	if row < 0 || row >= e.tb.rowsValue().Len() || editAlways(e.n) || !e.allowed("editable") && len(gridEditors(e.rt, e.n)) == 0 {
-		return
-	}
-	if e.rt.boolProp(e.n, "readonly", false) || !e.rt.boolProp(e.n, "enabled", true) || len(gridEditors(e.rt, e.n)) == 0 {
+	if row < 0 || row >= e.tb.rowsValue().Len() || editAlways(e.n) ||
+		e.rt.boolProp(e.n, "readonly", false) || !e.rt.boolProp(e.n, "enabled", true) || len(gridEditors(e.rt, e.n)) == 0 {
 		return
 	}
 	if e.st.editing == row || !e.post() {

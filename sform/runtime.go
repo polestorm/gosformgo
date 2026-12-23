@@ -902,11 +902,7 @@ func (rt *Runtime) newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", rt.servePage)
 	mux.HandleFunc("GET /sform.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		fmt.Fprint(w, Stylesheet())
-		if rt.app != nil {
-			fmt.Fprint(w, "\n", rt.app.CSS)
-		}
+		serveStylesheet(w, rt.app)
 	})
 	mux.HandleFunc("GET /icon/{file}", rt.serveIcon)
 	mux.HandleFunc("GET /live", rt.serveLive)
@@ -946,7 +942,7 @@ func inlineType(name string) string {
 // nie zmienia, a cudza strona nie odczyta odpowiedzi.
 func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 	if _, ok := rt.enter(r.Context()); !ok {
-		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		busy(w)
 		return
 	}
 	var f Attachment
@@ -1012,7 +1008,7 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 	redirect, ok := rt.enter(r.Context())
 	if !ok {
 		if redirect == "" {
-			http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+			busy(w)
 			return
 		}
 		relativeRedirect(w, redirect)
@@ -1162,8 +1158,7 @@ func (rt *Runtime) serveLive(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rt.liveMu.Unlock()
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	writeJSON(w, resp)
 }
 
 // serveCancel przekazuje prośbę o przerwanie elementowi, który umie ją przyjąć. Nie czeka w kolejce zdarzeń:
@@ -1186,8 +1181,7 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	// Strona załadowana wcześniej niż ostatnia nie jest już aktywna (ten sam egzemplarz w dwóch oknach).
 	if v := r.Header.Get("X-Sform-View"); v != "" && v != strconv.FormatInt(rt.view.Load(), 10) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(eventResponse{Stale: true})
+		writeJSON(w, eventResponse{Stale: true})
 		return
 	}
 	var req eventRequest
@@ -1221,8 +1215,7 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := rt.event(r.Context(), &req)
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	writeJSON(w, resp)
 }
 
 // clock to zegar biblioteki (podgląd, kalendarz, historia, podpis); testy wzorców ustawiają stałą chwilę.
@@ -1246,7 +1239,7 @@ func (rt *Runtime) serveText(w http.ResponseWriter, r *http.Request) {
 	width, _ := strconv.Atoi(q.Get("width"))
 	o := TextOptions{Width: min(width, maxTextWidth), Unicode: q.Get("unicode") == "1"}
 	if _, ok := rt.enter(r.Context()); !ok {
-		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		busy(w)
 		return
 	}
 	text := rt.text(o)
@@ -1254,4 +1247,25 @@ func (rt *Runtime) serveText(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	io.WriteString(w, text)
+}
+
+// busy odpowiada, że formularz obsługuje inne zdarzenie i strona ma spróbować później.
+func busy(w http.ResponseWriter) {
+	http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+}
+
+// writeJSON wysyła odpowiedź zdarzenia jako JSON.
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(v)
+}
+
+// serveStylesheet wysyła arkusz biblioteki, a za nim arkusz aplikacji, gdy okno ma aplikację.
+func serveStylesheet(w http.ResponseWriter, app *App) {
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	css := Stylesheet()
+	if app != nil {
+		css += "\n" + app.CSS
+	}
+	w.Write([]byte(css))
 }

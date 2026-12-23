@@ -18,6 +18,9 @@ var (
 // hasRefs: w źródle może być definicja odnośnika albo przypisu, więc sam nawias kwadratowy może coś znaczyć.
 func hasRefs(src string) bool { return defAnywhere.MatchString(src) }
 
+// eol sprowadza końce wierszy CRLF i samotne CR do LF; jeden zamiennik na cały pakiet.
+var eol = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
 // reader zamienia drzewo bloków (blocks.go) na dokument edytora.
 type reader struct {
 	lines []string
@@ -26,7 +29,7 @@ type reader struct {
 
 // Parse dzieli markdown na bloki. Nigdy nie zawodzi: czego edytor nie umie zmieniać, staje się blokiem Raw.
 func Parse(src string) []Block {
-	src = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(src)
+	src = eol.Replace(src)
 	r := reader{strings.Split(src, "\n"), hasRefs(src)}
 	root, ok := blocksOf(r.lines)
 	if !ok { // zagnieżdżone bez umiaru: cały dokument zostaje w spokoju

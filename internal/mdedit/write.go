@@ -524,7 +524,7 @@ func (w *writer) escape(i int) string {
 			return `\_`
 		}
 	case '~':
-		if !(space(i-1) && space(i+1)) && !web.MatchString(ahead(start)[:min(len(ahead(start)), i-start)]) {
+		if t := ahead(start); !(space(i-1) && space(i+1)) && !web.MatchString(t[:min(len(t), i-start)]) {
 			return `\~`
 		}
 	case '<':

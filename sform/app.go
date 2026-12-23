@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"html"
 	"log"
@@ -586,8 +585,7 @@ func (a *App) guarded(w http.ResponseWriter, r *http.Request, owner ownerInfo, n
 	}
 	switch {
 	case r.Method != http.MethodGet:
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(eventResponse{Go: up + instead + "/"})
+		writeJSON(w, eventResponse{Go: up + instead + "/"})
 	case page:
 		relativeRedirect(w, up+instead+"/")
 	default:
@@ -612,8 +610,7 @@ func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string,
 		fmt.Fprint(w, Stylesheet(), "\n", a.CSS)
 	case rest != "" || r.Method != http.MethodGet:
 		// Zdarzenie albo pytanie ze starej strony: niech załaduje się od nowa i zobaczy, co dalej.
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(eventResponse{Go: "./"})
+		writeJSON(w, eventResponse{Go: "./"})
 	case closed:
 		relativeRedirect(w, "../../"+to)
 	default:
@@ -659,7 +656,7 @@ func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 		return
 	}
 	if !old.mu.TryLock() {
-		http.Error(w, "the form is busy", http.StatusServiceUnavailable)
+		busy(w)
 		return
 	}
 	defer old.mu.Unlock()

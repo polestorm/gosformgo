@@ -55,6 +55,12 @@ type browseState struct {
 	filterText map[string][2]string // pole: to, co wtedy wpisał użytkownik
 }
 
+// sortBy porządkuje według pola: drugie kliknięcie tego samego pola odwraca kierunek; wraca na pierwszą stronę.
+func (st *browseState) sortBy(field string) {
+	desc := len(st.sort) > 0 && st.sort[0].Field == field && !st.sort[0].Desc
+	st.sort, st.page, st.loaded = []SortKey{{field, desc}}, 1, false
+}
+
 // Row returns the row an action is being drawn or carried out for; outside of that it is the selected row.
 // A value such as {CanSend}, used by an <action>, reads it to answer for each row separately.
 func (t *Grid[R]) Row() *R {
@@ -490,12 +496,10 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			if col.attrs["field"].Raw != rest || !columnSortable(n, col) || !rt.boolProp(col, "visible", true) {
 				continue
 			}
-			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
-			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
+			st.sortBy(rest)
 		}
 		if len(gridColumns(n)) == 0 && n.attrs["sortable"].Raw == "true" && slices.Contains(rt.browse(n).fields, rest) {
-			desc := len(st.sort) > 0 && st.sort[0].Field == rest && !st.sort[0].Desc
-			st.sort, st.page, st.loaded = []SortKey{{rest, desc}}, 1, false
+			st.sortBy(rest)
 		}
 	case "page":
 		if p, err := strconv.Atoi(rest); err == nil && p >= 1 && p <= rt.browse(n).pages {
@@ -726,15 +730,9 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		switch {
 		case info.err != "":
-			r.tag("tr")
-			r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-error"), a("role", "alert"))
-			r.esc(info.err)
-			r.b.WriteString("</td></tr>\n")
+			r.messageRow("sf-error", span, info.err)
 		case len(info.rows) == 0:
-			r.tag("tr")
-			r.tag("td", a("colspan", strconv.Itoa(span)), a("class", "sf-empty"))
-			r.esc(loc.msg("no-rows"))
-			r.b.WriteString("</td></tr>\n")
+			r.messageRow("sf-empty", span, loc.msg("no-rows"))
 		}
 		for at, i := range info.rows {
 			class, tab := "", "-1"

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Clean-up after the external DRY review (`docs/external/code-review-dry-2026-12-23.md`), batch A: shared helpers
+  for duplicated code (a data field read twice, grid sorting, the grid and tree message row, the HTTP answers
+  "busy", JSON and the stylesheet, the changed fields of a signature), a dead condition removed and the Markdown
+  editor's line ending replacer built once. `sform render` and `sform text` with `-o` now open the output file
+  before reading the form, like the other commands. No other change in behaviour.
 - `Control.Set` and `Window.Set` on an attribute the control keeps in a program field now change that field, so
   the window shows it: `text` and `tone` of a status cell, `down` of a toolbar button and `pagesize` of a grid;
   `Get` gives what the field holds (ADR 0043 point 11).

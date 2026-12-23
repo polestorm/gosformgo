@@ -671,11 +671,7 @@ func (t *texter) noteAt(n *Node, sub, text string) int {
 func (t *texter) where(n *Node) string {
 	var parts []string
 	for x := n; x != nil; x = t.f.parent[x] {
-		key := "caption"
-		if x == n {
-			key = "caption"
-		}
-		if s := t.text(x, key); s != "" {
+		if s := t.text(x, "caption"); s != "" {
 			parts = append(parts, s)
 		} else if x == n {
 			parts = append(parts, n.attrs["name"].Raw)

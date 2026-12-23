@@ -1,6 +1,9 @@
 package sform
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // Części wspólne elementów, które pokazują listę od programu i wołają własne zdarzenia (powiązania, wskaźniki,
 // uwagi): obudowa z tytułem, napis pustej listy, przycisk zdarzenia elementu (data-sf-act) i wywołanie
@@ -27,6 +30,19 @@ func (r *renderer) partNone(class, msg string) {
 	r.tag("div", a("class", class))
 	r.esc(r.message(msg))
 	r.end("div")
+}
+
+// messageRow to wiersz tabeli z jednym komunikatem na całą szerokość, zamiast wierszy danych: brak wierszy
+// (sf-empty) albo błąd źródła (sf-error, ogłaszany czytnikom ekranu jako alert).
+func (r *renderer) messageRow(class string, span int, text string) {
+	r.tag("tr")
+	if class == "sf-error" {
+		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", class), a("role", "alert"))
+	} else {
+		r.tag("td", a("colspan", strconv.Itoa(span)), a("class", class))
+	}
+	r.esc(text)
+	r.b.WriteString("</td></tr>\n")
 }
 
 // actButton to przycisk, który woła zdarzenie elementu n z treścią arg.

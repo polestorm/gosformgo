@@ -166,14 +166,8 @@ func inputSignature(r *renderer, ct control) {
 		r.end("div")
 	}
 	if signed && !valid {
-		var names []string
-		for _, c := range changes {
-			if !slices.Contains(names, c.Field) {
-				names = append(names, c.Field)
-			}
-		}
 		r.tag("div", a("class", "sf-signature-why"))
-		r.esc(r.message("signature-void") + ": " + strings.Join(names, ", "))
+		r.esc(r.message("signature-void") + ": " + strings.Join(changedFields(changes), ", "))
 		r.end("div")
 	}
 	if usable {
@@ -218,13 +212,7 @@ func textSignature(t *texter, ct control, w int, c textCtx) block {
 		out = append(out, wrap(strings.Join(who, ", "), w)...)
 	}
 	if signed && !valid {
-		var names []string
-		for _, ch := range changes {
-			if !slices.Contains(names, ch.Field) {
-				names = append(names, ch.Field)
-			}
-		}
-		out = append(out, t.paintAll(styleDanger, wrap(t.g.err+" "+t.msg("signature-void")+": "+strings.Join(names, ", "), w))...)
+		out = append(out, t.paintAll(styleDanger, wrap(t.g.err+" "+t.msg("signature-void")+": "+strings.Join(changedFields(changes), ", "), w))...)
 	}
 	switch {
 	case ct.enabled && !ct.readonly && !valid && signed:
@@ -235,4 +223,15 @@ func textSignature(t *texter, ct control, w int, c textCtx) block {
 		out = append(out, t.cut(t.msg("not-signed"), w))
 	}
 	return out
+}
+
+// changedFields to nazwy pól zmienionych od podpisu, każda raz, w kolejności zmian.
+func changedFields(changes []Change) []string {
+	var names []string
+	for _, c := range changes {
+		if !slices.Contains(names, c.Field) {
+			names = append(names, c.Field)
+		}
+	}
+	return names
 }

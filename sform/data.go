@@ -353,12 +353,7 @@ func (r *dataReader) value(n *dataNode, named bool) DataValue {
 			}
 			v.Items = append(v.Items, ch.text.String())
 		case "field":
-			f := r.value(ch, true)
-			if seen[f.Name] {
-				r.fail(ch.line, CodeData, "the field %q is given twice", f.Name)
-			}
-			seen[f.Name] = true
-			v.Fields = append(v.Fields, f)
+			v.Fields = append(v.Fields, r.field(ch, seen))
 		case "row":
 			v.Rows = append(v.Rows, r.rowOf(ch))
 		default:
@@ -367,6 +362,16 @@ func (r *dataReader) value(n *dataNode, named bool) DataValue {
 		}
 	}
 	return v
+}
+
+// field czyta pole wartości złożonej albo wiersza; nazwa powtórzona w tym samym miejscu to błąd.
+func (r *dataReader) field(n *dataNode, seen map[string]bool) DataValue {
+	f := r.value(n, true)
+	if seen[f.Name] {
+		r.fail(n.line, CodeData, "the field %q is given twice", f.Name)
+	}
+	seen[f.Name] = true
+	return f
 }
 
 // rowOf czyta wiersz: pola i, w drzewie, wiersze dzieci po polach.
@@ -378,12 +383,7 @@ func (r *dataReader) rowOf(n *dataNode) DataValue {
 	for _, ch := range n.children {
 		switch ch.name {
 		case "field":
-			f := r.value(ch, true)
-			if seen[f.Name] {
-				r.fail(ch.line, CodeData, "the field %q is given twice", f.Name)
-			}
-			seen[f.Name] = true
-			v.Fields = append(v.Fields, f)
+			v.Fields = append(v.Fields, r.field(ch, seen))
 		case "row":
 			v.Rows = append(v.Rows, r.rowOf(ch))
 		default:

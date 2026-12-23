@@ -397,10 +397,7 @@ func renderTree(r *renderer, n *Node, c ctx) {
 		}
 		r.b.WriteString("<tbody>\n")
 		if t == nil || t.rowsValue().Len() == 0 {
-			r.tag("tr")
-			r.tag("td", a("class", "sf-empty"), a("colspan", strconv.Itoa(max(len(fields), 1))))
-			r.esc(loc.msg("no-rows"))
-			r.b.WriteString("</td></tr>\n")
+			r.messageRow("sf-empty", max(len(fields), 1), loc.msg("no-rows"))
 		} else {
 			drawTree(r, n, t, fields, num)
 		}
