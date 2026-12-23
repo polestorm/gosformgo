@@ -272,44 +272,14 @@ func attrText(v reflect.Value, loc locale) string {
 	return fmt.Sprint(v.Interface())
 }
 
-// checkValue sprawdza zapis wartości według rodzaju atrybutu (te same reguły co w pliku).
+// checkValue sprawdza wartość od programu tymi samymi regułami co plik (checkRaw). Jedna różnica jest celowa:
+// pusty tekst w atrybucie liczby albo daty czyści go (w pliku taki atrybut po prostu się pomija).
 func checkValue(as attrSpec, raw string) error {
-	bad := func(want string) error { return fmt.Errorf("%q: expected %s", raw, want) }
-	switch as.kind {
-	case kindBool:
-		if raw != "true" && raw != "false" {
-			return bad(`"true" or "false"`)
-		}
-	case kindInt:
-		if i, err := strconv.Atoi(raw); err != nil || i < 0 {
-			return bad("a non-negative whole number")
-		}
-	case kindNumber:
-		if raw == "" {
-			return nil
-		}
-		if _, err := strconv.ParseFloat(raw, 64); err != nil {
-			return bad("a number")
-		}
-	case kindDate:
-		if raw == "" {
-			return nil
-		}
-		if _, err := time.Parse("2006-01-02", raw); err != nil {
-			return bad("a date such as 2026-01-31")
-		}
-	case kindEnum:
-		if !slices.Contains(as.enum, raw) {
-			return bad("one of: " + strings.Join(as.enum, ", "))
-		}
-	case kindList:
-		if why := badNames(as, raw); why != "" {
-			return bad(why)
-		}
-	case kindName, kindEvent, kindSource:
-		if !nameRe.MatchString(raw) {
-			return bad("a name such as IssueDate")
-		}
+	if raw == "" && (as.kind == kindNumber || as.kind == kindDate) {
+		return nil
+	}
+	if want := checkRaw(as, raw); want != "" {
+		return fmt.Errorf("%q: expected %s", raw, want)
 	}
 	return nil
 }

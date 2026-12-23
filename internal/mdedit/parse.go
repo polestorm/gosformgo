@@ -8,9 +8,13 @@ import (
 	"unicode"
 )
 
+// linkLabel to etykieta definicji odnośnika według CommonMark: w nawiasach kwadratowych, bez nieucieczonego
+// nawiasu kwadratowego w środku. Jedna dla wszystkich miejsc, które pytają, czy wiersz jest definicją.
+const linkLabel = `\[(?:[^\[\]\\]|\\(?s:.))*\]`
+
 var (
-	defStart    = regexp.MustCompile(`^\[(?:[^\]\\]|\\(?s:.))*\]:`)
-	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*\[(?:[^\]\\]|\\(?s:.))*\]:`)
+	defStart    = regexp.MustCompile(`^` + linkLabel + `:`)
+	defAnywhere = regexp.MustCompile(`(?m)^[ \t>*+\-0-9.)]*` + linkLabel + `:`)
 	noteLine    = regexp.MustCompile(`(?m)^\[\^[^\] \t\[]+\]:`)
 	taskText    = regexp.MustCompile(`^\[([ xX])\](?:[ \t]+|\n|$)`)
 )

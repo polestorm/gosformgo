@@ -133,3 +133,14 @@ func TestLongInput(t *testing.T) {
 		t.Log(took)
 	}
 }
+
+// Etykieta definicji odnośnika nie może zawierać nieucieczonego nawiasu kwadratowego (CommonMark), więc taki
+// wiersz to zwykły akapit; z ucieczką to definicja i zostaje nietknięta.
+// REQ: CTL-029
+func TestLinkLabelFollowsCommonMark(t *testing.T) {
+	for src, kind := range map[string]string{"[a[b]: /url\n": Para, "[a\\[b]: /url\n": Raw, "[ab]: /url\n": Raw} {
+		if doc := Parse(src); len(doc) != 1 || doc[0].Kind != kind || Markdown(doc) != src {
+			t.Errorf("%q: %v", src, doc)
+		}
+	}
+}

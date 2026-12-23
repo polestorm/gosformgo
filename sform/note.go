@@ -118,7 +118,7 @@ func needsMarkdown(n *Node) bool {
 // dedent zdejmuje wspólne wcięcie wierszy, które tekst dostał od wcięcia pliku formularza. Pierwszy wiersz
 // nie ma wcięcia (treść elementu jest przycinana), więc się nie liczy.
 func dedent(s string) string {
-	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	lines := strings.Split(normalizeEOL(s), "\n")
 	indent := -1
 	for _, line := range lines[1:] {
 		trimmed := strings.TrimLeft(line, " \t")

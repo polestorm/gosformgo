@@ -374,7 +374,7 @@ func cells(line string) int {
 	return count
 }
 
-var definition = regexp.MustCompile(`^\[(?:[^\[\]\\]|\\(?s:.))*\]:[ \t]*\n?[ \t]*(<(?:[^<>\n\\]|\\.)*>|[^\x00-\x20\x7f<][^\x00-\x20\x7f]*)` +
+var definition = regexp.MustCompile(`^` + linkLabel + `:[ \t]*\n?[ \t]*(<(?:[^<>\n\\]|\\.)*>|[^\x00-\x20\x7f<][^\x00-\x20\x7f]*)` +
 	`(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:"(?:[^"\\]|\\(?s:.))*"|'(?:[^'\\]|\\(?s:.))*'|\((?:[^()\\]|\\(?s:.))*\)))?[ \t]*(?:\n|$)`)
 
 // definitions mówi, ile wierszy od początku akapitu zajmują definicje odnośników.

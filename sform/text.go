@@ -252,6 +252,13 @@ func runeCells(r rune) int {
 	return 1
 }
 
+// eol sprowadza końce wierszy CRLF i samotne CR do LF.
+var eol = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
+// normalizeEOL to jedno miejsce w rdzeniu, które ujednolica końce wierszy tekstu od pliku albo programu
+// (mdedit ma własne, bo nie zna sform).
+func normalizeEOL(s string) string { return eol.Replace(s) }
+
 // clean zamienia znaki sterujące na spacje; nowy wiersz zostaje.
 func clean(s string) string {
 	return strings.Map(func(r rune) rune {
@@ -262,7 +269,7 @@ func clean(s string) string {
 			return ' '
 		}
 		return r
-	}, strings.ReplaceAll(s, "\r\n", "\n"))
+	}, normalizeEOL(s))
 }
 
 func spaces(n int) string { return strings.Repeat(" ", max(n, 0)) }

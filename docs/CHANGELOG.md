@@ -11,6 +11,11 @@
   within what the program showed: a sign or `+` that `strconv.Atoi` let through is now refused), one place that
   records whether an element's events are accepted, one frame with a title for elements without events, and one
   pair of functions for the state that elements made of several fields send back (`data-sf-text`).
+- Batch C: the file and `Control.Set` check an attribute value with one set of rules, so `Set` now reports a bad
+  name with the same longer message as the file; an empty number or date still clears the attribute in `Set`. The
+  Markdown editor reads a link label the CommonMark way everywhere: a label with an unescaped `[` is not a link
+  definition, so such a line is now an ordinary paragraph. A lone CR in a note or in text drawn with characters
+  ends the line, like CRLF.
 - `Control.Set` and `Window.Set` on an attribute the control keeps in a program field now change that field, so
   the window shows it: `text` and `tone` of a status cell, `down` of a toolbar button and `pagesize` of a grid;
   `Get` gives what the field holds (ADR 0043 point 11).

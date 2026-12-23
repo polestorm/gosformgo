@@ -66,3 +66,15 @@ func TestCollectRoundTrip(t *testing.T) {
 		t.Errorf("the same shape with a result: %d, %v", q.changed, q.Parts.Rows[0].Result)
 	}
 }
+
+// REQ: TXT-001
+// Końce wierszy CRLF i samotne CR (tekst od programu ze starszego systemu) znaczą to samo co LF: w notatce
+// i w tekście rysowanym znakami.
+func TestLineEndings(t *testing.T) {
+	if got := dedent("a\r  b\r\n  c"); got != "a\nb\nc" {
+		t.Errorf("dedent: %q", got)
+	}
+	if got := clean("a\rb\r\nc\td"); got != "a\nb\nc d" {
+		t.Errorf("clean: %q", got)
+	}
+}

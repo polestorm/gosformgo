@@ -467,35 +467,11 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		p.fail(n.Line, CodeBadValue, "%s=%q: expected %s", key, raw, want)
 		return Value{}, false
 	}
+	if want := checkRaw(as, raw); want != "" {
+		return bad(want)
+	}
 	switch as.kind {
-	case kindBool:
-		if raw != "true" && raw != "false" {
-			return bad(`"true" or "false"`)
-		}
-	case kindInt:
-		if i, err := strconv.Atoi(raw); err != nil || i < 0 {
-			return bad("a non-negative whole number")
-		}
-	case kindNumber:
-		if _, err := strconv.ParseFloat(raw, 64); err != nil {
-			return bad("a number")
-		}
-	case kindDate:
-		if _, err := time.Parse("2006-01-02", raw); err != nil {
-			return bad("a date such as 2026-01-31")
-		}
-	case kindEnum:
-		if !slices.Contains(as.enum, raw) {
-			return bad("one of: " + strings.Join(as.enum, ", "))
-		}
-	case kindList:
-		if why := badNames(as, raw); why != "" {
-			return bad(why)
-		}
 	case kindName, kindEvent, kindSource:
-		if !nameRe.MatchString(raw) {
-			return bad("a name such as IssueDate (letters and digits, starting with a capital letter)")
-		}
 		switch {
 		case as.kind == kindEvent:
 			p.handlers = append(p.handlers, declared{name: raw, detail: key, line: n.Line, row: (vocabulary[n.Kind].rowScope && !slices.Contains(vocabulary[n.Kind].plainEvents, key)) || p.scope != nil})
@@ -516,6 +492,40 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 		}
 	}
 	return Value{Raw: raw}, true
+}
+
+// checkRaw sprawdza zapis wartości według rodzaju atrybutu i mówi, czego oczekiwano; pusty wynik to zgoda.
+// Jedne reguły dla pliku (parser.value) i dla programu (Control.Set przez checkValue).
+func checkRaw(as attrSpec, raw string) (want string) {
+	switch as.kind {
+	case kindBool:
+		if raw != "true" && raw != "false" {
+			return `"true" or "false"`
+		}
+	case kindInt:
+		if i, err := strconv.Atoi(raw); err != nil || i < 0 {
+			return "a non-negative whole number"
+		}
+	case kindNumber:
+		if _, err := strconv.ParseFloat(raw, 64); err != nil {
+			return "a number"
+		}
+	case kindDate:
+		if _, err := time.Parse("2006-01-02", raw); err != nil {
+			return "a date such as 2026-01-31"
+		}
+	case kindEnum:
+		if !slices.Contains(as.enum, raw) {
+			return "one of: " + strings.Join(as.enum, ", ")
+		}
+	case kindList:
+		return badNames(as, raw)
+	case kindName, kindEvent, kindSource:
+		if !nameRe.MatchString(raw) {
+			return "a name such as IssueDate (letters and digits, starting with a capital letter)"
+		}
+	}
+	return ""
 }
 
 // check to reguły wspólne oraz te, które element sam o sobie podał.

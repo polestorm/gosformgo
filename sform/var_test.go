@@ -210,3 +210,31 @@ func TestSetFollowsProgramCopy(t *testing.T) {
 		t.Errorf("Set text should change the field: %v %q", err, target.Info.Text)
 	}
 }
+
+// REQ: FMT-007
+// Program i plik sprawdzają wartość atrybutu tymi samymi regułami i tym samym komunikatem; jedyna różnica to
+// pusty tekst liczby i daty, który przy Set czyści atrybut.
+func TestSetChecksLikeTheFile(t *testing.T) {
+	for _, c := range []struct {
+		as  attrSpec
+		raw string
+	}{
+		{attrSpec{kind: kindBool}, "yes"},
+		{attrSpec{kind: kindInt}, "-1"},
+		{attrSpec{kind: kindNumber}, "x"},
+		{attrSpec{kind: kindDate}, "31.01.2026"},
+		{attrSpec{kind: kindEnum, enum: []string{"a", "b"}}, "c"},
+		{attrSpec{kind: kindName}, "issueDate"},
+	} {
+		want := checkRaw(c.as, c.raw)
+		err := checkValue(c.as, c.raw)
+		if want == "" || err == nil || !strings.HasSuffix(err.Error(), "expected "+want) {
+			t.Errorf("%v %q: file %q, program %v", c.as.kind, c.raw, want, err)
+		}
+	}
+	for _, k := range []kind{kindNumber, kindDate} {
+		if checkRaw(attrSpec{kind: k}, "") == "" || checkValue(attrSpec{kind: k}, "") != nil {
+			t.Errorf("%v: an empty value is refused in the file and clears the attribute in Set", k)
+		}
+	}
+}
