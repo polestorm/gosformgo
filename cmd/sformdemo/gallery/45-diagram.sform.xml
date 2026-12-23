@@ -1,0 +1,29 @@
+<form name="DiagramForm" caption="Diagram">
+  <!-- Diagram to blok ```mermaid w notatce markdown. Rysuje go gomermaidgo, które program podłącza do konwertera
+       markdown (App.Markdown); sam sform o diagramach nie wie. Znak > strzałki można zostawić, a < pisze się jako &lt; -->
+  <note format="markdown" as="document">
+    ## Obieg niezgodności
+
+    ```mermaid
+    flowchart LR
+      Z[Zgłoszenie] --> O{Ocena}
+      O -->|mała| N[Naprawa na miejscu]
+      O -->|duża| C[CAPA]
+      C --> W[Weryfikacja skuteczności]
+      N --> K([Zamknięcie])
+      W --> K
+    ```
+
+    ## Stany dokumentu
+
+    ```mermaid
+    stateDiagram-v2
+      [*] --> Projekt
+      Projekt --> Przegląd
+      Przegląd --> Projekt: uwagi
+      Przegląd --> Zatwierdzony
+      Zatwierdzony --> Wycofany
+      Wycofany --> [*]
+    ```
+  </note>
+</form>

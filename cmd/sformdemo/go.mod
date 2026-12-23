@@ -8,4 +8,6 @@ require (
 	github.com/polestorm/gosformgo v0.0.0
 )
 
+require github.com/polestorm/gomermaidgo v0.3.3
+
 replace github.com/polestorm/gosformgo => ../..

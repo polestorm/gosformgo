@@ -1,0 +1,26 @@
+Diagram
+=======
+
+## Obieg niezgodności
+
+```mermaid
+flowchart LR
+Z[Zgłoszenie] --> O{Ocena}
+O -->|mała| N[Naprawa na miejscu]
+O -->|duża| C[CAPA]
+C --> W[Weryfikacja skuteczności]
+N --> K([Zamknięcie])
+W --> K
+```
+
+## Stany dokumentu
+
+```mermaid
+stateDiagram-v2
+[*] --> Projekt
+Projekt --> Przegląd
+Przegląd --> Projekt: uwagi
+Przegląd --> Zatwierdzony
+Zatwierdzony --> Wycofany
+Wycofany --> [*]
+```

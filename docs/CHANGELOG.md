@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The demonstration draws Mermaid diagrams in Markdown notes: its converter hands ```mermaid blocks to gomermaidgo
+  v0.3.3 through gomdgo's code block hook, and the sample "Diagram" shows a flowchart and a state diagram. The
+  library itself gains no dependency (ADR 0021 point 8).
 - Buttons drawn by controls show the icon of their action too: Remove and Add files of `<files>`, Clear filters of a
   grid, Stop of a progress bar, Open and Download of a viewer (ADR 0041 point 8).
 - Every question window has a copy button in its top right corner: it puts the title, the question, the file name

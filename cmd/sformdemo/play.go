@@ -13,7 +13,6 @@ import (
 	"sync"
 
 	"github.com/polestorm/gohighlightgo/highlight"
-	"github.com/polestorm/gomdgo/markdown"
 	"github.com/polestorm/gosformgo/sform"
 )
 
@@ -168,7 +167,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 		report(file, err)
 		return resp, nil
 	}
-	rt.Lang, rt.Markdown, rt.DatePicker = "pl", markdown.Render, true
+	rt.Lang, rt.Markdown, rt.DatePicker = "pl", renderMarkdown, true
 	rt.RichText = form.Contract.FormName == "RichTextForm" // edytor wybiera program, a nie plik formularza
 	run.handler = rt.Handler()
 

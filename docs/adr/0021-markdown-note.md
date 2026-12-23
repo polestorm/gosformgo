@@ -22,6 +22,13 @@ Instrukcja nad formularzem albo opis procedury potrzebuje list, wyróżnień i o
    `*` i `_` zadziałają jako wyróżnienia.
 6. **[P] Odnośnik otwiera nową kartę**, żeby wypełniany formularz nie zniknął.
 7. **[P] Etykiety, podpowiedzi i komunikaty zostają zwykłym tekstem.**
+8. **[U] Diagramy Mermaid przez konwerter programu** (Michał, 2026-12-23: „Diagramy mermaid tak, mamy nasz mermaid
+   (gomermaidgo)”). Rdzeń nie dostaje kontrolki diagramu ani zależności: blok ```` ```mermaid ```` w notatce
+   markdown rysuje funkcja, którą program podaje gomdgo (`Config.CodeBlocks`), a ta woła gomermaidgo. Demo robi to
+   w `cmd/sformdemo/diagram.go` z gomermaidgo v0.3.3 (podpisany tag) i pokazuje przykład „Diagram”. SVG
+   z gomermaidgo ma tylko atrybuty prezentacji, więc przechodzi przez CSP strony bez zmian; tło jest białe, bo
+   kreski są czarne, a motywy bywają ciemne. Diagram z błędem zostaje kodem z komunikatem. Odbiorca tekstowy
+   pokazuje źródło diagramu.
 
 ## Koszt
 
