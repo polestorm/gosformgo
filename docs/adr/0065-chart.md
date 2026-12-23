@@ -28,11 +28,17 @@ niego zależeć (zasada „I”, ADR 0001 K8).
    wartość `<grid>`: wiersze `<row>` z polami `<field name>` (ADR 0061). Nie powstaje nowy zapis w schemacie danych,
    `DataSchema` opisuje wykres tak jak tabelę, a STUDIO wypełnia go tym samym edytorem wierszy. W programie pole Go
    to wycinek struktur (`[]R`), tak jak dane tabeli; nazwy pól wiersza wskazują `category` i `series`.
-3. **[U] Tabela też to potrafi.** **[P]** Rozumiemy to tak: wykres może rysować wiersze istniejącego `<grid>`
-   zamiast własnych. `<chart source="Invoices">` wskazuje tabelę mechanizmem `refs`/`refTo` (jak `<viewer>`, ADR
-   0032). Wtedy wykres nie ma własnej wartości w danych: jedna wartość w `*.sdata.xml` zasila tabelę i wykres, więc
-   obraz nie rozjedzie się z liczbami. Wykres bierze wiersze, które tabela pokazuje: po filtrze, w jej kolejności.
-   Zmiana w tabeli (edycja, filtr) przerysowuje wykres po stronie programu.
+3. **[U] Tabela też to potrafi**: Michał miał na myśli, że `<grid>` przyjmuje wartości z `*.sdata.xml` (2026-12-23).
+   To już działa od kroku 1 ADR 0061: wartość tabeli to wiersze `<row>` z polami, w tym pola złożone (wybór zapisu
+   w kolumnie), a dane wracają co do bajta (`TestGalleryDataRoundTrip`, przykłady `40-grid-browse`
+   i `41-grid-edit`). Wykres dostaje ten sam zapis, więc nic tu nie dochodzi.
+   **[P] Do oceny (Michał: „wart oceny”): wykres z wierszy tabeli.** `<chart source="Invoices">` wskazuje tabelę
+   mechanizmem `refs`/`refTo` (jak `<viewer>`, ADR 0032). Wtedy wykres nie ma własnej wartości w danych: jedna
+   wartość w `*.sdata.xml` zasila tabelę i wykres, więc obraz nie rozjedzie się z liczbami. Wykres bierze wiersze,
+   które tabela pokazuje: po filtrze, w jej kolejności, a zmiana w tabeli przerysowuje wykres po stronie programu.
+   Koszt: zależność między dwiema kontrolkami (kolejność odświeżania, tabela stronicowana pokazuje tylko stronę, więc
+   wykres musiałby brać wszystkie wiersze po filtrze, a to przy `Source` z bazy znaczy osobne zapytanie). Bez `source`
+   to samo osiąga program, który podaje te same wiersze obu polom.
 4. **[P] Rysunek daje program przez zaczep `App.Chart`** (`func(ChartSpec) ([]byte, error)`, wynik SVG), tak jak
    konwerter Markdown (ADR 0021). `ChartSpec` niesie rodzaj, tytuł, kategorie, serie z wartościami i granice;
    wywołujący nie widzi drzewa formularza. Adapter do gochartgo to osobny moduł opt-in (`gosformgo/chart`), gdy
@@ -48,14 +54,13 @@ niego zależeć (zasada „I”, ADR 0001 K8).
 
 1. `<chart>` w rdzeniu: rejestr, opis po angielsku, schemat, wartość jak w tabeli, tabela zastępcza, odbiorca
    tekstowy, przykład w galerii, wymagania i testy.
-2. `source` na `<grid>`.
+2. `source` wskazujący `<grid>`, jeśli Michał go przyjmie (pkt 3).
 3. Zaczep `App.Chart` i prosty rysunek w `cmd/sformdemo`, żeby wykres było widać na `/play/`.
 4. Moduł `gosformgo/chart` na gochartgo (po podpisanym tagu gochartgo).
 
 ## Do ustalenia
 
-1. Czy pkt 3 dobrze oddaje „żeby potrafiło to też grid” (wykres z wierszy tabeli), czy chodzi o coś innego, np.
-   przełącznik w tabeli „pokaż jako wykres”.
+1. Czy przyjąć `source` (pkt 3, wykres z wierszy tabeli).
 2. Czy zamiast tabeli zastępczej (pkt 5) rdzeń ma mieć własny prosty rysunek SVG (słupki i linia, tylko biblioteka
    standardowa). To więcej kodu w rdzeniu, ale wykres widać wszędzie bez modułu.
 3. Lista `kind`: czy na start wystarczą `bars`, `line`, `trend`, `control`.
