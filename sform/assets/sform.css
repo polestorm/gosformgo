@@ -172,7 +172,7 @@
 
 /* Rodzaj okna pytania (Question.Kind, confirm.go): znaczenie notatki z tekstem daje kolor, a obok tekstu stoi
    rysunek rodzaju z zestawu ikon (Lucide): informacja, ostrzeżenie, błąd, pytanie. */
-.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] { display: flex; gap: 0.75rem; align-items: flex-start; color: var(--sf-text); }
+.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] { display: flex; gap: 0.75rem; align-items: center; color: var(--sf-text); }
 .sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"]::before {
   content: ""; flex: none; width: 2rem; height: 2rem; background: var(--tone);
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat;
@@ -181,7 +181,7 @@
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-info::before { -webkit-mask-image: url("icon/info.svg"); mask-image: url("icon/info.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-warning::before { -webkit-mask-image: url("icon/warning.svg"); mask-image: url("icon/warning.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-danger::before { -webkit-mask-image: url("icon/error.svg"); mask-image: url("icon/error.svg"); }
-.sf-form[data-sform="SformAsk"] .sf-note[data-sf-node="Subject"] { font-weight: 600; overflow-wrap: anywhere; }
+.sf-form[data-sform="SformAsk"] .sf-note[data-sf-node="Subject"] { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 1.25rem; }
 .sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] + .sf-note[data-sf-node="Subject"] { padding-left: 2.75rem; } /* pod tekstem, nie pod rysunkiem */
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-neutral::before { -webkit-mask-image: url("icon/help.svg"); mask-image: url("icon/help.svg"); }
 
