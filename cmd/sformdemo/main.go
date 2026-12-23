@@ -31,6 +31,7 @@ func must(err error) {
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "address to listen on")
 	theme := flag.String("theme", "", "look of the program: light, dark, coffee, rainy-day, storm, graphite, laboratory or empty for the default")
+	overForm := flag.Bool("modal-over-form", true, "show modal windows over a still picture of the form that opened them; false shows them on a plain grey page")
 	settings := flag.String("settings", "", "directory for what users set up in forms; empty keeps nothing")
 	flag.Parse()
 
@@ -38,8 +39,9 @@ func main() {
 	app.Theme, app.CSS = *theme, themes+fontsCSS()
 	app.Name = "StormForm" // wersję pokazuje commit, z którego zbudowano program (go build)
 	app.Markdown = renderMarkdown
-	app.DatePicker = true  // własne okienko daty; bez tego okienko daje przeglądarka
-	app.MaxPerOwner = 1000 // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy
+	app.ModalOverForm = *overForm // okno modalne nad obrazem formularza (ADR 0010 pkt 10)
+	app.DatePicker = true         // własne okienko daty; bez tego okienko daje przeglądarka
+	app.MaxPerOwner = 1000        // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy
 	if *settings != "" {
 		app.Settings = sform.FileSettings(*settings)
 	}

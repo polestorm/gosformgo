@@ -80,6 +80,11 @@ type App struct {
 	// content in every browser either way. A program's own CSS that sets scrollbar-color or scrollbar-width turns
 	// the steady bars off in Chrome.
 	SystemScrollbars bool
+	// ModalOverForm shows a modal window over a still picture of the form that opened it, under a light shade,
+	// instead of on a plain grey page. The picture is the form as it was when the window opened: it takes no
+	// clicks, keys or focus and has no script, so closing the window, Esc and focus stay with the program as
+	// without it. The variable --sf-modal-shade of a theme sets how dark the shade is. Other receivers ignore it.
+	ModalOverForm bool
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
@@ -434,7 +439,7 @@ func (a *App) drop(rt *Runtime, to string, remember bool) {
 	rt.destroyed()
 	rt.st.Lock()
 	back, result := rt.opener, rt.result
-	rt.result, rt.modal = nil, false
+	rt.result, rt.modal, rt.under = nil, false, nil
 	rt.st.Unlock()
 	if result != nil {
 		back.st.Lock()
@@ -666,7 +671,7 @@ func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 		return
 	}
 	old.st.Lock()
-	fresh.opener, fresh.modal, fresh.result = old.opener, old.modal, old.result
+	fresh.opener, fresh.modal, fresh.result, fresh.under = old.opener, old.modal, old.result, old.under
 	old.st.Unlock()
 	a.mu.Lock()
 	if old.closed.Load() {
@@ -793,6 +798,15 @@ func (rt *Runtime) wait(target *Runtime) closing {
 	// Po zamknięciu okna strona tego formularza otworzy się, zanim procedura dobiegnie końca:
 	// dostanie stan z tej chwili i sama zgłosi się po końcowy.
 	page := rt.render()
+	if rt.app != nil && rt.app.ModalOverForm {
+		// Ten sam stan służy za nieruchomy obraz pod oknem (ADR 0010 pkt 10).
+		rt.st.Lock()
+		under := &backdrop{snap: page, modal: rt.modal}
+		rt.st.Unlock()
+		target.st.Lock()
+		target.under = under
+		target.st.Unlock()
+	}
 	rt.liveMu.Lock()
 	rt.livePage = page
 	rt.liveMu.Unlock()
@@ -821,7 +835,7 @@ func (w *Window) closeWith(result any) {
 	rt := w.app()
 	rt.st.Lock()
 	back, waiting := rt.opener, rt.result
-	rt.modal, rt.result, rt.opener = false, nil, nil
+	rt.modal, rt.result, rt.opener, rt.under = false, nil, nil, nil
 	to := "" // korzeń programu prowadzi do formularza głównego
 	if back != nil && !back.closed.Load() {
 		to = back.path

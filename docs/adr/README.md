@@ -15,7 +15,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0007](0007-gogridgo.md) | GoGridGo a tabela sform | — |
 | [0008](0008-decimal-and-time.md) | liczba dziesiętna i data po stronie programu | — |
 | [0009](0009-secret-file-document.md) | hasło, wybór pliku, dłuższy tekst; fragmenty skryptu | — |
-| [0010](0010-app-windows-progress-themes.md) | program z wieloma formularzami, okna modalne, postęp, motywy | — |
+| [0010](0010-app-windows-progress-themes.md) | program z wieloma formularzami, okna modalne (opt-in `App.ModalOverForm`: okno nad obrazem formularza), postęp, motywy | — |
 | [0011](0011-sessions.md) | egzemplarze formularzy z identyfikatorem; wielu użytkowników, `Ask`, „od nowa” | — |
 | [0012](0012-grid-component.md) | komponent tabeli: zapis, nazwy atrybutów, kontrakt, etapy | 19 |
 | [0013](0013-lookup.md) | wybór zapisu `<lookup>`: kolumny listy w pliku, `Lookup[R]`, zachowanie | 6 |

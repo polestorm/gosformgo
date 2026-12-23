@@ -98,6 +98,7 @@ type Runtime struct {
 	bye     *closeNotice        // App.QuitCloses: zamiast nav strona zamyka okno (appbar.go)
 	opener  *Runtime            // egzemplarz, który otworzył ten
 	modal   bool                // otwarty modalnie
+	under   *backdrop           // App.ModalOverForm: obraz formularza, który otworzył to okno
 	result  chan closing        // tu trafia wynik okna modalnego
 	waiting *Runtime            // okno modalne, na które czeka procedura tego formularza
 	modalCh chan string         // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
@@ -914,6 +915,7 @@ func (rt *Runtime) newHandler() http.Handler {
 		fmt.Fprint(w, script+elementJS()+windowJS)
 	})
 	mux.HandleFunc("POST /event", rt.serveEvent)
+	mux.HandleFunc("GET /backdrop", rt.serveBackdrop)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Program z właścicielami sam mówi, komu wolno, a podgląd z Guarded ma strażnika u wywołującego; bez nich
 		// formularz jest oknem tej maszyny.
@@ -1050,6 +1052,10 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	if rt.modal {
 		class += " sf-modal"
 	}
+	over := rt.modal && rt.under != nil
+	if over {
+		class += " sf-over"
+	}
 	rt.st.Unlock()
 	attrs := fmt.Sprintf(` data-sf-view="%d"`, rt.view.Add(1))
 	if rt.app != nil {
@@ -1082,6 +1088,10 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", esc(rt.Lang), attrs)
 	fmt.Fprint(w, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"%s\">\n", esc(snap.title), class)
+	if over {
+		// Obraz formularza pod oknem: osobny dokument bez skryptu, więc jego nazwy i pola nie mieszają się z oknem.
+		fmt.Fprint(w, "<iframe class=\"sf-backdrop\" src=\"backdrop\" title=\"\" tabindex=\"-1\" aria-hidden=\"true\" inert></iframe>\n")
+	}
 	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n", esc(texts[0]), esc(texts[1]))
 	// Pasek komunikatów okna: przejęcie przez inne okno i zbliżające się wygaśnięcie.
 	fmt.Fprintf(w, "<div class=\"sf-notice\" role=\"alert\" hidden data-other=\"%s\" data-use=\"%s\" data-expires=\"%s\" data-extend=\"%s\"></div>\n",
@@ -1104,6 +1114,42 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 			esc(loc.msg("discard")), esc(loc.msg("yes")), esc(loc.msg("no")), tools)
 	}
 	fmt.Fprint(w, snap.html)
+	fmt.Fprint(w, "</body>\n</html>\n")
+}
+
+// backdrop to nieruchomy obraz formularza pod oknem modalnym (App.ModalOverForm, ADR 0010 pkt 10): stan z chwili
+// otwarcia okna i to, czy formularz sam był oknem modalnym.
+type backdrop struct {
+	snap  *snapshot
+	modal bool
+}
+
+// serveBackdrop oddaje obraz formularza, który otworzył to okno: sam HTML z arkuszem, bez skryptu i bez
+// przycisków nagłówka. Niczego nie zmienia, więc jak strona formularza nie wymaga żetonu.
+func (rt *Runtime) serveBackdrop(w http.ResponseWriter, r *http.Request) {
+	rt.st.Lock()
+	under, modal := rt.under, rt.modal
+	rt.st.Unlock()
+	if under == nil || !modal {
+		http.NotFound(w, r)
+		return
+	}
+	esc := html.EscapeString
+	attrs := ""
+	if rt.app != nil {
+		if theme := rt.app.themeOf(rt.settingsOwner()); theme != "" {
+			attrs += ` data-sf-theme="` + esc(theme) + `"`
+		}
+	}
+	class := "sf-page sf-still"
+	if under.modal {
+		class += " sf-modal"
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'none'")
+	fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"%s\"%s>\n<head>\n<meta charset=\"utf-8\">\n", esc(rt.Lang), attrs)
+	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n</head>\n<body class=\"%s\">\n", esc(under.snap.title), class)
+	fmt.Fprint(w, under.snap.html)
 	fmt.Fprint(w, "</body>\n</html>\n")
 }
 

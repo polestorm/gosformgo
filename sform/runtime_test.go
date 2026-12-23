@@ -917,11 +917,14 @@ type appFixture struct {
 	confirm *confirmTarget
 }
 
-func newApp(t *testing.T) *appFixture {
+func newApp(t *testing.T, setup ...func(*App)) *appFixture {
 	t.Helper()
 	fx := &appFixture{t: t, main: &mainTarget{step: make(chan struct{}, 8)}, details: &detailsTarget{}, confirm: &confirmTarget{}}
 	fx.main.confirm = fx.confirm
 	app := NewApp("pl")
+	for _, f := range setup {
+		f(app)
+	}
 	for _, f := range []struct {
 		src    string
 		target any
@@ -937,6 +940,19 @@ func newApp(t *testing.T) *appFixture {
 	fx.srv = httptest.NewServer(app.Handler())
 	t.Cleanup(fx.srv.Close)
 	return fx
+}
+
+// get pobiera adres programu bez przekierowań i zwraca kod i treść odpowiedzi.
+func (fx *appFixture) get(path string) (int, string) {
+	fx.t.Helper()
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Get(fx.srv.URL + path)
+	if err != nil {
+		fx.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(body)
 }
 
 // open ładuje stronę formularza tak jak przeglądarka i zwraca klienta jego zdarzeń.
@@ -981,6 +997,42 @@ func TestAppOpensAndClosesForms(t *testing.T) {
 	fx.open("DetailsForm")
 	if fx.details.shows != 2 {
 		t.Errorf("onshow ran %d times after the second Open, want 2", fx.details.shows)
+	}
+}
+
+// REQ: CTL-072
+func TestModalOverForm(t *testing.T) {
+	// Domyślnie okno modalne stoi na szarej stronie i nie ma obrazu formularza pod spodem.
+	fx := newApp(t)
+	main, _ := fx.open("MainForm")
+	main.send("click", "Delete", map[string]any{"Note": "wpis"})
+	confirm, page := fx.open("ConfirmForm")
+	if strings.Contains(page, "sf-over") || strings.Contains(page, "sf-backdrop") {
+		t.Errorf("without ModalOverForm the modal page has a picture under it:\n%s", page)
+	}
+	if code, _ := fx.get("/ConfirmForm/backdrop"); code != http.StatusNotFound {
+		t.Errorf("without ModalOverForm the picture answers %d, want 404", code)
+	}
+	confirm.send("click", "No", nil)
+
+	fx = newApp(t, func(a *App) { a.ModalOverForm = true })
+	main, _ = fx.open("MainForm")
+	main.send("click", "Delete", map[string]any{"Note": "wpis"})
+	confirm, page = fx.open("ConfirmForm")
+	for _, want := range []string{`<body class="sf-page sf-modal sf-over">`, `<iframe class="sf-backdrop" src="backdrop"`, " inert>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the modal page lacks %q:\n%s", want, page)
+		}
+	}
+	// Obraz to formularz z chwili otwarcia okna, z tym, co użytkownik wpisał, bez skryptu.
+	code, still := fx.get("/ConfirmForm/backdrop")
+	if code != http.StatusOK || !strings.Contains(still, `value="wpis"`) || !strings.Contains(still, `class="sf-page sf-still"`) || strings.Contains(still, "<script") {
+		t.Errorf("the picture under the window (%d):\n%s", code, still)
+	}
+	confirm.send("click", "Yes", nil)
+	fx.open("MainForm")
+	if code, _ := fx.get("/ConfirmForm/backdrop"); code != http.StatusNotFound {
+		t.Errorf("after the window closed the picture answers %d, want 404", code)
 	}
 }
 

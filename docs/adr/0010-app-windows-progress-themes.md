@@ -36,6 +36,23 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
     stan: tekst jest zwykły, bo po to jest pole, zmienia się tylko tło. Podpowiedź (`hint`) nie blednie, bo często mówi, dlaczego
     pole jest wyłączone.
 
+10. **[U] Okno nad obrazem formularza jako opt-in w programie** (Michał, 2026-12-23: „może chciałbym to jako
+    opt-in? w programie”). `App.ModalOverForm = true` stawia okno modalne nad nieruchomym obrazem formularza, który
+    je otworzył, pod lekkim cieniem, jak okna STUDIO; domyślnie zostaje szara strona z pkt 4. Przełącznik jest
+    w programie, nie w pliku sform, bo to wygląd całej aplikacji (ADR 0002). [P] Szczegóły wykonania:
+    - zasada z pkt 4 zostaje: żywy jest tylko formularz okna. Obraz to osobny dokument (`<iframe src="backdrop">`
+      z `inert`, bez skryptu, `script-src 'none'`), więc nazwy i pola dwóch formularzy się nie mieszają;
+    - obraz pokazuje stan z chwili otwarcia okna, z tym, co użytkownik wpisał (ten sam stan, który dostaje strona
+      po zamknięciu okna, gdy procedura pracuje dalej, pkt 6). Zmiany, które procedura robi w formularzu przy
+      otwartym oknie, widać dopiero po jego zamknięciu; przewinięcie strony pod spodem nie jest przenoszone;
+    - bez przeglądarkowego `<dialog>`: Esc, fokus i zamknięcie zostają przy programie, bo `<dialog>` zamyka się
+      sam (przy kilku Esc z rzędu Chrome omija przechwycenie), sam stawia kursor i zasłania okienka kontrolek
+      doklejane do strony (okienko daty);
+    - siłę cienia ustawia motyw zmienną `--sf-modal-shade` (domyślnie 0,35); odbiorca tekstowy i wydruk
+      przełącznik pomijają. Okno otwarte z okna ma pod sobą obraz tego okna jako karty.
+    Wymaganie CTL-072, test `TestModalOverForm`; w `cmd/sformdemo` włączone, flaga `-modal-over-form=false`
+    przywraca szarą stronę do porównania.
+
 ## Czego to nie obejmuje
 
 - Kilku użytkowników naraz: stan formularza jest jeden na proces (pytanie otwarte „sesje”).
