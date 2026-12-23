@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Control.Set` and `Window.Set` on an attribute the control keeps in a program field now change that field, so
+  the window shows it: `text` and `tone` of a status cell, `down` of a toolbar button and `pagesize` of a grid;
+  `Get` gives what the field holds (ADR 0043 point 11).
 - The demonstration draws Mermaid diagrams in Markdown notes: its converter hands ```mermaid blocks to gomermaidgo
   v0.3.3 through gomdgo's code block hook, and the sample "Diagram" shows a flowchart and a state diagram. The
   library itself gains no dependency (ADR 0021 point 8).

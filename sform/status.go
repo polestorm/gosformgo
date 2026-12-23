@@ -63,6 +63,23 @@ func init() {
 			*b.text = n.attrs["text"].Raw
 			b.ext.(*StatusCell).Tone = n.attrs["tone"].Raw
 		},
+		setAttr: func(b *binding, attr, raw string) {
+			switch attr {
+			case "text":
+				*b.text = raw
+			case "tone":
+				b.ext.(*StatusCell).Tone = raw
+			}
+		},
+		getAttr: func(b *binding, attr string) (string, bool) {
+			switch attr {
+			case "text":
+				return *b.text, true
+			case "tone":
+				return b.ext.(*StatusCell).Tone, true
+			}
+			return "", false
+		},
 	})
 }
 

@@ -346,6 +346,9 @@ func (c *Control) Set(attr string, value any) error {
 		return &Error{Code: CodeBadReference, Message: fmt.Sprintf("%s of %s: the program has no method %s", attr, n.Key, raw)}
 	}
 	n.attrs[attr] = Value{Raw: raw}
+	if h := vocabulary[n.Kind].setAttr; h != nil && rt.bound[n.Key] != nil {
+		h(rt.bound[n.Key], attr, raw)
+	}
 	switch attr {
 	case "visible":
 		c.Visible = raw == "true"
@@ -374,6 +377,11 @@ func (c *Control) Get(attr string) (string, bool) {
 		return strconv.FormatBool(c.Enabled), true
 	case "readonly":
 		return strconv.FormatBool(c.ReadOnly), true
+	}
+	if h := vocabulary[n.Kind].getAttr; h != nil && rt.bound[n.Key] != nil {
+		if v, ok := h(rt.bound[n.Key], attr); ok {
+			return v, true
+		}
 	}
 	if v, ok := n.attrs[attr]; ok {
 		if v.Ref {

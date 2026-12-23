@@ -3,6 +3,7 @@ package sform
 import (
 	_ "embed"
 	"reflect"
+	"strconv"
 	"strings"
 )
 
@@ -65,6 +66,17 @@ func init() {
 			return &binding{ctl: &t.Control, check: &t.Down}
 		},
 		init: func(b *binding, n *Node, s staticState) { *b.check = s.boolProp(n, "down", false) },
+		setAttr: func(b *binding, attr, raw string) {
+			if attr == "down" {
+				*b.check = raw == "true"
+			}
+		},
+		getAttr: func(b *binding, attr string) (string, bool) {
+			if attr == "down" {
+				return strconv.FormatBool(*b.check), true
+			}
+			return "", false
+		},
 		press: func(rt *Runtime, n *Node, b *binding) {
 			if n.attrs["toggle"].Raw == "true" {
 				*b.check = !*b.check

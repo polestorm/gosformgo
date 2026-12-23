@@ -648,3 +648,36 @@ func TestProgramFieldMessagesAndDestroy(t *testing.T) {
 		t.Errorf("the row should stay in editing with the message at the cell:\n%s", page)
 	}
 }
+
+// Tekst i znaczenie komórki paska stanu zmienione przez Window.Set widać w oknie, a Get oddaje to, co pasek
+// pokazuje (zgłoszenie SLOGIC, 2026-12-23: napis niemodalny w slogic przez pasek stanu).
+// REQ: CTL-047
+func TestProgramSetsStatusCell(t *testing.T) {
+	const form = `<form name="Cards">
+  <buttons><button name="Save" caption="Zapisz" onclick="SaveClick"/></buttons>
+  <status><cell name="Info" var="text tone"/></status>
+</form>`
+	var got []any
+	p := &scripted{listens: map[string][]Listen{"Cards": {{"Save", "click"}}}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		if err := w.Set("Info", "text", "Zapisano"); err != nil {
+			return err
+		}
+		if err := w.Set("Info", "tone", "success"); err != nil {
+			return err
+		}
+		text, _ := w.Get("Info", "text")
+		tone, _ := w.Get("Info", "tone")
+		got = append(got, text, tone)
+		return nil
+	}
+	c, _ := startProgram(t, p, form)
+	c.send("click", "Save", nil)
+	page := c.page()
+	if !strings.Contains(page, `class="sf-status-cell sf-tone-success" data-sf-node="Info">Zapisano</span>`) {
+		t.Errorf("the status cell should show the text and tone set by the program:\n%s", page)
+	}
+	if len(got) != 2 || got[0] != "Zapisano" || got[1] != "success" {
+		t.Errorf("Get should give what the bar shows: %v", got)
+	}
+}

@@ -183,3 +183,30 @@ func TestVarInVocabularyAndContract(t *testing.T) {
 		t.Errorf("variable attributes in the contract: %v", got)
 	}
 }
+
+// Atrybut, którego kopię trzyma pole programu, zmieniony przez Set zmienia to pole, a Get oddaje pole.
+// REQ: CTL-047
+func TestSetFollowsProgramCopy(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><toolbar><tool name="Bold" caption="Pogrubienie" icon="edit" toggle="true" var="down"/></toolbar>
+  <status><cell name="Info" text="Gotowe" var="text"/></status></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &struct {
+		Bold ToolButton
+		Info StatusCell
+	}{}
+	if _, err := Bind(form, target); err != nil {
+		t.Fatal(err)
+	}
+	if err := target.Bold.Set("down", true); err != nil || !target.Bold.Down {
+		t.Errorf("Set down should press the tool: %v %v", err, target.Bold.Down)
+	}
+	target.Info.Text = "Zapisano" // program w Go zmienia pole wprost
+	if v, _ := target.Info.Get("text"); v != "Zapisano" {
+		t.Errorf("Get should give the field the bar draws, got %q", v)
+	}
+	if err := target.Info.Set("text", "Błąd zapisu"); err != nil || target.Info.Text != "Błąd zapisu" {
+		t.Errorf("Set text should change the field: %v %q", err, target.Info.Text)
+	}
+}

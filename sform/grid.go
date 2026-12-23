@@ -185,6 +185,13 @@ func init() {
 			st.editing, st.pending = -1, -1
 			st.pageSize, _ = strconv.Atoi(n.attrs["pagesize"].Raw)
 		},
+		setAttr: func(b *binding, attr, raw string) {
+			if attr == "pagesize" { // nowa wielkość strony liczy strony od początku
+				st := b.ext.(gridBinding).state()
+				st.pageSize, _ = strconv.Atoi(raw)
+				st.page = 1
+			}
+		},
 		accept: acceptGrid,
 		event:  gridEvent,
 		attach: attachGrid,

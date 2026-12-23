@@ -115,8 +115,13 @@ type element struct {
 	bindField func(field reflect.Value, name string, c Contract) (*binding, string)
 	fieldType func(c Contract, name string) string // typ pola w szkielecie, gdy nie wynika z goType
 	init      func(b *binding, n *Node, s staticState)
-	attach    func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
-	valid     func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
+	// Atrybut, którego kopię init kładzie w polu programu (tekst komórki paska, wciśnięcie przycisku paska):
+	// setAttr przenosi tam zmianę z Control.Set, a getAttr oddaje Control.Get to, co pole trzyma teraz, bo
+	// program w Go zmienia pole wprost.
+	setAttr func(b *binding, attr, raw string)
+	getAttr func(b *binding, attr string) (string, bool)
+	attach  func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
+	valid   func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
 	// Sprawdzanie wartości: problem dostaje niepusty zapis wartości, empty mówi o wartości, która nie jest
 	// tekstem, a complete o elemencie złożonym (tabela) przed przyciskiem domyślnym.
 	problem  func(rt *Runtime, n *Node, value string) string
