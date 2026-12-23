@@ -119,14 +119,24 @@ type dataSchema struct {
 	n     int
 }
 
-// named dopisuje typ złożony z atrybutem name (wymaganym, gdy named) albo zwraca już zapisany o tym opisie.
-func (g *dataSchema) named(key, body string) string {
+// intern daje nazwę typu o opisie key: zapisaną wcześniej albo nową (fresh), którą wywołujący dopisuje do
+// schematu. Nazwa powstaje przed opisem, więc typ może odwołać się do siebie (wiersz drzewa).
+func (g *dataSchema) intern(key string) (name string, fresh bool) {
 	if name, ok := g.seen[key]; ok {
-		return name
+		return name, false
 	}
 	g.n++
-	name := fmt.Sprintf("t%d", g.n)
+	name = fmt.Sprintf("t%d", g.n)
 	g.seen[key] = name
+	return name, true
+}
+
+// named dopisuje typ złożony z atrybutem name (wymaganym, gdy named) albo zwraca już zapisany o tym opisie.
+func (g *dataSchema) named(key, body string) string {
+	name, fresh := g.intern(key)
+	if !fresh {
+		return name
+	}
 	fmt.Fprintf(&g.types, "  <xs:complexType name=\"%s\"%s\n  </xs:complexType>\n", name, body)
 	return name
 }
@@ -230,13 +240,10 @@ func (g *dataSchema) typeOf(t reflect.Type, enum []string) string {
 
 // enumText to typ prosty z wartościami pozycji, dla <item> bez atrybutu name.
 func (g *dataSchema) enumText(enum []string) string {
-	key := "enum " + strings.Join(enum, "\x00")
-	if name, ok := g.seen[key]; ok {
+	name, fresh := g.intern("enum " + strings.Join(enum, "\x00"))
+	if !fresh {
 		return name
 	}
-	g.n++
-	name := fmt.Sprintf("t%d", g.n)
-	g.seen[key] = name
 	var b strings.Builder
 	for _, v := range enum {
 		b.WriteString(`<xs:enumeration value="` + escapeAttr(v) + `"/>`)
@@ -262,13 +269,10 @@ func (g *dataSchema) fields(t reflect.Type, skip int) string {
 
 // record to zapis: pola według nazw.
 func (g *dataSchema) record(t reflect.Type) string {
-	key := fmt.Sprintf("record %v", t)
-	if name, ok := g.seen[key]; ok {
+	name, fresh := g.intern(fmt.Sprintf("record %v", t))
+	if !fresh {
 		return name
 	}
-	g.n++
-	name := fmt.Sprintf("t%d", g.n)
-	g.seen[key] = name
 	fmt.Fprintf(&g.types, "  <xs:complexType name=\"%s\">\n    <xs:sequence>%s</xs:sequence>\n    <xs:attribute name=\"name\" type=\"xs:string\"/>\n  </xs:complexType>\n", name, g.fields(t, -1))
 	return name
 }
@@ -277,14 +281,9 @@ func (g *dataSchema) record(t reflect.Type) string {
 func (g *dataSchema) rows(rec reflect.Type, parent int) string {
 	var row string
 	if parent >= 0 {
-		key := fmt.Sprintf("tree row %v", rec)
-		if name, ok := g.seen[key]; ok {
-			row = name
-		} else {
+		var fresh bool
+		if row, fresh = g.intern(fmt.Sprintf("tree row %v", rec)); fresh {
 			// Typ wiersza drzewa odwołuje się do siebie: nazwa jest znana, zanim powstanie jego opis.
-			g.n++
-			row = fmt.Sprintf("t%d", g.n)
-			g.seen[key] = row
 			fmt.Fprintf(&g.types, "  <xs:complexType name=\"%s\">\n    <xs:sequence>%s<xs:element name=\"row\" type=\"d:%s\" minOccurs=\"0\" maxOccurs=\"unbounded\"/></xs:sequence>\n  </xs:complexType>\n", row, g.fields(rec, parent), row)
 		}
 	} else {

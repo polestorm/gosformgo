@@ -45,7 +45,7 @@ func init() {
 		flow:     true, control: true, leaf: true, noCell: true,
 		check:  checkMatrix,
 		goType: reflect.TypeFor[Matrix](),
-		bind:   func(field any) *binding { p := field.(*Matrix); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Matrix],
 		attach: func(_ *Runtime, n *Node, b *binding) {
 			b.ext.(*Matrix).level = func(row, col string) string {
 				if c, ok := readMatrix(n).cell(row, col); ok {
@@ -290,11 +290,7 @@ func inputMatrix(r *renderer, ct control) {
 	head := func(it Item) {
 		r.tag("th")
 		r.esc(it.Caption)
-		if it.Hint != "" {
-			r.tag("span", a("class", "sf-item-hint"))
-			r.esc(it.Hint)
-			r.end("span")
-		}
+		r.itemHint(it)
 		r.end("th")
 	}
 	for _, it := range g.cols {

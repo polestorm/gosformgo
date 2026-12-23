@@ -47,7 +47,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
 		flow:  true, leaf: true, css: historyCSS,
 		goType: reflect.TypeFor[History](),
-		bind:   func(field any) *binding { p := field.(*History); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[History],
 		preview: func(p *previewer, _ *Node) any {
 			day := time.Date(p.now.Year(), p.now.Month(), p.now.Day(), 9, 40, 0, 0, time.Local)
 			return &History{Entries: []Entry{
@@ -61,10 +61,7 @@ func init() {
 }
 
 func renderHistory(r *renderer, n *Node, _ ctx) {
-	var entries []Entry
-	if rt, ok := r.st.(*Runtime); ok {
-		entries = slices.Clone(rt.bound[n.Key].ext.(*History).Entries)
-	}
+	entries := slices.Clone(of[History](r.st, n).Entries)
 	slices.Reverse(entries)
 	r.partBox(n, "sf-history", r.id(n), r.message("history"))
 	if len(entries) == 0 {
@@ -159,10 +156,7 @@ func (r *renderer) change(c Change) {
 
 // textHistory: wpisy od najnowszego, pogrupowane w dni; starsze zwinięte jak na stronie.
 func textHistory(t *texter, n *Node, w int, c textCtx) block {
-	var entries []Entry
-	if rt, ok := t.st.(*Runtime); ok {
-		entries = slices.Clone(rt.bound[n.Key].ext.(*History).Entries)
-	}
+	entries := slices.Clone(of[History](t.st, n).Entries)
 	slices.Reverse(entries)
 	var out block
 	if len(entries) == 0 {

@@ -42,7 +42,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "onopen": event}),
 		flow:  true, leaf: true, css: tilesCSS,
 		goType: reflect.TypeFor[Tiles](),
-		bind:   func(field any) *binding { p := field.(*Tiles); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Tiles],
 		preview: func(*previewer, *Node) any {
 			return &Tiles{Items: []Tile{
 				{Caption: "Open nonconformities", Value: "12", Trend: "up", Note: "3 more than in November", Tone: "warning"},
@@ -62,13 +62,6 @@ func init() {
 	})
 }
 
-func tilesOf(st state, n *Node) []Tile {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Tiles).Items
-	}
-	return nil
-}
-
 // trendGlyph to strzałka kierunku zmiany w zestawie znaków odbiorcy.
 func trendGlyph(trend string, g *glyphs) string {
 	switch trend {
@@ -81,7 +74,7 @@ func trendGlyph(trend string, g *glyphs) string {
 }
 
 func renderTiles(r *renderer, n *Node, c ctx) {
-	items := tilesOf(r.st, n)
+	items := of[Tiles](r.st, n).Items
 	_, opens := n.attrs["onopen"]
 	enabled := r.partOpen(n, c, "sf-tiles", "tiles")
 	r.tag("ul")
@@ -128,7 +121,7 @@ func renderTiles(r *renderer, n *Node, c ctx) {
 // textTiles: kafelek w wierszu: nazwa, wartość z jednostką i strzałką, objaśnienie w nawiasie.
 func textTiles(t *texter, n *Node, w int, c textCtx) block {
 	var out block
-	for _, x := range tilesOf(t.st, n) {
+	for _, x := range of[Tiles](t.st, n).Items {
 		line := x.Caption + ": " + strings.TrimSpace(x.Value+" "+x.Unit)
 		if g := trendGlyph(x.Trend, t.g); g != "" {
 			line += " " + g

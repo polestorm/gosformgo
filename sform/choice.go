@@ -166,6 +166,42 @@ func acceptChoice(rt *Runtime, n *Node, b *binding, values map[string]any, seen 
 	return []change{{n: n, row: -1}}
 }
 
+// renderChecks rysuje pozycje wyboru jako pola: przełączniki (radio, jedna wartość) albo pola wyboru (wiele
+// wartości, data-sf-multi). Obudowa, pozycje i podpowiedzi są wspólne; różni się rola grupy i to, co zaznaczone.
+func (r *renderer) renderChecks(ct control, items []Item, radio bool, checked func(Item) bool) {
+	n := ct.n
+	_, hasLabel := r.st.textProp(n, "caption")
+	role, kind := "group", "checkbox"
+	if radio {
+		role, kind = "radiogroup", "radio"
+	}
+	r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", role),
+		when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
+		opt("aria-describedby", ct.describedBy()))
+	r.b.WriteString("\n")
+	for i, it := range items {
+		r.tag("label", a("class", "sf-check"))
+		r.tag("input", a("type", kind), a("id", ct.id+"-"+strconv.Itoa(i)), when(radio, a("name", ct.key)),
+			when(ct.named, a("data-sf-value", ct.key)), when(!radio, a("data-sf-multi", "")), a("value", it.Value),
+			on("checked", checked(it)), on("required", radio && r.lit(n, "required") == "true"),
+			on("disabled", ct.readonly || !ct.enabled || it.Disabled), opt("data-update", r.lit(n, "update")))
+		r.b.WriteString(" ")
+		r.esc(it.Caption)
+		r.itemHint(it)
+		r.end("label")
+	}
+	r.end("div")
+}
+
+// itemHint pisze podpowiedź pozycji listy za jej podpisem, gdy pozycja ją ma.
+func (r *renderer) itemHint(it Item) {
+	if it.Hint != "" {
+		r.b.WriteString(` <span class="sf-item-hint">`)
+		r.esc(it.Hint)
+		r.b.WriteString(`</span>`)
+	}
+}
+
 func inputChoice(r *renderer, ct control) {
 	n := ct.n
 	value := ct.value
@@ -176,51 +212,11 @@ func inputChoice(r *renderer, ct control) {
 		for _, v := range strings.Split(value, "\n") {
 			chosen[v] = true
 		}
-		_, hasLabel := r.st.textProp(n, "caption")
-		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "group"),
-			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
-			opt("aria-describedby", ct.describedBy()))
-		r.b.WriteString("\n")
-		for i, it := range items {
-			r.tag("label", a("class", "sf-check"))
-			r.tag("input", a("type", "checkbox"), a("id", ct.id+"-"+strconv.Itoa(i)),
-				when(ct.named, a("data-sf-value", ct.key)), a("data-sf-multi", ""), a("value", it.Value),
-				on("checked", chosen[it.Value]), on("disabled", ct.readonly || !ct.enabled || it.Disabled),
-				opt("data-update", r.lit(n, "update")))
-			r.b.WriteString(" ")
-			r.esc(it.Caption)
-			if it.Hint != "" {
-				r.b.WriteString(` <span class="sf-item-hint">`)
-				r.esc(it.Hint)
-				r.b.WriteString(`</span>`)
-			}
-			r.end("label")
-		}
-		r.end("div")
+		r.renderChecks(ct, items, false, func(it Item) bool { return chosen[it.Value] })
 		return
 	}
 	if as == "radio" {
-		_, hasLabel := r.st.textProp(n, "caption")
-		r.tag("div", a("class", "sf-radios"), a("id", ct.id), a("role", "radiogroup"),
-			when(hasLabel, a("aria-labelledby", ct.id+"-label")), opt("aria-label", ct.aria),
-			opt("aria-describedby", ct.describedBy()))
-		r.b.WriteString("\n")
-		for i, it := range items {
-			r.tag("label", a("class", "sf-check"))
-			r.tag("input", a("type", "radio"), a("id", ct.id+"-"+strconv.Itoa(i)), a("name", ct.key),
-				when(ct.named, a("data-sf-value", ct.key)), a("value", it.Value),
-				on("checked", it.Value == value), on("required", r.lit(n, "required") == "true"),
-				on("disabled", ct.readonly || !ct.enabled || it.Disabled), opt("data-update", r.lit(n, "update")))
-			r.b.WriteString(" ")
-			r.esc(it.Caption)
-			if it.Hint != "" {
-				r.b.WriteString(` <span class="sf-item-hint">`)
-				r.esc(it.Hint)
-				r.b.WriteString(`</span>`)
-			}
-			r.end("label")
-		}
-		r.end("div")
+		r.renderChecks(ct, items, true, func(it Item) bool { return it.Value == value })
 		return
 	}
 	if as == "slider" && r.choiceSlider(ct, items) {

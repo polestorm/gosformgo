@@ -117,12 +117,8 @@ func init() {
 
 func bindCalendar(field reflect.Value, name string, c Contract) (*binding, string) {
 	want := columnNames(c, name)
-	missing := fmt.Sprintf("missing field: %s sform.Calendar[R], where the record struct R has a time.Time field tagged `sform:\"date\"` and the fields: %s",
-		name, strings.Join(want, ", "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	cal, ok := field.Addr().Interface().(calendarBinding)
+	missing := missingField(name, "Calendar[R]", "a time.Time field tagged `sform:\"date\"` and the fields: "+strings.Join(want, ", "))
+	cal, ok := boundField[calendarBinding](field)
 	if !ok {
 		return nil, missing
 	}

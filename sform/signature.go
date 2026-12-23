@@ -102,7 +102,7 @@ func init() {
 		flow:  true, control: true, leaf: true, noCell: true,
 		refs:   covered,
 		goType: reflect.TypeFor[Signature](),
-		bind:   func(field any) *binding { p := field.(*Signature); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Signature],
 		attach: func(rt *Runtime, n *Node, b *binding) {
 			p := b.ext.(*Signature)
 			p.rt, p.parts = rt, covered(n)
@@ -126,10 +126,7 @@ func init() {
 
 func inputSignature(r *renderer, ct control) {
 	n := ct.n
-	s := &Signature{}
-	if rt, ok := r.st.(*Runtime); ok {
-		s = rt.bound[n.Key].ext.(*Signature)
-	}
+	s := of[Signature](r.st, n)
 	changes := s.Changes()
 	signed, valid := s.By != "", s.By != "" && len(changes) == 0
 	usable := ct.enabled && !ct.readonly && !valid
@@ -189,10 +186,7 @@ func inputSignature(r *renderer, ct control) {
 // textSignature: znaczenie podpisu, a pod nim kto i kiedy podpisał, dlaczego podpis jest nieważny albo przycisk.
 func textSignature(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
-	s := &Signature{}
-	if rt, ok := t.st.(*Runtime); ok {
-		s = rt.bound[n.Key].ext.(*Signature)
-	}
+	s := of[Signature](t.st, n)
 	changes := s.Changes()
 	signed, valid := s.By != "", s.By != "" && len(changes) == 0
 	meaning := s.Meaning

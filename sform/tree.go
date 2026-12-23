@@ -284,10 +284,7 @@ func fillTree(t treeBinding, nodes []*Node) {
 func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
 	if !hasGrid(c, name) { // węzły w pliku: zapisem jest TreeNode
 		missing := "missing field: " + name + " sform.Tree[sform.TreeNode], for the nodes the form file lists"
-		if !field.IsValid() || !field.CanAddr() {
-			return nil, missing
-		}
-		t, ok := field.Addr().Interface().(*Tree[TreeNode])
+		t, ok := boundField[*Tree[TreeNode]](field)
 		if !ok {
 			return nil, missing
 		}
@@ -295,12 +292,8 @@ func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
 		return &binding{ctl: &t.Control, ext: t}, ""
 	}
 	want := columnNames(c, name)
-	missing := fmt.Sprintf("missing field: %s sform.Tree[R], where the record struct R has a field tagged `sform:\"key\"`, a field of the same type tagged `sform:\"parent\"` and the fields: %s",
-		name, strings.Join(want, ", "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	t, ok := field.Addr().Interface().(treeBinding)
+	missing := missingField(name, "Tree[R]", "a field tagged `sform:\"key\"`, a field of the same type tagged `sform:\"parent\"` and the fields: "+strings.Join(want, ", "))
+	t, ok := boundField[treeBinding](field)
 	if !ok {
 		return nil, missing
 	}

@@ -55,7 +55,7 @@ func init() {
 		flow:  true, control: true, leaf: true, noCell: true,
 		check:  checkAccept,
 		goType: reflect.TypeFor[Files](),
-		bind:   func(field any) *binding { p := field.(*Files); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Files],
 		upload: uploadToFiles,
 		said: func(_ *Runtime, _ *Node, b *binding) (SnapshotField, bool) {
 			return saidFiles(b.ext.(*Files).Items), true
@@ -130,18 +130,13 @@ func filesEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		return
 	}
 	p.Items = append(p.Items[:i:i], p.Items[i+1:]...)
-	if h, ok := n.attrs["onchange"]; ok {
-		rt.method(h.Raw).Call(nil)
-	}
+	callOn(rt, n, "onchange")
 }
 
 func inputFiles(r *renderer, ct control) {
 	n := ct.n
 	loc := r.st.loc()
-	var items []Attachment
-	if rt, ok := r.st.(*Runtime); ok {
-		items = rt.bound[n.Key].ext.(*Files).Items
-	}
+	items := of[Files](r.st, n).Items
 	usable := ct.enabled && !ct.readonly
 	r.snap.clickable[n.Key] = usable
 	r.tag("div", a("class", "sf-files"), a("id", ct.id), a("role", "group"), opt("aria-label", ct.aria),
@@ -185,10 +180,7 @@ func inputFiles(r *renderer, ct control) {
 
 // textFiles: pliki na liście, każdy z rozmiarem, a pod nimi przycisk dodawania.
 func textFiles(t *texter, ct control, w int, c textCtx) block {
-	var items []Attachment
-	if rt, ok := t.st.(*Runtime); ok {
-		items = rt.bound[ct.n.Key].ext.(*Files).Items
-	}
+	items := of[Files](t.st, ct.n).Items
 	usable := ct.enabled && !ct.readonly
 	var out block
 	for i, f := range items {

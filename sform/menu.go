@@ -45,7 +45,7 @@ func init() {
 		children:      []string{"submenu", "menuitem", "separator"},
 		container:     true,
 		goType:        reflect.TypeFor[Panel](),
-		bind:          func(field any) *binding { return &binding{ctl: &field.(*Panel).Control} },
+		bind:          bindCtl[Panel],
 	})
 	register("menuitem", &element{
 		doc: "A command of the menu; it works like a button.",
@@ -65,7 +65,7 @@ func init() {
 			}
 		},
 		goType: reflect.TypeFor[MenuItem](),
-		bind:   func(field any) *binding { return &binding{ctl: &field.(*MenuItem).Control} },
+		bind:   bindCtl[MenuItem],
 	})
 	register("separator", &element{attrs: map[string]attrSpec{},
 		doc: "A line that divides commands of a menu or tools of a toolbar into groups."})

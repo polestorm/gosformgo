@@ -463,11 +463,8 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 		}
 		want = append(want, col.Name+" "+cellType(col.Element))
 	}
-	missing := fmt.Sprintf("missing field: %s sform.Grid[R], where the row struct R has: %s", name, strings.Join(want, "; "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	tb, ok := field.Addr().Interface().(gridBinding)
+	missing := missingField(name, "Grid[R]", "the fields: "+strings.Join(want, "; "))
+	tb, ok := boundField[gridBinding](field)
 	if !ok {
 		return nil, missing
 	}

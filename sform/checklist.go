@@ -45,7 +45,7 @@ func init() {
 		flow:     true, control: true, leaf: true, noCell: true,
 		check:  checkChecklist,
 		goType: reflect.TypeFor[Checklist](),
-		bind:   func(field any) *binding { p := field.(*Checklist); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Checklist],
 		accept: acceptChecklist,
 		// Braki wytyka dopiero przycisk domyślny: w połowie listy komunikat „brakuje 20 odpowiedzi” tylko by
 		// przeszkadzał. Wytknięte, są liczone na bieżąco, aż znikną.
@@ -323,10 +323,7 @@ func inputChecklist(r *renderer, ct control) {
 // textChecklist: każde pytanie, pod nim odpowiedzi do wyboru w wierszu i komentarz, na końcu licznik odpowiedzi.
 func textChecklist(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
-	var got map[string]Answer
-	if rt, ok := t.st.(*Runtime); ok {
-		got = rt.bound[n.Key].ext.(*Checklist).Answers
-	}
+	got := of[Checklist](t.st, n).Answers
 	usable := ct.enabled && !ct.readonly
 	var out block
 	asked, done := 0, 0

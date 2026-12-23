@@ -33,7 +33,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "as": enum("inline", "split")}),
 		flow:  true, leaf: true, css: diffCSS,
 		goType: reflect.TypeFor[Diff](),
-		bind:   func(field any) *binding { p := field.(*Diff); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Diff],
 		preview: func(*previewer, *Node) any {
 			return &Diff{
 				Old: "The quality inspector takes a sample once a shift and writes the result on the measurement sheet.",
@@ -185,15 +185,8 @@ func tidyDiff(ops []diffOp) []diffOp {
 	return merged
 }
 
-func diffOf(st state, n *Node) *Diff {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Diff)
-	}
-	return &Diff{}
-}
-
 func renderDiff(r *renderer, n *Node, _ ctx) {
-	d := diffOf(r.st, n)
+	d := of[Diff](r.st, n)
 	split := r.lit(n, "as") == "split"
 	r.partBox(n, "sf-diff", r.id(n), r.message("diff"))
 	if d.Old == d.New {
@@ -247,7 +240,7 @@ func renderDiff(r *renderer, n *Node, _ ctx) {
 
 // textDiff: usunięte w [-…-], wstawione w {+…+}, jak w narzędziach do porównywania tekstu.
 func textDiff(t *texter, n *Node, w int, c textCtx) block {
-	d := diffOf(t.st, n)
+	d := of[Diff](t.st, n)
 	var out block
 	if d.Old == d.New {
 		out = block{t.cut(t.msg("no-diff"), w)}

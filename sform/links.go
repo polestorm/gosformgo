@@ -42,7 +42,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "onopen": event, "onadd": event}),
 		flow:  true, leaf: true, css: linksCSS,
 		goType: reflect.TypeFor[Links](),
-		bind:   func(field any) *binding { p := field.(*Links); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Links],
 		preview: func(*previewer, *Node) any {
 			return &Links{Items: []Link{
 				{Kind: "Cause", Number: "NC-2026-014", Title: "Housing cracked in the drop test", State: "Closed", Tone: "success"},
@@ -53,13 +53,6 @@ func init() {
 		event:  linksEvent,
 		render: renderLinks, drawText: textLinks,
 	})
-}
-
-func linksOf(st state, n *Node) []Link {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Links).Items
-	}
-	return nil
 }
 
 // linksEvent: open:<numer> otwiera zapis, add prosi o nowe powiązanie.
@@ -77,7 +70,7 @@ func linksEvent(rt *Runtime, n *Node, b *binding, arg string) {
 }
 
 func renderLinks(r *renderer, n *Node, c ctx) {
-	items := linksOf(r.st, n)
+	items := of[Links](r.st, n).Items
 	_, opens := n.attrs["onopen"]
 	_, adds := n.attrs["onadd"]
 	enabled := r.partOpen(n, c, "sf-links", "links")
@@ -132,7 +125,7 @@ func (r *renderer) linkParts(l Link) {
 
 // textLinks: zapis w wierszu, rodzaj powiązania przed nim, stan w nawiasach kwadratowych.
 func textLinks(t *texter, n *Node, w int, c textCtx) block {
-	items := linksOf(t.st, n)
+	items := of[Links](t.st, n).Items
 	var out block
 	if len(items) == 0 {
 		out = block{t.cut(t.msg("no-links"), w)}

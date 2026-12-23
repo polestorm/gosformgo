@@ -43,7 +43,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef, "onadd": event, "onresolve": event}),
 		flow:  true, leaf: true, css: commentsCSS,
 		goType: reflect.TypeFor[Comments](),
-		bind:   func(field any) *binding { p := field.(*Comments); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Comments],
 		preview: func(p *previewer, _ *Node) any {
 			at := func(day, hour int) time.Time {
 				y, m, d := p.now.Date()
@@ -81,15 +81,8 @@ func init() {
 	})
 }
 
-func commentsOf(st state, n *Node) *Comments {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Comments)
-	}
-	return &Comments{}
-}
-
 func renderComments(r *renderer, n *Node, c ctx) {
-	cs := commentsOf(r.st, n)
+	cs := of[Comments](r.st, n)
 	_, adds := n.attrs["onadd"]
 	_, resolves := n.attrs["onresolve"]
 	enabled := r.partOpen(n, c, "sf-comments", "comments")
@@ -141,7 +134,7 @@ func renderComments(r *renderer, n *Node, c ctx) {
 
 // textComments: uwaga od kreski, nagłówek z autorem, czasem i stanem, treść wcięta.
 func textComments(t *texter, n *Node, w int, c textCtx) block {
-	cs := commentsOf(t.st, n)
+	cs := of[Comments](t.st, n)
 	var out block
 	if len(cs.Items) == 0 {
 		out = block{t.cut(t.msg("no-comments"), w)}

@@ -70,7 +70,7 @@ func init() {
 		attrs:  attrs(valueControl, map[string]attrSpec{"decimals": intLit}),
 		flow:   true, control: true, leaf: true, noCell: true,
 		goType: reflect.TypeFor[Measurements](),
-		bind:   func(field any) *binding { p := field.(*Measurements); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Measurements],
 		preview: func(*previewer, *Node) any {
 			d := func(s string) *Decimal { v, _ := ParseDecimal(s); return &v }
 			return &Measurements{Rows: []Measurement{
@@ -108,13 +108,6 @@ func init() {
 		label: func(*renderer, *Node) (labelMode, bool) { return labelGroup, true },
 		css:   measurementsCSS,
 	})
-}
-
-func measurementsOf(st state, n *Node) *Measurements {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Measurements)
-	}
-	return &Measurements{}
 }
 
 // measureProblem: wpisy, które nie są liczbą, zawsze; brakujące wyniki przy required, gdy wytknął je przycisk
@@ -247,7 +240,7 @@ func measureCount(m *Measurements, loc locale, g *glyphs) string {
 
 func inputMeasurements(r *renderer, ct control) {
 	n, loc := ct.n, r.st.loc()
-	m := measurementsOf(r.st, n)
+	m := of[Measurements](r.st, n)
 	usable := ct.enabled && !ct.readonly
 	r.snap.clickable[n.Key] = usable
 	sent := map[string]string{}
@@ -307,7 +300,7 @@ func inputMeasurements(r *renderer, ct control) {
 // textMeasurements: tabela jak na stronie, wynik z jednostką, pod nią licznik.
 func textMeasurements(t *texter, ct control, w int, _ textCtx) block {
 	n, loc := ct.n, t.st.loc()
-	m := measurementsOf(t.st, n)
+	m := of[Measurements](t.st, n)
 	head := []string{t.msg("measure-feature"), t.msg("measure-required"), t.msg("measure-result"), t.msg("measure-verdict")}
 	rows := make([][]string, len(m.Rows))
 	for i, row := range m.Rows {

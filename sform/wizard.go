@@ -55,7 +55,7 @@ func init() {
 		},
 		asserts: []AssertInfo{{Test: `count(page) >= 2`, Code: CodeMissingAttribute, Message: `a <wizard> needs at least two <page> elements`}},
 		goType:  reflect.TypeFor[Wizard](),
-		bind:    func(field any) *binding { p := field.(*Wizard); return &binding{ctl: &p.Control, ext: p} },
+		bind:    bindExt[Wizard],
 		preview: func(*previewer, *Node) any { return &Wizard{} },
 		event:   wizardEvent,
 		render:  renderWizard, drawText: textWizard, css: wizardCSS,
@@ -84,13 +84,6 @@ func wizardSteps(st state, n *Node) []*Node {
 		}
 	}
 	return out
-}
-
-func wizardOf(st state, n *Node) *Wizard {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Wizard)
-	}
-	return &Wizard{}
 }
 
 // current daje numer bieżącego kroku wśród widocznych; krok ukryty albo nieznany to pierwszy.
@@ -187,7 +180,7 @@ func wizardLink(st state, n *Node) WebLink {
 
 func renderWizard(r *renderer, n *Node, c ctx) {
 	steps := wizardSteps(r.st, n)
-	at := current(steps, wizardOf(r.st, n).Step)
+	at := current(steps, of[Wizard](r.st, n).Step)
 	enabled := r.st.boolProp(n, "enabled", true)
 	r.snap.clickable[n.Key] = c.shown && enabled
 	var items []Item
@@ -273,7 +266,7 @@ func renderWizard(r *renderer, n *Node, c ctx) {
 // textWizard: licznik i ścieżka etapów, tytuł i opis kroku, pola bieżącego kroku, stopka z przyciskami.
 func textWizard(t *texter, n *Node, w int, _ textCtx) block {
 	steps := wizardSteps(t.st, n)
-	at := current(steps, wizardOf(t.st, n).Step)
+	at := current(steps, of[Wizard](t.st, n).Step)
 	var items []Item
 	for _, s := range steps {
 		items = append(items, Item{Value: s.attrs["name"].Raw, Caption: t.text(s, "caption")})

@@ -42,7 +42,7 @@ func init() {
 			uniqueItems(p, n)
 		},
 		goType: reflect.TypeFor[Transfer](),
-		bind:   func(field any) *binding { p := field.(*Transfer); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Transfer],
 		empty:  func(b *binding) bool { return len(b.ext.(*Transfer).Values) == 0 },
 		need:   "required-item",
 		said: func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
@@ -141,15 +141,12 @@ func transferEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			p.Values[i] = it.Value
 		}
 	}
-	rt.changed(n)
+	callOn(rt, n, "onchange")
 }
 
 func inputTransfer(r *renderer, ct control) {
 	n, loc := ct.n, r.st.loc()
-	p := &Transfer{}
-	if rt, ok := r.st.(*Runtime); ok {
-		p = rt.bound[n.Key].ext.(*Transfer)
-	}
+	p := of[Transfer](r.st, n)
 	ordered := r.lit(n, "ordered") == "true"
 	chosen, available := p.split(r.st.items(n), ordered)
 	usable := ct.enabled && !ct.readonly
@@ -193,10 +190,7 @@ func inputTransfer(r *renderer, ct control) {
 
 // textTransfer: dwie ramki, „dostępne” i „wybrane”, obok siebie, gdy się mieszczą, inaczej jedna pod drugą.
 func textTransfer(t *texter, ct control, w int, c textCtx) block {
-	p := &Transfer{}
-	if rt, ok := t.st.(*Runtime); ok {
-		p = rt.bound[ct.n.Key].ext.(*Transfer)
-	}
+	p := of[Transfer](t.st, ct.n)
 	ordered := ct.n.attrs["ordered"].Raw == "true"
 	chosen, available := p.split(t.st.items(ct.n), ordered)
 	tall := max(len(chosen), len(available)) // oba panele mają tę samą wysokość, jak na stronie

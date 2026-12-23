@@ -46,7 +46,7 @@ func init() {
 		flow:  true, control: true, leaf: true, noCell: true,
 		check:  checkAccept,
 		goType: reflect.TypeFor[File](),
-		bind:   func(field any) *binding { p := field.(*File); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[File],
 		upload: uploadFile,
 		said: func(_ *Runtime, _ *Node, b *binding) (SnapshotField, bool) {
 			f := b.ext.(*File)

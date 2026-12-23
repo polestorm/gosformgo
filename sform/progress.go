@@ -64,7 +64,7 @@ func init() {
 		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
 		flow:  true, leaf: true, ownsState: true,
 		goType: reflect.TypeFor[Progress](),
-		bind:   func(field any) *binding { p := field.(*Progress); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Progress],
 		attach: func(rt *Runtime, n *Node, b *binding) {
 			b.ext.(*Progress).publish = func() { rt.publish(n) }
 		},

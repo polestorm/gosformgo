@@ -16,6 +16,10 @@
   Markdown editor reads a link label the CommonMark way everywhere: a label with an unescaped `[` is not a link
   definition, so such a line is now an ordinary paragraph. A lone CR in a note or in text drawn with characters
   ends the line, like CRLF.
+- Batch D: the "missing field" messages for a grid, lookup, calendar, tree and chart have one shape, `missing
+  field: Rows sform.Grid[R], where the struct R has the fields: …`; the rest is internal (one generic accessor
+  and binder for controls, one call of event procedures, one drawing of check boxes and radio buttons, one way of
+  naming types in the data schema). Radio buttons, check boxes and matrix headings write the item hint the same way.
 - `Control.Set` and `Window.Set` on an attribute the control keeps in a program field now change that field, so
   the window shows it: `text` and `tone` of a status cell, `down` of a toolbar button and `pagesize` of a grid;
   `Get` gives what the field holds (ADR 0043 point 11).

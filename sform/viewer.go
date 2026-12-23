@@ -78,7 +78,7 @@ func init() {
 		},
 		refTo:  []string{"files", "file"},
 		goType: reflect.TypeFor[Viewer](),
-		bind:   func(field any) *binding { p := field.(*Viewer); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Viewer],
 		attach: func(rt *Runtime, n *Node, b *binding) {
 			from, ok := n.attrs["from"]
 			if !ok {

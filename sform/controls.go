@@ -48,6 +48,25 @@ type binding struct {
 	set func(n *Node, raw string, loc locale) (changed, redraw bool)
 }
 
+// control daje Control z typu kontrolki, która go osadza; przez osadzenie metoda jest na każdym takim typie,
+// więc bindCtl i bindExt wiążą pole bez refleksji.
+func (c *Control) control() *Control { return c }
+
+// controlType to wskaźnik na typ kontrolki T z osadzonym Control.
+type controlType[T any] interface {
+	*T
+	control() *Control
+}
+
+// bindCtl wiąże pole kontrolki, która nie trzyma niczego poza Control.
+func bindCtl[T any, P controlType[T]](field any) *binding { return &binding{ctl: field.(P).control()} }
+
+// bindExt wiąże pole kontrolki, która trzyma własny stan: ext to samo pole.
+func bindExt[T any, P controlType[T]](field any) *binding {
+	p := field.(P)
+	return &binding{ctl: p.control(), ext: p}
+}
+
 // locale to język okna: od niego zależy zapis liczb i komunikaty biblioteki.
 type locale struct {
 	lang  string

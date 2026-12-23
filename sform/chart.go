@@ -2,7 +2,6 @@ package sform
 
 import (
 	_ "embed"
-	"fmt"
 	"reflect"
 	"strings"
 )
@@ -122,11 +121,8 @@ func bindChart(field reflect.Value, name string, c Contract) (*binding, string) 
 			want = append(want, col.Name+" (number)")
 		}
 	}
-	missing := fmt.Sprintf("missing field: %s sform.Chart[R], where the row struct R has: %s", name, strings.Join(want, "; "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	ch, ok := field.Addr().Interface().(chartBinding)
+	missing := missingField(name, "Chart[R]", "the fields: "+strings.Join(want, "; "))
+	ch, ok := boundField[chartBinding](field)
 	if !ok {
 		return nil, missing
 	}

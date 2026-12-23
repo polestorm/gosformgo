@@ -53,7 +53,7 @@ func init() {
 			uniqueItems(p, n)
 		},
 		goType: reflect.TypeFor[Lifecycle](),
-		bind:   func(field any) *binding { p := field.(*Lifecycle); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Lifecycle],
 		preview: func(_ *previewer, n *Node) any {
 			l := &Lifecycle{Moves: []Move{{Value: "approve", Caption: "Approve", Tone: "success"}, {Value: "return", Caption: "Send back", Tone: "danger"}}}
 			if items := staticItems(n); len(items) > 1 {
@@ -66,13 +66,6 @@ func init() {
 		event:  lifecycleEvent,
 		render: renderLifecycle, drawText: textLifecycle,
 	})
-}
-
-func lifecycleOf(st state, n *Node) *Lifecycle {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Lifecycle)
-	}
-	return &Lifecycle{}
 }
 
 // lifecycleEvent: move:<wartość> wybiera przejście, jeśli program je teraz dopuszcza.
@@ -88,7 +81,7 @@ func lifecycleEvent(rt *Runtime, n *Node, b *binding, arg string) {
 }
 
 func renderLifecycle(r *renderer, n *Node, c ctx) {
-	l := lifecycleOf(r.st, n)
+	l := of[Lifecycle](r.st, n)
 	_, enabled := r.clickable(n, c)
 	_, listens := n.attrs["onmove"]
 	hasLabel := r.partBox(n, "sf-lifecycle", "", r.message("lifecycle"))
@@ -112,7 +105,7 @@ func renderLifecycle(r *renderer, n *Node, c ctx) {
 
 // textLifecycle: etapy jak w <stages>, pod nimi przejścia w nawiasach kwadratowych.
 func textLifecycle(t *texter, n *Node, w int, c textCtx) block {
-	l := lifecycleOf(t.st, n)
+	l := of[Lifecycle](t.st, n)
 	out := t.stagePath(t.st.items(n), l.State, w)
 	var moves []string
 	for _, m := range l.Moves {

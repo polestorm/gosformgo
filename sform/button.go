@@ -29,7 +29,7 @@ func init() {
 			p.single(n, "cancel", "only one button can be the cancel one")
 		},
 		goType: reflect.TypeFor[Button](),
-		bind:   func(field any) *binding { return &binding{ctl: &field.(*Button).Control} },
+		bind:   bindCtl[Button],
 		render: renderButton, drawText: textButton,
 	})
 }

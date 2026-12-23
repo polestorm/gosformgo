@@ -2,7 +2,6 @@ package sform
 
 import (
 	_ "embed"
-	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -184,12 +183,8 @@ func bindLookup(field reflect.Value, name string, c Contract) (*binding, string)
 			}
 		}
 	}
-	missing := fmt.Sprintf("missing field: %s sform.Lookup[R], where the record struct R has the fields: %s (text, number, date or bool) and the field named by \"display\"",
-		name, strings.Join(want, ", "))
-	if !field.IsValid() || !field.CanAddr() {
-		return nil, missing
-	}
-	lb, ok := field.Addr().Interface().(lookupBinding)
+	missing := missingField(name, "Lookup[R]", "the fields: "+strings.Join(want, ", ")+" (text, number, date or bool) and the field named by \"display\"")
+	lb, ok := boundField[lookupBinding](field)
 	if !ok || lb.rowType().Kind() != reflect.Struct {
 		return nil, missing
 	}
@@ -243,11 +238,7 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	lb := b.ext.(lookupBinding)
 	st := lb.state()
 	verb, rest, _ := strings.Cut(arg, ":")
-	changed := func() {
-		if h, ok := n.attrs["onchange"]; ok {
-			rt.method(h.Raw).Call(nil)
-		}
-	}
+	changed := func() { callOn(rt, n, "onchange") }
 	switch verb {
 	case "find":
 		if len(rest) > 200 {

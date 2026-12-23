@@ -37,7 +37,7 @@ func init() {
 		check:   func(p *parser, n *Node) { uniqueItems(p, n) },
 		asserts: []AssertInfo{{Test: `count(item) = count(distinct-values(item/string(@value)))`, Code: CodeConflict, Message: `<item> value is repeated`}},
 		goType:  reflect.TypeFor[SortList](),
-		bind:    func(field any) *binding { p := field.(*SortList); return &binding{ctl: &p.Control, ext: p} },
+		bind:    bindExt[SortList],
 		init: func(b *binding, n *Node, _ staticState) {
 			if items := staticItems(n); len(items) > 0 {
 				b.ext.(*SortList).Items = items
@@ -49,7 +49,7 @@ func init() {
 			if m, ok := readMove(arg, p.Items); ok {
 				if items, changed := rearrange(p.Items, m); changed {
 					p.Items = items
-					rt.changed(n)
+					callOn(rt, n, "onchange")
 				}
 			}
 		},
@@ -78,13 +78,6 @@ func uniqueItems(p *parser, n *Node) map[string]bool {
 		seen[v] = true
 	}
 	return seen
-}
-
-// changed woła procedurę onchange elementu, który przyjmuje zmiany własnym zdarzeniem.
-func (rt *Runtime) changed(n *Node) {
-	if h, ok := n.attrs["onchange"]; ok {
-		rt.method(h.Raw).Call(nil)
-	}
 }
 
 // listMove to prośba strony: co zrobić z zaznaczonymi pozycjami. Pozycje podaje wartościami, nie numerami,
@@ -217,11 +210,7 @@ func (r *renderer) list(ct control, l listBox) {
 		} else {
 			r.esc(it.Caption)
 		}
-		if it.Hint != "" {
-			r.b.WriteString(` <span class="sf-item-hint">`)
-			r.esc(it.Hint)
-			r.b.WriteString(`</span>`)
-		}
+		r.itemHint(it)
 		r.b.WriteString("</span></li>\n")
 	}
 	r.end("ul")

@@ -2,6 +2,7 @@ package sform
 
 import (
 	"encoding/json"
+	"reflect"
 	"strconv"
 	"strings"
 )
@@ -9,6 +10,32 @@ import (
 // Części wspólne elementów, które pokazują listę od programu i wołają własne zdarzenia (powiązania, wskaźniki,
 // uwagi): obudowa z tytułem, napis pustej listy, przycisk zdarzenia elementu (data-sf-act) i wywołanie
 // procedury z atrybutu. Każdy następny taki element składa się z tych samych części.
+
+// of to wartość kontrolki n w oknie, a w podglądzie bez programu pusta wartość tego typu (nigdy nil), więc
+// rysowanie i tekst nie muszą sprawdzać, czy okno ma program.
+func of[T any](st state, n *Node) *T {
+	if rt, ok := st.(*Runtime); ok {
+		return rt.bound[n.Key].ext.(*T)
+	}
+	return new(T)
+}
+
+// boundField daje pole programu jako B (wskaźnik na pole albo interfejs elementu z wierszami); pole, którego nie
+// ma albo którego nie da się wskazać, daje false.
+func boundField[B any](field reflect.Value) (B, bool) {
+	var zero B
+	if !field.IsValid() || !field.CanAddr() {
+		return zero, false
+	}
+	b, ok := field.Addr().Interface().(B)
+	return b, ok
+}
+
+// missingField to komunikat dla programisty o polu elementu z wierszami, którego brak albo ma zły typ wiersza:
+// jeden kształt dla tabeli, listy z wyszukiwaniem, kalendarza, drzewa i wykresu; has mówi, czego wymaga R.
+func missingField(name, goType, has string) string {
+	return "missing field: " + name + " sform." + goType + ", where the struct R has " + has
+}
 
 // clickable czyta widoczność i dostępność elementu i zapisuje w obrazie strony, czy wolno przyjąć jego zdarzenia:
 // tylko gdy był pokazany, widoczny i dostępny. Każdy element ze zdarzeniami rysuje się przez to miejsce (albo przez

@@ -3,7 +3,9 @@ package sform
 import (
 	"encoding/json"
 	"html"
+	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -76,5 +78,19 @@ func TestLineEndings(t *testing.T) {
 	}
 	if got := clean("a\rb\r\nc\td"); got != "a\nb\nc d" {
 		t.Errorf("clean: %q", got)
+	}
+}
+
+// REQ: RUN-001
+// Pole elementu z wierszami, którego program nie ma, daje komunikat jednego kształtu: nazwa, typ i to, czego
+// wymaga struktura wiersza.
+func TestMissingFieldMessages(t *testing.T) {
+	for typ, bind := range map[string]func(reflect.Value, string, Contract) (*binding, string){
+		"Grid[R]": bindGrid, "Chart[R]": bindChart, "Calendar[R]": bindCalendar, "Lookup[R]": bindLookup,
+	} {
+		b, msg := bind(reflect.Value{}, "Rows", Contract{})
+		if b != nil || !strings.HasPrefix(msg, "missing field: Rows sform."+typ+", where the struct R has ") {
+			t.Errorf("%s: %q", typ, msg)
+		}
 	}
 }

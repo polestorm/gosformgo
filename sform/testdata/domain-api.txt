@@ -16,6 +16,7 @@ alignLeft
 alignRight
 attrSpec
 attrs
+bindExt
 binding
 block
 cellAlign
@@ -78,6 +79,7 @@ labelGroup
 labelMode
 locale
 locale.msg
+of
 on
 opt
 parser

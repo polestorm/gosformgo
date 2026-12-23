@@ -368,9 +368,7 @@ func (e gridEditor) cancelRow(row int) {
 	if e.rt.force != nil { // nil, zanim przyjdzie pierwsze zdarzenie ze strony
 		e.rt.force[e.n.Key] = true // strona pokazuje jeszcze to, co wpisał użytkownik
 	}
-	if h, ok := e.n.attrs["oncancel"]; ok {
-		e.rt.method(h.Raw).Call(nil)
-	}
+	callOn(e.rt, e.n, "oncancel")
 }
 
 // changing zapamiętuje wiersz sprzed pierwszej zmiany, gdy pola są otwarte przez cały czas.

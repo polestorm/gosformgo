@@ -43,7 +43,7 @@ func init() {
 		attrs:  attrs(valueControl, map[string]attrSpec{"steps": intLit}),
 		flow:   true, control: true, leaf: true, noCell: true,
 		goType: reflect.TypeFor[Causes](),
-		bind:   func(field any) *binding { p := field.(*Causes); return &binding{ctl: &p.Control, ext: p} },
+		bind:   bindExt[Causes],
 		preview: func(*previewer, *Node) any {
 			return &Causes{Problem: "Housing cracked in the drop test", Whys: []string{
 				"The wall is thinner than drawn at the corner",
@@ -81,13 +81,6 @@ func steps(n *Node) int {
 		return k
 	}
 	return 5
-}
-
-func causesOf(st state, n *Node) *Causes {
-	if rt, ok := st.(*Runtime); ok {
-		return rt.bound[n.Key].ext.(*Causes)
-	}
-	return &Causes{}
 }
 
 // asked to liczba pytań na stronie: odpowiedziane i jedno puste za nimi, najwyżej steps.
@@ -131,7 +124,7 @@ func acceptCauses(rt *Runtime, n *Node, b *binding, values map[string]any, seen 
 
 func inputCauses(r *renderer, ct control) {
 	n := ct.n
-	c := causesOf(r.st, n)
+	c := of[Causes](r.st, n)
 	r.snap.clickable[n.Key] = ct.enabled && !ct.readonly
 	count := asked(c, n)
 	root := len(c.Whys) - 1
@@ -185,7 +178,7 @@ func inputCauses(r *renderer, ct control) {
 // textCauses: problem, potem pytania z numerem i odpowiedzią; przyczyna źródłowa oznaczona w nawiasie.
 func textCauses(t *texter, ct control, w int, _ textCtx) block {
 	n := ct.n
-	c := causesOf(t.st, n)
+	c := of[Causes](t.st, n)
 	var out block
 	if c.Problem != "" {
 		out = append(out, wrap(t.msg("problem")+": "+c.Problem, w)...)
