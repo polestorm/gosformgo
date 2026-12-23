@@ -10,7 +10,7 @@ import (
 
 // Element <comments>: uwagi przeglądających (ADR 0056, „Dalej”): kto, kiedy, treść i czy uwaga jest załatwiona,
 // pod nimi pole nowej uwagi. Listę daje program; „Dodaj uwagę” woła onadd z tekstem w Comments.Draft (program
-// zapisuje uwagę i czyści szkic), „Oznacz jako załatwioną” woła onresolve z numerem w Comments.Chosen. Tak przegląd
+// zapisuje uwagę i czyści szkic), „Oznacz jako załatwioną” woła onresolve z pozycją uwagi (indeksem w Items) w Comments.Chosen. Tak przegląd
 // dokumentu albo zmiany zostawia ślad, kto co zgłosił i jak to zamknięto.
 
 //go:embed assets/comments.css

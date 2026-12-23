@@ -9,7 +9,7 @@ import (
 )
 
 // Element <links>: zapisy powiązane z bieżącym (ADR 0056 pkt 1). Listę daje program; kliknięcie zapisu woła
-// onopen z jego numerem w Links.Chosen, a przycisk „Dodaj powiązanie” (gdy jest onadd) woła onadd. Wyboru
+// onopen z jego pozycją na liście (indeksem w Items) w Links.Chosen, a przycisk „Dodaj powiązanie” (gdy jest onadd) woła onadd. Wyboru
 // zapisu do dodania kontrolka nie robi: program otwiera do tego własne okno albo listę wyboru.
 
 //go:embed assets/links.css
@@ -55,7 +55,7 @@ func init() {
 	})
 }
 
-// linksEvent: open:<numer> otwiera zapis, add prosi o nowe powiązanie.
+// linksEvent: open:<pozycja> otwiera zapis, add prosi o nowe powiązanie.
 func linksEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	l := b.ext.(*Links)
 	switch verb, i := actArg(arg, len(l.Items)); verb {

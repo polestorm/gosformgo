@@ -10,7 +10,7 @@ import (
 
 // Element <tiles>: wskaźniki na pulpicie (ADR 0056, „Dalej”): kafelki z nazwą, wartością, jednostką, kierunkiem
 // zmiany i krótkim objaśnieniem, z tonem. Wartości liczy program (liczba otwartych niezgodności, CAPA po
-// terminie); kliknięcie kafelka woła onopen z jego numerem w Tiles.Chosen, np. żeby otworzyć listę.
+// terminie); kliknięcie kafelka woła onopen z jego pozycją na liście (indeksem w Items) w Tiles.Chosen, np. żeby otworzyć listę.
 
 //go:embed assets/tiles.css
 var tilesCSS string

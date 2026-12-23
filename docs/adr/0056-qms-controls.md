@@ -18,8 +18,8 @@ w prawie każdym module, a z obecnych kontrolek nie da się tego dobrze złoży�
 ## Najpierw: wynikają wprost z normy
 
 1. **`<links>` — powiązania zapisów.** Lista zapisów połączonych z bieżącym: rodzaj, numer, tytuł i stan, każdy
-   z odnośnikiem do otwarcia. Dodawanie przez `<lookup>` z rodzajem powiązania („przyczyna”, „działanie”,
-   „zmiana”). Moduły: NC→CAPA→CHG, CMP→NC, RSK↔CHG, DOC↔TRN; śledzenie według ISO 13485 pkt 4.1.4, 8.3 i 8.5.
+   z odnośnikiem do otwarcia. Dodawanie z rodzajem powiązania („przyczyna”, „działanie”, „zmiana”); zapis
+   do dodania wybiera program (rozstrzygnięcie przy wdrożeniu, niżej). Moduły: NC→CAPA→CHG, CMP→NC, RSK↔CHG, DOC↔TRN; śledzenie według ISO 13485 pkt 4.1.4, 8.3 i 8.5.
    Dziś każde okno składa to od nowa z tabeli i przycisków.
 2. **`<lifecycle>` — obieg zapisu.** Bieżący stan, dozwolone przejścia jako przyciski („Do zatwierdzenia”,
    „Zamknij”) i pod spodem kto, kiedy i z jakim powodem zmienił stan. Przejścia podaje program (np. z goworkflowgo);
@@ -65,7 +65,8 @@ Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z pr
   terminie. Nie idzie z `as="time"` ani z `precision`. Dzień liczy zegar biblioteki, więc podgląd w testach jest
   stały, a w demo przykład „starzeje się” z dniami.
 - **`<links>`** dostaje listę od programu (`Links.Items`: rodzaj, numer, tytuł, stan, ton). Otwarcie zapisu woła
-  `onopen` z numerem w `Links.Chosen` (bez numeru wiersza w procedurze, żeby nie wiązać elementu z zasięgiem
+  `onopen` z pozycją zapisu na liście w `Links.Chosen` (indeks w `Links.Items` od 0; numer zapisu to
+  `Items[Chosen].Number`; bez numeru wiersza w procedurze, żeby nie wiązać elementu z zasięgiem
   wiersza tabeli); „Dodaj powiązanie” woła `onadd`, a wybór zapisu robi program (okno, lista wyboru).
 - **`<lifecycle>`**: etapy z pliku (`<item>`) albo od programu (`source`), bieżący w `Lifecycle.State`, przejścia
   dozwolone teraz w `Lifecycle.Moves`. Kliknięcie przejścia, którego program nie dopuszcza, nic nie robi. Powód
@@ -82,9 +83,9 @@ Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z pr
 - **Termin w kolumnie** tabeli: `duedays` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
   w polu (`dueText`).
 - **`<tiles>`**: wartość przychodzi od programu już jako tekst (program wie, jak ją zaokrąglić i czy to procent),
-  ton i kierunek zmiany (`up`, `down`) też; kliknięcie woła `onopen` z numerem w `Tiles.Chosen`.
+  ton i kierunek zmiany (`up`, `down`) też; kliknięcie woła `onopen` z pozycją kafelka w `Tiles.Chosen` (indeks w `Tiles.Items` od 0).
 - **`<comments>`**: szkic nowej uwagi w `Comments.Draft`; „Dodaj uwagę” woła `onadd` tylko z niepustym szkicem,
-  zapis uwagi (autor, czas) robi program. „Oznacz jako załatwioną” woła `onresolve` z numerem w `Comments.Chosen`.
+  zapis uwagi (autor, czas) robi program. „Oznacz jako załatwioną” woła `onresolve` z pozycją uwagi w `Comments.Chosen` (indeks od 0).
   Odpowiedzi na uwagi (wątki) na razie nie ma.
 - **`<causes>`** to tylko 5 × dlaczego: problem od programu, kolejne pytanie po odpowiedzi, `steps` od 2 do 20,
   ostatnia odpowiedź to przyczyna źródłowa (`Causes.Root`). Diagram Ishikawy (przyczyny w kategoriach) to osobny
