@@ -90,21 +90,11 @@ func writeSchema(w io.Writer, v11 bool) error {
 			b.WriteString("    " + schemaDoc(e.Doc) + "\n")
 		}
 		if len(e.Children) > 0 {
-			indent := "    "
-			if e.Root {
-				// Na końcu formularza może stać jego dokument danych (ADR 0061 pkt 16); sprawdza go schemat danych
-				// formularza (DataSchema) i ReadData, nie ten schemat.
-				b.WriteString("    <xs:sequence>\n")
-				indent = "      "
-			}
-			b.WriteString(indent + "<xs:choice minOccurs=\"0\" maxOccurs=\"unbounded\">\n")
+			b.WriteString("    <xs:choice minOccurs=\"0\" maxOccurs=\"unbounded\">\n")
 			for _, ch := range e.Children {
-				fmt.Fprintf(&b, "%s  <xs:element name=%q type=%q/>\n", indent, ch, ch+".type")
+				fmt.Fprintf(&b, "      <xs:element name=%q type=%q/>\n", ch, ch+".type")
 			}
-			b.WriteString(indent + "</xs:choice>\n")
-			if e.Root {
-				fmt.Fprintf(&b, "      <xs:any namespace=%q processContents=\"skip\" minOccurs=\"0\"/>\n    </xs:sequence>\n", DataNamespace)
-			}
+			b.WriteString("    </xs:choice>\n")
 		}
 		for _, a := range e.Attributes {
 			use := ""

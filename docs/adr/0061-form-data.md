@@ -1,6 +1,6 @@
 # 0061. Dane formularza w XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; punkty 16 (`<data>` w `<form>`) i 17 przyjęte i wdrożone.
+Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; pkt 17 przyjęty i wdrożony; `<data>` w `<form>` (pkt 16) wycofany 2026-12-23.
 
 ## Kontekst
 
@@ -32,8 +32,7 @@ Rozróżnienie, które z tego wyszło:
    - szablon i dane mogą kiedyś stać w jednym pliku (np. w przykładach, jako opcja), a wspólny zapis to ułatwia.
    Dodatkowo: schemat danych da się wygenerować z formularza, więc każda wartość jest sprawdzana w swoim typie
    (`xs:date`, `xs:decimal`, wartości pozycji wyboru); biblioteka standardowa Go czyta XML (K8).
-2. **[U] Szablon i dane osobno.** Docelowo dane to osobny plik. Opcja na później: element `<data>` w pliku formularza,
-   który zawiera dokument danych, żeby w przykładzie wszystko było w jednym miejscu. Wartości nie wpisujemy w atrybuty
+2. **[U] Szablon i dane osobno.** Dane to zawsze osobny plik (element `<data>` w pliku formularza wycofany, pkt 16). Wartości nie wpisujemy w atrybuty
    szablonu (`value`): element stały i wpisywany mają być rozdzielone, jak na dłoni.
 3. **[U] Dane nie powtarzają szablonu** (Michał, 2026-12-22). Dokument danych zna nazwy i wartości; rodzaj kontrolki i typ wartości bierze
    z formularza, jedynego źródła tego, co jest.
@@ -49,8 +48,7 @@ Rozróżnienie, które z tego wyszło:
 
 6. **[U] Plik danych to `*.sdata.xml`** (Michał, 2026-12-22). **[U] Przestrzeń nazw obejmuje tylko dane**: kontener
    `<data>` deklaruje ją jako domyślną, więc należą do niej `<value>` i to, co w środku (`<field>`, `<row>`), a nic
-   poza nim; ten sam zapis w osobnym pliku i jako element w pliku formularza, gdzie elementy szablonu zostają bez
-   przestrzeni nazw, a walidator sprawdza każdą część jej schematem. Atrybut `form` na `<data>` ma tylko osobny plik.
+   poza nim. Dokument danych to zawsze osobny plik (pkt 16).
    **[U]** (Michał, 2026-12-22) Adres przestrzeni: `urn:polestorm:sform:data` (nazwa, nie adres w sieci, niezależna od domeny).
 7. **[U] Pola tabeli, drzewa i wyboru zapisu** (Michał, 2026-12-22) jako `<field name="…">`, z tego samego powodu co `<value name>`:
    kolumny z obcych baz mają nazwy, które nie są nazwami elementów XML.
@@ -142,15 +140,12 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
 ## Do ustalenia
 
-16. `<data>` wewnątrz `<form>` (pkt 2 i 6): **[U] tak** (Michał, 2026-12-22), wdrożone tego dnia.
-    **[U] Jedno albo drugie** (Michał, 2026-12-22): formularz z własnym `<data>` i dane podane obok (osobny plik,
-    `Preview.Data`) to błąd `sform.conflict` w wierszu `<data>`, bez wybierania, które wygrywa. Szczegóły **[P]**:
-    `<data>` jest ostatnim elementem `<form>` (jak `<content>` na końcu danych), deklaruje swoją przestrzeń nazw
-    sam (`xmlns="urn:polestorm:sform:data"`) i nie ma atrybutu `form`; czyta go `ReadData` z numerami wierszy pliku
-    formularza; `Form.Data()` go zwraca, `Preview.Run` rysuje z niego, `sform check FORM` sprawdza go według
-    formularza; schemat formularza dopuszcza go na końcu przez `xs:any` z `processContents="skip"` (wartości
-    sprawdza schemat danych z `DataSchema`), a reguła „`<wizard>` jedyną treścią okna” go nie liczy. Galeria zostaje
-    przy osobnych plikach (pkt 8). Testy: `TestInlineData`, `TestSchemaAcceptsInlineData` (DATA-008).
+16. `<data>` wewnątrz `<form>` (pkt 2 i 6): przyjęte 2026-12-22 i wdrożone w 942dfd1, **[U] wycofane** (Michał,
+    2026-12-23): „wolę w tym miejscu przewidywalność kontra wygodę; każdy format niesie tylko jeden typ danych”.
+    Dwie drogi do tego samego to kolejne miejsce do decydowania, a zysk wygody jest mały. Patrząc na pliki, widać od
+    razu, czy są wartości: jest `Okno.sdata.xml` albo go nie ma. Plik formularza to tylko definicja, wartości są
+    zawsze w osobnym `*.sdata.xml`; z wycofaniem znika `Form.Data` i błąd `sform.conflict` dla pary „`<data>`
+    w formularzu i plik danych”. Wymaganie DATA-008 usunięte (numeru nie używamy ponownie);
 17. Zaczepy `preview` dla formularzy bez pliku danych (STUDIO, nowe formularze): **[U] wariant C** (Michał,
     2026-12-22). Wymyślanie zostaje, ale jako generator dokumentu danych: `Preview.SampleData` daje dane przykładowe,
     a `Preview.Run` bez `Data` najpierw je tworzy i rysuje z nich, więc podgląd ma jedną drogę, zawsze przez dane.

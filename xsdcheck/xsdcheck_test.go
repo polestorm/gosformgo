@@ -229,26 +229,3 @@ func TestDataSchema(t *testing.T) {
 		}
 	}
 }
-
-// Dokument danych na końcu <form> (ADR 0061 pkt 16) jest poprawny dla schematu formularza, także obok
-// <wizard>, który musi być jedyną kontrolką; dane przed kontrolkami schemat odrzuca, jak parser.
-// REQ: DATA-008
-func TestSchemaAcceptsInlineData(t *testing.T) {
-	good := `<form name="F">
-  <wizard name="W"><page name="P1" caption="1"><edit name="A"/></page><page name="P2" caption="2"/></wizard>
-  <data xmlns="urn:polestorm:sform:data"><value name="A">x</value></data>
-</form>`
-	if _, err := sform.Parse(strings.NewReader(good)); err != nil {
-		t.Fatal(err)
-	}
-	if errs := Check([]byte(good)); len(errs) > 0 {
-		t.Errorf("the schema refuses data at the end of the form: %v", errs)
-	}
-	bad := "<form name=\"F\">\n<data xmlns=\"urn:polestorm:sform:data\"/>\n<edit name=\"A\"/>\n</form>"
-	if _, err := sform.Parse(strings.NewReader(bad)); err == nil {
-		t.Error("the parser accepts data before the controls")
-	}
-	if errs := Check([]byte(bad)); len(errs) == 0 {
-		t.Error("the schema accepts data before the controls")
-	}
-}

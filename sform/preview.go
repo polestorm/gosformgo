@@ -54,16 +54,9 @@ func (Preview) Defaults(form *Form) map[string]bool {
 }
 
 // Run starts the form. It fails with a *BindError for a form that uses something a program cannot supply yet.
-// A form with its own <data> (Form.Data) runs on it; Data given as well is an error (sform.conflict).
 // Without Data the preview first makes up sample data (SampleData) and runs on it, so a preview always shows a
 // data document: the same one SampleData gives and Runtime.Data returns before any change.
 func (p Preview) Run(form *Form) (*Runtime, error) {
-	if form.data != nil {
-		if p.Data != nil {
-			return nil, Errors{{Code: CodeConflict, Line: form.dataLine, Message: "the form has its own <data>, and data was given too; keep the values in the form or in a separate file, not both"}}
-		}
-		p.Data = form.data
-	}
 	if p.Data == nil {
 		d, err := p.SampleData(form)
 		if err != nil {

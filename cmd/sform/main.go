@@ -15,7 +15,7 @@ import (
 )
 
 const usage = `usage:
-  sform check    FILE.sform.xml [DATA.sdata.xml]      validate the file and its <data>, or a data document against it
+  sform check    FILE.sform.xml [DATA.sdata.xml]      validate the file, and the data document against it
   sform data     [-o F.sdata.xml] FILE.sform.xml      print the data a preview makes up, as a data document
   sform dataschema [-o F.xsd] FILE.sform.xml          print the XML Schema 1.1 of the form's data documents
   sform schema   [-xsd11] [-o sform.xsd]              print the XML Schema of the format, for editors;
@@ -88,11 +88,6 @@ func run(cmd string, args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(out, "%s: ok\n", fs.Arg(1))
 			return nil
-		}
-		if form.Data() != nil { // dane w pliku formularza sprawdza się według niego samego
-			if _, err := (sform.Preview{}).Run(form); err != nil {
-				return fmt.Errorf("%s:\n%w", fs.Arg(0), err)
-			}
 		}
 		fmt.Fprintf(out, "%s: ok\n", fs.Arg(0))
 	case "data":

@@ -118,9 +118,6 @@ type Form struct {
 	Root     *Node
 	Contract Contract
 
-	data     *Data // dokument danych zapisany w pliku formularza (<data> na końcu <form>, ADR 0061 pkt 16)
-	dataLine int
-
 	byKey  map[string]*Node
 	order  []*Node         // wszystkie elementy w kolejności dokumentu
 	parent map[*Node]*Node // element nadrzędny; korzeń go nie ma
@@ -177,7 +174,6 @@ func Parse(r io.Reader) (*Form, error) {
 			p.element(root)
 			p.finish(root)
 			p.checkVars(root)
-			p.readInlineData()
 		}
 		p.checkBySchema(p.src)
 	}
@@ -194,7 +190,7 @@ func Parse(r io.Reader) (*Form, error) {
 		return nil, p.errs
 	}
 	cascade(root, nil)
-	f := &Form{Root: root, Contract: p.contract, data: p.data, dataLine: p.dataLine}
+	f := &Form{Root: root, Contract: p.contract}
 	f.index()
 	for _, n := range f.order {
 		if name, ok := n.attrs["name"]; ok && n.Kind != "form" {
@@ -245,10 +241,6 @@ type parser struct {
 	finders                         []finder
 	singles                         map[string]bool // reguły „najwyżej jeden w formularzu”, które już zajęto
 	scope                           *gridScope      // niepuste wewnątrz elementu z własnymi wierszami
-
-	dataSrc  []byte // tekst elementu <data> z pliku formularza; czyta go ReadData
-	dataLine int
-	data     *Data
 }
 
 func (p *parser) fail(line int, code, format string, args ...any) {
@@ -326,18 +318,6 @@ func (p *parser) read(r io.Reader) *Node {
 		switch t := tok.(type) {
 		case xml.StartElement:
 			line, _ := d.InputPos()
-			if p.dataLine > 0 && len(stack) == 1 {
-				p.fail(line, CodeMisplacedElement, "<data> must be the last element of <form>")
-			}
-			if t.Name.Space == DataNamespace && t.Name.Local == "data" && len(stack) == 1 {
-				// Dane formularza w jego pliku (ADR 0061 pkt 16): element czyta ReadData, nie słownik kontrolek.
-				if err := d.Skip(); err != nil {
-					p.failAt(lines.at(int(d.InputOffset())), CodeXML, "%v", err)
-					return nil
-				}
-				p.dataSrc, p.dataLine = data[off:d.InputOffset()], line
-				continue
-			}
 			if count++; count > maxFormElements || len(stack) == maxFormDepth {
 				p.fail(line, CodeTooLarge, "a form holds at most %d elements, nested at most %d levels deep", maxFormElements, maxFormDepth)
 				return nil
@@ -712,33 +692,4 @@ func (p *parser) eventsByName(root *Node) {
 		}
 	}
 	walk(root, false)
-}
-
-// Data returns the data document written in the form file itself, as the last element of <form>, or nil. A
-// preview runs on it; giving a preview data as well is an error, so the values come from one place only (ADR 0061
-// point 16).
-func (f *Form) Data() *Data { return f.data }
-
-// readInlineData czyta <data> z pliku formularza tym samym czytnikiem co osobny plik. Puste wiersze przed
-// elementem zachowują numery wierszy pliku formularza w błędach i w wartościach. Atrybut form ma tylko osobny
-// plik: dane w formularzu należą do niego.
-func (p *parser) readInlineData() {
-	if p.dataSrc == nil {
-		return
-	}
-	src := append(bytes.Repeat([]byte("\n"), p.dataLine-1), p.dataSrc...)
-	d, err := ReadData(bytes.NewReader(src))
-	if err != nil {
-		if errs, ok := err.(Errors); ok {
-			p.errs = append(p.errs, errs...)
-		} else {
-			p.fail(p.dataLine, CodeData, "%v", err)
-		}
-		return
-	}
-	if d.Form != "" {
-		p.fail(p.dataLine, CodeConflict, "<data> inside a form has no form attribute; it belongs to a separate data file")
-		return
-	}
-	p.data = d
 }
