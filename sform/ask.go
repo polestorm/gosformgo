@@ -10,6 +10,7 @@ const askFormName = "SformAsk"
 // przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
 const askSource = `<form name="SformAsk" caption="{Title}" focus="A1">
   <note name="Question" tone="{Tone}"/>
+  <note name="Subject" visible="{HasSubject}"/>
   <buttons>
     <button name="A4" caption="{Answer4}" result="{Answer4}" visible="{Has4}"/>
     <button name="A3" caption="{Answer3}" result="{Answer3}" visible="{Has3}"/>
@@ -21,6 +22,7 @@ const askSource = `<form name="SformAsk" caption="{Title}" focus="A1">
 
 type askForm struct {
 	Question       Note
+	Subject        Note  // czego dotyczy pytanie, np. nazwa usuwanego pliku (confirmdelete na liście plików)
 	Skip           Check // „Nie pokazuj więcej tego komunikatu” przy confirmskip (confirm.go)
 	A1, A2, A3, A4 Button
 
@@ -52,6 +54,7 @@ func (f *askForm) Has2() bool       { return len(f.answers) > 1 }
 func (f *askForm) Has3() bool       { return len(f.answers) > 2 }
 func (f *askForm) Has4() bool       { return len(f.answers) > 3 }
 func (f *askForm) Skippable() bool  { return f.skippable }
+func (f *askForm) HasSubject() bool { return f.Subject.Text != "" }
 func (f *askForm) SkipText() string { return f.skipText }
 func (f *askForm) Title() string    { return f.title }
 func (f *askForm) Tone() string     { return f.tone }

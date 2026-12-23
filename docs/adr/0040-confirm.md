@@ -86,6 +86,14 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     bez okna. Esc naciska teraz przycisk domyślny także w `Window.Ask` i w pytaniu przed czynnością z pliku
     (wcześniej nie robił nic); to zawsze bezpieczna odpowiedź. Poza zakresem: więcej niż trzy przyciski i komunikat
     niemodalny.
+20. **[U] Nazwa usuwanego pliku pod pytaniem** (Michał, 2026-12-23: „czy nie warto, aby podczas usuwania
+    w komunikacie była informacja, o jaki plik chodzi?”; wybrał wariant „zawsze, w osobnym wierszu pod pytaniem”).
+    `confirmdelete` na `<files>` pokazuje pod tekstem pytania pogrubioną nazwę klikniętego pliku. Program jej nie
+    poda, bo pytanie pada, zanim cokolwiek dostanie, a tekst w klamrach to pole programu, nie usuwany plik. Autor
+    pliku niczego nie dopisuje, więc nazwę mają też istniejące formularze. Klucz zgody `confirmskip` (pkt 8) od
+    nazwy nie zależy: zgoda dotyczy listy, nie pliku. Odrzucone: znacznik w tekście (`{.}`), bo klamry zawsze znaczą
+    pole programu; zostawienie bez nazwy. Tabela (`<grid>`) bez zmian: jej wiersz nie ma jednej nazwy, a program
+    może ją wstawić w klamrach (pytanie pyta o bieżący wiersz).
 
 ## Konsekwencje
 

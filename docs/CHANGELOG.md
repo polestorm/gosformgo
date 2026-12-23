@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `confirmdelete` on `<files>` now shows the name of the file to be removed under the question, so the user sees
+  which file the question is about (ADR 0040 point 20). A kept "Don't show again" consent still covers the whole list.
 - `Window.Choose(Question) Reply` and the new `Question` fields `Title`, `Kind` (`info`, `warning`, `error`,
   `question`) and `Cancel`, with the answer sets `ok` and `yesnocancel`; the reply is `ReplyYes`, `ReplyNo` or
   `ReplyCancel`. Esc now presses the default, safe answer of every question window (ADR 0040 point 19).

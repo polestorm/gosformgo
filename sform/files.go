@@ -126,7 +126,7 @@ func filesEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 	number, name, _ := strings.Cut(rest, ":")
 	i, err := strconv.Atoi(number)
-	if f, ok := p.at(i); err != nil || !ok || f.Name != name || !rt.confirmed(n, "confirmdelete") {
+	if f, ok := p.at(i); err != nil || !ok || f.Name != name || !rt.confirmedAbout(n, "confirmdelete", f.Name) {
 		return
 	}
 	p.Items = append(p.Items[:i:i], p.Items[i+1:]...)

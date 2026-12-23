@@ -69,6 +69,8 @@ type Question struct {
 	// consent kept with it, such as the window name and the question as written in the script, without values
 	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back.
 	Skip string
+
+	subject string // czego dotyczy pytanie z pliku, np. nazwa usuwanego pliku; osobny wiersz pod pytaniem
 }
 
 // Reply is what the user answered in a window of Window.Choose.
@@ -160,7 +162,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		}
 		seen[t] = true
 	}
-	f := &askForm{Question: Note{Text: q.Text}, answers: answers, skippable: skip != "", skipText: loc.msg("ask-skip"),
+	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.subject}, answers: answers, skippable: skip != "", skipText: loc.msg("ask-skip"),
 		title: q.Title, tone: questionKinds[q.Kind]}
 	f.then = func(page *Runtime, answer string) {
 		if answer != yes {
@@ -191,11 +193,17 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 // confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami
 // „Tak” i „Nie” albo wybranymi (domyślnie odmowa, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo
 // Bind) okna nie ma i czynność idzie bez pytania. Pytanie, na które właściciel zgodził się na stałe, nie pada.
-func (rt *Runtime) confirmed(n *Node, key string) bool {
+func (rt *Runtime) confirmed(n *Node, key string) bool { return rt.confirmedAbout(n, key, "") }
+
+// confirmedAbout pyta jak confirmed i pokazuje pod pytaniem, czego ono dotyczy (subject, np. nazwę usuwanego
+// pliku), bo tekst pytania z pliku tego nie wie: pada, zanim program cokolwiek dostanie (ADR 0040 pkt 20).
+// Klucz zgody na stałe od subject nie zależy.
+func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 	if _, ok := n.attrs[key]; !ok {
 		return true
 	}
 	q, skip := rt.question(n, key)
+	q.subject = subject
 	return rt.ask(q, skip)
 }
 

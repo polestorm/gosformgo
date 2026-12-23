@@ -41,8 +41,9 @@ func (f *askBeforeTarget) RowQuestion() string {
 	return "Usunąć wiersz „" + f.Rows.Current().Name + "”?"
 }
 
-// answer otwiera okno pytania, do którego zdarzenie przeniosło stronę, odpowiada i wraca do formularza.
-func answer(t *testing.T, wb *web, path string, got eventResponse, question, button string) *liveClient {
+// answer otwiera okno pytania, do którego zdarzenie przeniosło stronę, odpowiada i wraca do formularza. also to
+// teksty, które okno ma pokazać obok pytania (np. nazwa usuwanego pliku).
+func answer(t *testing.T, wb *web, path string, got eventResponse, question, button string, also ...string) *liveClient {
 	t.Helper()
 	askPath := resolve(path, got.Go)
 	if !strings.HasPrefix(askPath, "/SformAsk/") {
@@ -51,6 +52,11 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 	ask, _, page := wb.open(askPath)
 	if !strings.Contains(page, question) || !strings.Contains(page, ">Tak</button>") || !strings.Contains(page, ">Nie</button>") {
 		t.Errorf("the question window lacks %q or its answers", question)
+	}
+	for _, want := range also {
+		if !strings.Contains(page, want) {
+			t.Errorf("the question window should show %q", want)
+		}
 	}
 	if !strings.Contains(page, `data-default`) || strings.Index(page, ">Tak</button>") > strings.Index(page, ">Nie</button>") {
 		t.Error("No should be the default answer, at the end")
@@ -97,12 +103,14 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	}
 	// Lista plików pyta przed usunięciem.
 	c.arg = "remove:0:a.pdf"
-	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1")
+	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf")
 	if len(target.Docs.Items) != 2 {
 		t.Error("No should keep the file")
 	}
+	c.arg = "remove:1:b.pdf" // nazwa tego pliku, który kliknięto, nie pierwszego
+	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "b.pdf")
 	c.arg = "remove:0:a.pdf"
-	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A2")
+	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A2", "a.pdf")
 	if len(target.Docs.Items) != 1 || target.Docs.Items[0].Name != "b.pdf" {
 		t.Errorf("Yes should remove the file: %v", target.Docs.Items)
 	}
