@@ -908,6 +908,7 @@ func (rt *Runtime) newHandler() http.Handler {
 			fmt.Fprint(w, "\n", rt.app.CSS)
 		}
 	})
+	mux.HandleFunc("GET /icon/{file}", rt.serveIcon)
 	mux.HandleFunc("GET /live", rt.serveLive)
 	mux.HandleFunc("GET /file", rt.serveFile)
 	mux.HandleFunc("GET /text", rt.serveText)

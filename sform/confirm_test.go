@@ -2,6 +2,7 @@ package sform
 
 import (
 	"maps"
+	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -507,5 +508,31 @@ func TestWindowChoose(t *testing.T) {
 	}
 	if (&Window{}).Choose(Question{Text: "?", Answers: "yesnocancel"}) != ReplyYes {
 		t.Error("outside an App Choose should give ReplyYes")
+	}
+}
+
+// Rysunek rodzaju bierze arkusz z serwera okna, bo strona nie wpuszcza obrazów data: (CSP).
+// REQ: CTL-070
+func TestChooseIcons(t *testing.T) {
+	c, _ := newCalendar(t)
+	css := c.get("/sform.css")
+	if strings.Contains(css, "data:image") {
+		t.Error("the stylesheet uses a data: image, which the page's CSP blocks")
+	}
+	for _, name := range []string{"info", "warning", "error", "help"} {
+		if !strings.Contains(css, `url("icon/`+name+`.svg")`) {
+			t.Errorf("the stylesheet lacks icon/%s.svg", name)
+		}
+		if svg := c.get("/icon/" + name + ".svg"); !strings.HasPrefix(svg, `<svg xmlns="http://www.w3.org/2000/svg"`) || !strings.Contains(svg, "<path") {
+			t.Errorf("icon/%s.svg: %s", name, svg)
+		}
+	}
+	resp, err := http.Get(c.srv.URL + "/icon/nothing.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Errorf("an unknown icon: %s", resp.Status)
 	}
 }
