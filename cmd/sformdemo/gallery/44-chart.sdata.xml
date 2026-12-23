@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ChartForm" at="2026-12-23">
+  <value name="Complaints">
+    <row><field name="Month">2026-07</field><field name="Received">14</field><field name="Closed">11</field></row>
+    <row><field name="Month">2026-08</field><field name="Received">9</field><field name="Closed">12</field></row>
+    <row><field name="Month">2026-09</field><field name="Received">17</field><field name="Closed">13</field></row>
+    <row><field name="Month">2026-10</field><field name="Received">12</field><field name="Closed">15</field></row>
+    <row><field name="Month">2026-11</field><field name="Received">8</field><field name="Closed">10</field></row>
+    <row><field name="Month">2026-12</field><field name="Received">6</field><field name="Closed">7</field></row>
+  </value>
+  <value name="Diameter">
+    <row><field name="Sample">1</field><field name="Value">25.012</field></row>
+    <row><field name="Sample">2</field><field name="Value">24.987</field></row>
+    <row><field name="Sample">3</field><field name="Value">25.031</field></row>
+    <row><field name="Sample">4</field><field name="Value">25.004</field></row>
+    <row><field name="Sample">5</field><field name="Value">25.063</field></row>
+    <row><field name="Sample">6</field><field name="Value">24.996</field></row>
+    <row><field name="Sample">7</field><field name="Value">24.941</field></row>
+    <row><field name="Sample">8</field><field name="Value">25.018</field></row>
+  </value>
+</data>

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `<chart>` and `sform.Chart[R]` (ADR 0065, step 1): a chart of rows whose first column labels the axis and whose
+  other columns are series of numbers; `kind` is `bars`, `line`, `trend` or `control`, a control chart has one series
+  and the limits `center`, `lower` and `upper`. Its value has the shape of a grid value, so it is saved and read in
+  `*.sdata.xml`. Until a program draws charts it shows the same data as a read-only table, on the page and in text,
+  with values outside the limits marked.
 - `Preview.SampleData` makes up the sample values a preview shows without a data document, as a `Data` that can be
   saved as a form's first `*.sdata.xml`. `Preview.Run` without `Data` now runs on exactly these values, so a preview
   always draws from a data document (ADR 0061 point 17). `sform data` uses `SampleData`.

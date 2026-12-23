@@ -2,7 +2,7 @@
 
 Status: **[U] `<chart>` przyjęty** (Michał, 2026-12-23: „`<chart>` zgoda, chciałbym, żeby też przyjmowało dane
 z `*.sdata.xml` (jak pozostałe kontrolki w Studio) i żeby potrafiło to też grid”); szczegóły niżej **[P]**.
-Kod jeszcze nie powstał.
+Krok 1 wdrożony 2026-12-23 (Michał: „tak” na krok 1, `source` później).
 
 ## Kontekst
 
@@ -19,15 +19,18 @@ niego zależeć (zasada „I”, ADR 0001 K8).
    - `name`, `caption` jak w innych kontrolkach;
    - `kind` z nazwanej listy: `bars` (słupki), `line` (linia), `trend` (słupki z linią trendu), `control` (karta
      kontrolna: punkty, linia środkowa i granice);
-   - `category`: pole wiersza z etykietą osi poziomej (okres, data, nazwa);
-   - dzieci `<series field caption format>`: pola z wartościami, każde jako jedna seria; `format` jak w kolumnie
-     (`money`, `quantity`, ADR 0024);
-   - dla `kind="control"`: `center`, `lower`, `upper` (stałe albo w klamrach od programu, ADR 0043) i `flag`, pole
-     typu tak/nie, które wyróżnia punkt poza granicami.
+   - dzieci `<column field caption format decimals>`: pierwsza kolumna daje etykiety osi poziomej (okres, data,
+     nazwa), każda następna to jedna seria liczb; `format` i `decimals` jak w kolumnie tabeli (ADR 0024);
+   - dla `kind="control"`: jedna seria oraz `center`, `lower`, `upper` (stałe albo w klamrach od programu, ADR 0043);
+     punkt poza granicami wyróżnia się sam, z porównania z nimi.
+
+   Przy wdrożeniu (krok 1) zamiast atrybutu `category` i dzieci `<series>` są kolumny jak w `<calendar>`: nazwa pola
+   w kolumnie należy do wiersza (to samo, co robi parser dla tabeli), a atrybut `category` na `<chart>` byłby nazwą
+   pola formularza. Z tego samego powodu odpadł atrybut `flag`: granice wystarczą, żeby wskazać punkt.
 2. **[U] Wartości z `*.sdata.xml`, jak w pozostałych kontrolkach.** **[P]** Wartość wykresu ma ten sam kształt co
    wartość `<grid>`: wiersze `<row>` z polami `<field name>` (ADR 0061). Nie powstaje nowy zapis w schemacie danych,
    `DataSchema` opisuje wykres tak jak tabelę, a STUDIO wypełnia go tym samym edytorem wierszy. W programie pole Go
-   to wycinek struktur (`[]R`), tak jak dane tabeli; nazwy pól wiersza wskazują `category` i `series`.
+   to wycinek struktur (`[]R`), tak jak dane tabeli; nazwy pól wiersza wskazują kolumny wykresu (`sform.Chart[R]`).
 3. **[U] Tabela też to potrafi**: Michał miał na myśli, że `<grid>` przyjmuje wartości z `*.sdata.xml` (2026-12-23).
    To już działa od kroku 1 ADR 0061: wartość tabeli to wiersze `<row>` z polami, w tym pola złożone (wybór zapisu
    w kolumnie), a dane wracają co do bajta (`TestGalleryDataRoundTrip`, przykłady `40-grid-browse`
@@ -53,7 +56,9 @@ niego zależeć (zasada „I”, ADR 0001 K8).
 ## Kroki
 
 1. `<chart>` w rdzeniu: rejestr, opis po angielsku, schemat, wartość jak w tabeli, tabela zastępcza, odbiorca
-   tekstowy, przykład w galerii, wymagania i testy.
+   tekstowy, przykład w galerii, wymagania i testy. **Wykonany 2026-12-23**: `sform/chart.go`, `Chart[R]`,
+   przykład `44-chart`, CTL-069 (`TestChartShowsTable`, `TestChartData`, `TestChartChecks`), reguły w schemacie
+   XSD 1.1 z przypadkami w `xsdcheck`.
 2. `source` wskazujący `<grid>`, jeśli Michał go przyjmie (pkt 3).
 3. Zaczep `App.Chart` i prosty rysunek w `cmd/sformdemo`, żeby wykres było widać na `/play/`.
 4. Moduł `gosformgo/chart` na gochartgo (po podpisanym tagu gochartgo).

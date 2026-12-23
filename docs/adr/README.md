@@ -70,6 +70,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0062](0062-guarded-preview.md) | `Preview.Guarded`: podgląd pod nazwą publiczną, gdy dostępu pilnuje wywołujący (wyjątek od K5, tylko podgląd) | 1 |
 | [0063](0063-file-browser.md) | własne okno wyboru pliku i katalogu z adapterami `io/fs.FS`; rozeznanie, odłożone | 1 |
 | [0064](0064-print.md) | wydruk jako trzeci odbiorca (HTML do druku), atrybut `print`, tryby card/blank/sheet, PDF przez moduł `gosformgo/pdf` (gopdfgo), opt-out w programach; propozycja | 1 |
-| [0065](0065-chart.md) | wykres `<chart>`: wartości jak w `<grid>` z `*.sdata.xml`, wykres z wierszy tabeli (`source`, do oceny), rysunek przez `App.Chart`, bez niego tabela; przyjęty, szczegóły do potwierdzenia | 1 |
+| [0065](0065-chart.md) | wykres `<chart>`: wartości jak w `<grid>` z `*.sdata.xml`, wykres z wierszy tabeli (`source`, do oceny), rysunek przez `App.Chart`, bez niego tabela; przyjęty, krok 1 wdrożony | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

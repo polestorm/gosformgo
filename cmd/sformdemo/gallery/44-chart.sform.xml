@@ -1,0 +1,12 @@
+<form name="ChartForm" caption="Wykres">
+  <note>Wykres opisuje plik: rodzaj, kolumnę z etykietami osi i kolumny z seriami liczb. Wartości to wiersze, jak w tabeli, więc przychodzą z pliku danych albo od programu. Dopóki program nie rysuje wykresu, widać te same dane jako tabelę; wartość karty kontrolnej poza granicami jest wyróżniona.</note>
+  <chart name="Complaints" caption="Reklamacje w miesiącach" kind="bars">
+    <column field="Month" caption="Miesiąc"/>
+    <column field="Received" caption="Przyjęte"/>
+    <column field="Closed" caption="Zamknięte"/>
+  </chart>
+  <chart name="Diameter" caption="Średnica wałka, karta kontrolna" kind="control" center="25.00" lower="24.95" upper="25.05">
+    <column field="Sample" caption="Próbka"/>
+    <column field="Value" caption="Średnica [mm]" decimals="3"/>
+  </chart>
+</form>

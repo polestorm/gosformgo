@@ -99,6 +99,9 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 		{"wizard with one page", wrap(`<wizard name="W"><page name="P1" caption="1"/></wizard>`), sform.CodeMissingAttribute},
 		{"due without a day", wrap(`<date name="A" as="time" duedays="3"/>`), sform.CodeConflict},
 		{"lifecycle without stages", wrap(`<lifecycle name="A"/>`), sform.CodeMissingAttribute},
+		{"chart with one column", wrap(`<chart name="C"><column field="A"/></chart>`), sform.CodeMissingAttribute},
+		{"chart limits without control", wrap(`<chart name="C" upper="1"><column field="A"/><column field="B"/></chart>`), sform.CodeConflict},
+		{"control chart with two series", wrap(`<chart name="C" kind="control"><column field="A"/><column field="B"/><column field="D"/></chart>`), sform.CodeConflict},
 		{"duplicate name", wrap("<edit name=\"A\"/>\n<group caption=\"G\"><date name=\"A\"/></group>"), sform.CodeDuplicateName},
 	}
 	for _, c := range cases {

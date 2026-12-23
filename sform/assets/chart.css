@@ -1,0 +1,9 @@
+/* Wykres bez rysunku od programu (ADR 0065): te same dane jako tabela tylko do odczytu; wartości do prawej,
+   wartość karty kontrolnej poza granicami wyróżniona. */
+.sf-chart-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sf-chart-table th, .sf-chart-table td { padding: 0.25rem 0.75rem; border-bottom: 1px solid var(--sf-line); text-align: left; }
+.sf-chart-table thead th { color: var(--sf-muted); font-weight: 600; }
+.sf-chart-table tbody th { font-weight: normal; }
+.sf-chart-table .sf-chart-value { text-align: right; }
+.sf-chart-table .sf-chart-out { color: var(--sf-err); font-weight: 600; }
+.sf-chart-limits { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--sf-muted); }

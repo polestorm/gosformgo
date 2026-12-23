@@ -1,0 +1,32 @@
+Wykres
+══════
+
+Wykres opisuje plik: rodzaj, kolumnę z etykietami osi i kolumny z seriami liczb.
+Wartości to wiersze, jak w tabeli, więc przychodzą z pliku danych albo od
+programu. Dopóki program nie rysuje wykresu, widać te same dane jako tabelę;
+wartość karty kontrolnej poza granicami jest wyróżniona.
+
+Reklamacje w miesiącach
+┌───────────┬──────────┬───────────┐
+│ Miesiąc   │ Przyjęte │ Zamknięte │
+├───────────┼──────────┼───────────┤
+│ Miesiąc 1 │        1 │         1 │
+│ Miesiąc 2 │        8 │         8 │
+│ Miesiąc 3 │        5 │         5 │
+│ Miesiąc 4 │        2 │         2 │
+│ Miesiąc 5 │        9 │         9 │
+│ Miesiąc 6 │        6 │         6 │
+└───────────┴──────────┴───────────┘
+
+Średnica wałka, karta kontrolna
+┌──────────┬───────────────┐
+│ Próbka   │ Średnica [mm] │
+├──────────┼───────────────┤
+│ Próbka 1 │        1.000* │
+│ Próbka 2 │        8.000* │
+│ Próbka 3 │        5.000* │
+│ Próbka 4 │        2.000* │
+│ Próbka 5 │        9.000* │
+│ Próbka 6 │        6.000* │
+└──────────┴───────────────┘
+Lower limit: 24.950, Center line: 25.000, Upper limit: 25.050
