@@ -1,0 +1,61 @@
+# 0065 Wykres `<chart>`: opis w formularzu, wartości jak w tabeli, rysunek od programu
+
+Status: **[U] `<chart>` przyjęty** (Michał, 2026-12-23: „`<chart>` zgoda, chciałbym, żeby też przyjmowało dane
+z `*.sdata.xml` (jak pozostałe kontrolki w Studio) i żeby potrafiło to też grid”); szczegóły niżej **[P]**.
+Kod jeszcze nie powstał.
+
+## Kontekst
+
+QMS.Studio potrzebuje wykresów w raportach i na pulpitach: trend wskaźnika, słupki z podziałem na okresy, karta
+kontrolna z granicami (ADR 0056, „Dalej”; ADR 0064, „Potem: kontrolki raportowe”). Wykres tylko pokazuje dane, nie
+służy do wpisywania. W rodzinie jest `controls/gochartgo` (Trend, BarsLine, Benford dla xml.pro, wynik SVG), ale
+bez tagu i na zależności spoza rodziny (`go-analyze/charts`, `freetype`, `x/image`), więc rdzeń sform nie może od
+niego zależeć (zasada „I”, ADR 0001 K8).
+
+## Decyzje
+
+1. **[U] Element `<chart>`** opisuje wykres: co pokazać i z jakich pól, bez wyglądu (kolory, rozmiar czcionek,
+   położenie legendy daje rysujący). **[P]** Atrybuty:
+   - `name`, `caption` jak w innych kontrolkach;
+   - `kind` z nazwanej listy: `bars` (słupki), `line` (linia), `trend` (słupki z linią trendu), `control` (karta
+     kontrolna: punkty, linia środkowa i granice);
+   - `category`: pole wiersza z etykietą osi poziomej (okres, data, nazwa);
+   - dzieci `<series field caption format>`: pola z wartościami, każde jako jedna seria; `format` jak w kolumnie
+     (`money`, `quantity`, ADR 0024);
+   - dla `kind="control"`: `center`, `lower`, `upper` (stałe albo w klamrach od programu, ADR 0043) i `flag`, pole
+     typu tak/nie, które wyróżnia punkt poza granicami.
+2. **[U] Wartości z `*.sdata.xml`, jak w pozostałych kontrolkach.** **[P]** Wartość wykresu ma ten sam kształt co
+   wartość `<grid>`: wiersze `<row>` z polami `<field name>` (ADR 0061). Nie powstaje nowy zapis w schemacie danych,
+   `DataSchema` opisuje wykres tak jak tabelę, a STUDIO wypełnia go tym samym edytorem wierszy. W programie pole Go
+   to wycinek struktur (`[]R`), tak jak dane tabeli; nazwy pól wiersza wskazują `category` i `series`.
+3. **[U] Tabela też to potrafi.** **[P]** Rozumiemy to tak: wykres może rysować wiersze istniejącego `<grid>`
+   zamiast własnych. `<chart source="Invoices">` wskazuje tabelę mechanizmem `refs`/`refTo` (jak `<viewer>`, ADR
+   0032). Wtedy wykres nie ma własnej wartości w danych: jedna wartość w `*.sdata.xml` zasila tabelę i wykres, więc
+   obraz nie rozjedzie się z liczbami. Wykres bierze wiersze, które tabela pokazuje: po filtrze, w jej kolejności.
+   Zmiana w tabeli (edycja, filtr) przerysowuje wykres po stronie programu.
+4. **[P] Rysunek daje program przez zaczep `App.Chart`** (`func(ChartSpec) ([]byte, error)`, wynik SVG), tak jak
+   konwerter Markdown (ADR 0021). `ChartSpec` niesie rodzaj, tytuł, kategorie, serie z wartościami i granice;
+   wywołujący nie widzi drzewa formularza. Adapter do gochartgo to osobny moduł opt-in (`gosformgo/chart`), gdy
+   gochartgo dostanie podpisany tag; karta kontrolna to nowy wykres po stronie gochartgo.
+5. **[P] Bez zaczepu wykres pokazuje tabelę** z tymi samymi danymi (kategoria i serie jako kolumny, tylko do odczytu).
+   Tak samo rysuje go odbiorca tekstowy (ADR 0035). Formularz działa więc w każdym programie i w podglądzie STUDIO,
+   także bez modułu wykresów.
+6. **[P] Wydruk** (ADR 0064): ten sam SVG co na ekranie, bez osobnej ścieżki.
+7. **[P] Podgląd** (`Preview`, ADR 0017, pkt 17 ADR 0061): zaczep `preview` wymyśla kilka wierszy, więc
+   `Preview.SampleData` daje od razu wykres z danymi, a w galerii powstaje przykład z plikiem `.sdata.xml`.
+
+## Kroki
+
+1. `<chart>` w rdzeniu: rejestr, opis po angielsku, schemat, wartość jak w tabeli, tabela zastępcza, odbiorca
+   tekstowy, przykład w galerii, wymagania i testy.
+2. `source` na `<grid>`.
+3. Zaczep `App.Chart` i prosty rysunek w `cmd/sformdemo`, żeby wykres było widać na `/play/`.
+4. Moduł `gosformgo/chart` na gochartgo (po podpisanym tagu gochartgo).
+
+## Do ustalenia
+
+1. Czy pkt 3 dobrze oddaje „żeby potrafiło to też grid” (wykres z wierszy tabeli), czy chodzi o coś innego, np.
+   przełącznik w tabeli „pokaż jako wykres”.
+2. Czy zamiast tabeli zastępczej (pkt 5) rdzeń ma mieć własny prosty rysunek SVG (słupki i linia, tylko biblioteka
+   standardowa). To więcej kodu w rdzeniu, ale wykres widać wszędzie bez modułu.
+3. Lista `kind`: czy na start wystarczą `bars`, `line`, `trend`, `control`.
