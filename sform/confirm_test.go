@@ -58,6 +58,12 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 			t.Errorf("the question window should show %q", want)
 		}
 	}
+	// Treść okna da się skopiować do schowka jako tekst (ADR 0040 pkt 23).
+	if m := regexp.MustCompile(`data-sf-copy="([^"]+)"`).FindStringSubmatch(page); m == nil {
+		t.Error("the question window should have a copy button")
+	} else if ask.arg = "80"; !strings.Contains(ask.send("copy", m[1], nil).Text, question) {
+		t.Errorf("a copy of the window should hold the question %q", question)
+	}
 	if !strings.Contains(page, `data-default`) || strings.Index(page, ">Tak</button>") > strings.Index(page, ">Nie</button>") {
 		t.Error("No should be the default answer, at the end")
 	}
@@ -70,7 +76,7 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 	return c
 }
 
-// REQ: CTL-049
+// REQ: CTL-049 CTL-071
 func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	form, err := Parse(strings.NewReader(askBeforeForm))
 	if err != nil {

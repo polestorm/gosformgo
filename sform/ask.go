@@ -8,7 +8,7 @@ const askFormName = "SformAsk"
 
 // focus: przycisk domyślny ma fokus od razu, więc Enter zaraz po otwarciu wybiera go (odmowę przy pytaniu
 // przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
-const askSource = `<form name="SformAsk" caption="{Title}" focus="A1">
+const askSource = `<form name="SformAsk" caption="{Title}" focus="A1" copyable="true">
   <note name="Question" tone="{Tone}"/>
   <note name="Subject" visible="{HasSubject}"/>
   <buttons>

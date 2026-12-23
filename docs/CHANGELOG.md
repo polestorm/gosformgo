@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every question window has a copy button in its top right corner: it puts the title, the question, the file name
+  and the answers on the clipboard as text (ADR 0040 point 23).
 - Buttons, menu items and toolbar buttons with a standard action (`type`) show its icon without an `icon`
   attribute: `save`, `delete`, `new`, `cancel`, `prior`, `next`, `first`, `last` (two new drawings) and `askagain`.
   An own `icon` wins and `icon="none"` takes it away (ADR 0041 point 7). The buttons of a question window show the

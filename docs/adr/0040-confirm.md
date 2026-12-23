@@ -106,6 +106,11 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     anulowanie przy trzech odpowiedziach strzałka „wróć” (`undo`), żeby nie stały dwa krzyżyki; „OK” komunikatu
     znaczek zatwierdzenia. Rolę zna biblioteka, więc ikona nie zależy od tekstu ani języka (także przy
     `confirmyes="Usuń dowód"`). `Window.Ask` z własnymi odpowiedziami ról nie zna: ikonę ma tylko samo „OK”.
+23. **[U] Kopiowanie treści okna pytania** (Michał, 2026-12-23: „każdy komunikat mógłby mieć mały przycisk w górnym
+    prawym rogu pozwalający na skopiowanie jego treści do schowka … można użyć naszego kopiowania … do wersji
+    ASCII/Unicode”; wariant „w każdym oknie”). Okno pytania ma `copyable="true"` (ADR 0035 pkt 10): przycisk
+    w prawym górnym rogu kopiuje tytuł, pytanie, nazwę pliku i teksty przycisków jako tekst, jak Ctrl+C w oknie
+    komunikatu Windows. Ukryte pole „Nie pokazuj więcej” do kopii nie trafia.
 
 ## Konsekwencje
 
