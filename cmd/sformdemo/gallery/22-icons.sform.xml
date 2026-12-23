@@ -70,8 +70,10 @@
       <button name="Neutral" caption="neutral" icon="neutral"/>
       <button name="Up" caption="up" icon="up"/>
       <button name="Down" caption="down" icon="down"/>
+      <button name="First" caption="first" icon="first"/>
       <button name="Left" caption="left" icon="left"/>
       <button name="Right" caption="right" icon="right"/>
+      <button name="Last" caption="last" icon="last"/>
     </buttons>
   </group>
 </form>

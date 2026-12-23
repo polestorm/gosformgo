@@ -103,7 +103,8 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	}
 	// Lista plików pyta przed usunięciem.
 	c.arg = "remove:0:a.pdf"
-	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf", "sf-tone-warning")
+	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf", "sf-tone-warning",
+		`<path d="M3 6h18"/>`) // zgoda na usunięcie ma kosz
 	if len(target.Docs.Items) != 2 {
 		t.Error("No should keep the file")
 	}
@@ -454,8 +455,9 @@ func TestWindowChoose(t *testing.T) {
 		}
 		// Ostatni przycisk to bezpieczna odpowiedź: domyślna (Enter) i ta, którą daje Esc.
 		last := buttons[len(buttons)-1]
-		if !regexp.MustCompile(`data-default[^>]*data-cancel[^>]*>`+last+`</button>`).MatchString(page) &&
-			!regexp.MustCompile(`data-cancel[^>]*data-default[^>]*>`+last+`</button>`).MatchString(page) {
+		icon := `(?:<svg[^>]*>.*?</svg>)?` // ikona roli odpowiedzi (ADR 0040 pkt 22)
+		if !regexp.MustCompile(`data-default[^>]*data-cancel[^>]*>`+icon+last+`</button>`).MatchString(page) &&
+			!regexp.MustCompile(`data-cancel[^>]*data-default[^>]*>`+icon+last+`</button>`).MatchString(page) {
 			t.Errorf("%q should be the default and the Esc answer:\n%s", last, page)
 		}
 		win.send("click", click, map[string]any{"Skip": tick})

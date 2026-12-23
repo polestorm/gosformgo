@@ -101,6 +101,11 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     wpisanego: komunikat z jednym przyciskiem to informacja (`info`), inne okno to pytanie. Okno `askagain` to
     informacja. Zmienia pkt 19 („pusty albo nieznany nic nie zmienia”). Okno powodu (`AskReason`) bez zmian:
     to osobny formularz z polem.
+22. **[U] Przyciski okna pytania mają ikony według roli odpowiedzi** (Michał, 2026-12-23, razem z ADR 0041 pkt 7;
+    przydział wybrała Claude **[P]**). Zgoda: znaczek zatwierdzenia, przy `confirmdelete` kosz; odmowa krzyżyk;
+    anulowanie przy trzech odpowiedziach strzałka „wróć” (`undo`), żeby nie stały dwa krzyżyki; „OK” komunikatu
+    znaczek zatwierdzenia. Rolę zna biblioteka, więc ikona nie zależy od tekstu ani języka (także przy
+    `confirmyes="Usuń dowód"`). `Window.Ask` z własnymi odpowiedziami ról nie zna: ikonę ma tylko samo „OK”.
 
 ## Konsekwencje
 

@@ -13,8 +13,8 @@ Ikony
 ┌─ Osoby, firmy, sprawy ──────────────┐  ┌─ Stany i kierunki ──────────────────┐
 │ ⟨ person ⟩  ⟨ people ⟩  ⟨ company ⟩ │  │     ⟨ info ⟩  ⟨ help ⟩  ⟨ success ⟩ │
 │ ⟨ contact ⟩  ⟨ email ⟩  ⟨ address ⟩ │  │ ⟨ warning ⟩  ⟨ error ⟩  ⟨ neutral ⟩ │
-│    ⟨ money ⟩  ⟨ product ⟩  ⟨ date ⟩ │  │          ⟨ up ⟩  ⟨ down ⟩  ⟨ left ⟩ │
-│     ⟨ time ⟩  ⟨ history ⟩  ⟨ home ⟩ │  │                           ⟨ right ⟩ │
+│    ⟨ money ⟩  ⟨ product ⟩  ⟨ date ⟩ │  │         ⟨ up ⟩  ⟨ down ⟩  ⟨ first ⟩ │
+│     ⟨ time ⟩  ⟨ history ⟩  ⟨ home ⟩ │  │       ⟨ left ⟩  ⟨ right ⟩  ⟨ last ⟩ │
 │ ⟨ settings ⟩  ⟨ security ⟩  ⟨ key ⟩ │  └─────────────────────────────────────┘
 │                        ⟨ favorite ⟩ │
 └─────────────────────────────────────┘

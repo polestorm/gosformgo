@@ -70,7 +70,8 @@ type Question struct {
 	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back.
 	Skip string
 
-	subject string // czego dotyczy pytanie z pliku, np. nazwa usuwanego pliku; osobny wiersz pod pytaniem
+	subject     string // czego dotyczy pytanie z pliku, np. nazwa usuwanego pliku; osobny wiersz pod pytaniem
+	consentIcon string // ikona zgody; pusta: znaczek zatwierdzenia, przy confirmdelete kosz
 }
 
 // Reply is what the user answered in a window of Window.Choose.
@@ -157,15 +158,16 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		yes, no = "OK", cancel
 	}
 	yes, no, cancel = cmp.Or(q.Yes, yes), cmp.Or(q.No, no), cmp.Or(q.Cancel, cancel)
-	var answers []string // od bezpiecznej (A1, domyślna) do zgody
+	var answers, icons []string // od bezpiecznej (A1, domyślna) do zgody; ikony według roli (ADR 0040 pkt 22)
 	safe := ReplyNo
+	consent := cmp.Or(q.consentIcon, "confirm")
 	switch q.Answers {
 	case "ok":
-		answers, safe = []string{yes}, ReplyYes
+		answers, icons, safe = []string{yes}, []string{"confirm"}, ReplyYes
 	case "yesnocancel":
-		answers, safe = []string{cancel, no, yes}, ReplyCancel
+		answers, icons, safe = []string{cancel, no, yes}, []string{"undo", "cancel", consent}, ReplyCancel
 	default:
-		answers = []string{no, yes}
+		answers, icons = []string{no, yes}, []string{"cancel", consent}
 	}
 	seen := map[string]bool{}
 	for _, t := range answers {
@@ -174,7 +176,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		}
 		seen[t] = true
 	}
-	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.subject}, answers: answers, skippable: skip != "", skipText: loc.msg("ask-skip"),
+	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.subject}, answers: answers, icons: icons, skippable: skip != "", skipText: loc.msg("ask-skip"),
 		title: q.Title, tone: questionTone(q.Kind, len(answers))}
 	f.then = func(page *Runtime, answer string) {
 		if answer != yes {
@@ -224,6 +226,7 @@ func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
 	q = Question{Answers: n.attrs["confirmanswers"].Raw, Kind: "question"}
 	if key == "confirmdelete" {
 		q.Kind = "warning" // usunięcia nie cofnie żadne „Wstecz” (ADR 0040 pkt 21)
+		q.consentIcon = "delete"
 	}
 	q.Text, _ = rt.textProp(n, key)
 	q.Yes, _ = rt.textProp(n, "confirmyes")

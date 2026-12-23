@@ -122,7 +122,7 @@ func renderToolbar(r *renderer, n *Node, c ctx) {
 		r.tag("button", a("type", "button"), a("class", "sf-tool"), a("id", r.id(ch)), a("data-sf-node", ch.Key),
 			a("data-sf-button", ch.Key), a("title", caption), a("aria-label", caption), opt("aria-pressed", pressed),
 			a("tabindex", "-1"), on("disabled", !enabled), on("hidden", !visible))
-		r.icon(r.lit(ch, "icon"))
+		r.icon(r.iconOf(ch))
 		r.end("button")
 	}
 	r.end("div")

@@ -27,5 +27,5 @@ Ikony
 +- Stany i kierunki ---------------------------+
 | [ info ]  [ help ]  [ success ]  [ warning ] |
 |     [ error ]  [ neutral ]  [ up ]  [ down ] |
-|                          [ left ]  [ right ] |
+|     [ first ]  [ left ]  [ right ]  [ last ] |
 +----------------------------------------------+

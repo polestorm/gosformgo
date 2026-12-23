@@ -88,3 +88,43 @@ func TestIconsInForm(t *testing.T) {
 		}
 	}
 }
+
+type actionIconsTarget struct {
+	Save, First, Plain, Own Button
+	Next                    MenuItem
+}
+
+func (*actionIconsTarget) Action(Action) {}
+
+// Przycisk i pozycja menu z czynnością standardową mają ikonę bez atrybutu icon; własny icon wygrywa,
+// icon="none" ją zdejmuje.
+// REQ: CTL-071
+func TestActionIcons(t *testing.T) {
+	const src = `<form name="F"><menu><submenu caption="Idź"><menuitem name="Next" caption="Dalej" type="next"/></submenu></menu>
+  <buttons><button name="Save" caption="Zapisz" type="save"/><button name="First" caption="Pierwszy" type="first"/>
+  <button name="Plain" caption="Usuń" type="delete" icon="none"/><button name="Own" caption="Nowy" type="new" icon="print"/></buttons></form>`
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, err := Bind(form, &actionIconsTarget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const open = `<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">`
+	html := rt.render().html
+	for name, caption := range map[string]string{"save": "Zapisz", "first": "Pierwszy", "print": "Nowy", "right": "<span class=\"sf-menu-caption\">Dalej"} {
+		if !strings.Contains(html, open+icons[name]+"</svg>"+caption) {
+			t.Errorf("no icon %s next to %s", name, caption)
+		}
+	}
+	if !regexp.MustCompile(`data-sf-button="Plain"[^>]*>Usuń</button>`).MatchString(html) {
+		t.Error(`icon="none" should leave the button without an icon`)
+	}
+	if strings.Contains(html, icons["add"]) {
+		t.Error("an own icon should replace the one of the action")
+	}
+	if _, err := Parse(strings.NewReader(`<form name="F"><group caption="G" icon="none"/></form>`)); err == nil {
+		t.Error(`icon="none" is only for what is clicked`)
+	}
+}

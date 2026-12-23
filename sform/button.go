@@ -20,7 +20,7 @@ func init() {
 			{Test: `count(.//button[string(@default) = 'true']) le 1`, Code: CodeConflict, Message: `only one button can be the default one`},
 			{Test: `count(.//button[string(@cancel) = 'true']) le 1`, Code: CodeConflict, Message: `only one button can be the cancel one`},
 		},
-		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
+		attrs: attrs(stateAttrs, actionIconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": lock(boolRef), "default": boolLit, "cancel": boolLit, "onclick": event, "result": textRef,
 		}, confirmAttrs, actionAttr),
 		flow: true, leaf: true, clickable: true,
@@ -46,7 +46,7 @@ func renderButton(r *renderer, n *Node, c ctx) {
 		a("data-sf-node", n.Key), a("data-sf-button", n.Key),
 		on("data-default", r.lit(n, "default") == "true"), on("data-cancel", r.lit(n, "cancel") == "true"),
 		on("disabled", !enabled), on("hidden", !visible))
-	r.icon(r.lit(n, "icon"))
+	r.icon(r.iconOf(n))
 	r.esc(r.text(n, "caption"))
 	r.end("button")
 }

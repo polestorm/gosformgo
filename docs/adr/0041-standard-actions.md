@@ -31,6 +31,16 @@ Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Mi
 6. **[P] Kolejność przy kliknięciu:** dostępność elementu, sprawdzenie formularza (dla `save`), pytanie `confirm`
    (ADR 0040), `press` (przycisk przełączany), `Action`, zamknięcie okna przez `result`.
 
+7. **[U] Czynność standardowa daje ikonę** (Michał, 2026-12-23: „przyciski w naszych kontrolkach powinny mieć ikony
+   i to powinno wychodzić z samego naszego układu sform/slogic … jeśli dziś już buttony mają pewne standardowe typy,
+   to można by je wykorzystać”; przydział rysunków wybrała Claude **[P]**). `<button>`, `<menuitem>` i `<tool>`
+   z `type` bez atrybutu `icon` pokazują ikonę czynności: `save` dyskietkę, `delete` kosz, `new` plus, `cancel`
+   krzyżyk, `prior`/`next` strzałki w lewo i w prawo, `first`/`last` strzałki do kreski (dwa nowe rysunki Lucide),
+   `askagain` odświeżenie. Własny `icon` wygrywa, a `icon="none"` (tylko na przycisku i pozycji menu) zdejmuje
+   ikonę. Przycisk z własną procedurą nie dostaje osobnego atrybutu znaczenia: Michał odrzucił `purpose`
+   („wystarczy icon”), bo `icon` już podaje znaczenie, a nie plik. slogic dostaje ikony z tego samego pliku.
+   `<tool>` dalej wymaga `icon` (pasek pokazuje sam rysunek); zwolnienie z niego przy `type` to osobna decyzja.
+
 ## Konsekwencje
 
 - slogic dostanie czynność przez przyszłe API wiązania celu, który nie jest strukturą Go (ADR 0036 pkt 7); SLOGIC

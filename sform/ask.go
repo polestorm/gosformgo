@@ -27,6 +27,7 @@ type askForm struct {
 	A1, A2, A3, A4 Button
 
 	answers     []string
+	icons       []string // ikony przycisków w kolejności answers, według roli odpowiedzi (ADR 0040 pkt 22)
 	skippable   bool
 	skipText    string
 	title, tone string                             // tytuł okna i znaczenie notatki z rodzaju pytania (Question.Title, Question.Kind)
@@ -42,6 +43,19 @@ func (f *askForm) answered(page *Runtime, answer string) {
 func (f *askForm) answer(i int) string {
 	if i < len(f.answers) {
 		return f.answers[i]
+	}
+	return ""
+}
+
+// buttonIcon: przycisk A1…A4 dostaje ikonę roli swojej odpowiedzi; bez ról (Window.Ask z własnymi odpowiedziami)
+// tylko samo „OK” ma znaczek zatwierdzenia.
+func (f *askForm) buttonIcon(name string) string {
+	i := int(name[len(name)-1] - '1')
+	if f.icons == nil && len(f.answers) == 1 && f.answers[0] == "OK" {
+		return "confirm"
+	}
+	if strings.HasPrefix(name, "A") && i >= 0 && i < len(f.icons) {
+		return f.icons[i]
 	}
 	return ""
 }

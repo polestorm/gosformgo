@@ -40,6 +40,7 @@ var attrDocs = map[string]string{
 	"layout=tabbed":           "Every child is a tab, named by its caption.",
 	"fixed":                   "Whether the layout keeps its shape in a narrow window, as a desktop form does, instead of wrapping rows and moving captions above. Inherited by the containers inside.",
 	"icon":                    "The meaning of the picture shown with the element, chosen from a fixed list; the theme draws it.",
+	"icon=none":               "No picture, also where a standard action would give one.",
 	"copyable":                "Whether the user can copy the content of the element at once, with an icon in its header.",
 	"spelling":                "Whether the browser checks the spelling of what the user types.",
 	"placeholder":             "A sample of the expected value, shown in the empty field.",

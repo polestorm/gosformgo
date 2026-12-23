@@ -29,6 +29,43 @@ var icons = func() map[string]string {
 // iconAttr to atrybut icon elementu, który pokazuje ikonę obok swojego podpisu.
 var iconAttr = map[string]attrSpec{"icon": enum(IconNames()...)}
 
+// actionIconAttr to atrybut icon przycisku i pozycji menu: obok znaczeń także none, bo przycisk czynności
+// standardowej dostaje ikonę sam (actionIcons), a autor może ją zdjąć.
+var actionIconAttr = map[string]attrSpec{"icon": enum(append(IconNames(), noIcon)...)}
+
+const noIcon = "none"
+
+// actionIcons: ikona, którą przycisk, pozycja menu i przycisk paska narzędzi z czynnością standardową (type,
+// ADR 0041) mają bez atrybutu icon (ADR 0041 pkt 7).
+var actionIcons = map[string]string{
+	"save": "save", "delete": "delete", "new": "add", "cancel": "cancel",
+	"first": "first", "prior": "left", "next": "right", "last": "last", askAgainAction: "refresh",
+}
+
+// buttonIconer: formularz biblioteki, który sam wybiera ikony swoich przycisków (okno pytania: według roli
+// odpowiedzi). Metoda nieeksportowana, więc program jej nie poda.
+type buttonIconer interface{ buttonIcon(name string) string }
+
+// iconOf to ikona klikanego elementu: z atrybutu icon, od formularza biblioteki albo z czynności standardowej;
+// pusta przy icon="none".
+func (r *renderer) iconOf(n *Node) string {
+	icon := r.lit(n, "icon")
+	if icon == "" {
+		if rt, ok := r.st.(*Runtime); ok && rt.value.IsValid() && rt.value.CanInterface() {
+			if f, ok := rt.value.Interface().(buttonIconer); ok {
+				icon = f.buttonIcon(n.attrs["name"].Raw)
+			}
+		}
+	}
+	if icon == "" {
+		icon = actionIcons[r.lit(n, "type")]
+	}
+	if icon == noIcon {
+		return ""
+	}
+	return icon
+}
+
 // IconNames returns the meanings an icon attribute may name, in alphabetical order.
 func IconNames() []string { return slices.Sorted(maps.Keys(icons)) }
 

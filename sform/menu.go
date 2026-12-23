@@ -53,7 +53,7 @@ func init() {
 			"caption": "The text of the command.",
 		},
 		ownEventsOnly: true,
-		attrs: attrs(stateAttrs, iconAttr, map[string]attrSpec{
+		attrs: attrs(stateAttrs, actionIconAttr, map[string]attrSpec{
 			"caption": required(textRef), "enabled": lock(boolRef), "onclick": event, "shortcut": textLit,
 		}, confirmAttrs, actionAttr),
 		clickable: true,
@@ -181,7 +181,7 @@ func (r *renderer) menuEntries(list []*Node, c ctx, top bool) {
 			r.tag("button", a("type", "button"), a("class", "sf-menu-item"), a("role", "menuitem"), a("id", r.id(n)),
 				a("data-sf-node", n.Key), a("data-sf-button", n.Key), opt("data-sf-shortcut", keys), a("tabindex", "-1"),
 				opt("aria-keyshortcuts", strings.ReplaceAll(keys, "Ctrl", "Control")), on("disabled", !enabled), on("hidden", !visible))
-			r.icon(r.lit(n, "icon"))
+			r.icon(r.iconOf(n))
 			r.tag("span", a("class", "sf-menu-caption"))
 			r.esc(r.text(n, "caption"))
 			r.end("span")

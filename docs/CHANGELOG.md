@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Buttons, menu items and toolbar buttons with a standard action (`type`) show its icon without an `icon`
+  attribute: `save`, `delete`, `new`, `cancel`, `prior`, `next`, `first`, `last` (two new drawings) and `askagain`.
+  An own `icon` wins and `icon="none"` takes it away (ADR 0041 point 7). The buttons of a question window show the
+  icon of their role: consent, refusal, cancelling, and a bin for consent to a removal (ADR 0040 point 22).
 - Every question window shows the picture of its kind: `confirm` is a question, `confirmdelete` a warning, and an
   empty or unknown `Question.Kind` (also in `Window.Ask`) is a question, or information for a message with one
   button (ADR 0040 point 21).
