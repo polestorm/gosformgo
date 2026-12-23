@@ -170,6 +170,17 @@
 }
 .sf-form[data-sform="SformAsk"] > .sf-fields:not(:has(> [data-sf-node="Skip"]:not([hidden]))) { display: none; }
 
+/* Rodzaj okna pytania (Question.Kind, confirm.go): znaczenie notatki z tekstem daje kolor, a obok tekstu stoi
+   rysunek rodzaju z zestawu ikon (Lucide): informacja, ostrzeżenie, błąd, pytanie. */
+.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] { display: flex; gap: 0.75rem; align-items: flex-start; color: var(--sf-text); }
+.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"]::before {
+  content: ""; flex: none; width: 2rem; height: 2rem; background: var(--tone); -webkit-mask: var(--ask-icon) center / contain no-repeat; mask: var(--ask-icon) center / contain no-repeat;
+}
+.sf-form[data-sform="SformAsk"] .sf-note.sf-tone-info { --ask-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); }
+.sf-form[data-sform="SformAsk"] .sf-note.sf-tone-warning { --ask-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); }
+.sf-form[data-sform="SformAsk"] .sf-note.sf-tone-danger { --ask-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E"); }
+.sf-form[data-sform="SformAsk"] .sf-note.sf-tone-neutral { --ask-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); }
+
 /* Pasek komunikatów okna (inne okno, wygaśnięcie), narzędzia okna i strona zastępcza. */
 .sf-notice {
   position: sticky; top: 0; z-index: 2; margin: 0 auto 0.75rem; padding: 0.5rem 0.75rem; max-width: 44rem;

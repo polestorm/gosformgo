@@ -3,6 +3,7 @@ package sform
 import (
 	"maps"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -405,5 +406,106 @@ func TestWindowConfirm(t *testing.T) {
 	// Bez App okna nie ma: zgoda.
 	if !(&Window{}).Confirm(Question{Text: "?"}) {
 		t.Error("outside an App Confirm should give true")
+	}
+}
+
+// REQ: CTL-070
+func TestWindowChoose(t *testing.T) {
+	var q Question
+	var got []Reply
+	p := &scripted{listens: map[string][]Listen{"Tables": {{"Drop", "click"}}}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		r := w.Choose(q)
+		p.mu.Lock()
+		got = append(got, r)
+		p.mu.Unlock()
+		return nil
+	}
+	c, wb := startProgram(t, p, `<form name="Tables"><buttons><button name="Drop" caption="Usuń"/></buttons></form>`)
+	path := c.path
+	// ask otwiera okno, sprawdza w nim przyciski od lewej i klika jeden; zwraca stronę okna.
+	ask := func(buttons []string, click string, tick bool) string {
+		t.Helper()
+		resp := c.send("click", "Drop", nil)
+		askPath := resolve(path, resp.Go)
+		if !strings.HasPrefix(askPath, "/SformAsk/") {
+			t.Fatalf("Choose should open the window, got %+v", resp)
+		}
+		win, _, page := wb.open(askPath)
+		at := -1
+		for _, b := range buttons {
+			i := strings.Index(page, ">"+b+"</button>")
+			if i < at {
+				t.Errorf("button %q out of order:\n%s", b, page)
+			}
+			at = i
+		}
+		if strings.Count(page, `data-sf-button="A`)-strings.Count(page, " hidden></button>") != len(buttons) {
+			t.Errorf("want buttons %v:\n%s", buttons, page)
+		}
+		// Ostatni przycisk to bezpieczna odpowiedź: domyślna (Enter) i ta, którą daje Esc.
+		last := buttons[len(buttons)-1]
+		if !regexp.MustCompile(`data-default[^>]*data-cancel[^>]*>`+last+`</button>`).MatchString(page) &&
+			!regexp.MustCompile(`data-cancel[^>]*data-default[^>]*>`+last+`</button>`).MatchString(page) {
+			t.Errorf("%q should be the default and the Esc answer:\n%s", last, page)
+		}
+		win.send("click", click, map[string]any{"Skip": tick})
+		c, _, _ = wb.open(path)
+		c.send("sync", "", nil)
+		return page
+	}
+	last := func() Reply {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return got[len(got)-1]
+	}
+
+	q = Question{Text: "Zapisano.", Title: "Eksport", Kind: "info", Answers: "ok"}
+	page := ask([]string{"OK"}, "A1", false)
+	if !strings.Contains(page, `<h1 class="sf-title">Eksport</h1>`) || !strings.Contains(page, `sf-note sf-tone-info`) {
+		t.Errorf("title and kind:\n%s", page)
+	}
+	if last() != ReplyYes {
+		t.Errorf("OK of a message: %v", last())
+	}
+
+	q = Question{Text: "Zapisać zmiany?", Kind: "warning", Answers: "yesnocancel", Cancel: "Wróć", Skip: "Tables/save"}
+	if page = ask([]string{"Tak", "Nie", "Wróć"}, "A1", true); !strings.Contains(page, "sf-tone-warning") || !strings.Contains(page, "Nie pokazuj więcej") {
+		t.Errorf("warning with skip:\n%s", page)
+	}
+	if last() != ReplyCancel {
+		t.Errorf("Cancel of three: %v", last())
+	}
+	if ask([]string{"Tak", "Nie", "Wróć"}, "A2", true); last() != ReplyNo {
+		t.Errorf("No of three: %v", last())
+	}
+	if ask([]string{"Tak", "Nie", "Wróć"}, "A3", true); last() != ReplyYes {
+		t.Errorf("Yes of three: %v", last())
+	}
+	if resp := c.send("click", "Drop", nil); resp.Go != "" || last() != ReplyYes || len(got) != 5 {
+		t.Errorf("a question agreed to for good should give yes without a window: %+v, %v", resp, got)
+	}
+
+	q = Question{Text: "Usunąć?", Kind: "error", Title: ""}
+	if page = ask([]string{"Tak", "Nie"}, "A1", false); strings.Contains(page, "sf-title") || !strings.Contains(page, "sf-tone-danger") {
+		t.Errorf("error without a title:\n%s", page)
+	}
+	if last() != ReplyNo {
+		t.Errorf("No of two: %v", last())
+	}
+	q = Question{Text: "Na pewno?", Kind: "zzz"}
+	if page = ask([]string{"Tak", "Nie"}, "A2", false); strings.Contains(page, "sf-tone-") {
+		t.Errorf("an unknown kind should change nothing:\n%s", page)
+	}
+	if last() != ReplyYes {
+		t.Errorf("Yes of two: %v", last())
+	}
+	// Dwa jednakowe teksty: odpowiedzi nie da się rozróżnić, więc bez okna bezpieczna.
+	q = Question{Text: "?", Answers: "yesnocancel", No: "Tak"}
+	if resp := c.send("click", "Drop", nil); resp.Go != "" || last() != ReplyCancel {
+		t.Errorf("same texts: %+v, %v", resp, last())
+	}
+	if (&Window{}).Choose(Question{Text: "?", Answers: "yesnocancel"}) != ReplyYes {
+		t.Error("outside an App Choose should give ReplyYes")
 	}
 }

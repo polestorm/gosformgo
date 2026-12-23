@@ -49,33 +49,69 @@ func (p *parser) checkConfirm(n *Node) {
 	}
 }
 
-// Question is a question with a Yes and a No answer that a program asks with Window.Confirm, the same as the
-// attributes confirm and confirmdelete of a form file ask before an action.
+// Question is a question or a message that a program shows with Window.Confirm or Window.Choose, the same window
+// the attributes confirm and confirmdelete of a form file show before an action.
 type Question struct {
 	Text string // the question, such as "Delete the invoice FV/12?"
-	// Answers is the pair of answers in the program's language: "yesno" (Yes and No, the default) or
-	// "okcancel" (OK and Cancel).
+	// Title is the title of the window; empty: none.
+	Title string
+	// Kind is what the window says: "info", "warning", "error" or "question"; the theme gives the colour and
+	// the picture. Empty: a plain question, as before Kind.
+	Kind string
+	// Answers is the set of answers in the program's language: "yesno" (Yes and No, the default), "okcancel"
+	// (OK and Cancel), "ok" (one OK, for a message) or "yesnocancel" (Yes, No and Cancel). Confirm knows only
+	// the two pairs; use Choose for "ok" and "yesnocancel".
 	Answers string
-	Yes, No string // own texts of the consent and the refusal, such as "Delete table"; empty: from Answers
+	// Own texts of the consent, the refusal and the cancelling, such as "Delete table"; empty: from Answers.
+	// With "ok", Yes is the text of the only button.
+	Yes, No, Cancel string
 	// Skip, when not empty, adds "Don't show this message again" to the window and names the question for the
 	// consent kept with it, such as the window name and the question as written in the script, without values
 	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back.
 	Skip string
 }
 
+// Reply is what the user answered in a window of Window.Choose.
+type Reply int
+
+const (
+	ReplyNo     Reply = iota // the refusal: No, or Cancel of "okcancel"
+	ReplyYes                 // the consent: Yes or OK
+	ReplyCancel              // Cancel of "yesnocancel": neither yes nor no
+)
+
+// questionKinds to rodzaje okna pytania i znaczenie (tone) notatki z tekstem, od którego motyw bierze kolor
+// i rysunek.
+var questionKinds = map[string]string{"info": "info", "warning": "warning", "error": "danger", "question": "neutral"}
+
 // Confirm asks the question in a modal window and reports whether the user agreed. The refusal is the default
 // answer, so Enter does not agree by habit. With Skip set, a question the owner agreed to for good is not asked
 // and Confirm returns true. Outside an App, as in a preview, there is no window and Confirm returns true, like
-// confirm in a form file. Call it only from an event procedure.
+// confirm in a form file. Call it only from an event procedure. Confirm shows "ok" and "yesnocancel" as "yesno";
+// use Choose for them.
 func (w *Window) Confirm(q Question) bool {
+	if q.Answers != "okcancel" {
+		q.Answers = "yesno"
+	}
+	return w.Choose(q) == ReplyYes
+}
+
+// Choose shows the question or the message in a modal window and returns the answer. The default answer, the
+// one Enter gives right away, is the safe one: No with two answers, Cancel with three, OK with one. Closing the
+// window or Esc gives the same: ReplyNo with two answers, ReplyCancel with three, ReplyYes for a message
+// with "ok". With Skip set, a question the owner agreed to for good is not shown and Choose returns ReplyYes;
+// with "ok" the box is kept when the user presses OK. Outside an App, as in a preview, there is no window and
+// Choose returns ReplyYes. Call it only from an event procedure.
+func (w *Window) Choose(q Question) Reply {
 	if w.rt == nil {
-		return true
+		return ReplyYes
 	}
 	skip := ""
 	if q.Skip != "" {
 		skip = "program\x1f" + q.Skip // osobno od kluczy confirm z pliku
 	}
-	return w.rt.ask(q, skip)
+	a, _ := w.rt.choose(q, skip, nil)
+	return a
 }
 
 // ask zadaje pytanie oknem Ask; skip to klucz zgody na stałe, pusty bez pola „Nie pokazuj więcej”. Bez App
@@ -86,25 +122,48 @@ func (rt *Runtime) ask(q Question, skip string) bool { return rt.askThen(q, skip
 // pytania (page), zanim procedura, która pyta, ruszy dalej. Wtedy askThen zwraca false: zgodę już obsłużono.
 // Zgoda pytania zadanego wcześniej na stałe nie otwiera okna i zwraca true.
 func (rt *Runtime) askThen(q Question, skip string, then func(page *Runtime)) bool {
+	a, shown := rt.choose(q, skip, then)
+	return a == ReplyYes && !(shown && then != nil)
+}
+
+// choose pokazuje okno pytania i oddaje odpowiedź; shown mówi, czy okno było (bez App i przy zgodzie na stałe
+// go nie ma, a odpowiedź to zgoda). Przyciski stoją od zgody do bezpiecznej odpowiedzi, która jest ostatnia
+// i domyślna (A1); porzucone okno to ta sama bezpieczna odpowiedź, a przy samym „OK” zgoda.
+func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a Reply, shown bool) {
 	if q.Text == "" || rt.app == nil || rt.app.classes[askFormName] == nil {
-		return true
+		return ReplyYes, false
 	}
 	owner := rt.settingsOwner()
 	if skip != "" && rt.app.skipped(owner, skip) {
-		return true
+		return ReplyYes, false
 	}
 	loc := rt.locale()
-	ok, no := loc.msg("yes"), loc.msg("no")
-	if q.Answers == "okcancel" {
-		ok, no = "OK", loc.msg("browse-cancel")
+	yes, no, cancel := loc.msg("yes"), loc.msg("no"), loc.msg("browse-cancel")
+	if q.Answers == "okcancel" || q.Answers == "ok" {
+		yes, no = "OK", cancel
 	}
-	ok, no = cmp.Or(q.Yes, ok), cmp.Or(q.No, no)
-	if ok == no { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
-		return false
+	yes, no, cancel = cmp.Or(q.Yes, yes), cmp.Or(q.No, no), cmp.Or(q.Cancel, cancel)
+	var answers []string // od bezpiecznej (A1, domyślna) do zgody
+	safe := ReplyNo
+	switch q.Answers {
+	case "ok":
+		answers, safe = []string{yes}, ReplyYes
+	case "yesnocancel":
+		answers, safe = []string{cancel, no, yes}, ReplyCancel
+	default:
+		answers = []string{no, yes}
 	}
-	f := &askForm{Question: Note{Text: q.Text}, answers: []string{no, ok}, skippable: skip != "", skipText: loc.msg("ask-skip")}
+	seen := map[string]bool{}
+	for _, t := range answers {
+		if seen[t] { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
+			return safe, false
+		}
+		seen[t] = true
+	}
+	f := &askForm{Question: Note{Text: q.Text}, answers: answers, skippable: skip != "", skipText: loc.msg("ask-skip"),
+		title: q.Title, tone: questionKinds[q.Kind]}
 	f.then = func(page *Runtime, answer string) {
-		if answer != ok {
+		if answer != yes {
 			return
 		}
 		if skip != "" && f.Skip.Value {
@@ -114,7 +173,19 @@ func (rt *Runtime) askThen(q Question, skip string, then func(page *Runtime)) bo
 			then(page)
 		}
 	}
-	return rt.showModal(askFormName, []any{f}) == ok && then == nil
+	switch rt.showModal(askFormName, []any{f}) {
+	case yes:
+		return ReplyYes, true
+	case no:
+		if q.Answers != "ok" {
+			return ReplyNo, true
+		}
+	case cancel:
+		if q.Answers == "yesnocancel" {
+			return ReplyCancel, true
+		}
+	}
+	return safe, true
 }
 
 // confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami

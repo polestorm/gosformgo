@@ -75,6 +75,18 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     odrzucony, bo w wąskim oknie albo przy długich `confirmyes`/`confirmno` zabierałby przyciskom miejsce albo
     zawijał się nad nimi. Tab dochodzi do pola po przyciskach.
 
+19. **[U] Rodzaj, tytuł i jeden do trzech przycisków** (Michał przez SLOGIC, 2026-12-23: wariant „para message + ask”;
+    kształt API wybrała sesja SFORM **[P]**). `Question` dostaje `Title` (tytuł okna, pusty: brak), `Kind`
+    (`info`, `warning`, `error`, `question`: kolor z motywu przez znaczenie notatki i rysunek rodzaju z zestawu ikon;
+    pusty albo nieznany nic nie zmienia) i `Cancel` (własny tekst anulowania). `Answers` ma też `ok` (jeden przycisk,
+    tekst w `Yes`) i `yesnocancel`. Nowa metoda `Window.Choose(Question) Reply` zwraca `ReplyYes`, `ReplyNo` albo
+    `ReplyCancel`; `Confirm` zostaje i pokazuje tylko dwie pary. Przycisk bezpieczny stoi ostatni, jest domyślny
+    (Enter) i to on odpowiada na Esc: odmowa przy dwóch, anulowanie przy trzech, OK przy komunikacie; porzucone
+    okno daje to samo. „Nie pokazuj więcej” działa przy każdym zestawie: zapamiętana zgoda (`Yes`/OK) to `ReplyYes`
+    bez okna. Esc naciska teraz przycisk domyślny także w `Window.Ask` i w pytaniu przed czynnością z pliku
+    (wcześniej nie robił nic); to zawsze bezpieczna odpowiedź. Poza zakresem: więcej niż trzy przyciski i komunikat
+    niemodalny.
+
 ## Konsekwencje
 
 - Przycisk z własną procedurą może pytać sam (`Ask` w `onclick`), np. inaczej zależnie od stanu; atrybut jest dla

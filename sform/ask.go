@@ -8,13 +8,13 @@ const askFormName = "SformAsk"
 
 // focus: przycisk domyślny ma fokus od razu, więc Enter zaraz po otwarciu wybiera go (odmowę przy pytaniu
 // przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
-const askSource = `<form name="SformAsk" focus="A1">
-  <note name="Question"/>
+const askSource = `<form name="SformAsk" caption="{Title}" focus="A1">
+  <note name="Question" tone="{Tone}"/>
   <buttons>
     <button name="A4" caption="{Answer4}" result="{Answer4}" visible="{Has4}"/>
     <button name="A3" caption="{Answer3}" result="{Answer3}" visible="{Has3}"/>
     <button name="A2" caption="{Answer2}" result="{Answer2}" visible="{Has2}"/>
-    <button name="A1" caption="{Answer1}" result="{Answer1}" default="true"/>
+    <button name="A1" caption="{Answer1}" result="{Answer1}" default="true" cancel="true"/>
   </buttons>
   <check name="Skip" caption="{SkipText}" visible="{Skippable}"/>
 </form>`
@@ -24,10 +24,11 @@ type askForm struct {
 	Skip           Check // „Nie pokazuj więcej tego komunikatu” przy confirmskip (confirm.go)
 	A1, A2, A3, A4 Button
 
-	answers   []string
-	skippable bool
-	skipText  string
-	then      func(page *Runtime, answer string) // w zdarzeniu odpowiedzi, na stronie okna pytania (confirm.go)
+	answers     []string
+	skippable   bool
+	skipText    string
+	title, tone string                             // tytuł okna i znaczenie notatki z rodzaju pytania (Question.Title, Question.Kind)
+	then        func(page *Runtime, answer string) // w zdarzeniu odpowiedzi, na stronie okna pytania (confirm.go)
 }
 
 func (f *askForm) answered(page *Runtime, answer string) {
@@ -52,6 +53,8 @@ func (f *askForm) Has3() bool       { return len(f.answers) > 2 }
 func (f *askForm) Has4() bool       { return len(f.answers) > 3 }
 func (f *askForm) Skippable() bool  { return f.skippable }
 func (f *askForm) SkipText() string { return f.skipText }
+func (f *askForm) Title() string    { return f.title }
+func (f *askForm) Tone() string     { return f.tone }
 
 // Okno powodu (ADR 0022 pkt 6): pytanie, pole na powód wymagane przed „OK” i „Anuluj”. Hasła biblioteka nie
 // pyta: to osobna odpowiedzialność programu (RegisterDialog).
@@ -97,7 +100,8 @@ func registerAsk(a *App) {
 }
 
 // Ask shows a question in a modal window, like MessageDlg in Delphi, and returns the answer the user chose:
-// one of answers, of which the first is the default one. It returns "" when the window was abandoned. With
+// one of answers, of which the first is the default one and the one Esc gives. It returns "" when the window
+// was abandoned. With
 // no answers given the only one is "OK". Call it only from an event procedure. For a reason use AskReason; a
 // window that asks for more, such as a password, is a form of the program: see RegisterDialog.
 func (w *Window) Ask(text string, answers ...string) string {

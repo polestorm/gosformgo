@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Window.Choose(Question) Reply` and the new `Question` fields `Title`, `Kind` (`info`, `warning`, `error`,
+  `question`) and `Cancel`, with the answer sets `ok` and `yesnocancel`; the reply is `ReplyYes`, `ReplyNo` or
+  `ReplyCancel`. Esc now presses the default, safe answer of every question window (ADR 0040 point 19).
 - `<chart>` and `sform.Chart[R]` (ADR 0065, step 1): a chart of rows whose first column labels the axis and whose
   other columns are series of numbers; `kind` is `bars`, `line`, `trend` or `control`, a control chart has one series
   and the limits `center`, `lower` and `upper`. Its value has the shape of a grid value, so it is saved and read in
