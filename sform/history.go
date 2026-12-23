@@ -66,14 +66,7 @@ func renderHistory(r *renderer, n *Node, _ ctx) {
 		entries = slices.Clone(rt.bound[n.Key].ext.(*History).Entries)
 	}
 	slices.Reverse(entries)
-	label, hasLabel := r.st.textProp(n, "caption")
-	r.tag("div", a("class", "sf-history"), a("id", r.id(n)), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)),
-		a("role", "group"), when(hasLabel, a("aria-labelledby", r.id(n)+"-label")), when(!hasLabel, a("aria-label", r.message("history"))))
-	if hasLabel {
-		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
-		r.esc(label)
-		r.end("div")
-	}
+	r.partBox(n, "sf-history", r.id(n), r.message("history"))
 	if len(entries) == 0 {
 		r.tag("div", a("class", "sf-history-none"))
 		r.esc(r.message("no-entries"))

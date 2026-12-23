@@ -7,6 +7,10 @@
   "busy", JSON and the stylesheet, the changed fields of a signature), a dead condition removed and the Markdown
   editor's line ending replacer built once. `sform render` and `sform text` with `-o` now open the output file
   before reading the form, like the other commands. No other change in behaviour.
+- Batch B of the same review: one reader of the position numbers a page sends with an element event (only digits
+  within what the program showed: a sign or `+` that `strconv.Atoi` let through is now refused), one place that
+  records whether an element's events are accepted, one frame with a title for elements without events, and one
+  pair of functions for the state that elements made of several fields send back (`data-sf-text`).
 - `Control.Set` and `Window.Set` on an attribute the control keeps in a program field now change that field, so
   the window shows it: `text` and `tone` of a status cell, `down` of a toolbar button and `pagesize` of a grid;
   `Get` gives what the field holds (ADR 0043 point 11).

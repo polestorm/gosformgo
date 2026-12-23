@@ -1,0 +1,68 @@
+package sform
+
+import (
+	"encoding/json"
+	"html"
+	"regexp"
+	"testing"
+)
+
+// REQ: SAFE-003
+// Numer pozycji ze strony to same cyfry z [0, count): znak, spacja, „+” i liczba za duża dają odmowę,
+// także taka, która przepełniłaby int.
+func TestEventIndex(t *testing.T) {
+	for _, c := range []struct {
+		in    string
+		count int
+		want  int
+		ok    bool
+	}{
+		{"0", 3, 0, true},
+		{"2", 3, 2, true},
+		{"02", 3, 2, true},
+		{"3", 3, 0, false},
+		{"", 3, 0, false},
+		{"-1", 3, 0, false},
+		{"+1", 3, 0, false},
+		{" 1", 3, 0, false},
+		{"1x", 3, 0, false},
+		{"0", 0, 0, false},
+		{"99999999999999999999999999", 3, 0, false},
+	} {
+		i, ok := eventIndex(c.in, c.count)
+		if ok != c.ok || ok && i != c.want {
+			t.Errorf("eventIndex(%q, %d) = %d, %v; want %d, %v", c.in, c.count, i, ok, c.want, c.ok)
+		}
+	}
+	if verb, i := actArg("open:+1", 3); verb != "open" || i != -1 {
+		t.Errorf("actArg(open:+1) = %q, %d", verb, i)
+	}
+}
+
+// REQ: CTL-064
+// Kontrakt „collect”: stan, który program rysuje w data-sf-text, wraca od strony niezmieniony i niczego nie
+// zmienia; ten sam kształt z wpisanym wynikiem zmienia wartość.
+func TestCollectRoundTrip(t *testing.T) {
+	q := &measureTarget{Parts: Measurements{Rows: []Measurement{{Feature: "Długość", Lower: decp("24.95"), Upper: decp("25.05")}}}}
+	c := bindLive(t, `<form name="F">
+  <measurements name="Parts" caption="Pomiary" decimals="2" onchange="Measured"/>
+</form>`, q)
+	m := regexp.MustCompile(`class="sf-measurements"[^>]*data-sf-text="([^"]*)" data-sf-collect`).FindStringSubmatch(c.page())
+	if m == nil {
+		t.Fatal("the page has no collected state")
+	}
+	sent := html.UnescapeString(m[1])
+	var shape map[string]string
+	if json.Unmarshal([]byte(sent), &shape) != nil || len(shape) != 1 {
+		t.Fatalf("data-sf-text %q", sent)
+	}
+	c.send("change", "Parts", map[string]any{"Parts": sent})
+	if q.changed != 0 || q.Parts.Rows[0].Result != nil {
+		t.Errorf("the state sent back unchanged changed the value: %d, %v", q.changed, q.Parts.Rows[0].Result)
+	}
+	shape["Długość"] = "25,00"
+	c.send("change", "Parts", measured(shape))
+	if q.changed != 1 || q.Parts.Rows[0].Result == nil {
+		t.Errorf("the same shape with a result: %d, %v", q.changed, q.Parts.Rows[0].Result)
+	}
+}

@@ -2,7 +2,6 @@ package sform
 
 import (
 	_ "embed"
-	"encoding/json"
 	"reflect"
 	"strconv"
 	"strings"
@@ -103,9 +102,8 @@ func asked(c *Causes, n *Node) int {
 // acceptCauses przyjmuje odpowiedzi ze strony: {"0": "…", "1": "…"}. Odpowiedzi ponad steps nie przechodzą,
 // puste na końcu odpadają.
 func acceptCauses(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
-	raw, ok := values[n.Key].(string)
-	var sent map[string]string
-	if !ok || !seen.editable[n.Key] || json.Unmarshal([]byte(raw), &sent) != nil {
+	sent, ok := decodeSent[map[string]string](values, n, seen)
+	if !ok {
 		return nil
 	}
 	c := b.ext.(*Causes)
@@ -150,10 +148,7 @@ func inputCauses(r *renderer, ct control) {
 	for i := range count {
 		sent[strconv.Itoa(i)] = answer(i)
 	}
-	text, _ := json.Marshal(sent)
-	r.tag("div", a("class", "sf-causes"), a("id", ct.id), a("role", "group"), when(ct.aria == "", a("aria-labelledby", ct.id+"-label")),
-		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), a("data-sf-text", string(text)), a("data-sf-collect", ""))
-	r.b.WriteString("\n")
+	r.sentOpen("sf-causes", ct, sent, true)
 	if c.Problem != "" {
 		r.tag("div", a("class", "sf-causes-problem"))
 		r.b.WriteString(`<span class="sf-causes-tag">`)

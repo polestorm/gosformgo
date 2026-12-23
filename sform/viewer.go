@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -99,10 +98,12 @@ func init() {
 		event: func(_ *Runtime, _ *Node, b *binding, arg string) {
 			p := b.ext.(*Viewer)
 			number, name, _ := strings.Cut(arg, ":")
-			if i, err := strconv.Atoi(number); err == nil && p.source != nil {
-				if files := p.source(); i >= 0 && i < len(files) && files[i].Name == name {
-					p.File = files[i]
-				}
+			if p.source == nil {
+				return
+			}
+			files := p.source()
+			if i, ok := eventIndex(number, len(files)); ok && files[i].Name == name {
+				p.File = files[i]
 			}
 		},
 		download: func(b *binding, i int) (Attachment, bool) {
@@ -134,15 +135,8 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 		version = p.version
 	}
 	id := r.id(n)
-	label, hasLabel := r.st.textProp(n, "caption")
 	from, _ := n.attrs["from"]
-	r.tag("div", a("class", "sf-viewer"), a("data-sf-node", n.Key), on("hidden", !visible), a("id", id), a("role", "group"),
-		opt("data-sf-viewer-from", from.Raw), a("data-sf-viewer", n.Key), when(hasLabel, a("aria-labelledby", id+"-label")), when(!hasLabel, opt("aria-label", f.Name)))
-	if hasLabel {
-		r.tag("div", a("class", "sf-part-label"), a("id", id+"-label"))
-		r.esc(label)
-		r.end("div")
-	}
+	r.partBox(n, "sf-viewer", id, f.Name, opt("data-sf-viewer-from", from.Raw), a("data-sf-viewer", n.Key))
 	if f.Name == "" {
 		r.tag("div", a("class", "sf-viewer-none"))
 		r.esc(r.message("no-files"))

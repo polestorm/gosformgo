@@ -330,8 +330,8 @@ func plainKey(t reflect.Type) bool {
 func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	t := b.ext.(treeBinding)
 	verb, rest, _ := strings.Cut(arg, ":")
-	i, err := strconv.Atoi(rest)
-	if err != nil || i < 0 || i >= t.rowsValue().Len() {
+	i, ok := eventIndex(rest, t.rowsValue().Len())
+	if !ok {
 		return
 	}
 	call := func(key string) {
@@ -363,8 +363,7 @@ func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
 
 func renderTree(r *renderer, n *Node, c ctx) {
 	loc := r.st.loc()
-	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	visible, enabled := r.clickable(n, c)
 	_, opens := n.attrs["onopen"]
 	r.tag("div", a("class", "sf-grid-wrap sf-browse sf-tree"), a("data-sf-node", n.Key), a("data-sf-tree", n.Key),
 		on("data-sf-opens", opens), on("inert", !enabled), on("hidden", !visible))

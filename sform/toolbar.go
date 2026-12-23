@@ -120,8 +120,7 @@ func renderToolbar(r *renderer, n *Node, c ctx) {
 			r.end("span")
 			continue
 		}
-		visible, enabled := r.st.boolProp(ch, "visible", true), r.st.boolProp(ch, "enabled", true)
-		r.snap.clickable[ch.Key] = c.shown && visible && enabled
+		visible, enabled := r.clickable(ch, c)
 		caption := r.text(ch, "caption")
 		toggle := ch.attrs["toggle"].Raw == "true"
 		pressed := ""

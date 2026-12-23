@@ -2,7 +2,6 @@ package sform
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -143,9 +142,8 @@ func measureProblem(rt *Runtime, n *Node, m *Measurements, missing bool) string 
 // acceptMeasurements przyjmuje wyniki ze strony: {"cecha": "wpisany tekst"}. Cechy spoza listy nie przechodzą;
 // pusty tekst kasuje wynik, tekst, który nie jest liczbą, zostaje do poprawienia.
 func acceptMeasurements(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
-	raw, ok := values[n.Key].(string)
-	var sent map[string]string
-	if !ok || !seen.editable[n.Key] || json.Unmarshal([]byte(raw), &sent) != nil {
+	sent, ok := decodeSent[map[string]string](values, n, seen)
+	if !ok {
 		return nil
 	}
 	m, loc, changed := b.ext.(*Measurements), rt.locale(), false
@@ -256,10 +254,7 @@ func inputMeasurements(r *renderer, ct control) {
 	for _, row := range m.Rows {
 		sent[row.Feature] = measureText(m, row, n, loc)
 	}
-	text, _ := json.Marshal(sent)
-	r.tag("div", a("class", "sf-measurements"), a("id", ct.id), a("role", "group"), when(ct.aria == "", a("aria-labelledby", ct.id+"-label")),
-		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), a("data-sf-text", string(text)), a("data-sf-collect", ""))
-	r.b.WriteString("\n")
+	r.sentOpen("sf-measurements", ct, sent, true)
 	r.tag("table")
 	r.tag("thead")
 	r.b.WriteString("<tr>")

@@ -281,8 +281,11 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			browseRecords(rt, n, lb, st.text, changed)
 			break
 		}
-		i, err := strconv.Atoi(rest)
-		if err != nil || !st.open || !st.found.IsValid() || i < 0 || i >= st.found.Len() {
+		if !st.open || !st.found.IsValid() {
+			return
+		}
+		i, ok := eventIndex(rest, st.found.Len())
+		if !ok {
 			return // strona wybiera tylko spośród zapisów, które program jej pokazał
 		}
 		lb.pick(st.found.Index(i))
@@ -366,9 +369,9 @@ func cellLookupEvent(rt *Runtime, n *Node, tb gridBinding, verb, rest string) bo
 	st := tb.state()
 	cell, rest, _ := strings.Cut(rest, ":")
 	number, field, _ := strings.Cut(cell, ".")
-	row, err := strconv.Atoi(number)
+	row, ok := eventIndex(number, tb.rowsValue().Len())
 	ed := gridEditors(rt, n)[field]
-	if err != nil || row < 0 || row >= tb.rowsValue().Len() || ed == nil || !vocabulary[ed.Kind].record ||
+	if !ok || ed == nil || !vocabulary[ed.Kind].record ||
 		(!editAlways(n) && row != st.editing) || rt.cellLocked(n, row, field) {
 		return true
 	}
@@ -400,8 +403,7 @@ func cellLookupEvent(rt *Runtime, n *Node, tb gridBinding, verb, rest string) bo
 			set(found.Index(i))
 		}
 	case "pick":
-		i, err := strconv.Atoi(rest)
-		if err == nil && was.open && was.row == row && was.field == field && i >= 0 && i < was.found.Len() {
+		if i, ok := eventIndex(rest, was.found.Len()); ok && was.open && was.row == row && was.field == field {
 			set(was.found.Index(i))
 		}
 	case "clear":

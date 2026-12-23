@@ -237,16 +237,15 @@ func calendarEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			call("ondayopen")
 		}
 	case "select", "open":
-		i, err := strconv.Atoi(rest)
-		inRange := func() bool { return i >= 0 && i < c.rowsValue().Len() }
-		if err != nil || !inRange() {
+		i, ok := eventIndex(rest, c.rowsValue().Len())
+		if !ok {
 			return
 		}
 		if *c.selected() != i {
 			*c.selected() = i
 			call("onselect", reflect.ValueOf(i))
 		}
-		if verb == "open" && inRange() { // onselect mogło podmienić listę
+		if verb == "open" && i < c.rowsValue().Len() { // onselect mogło podmienić listę
 			call("onopen", reflect.ValueOf(i))
 		}
 	}
@@ -265,8 +264,7 @@ func shownMonth(month time.Time, c calendarBinding) time.Time {
 
 func renderCalendar(r *renderer, n *Node, c ctx) {
 	loc := r.st.loc()
-	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	visible, enabled := r.clickable(n, c)
 	// Podgląd pliku bez programu ma stały miesiąc, żeby ten sam plik dawał zawsze ten sam HTML.
 	month := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	chosen, today := dayNo(-1<<40), dayNo(-1<<40)

@@ -2,7 +2,6 @@ package sform
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"reflect"
@@ -189,9 +188,8 @@ func openQuestions(rt *Runtime, n *Node, b *binding) string {
 // acceptChecklist przyjmuje odpowiedzi ze strony: {"pytanie": ["odpowiedź", "komentarz"]}. Pytania spoza
 // listy i pominięte oraz odpowiedzi spoza zestawu nie przechodzą.
 func acceptChecklist(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
-	raw, ok := values[n.Key].(string)
-	var sent map[string][2]string
-	if !ok || !seen.editable[n.Key] || json.Unmarshal([]byte(raw), &sent) != nil {
+	sent, ok := decodeSent[map[string][2]string](values, n, seen)
+	if !ok {
 		return nil
 	}
 	p, all := b.ext.(*Checklist), answers(n, rt.locale())
@@ -244,10 +242,7 @@ func inputChecklist(r *renderer, ct control) {
 			done++
 		}
 	}
-	text, _ := json.Marshal(sent)
-	r.tag("div", a("class", "sf-checklist"), a("id", ct.id), a("role", "group"), when(ct.aria == "", a("aria-labelledby", ct.id+"-label")),
-		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), a("data-sf-text", string(text)))
-	r.b.WriteString("\n")
+	r.sentOpen("sf-checklist", ct, sent, false)
 	for i, it := range items {
 		id := ct.id + "-" + strconv.Itoa(i)
 		g := got[it.Value]

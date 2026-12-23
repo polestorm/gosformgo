@@ -465,8 +465,7 @@ func attachGrid(rt *Runtime, n *Node, b *binding) {
 // editEvent przyjmuje ze strony zdarzenia edycji; zwraca false, gdy to nie jest takie zdarzenie.
 func editEvent(rt *Runtime, n *Node, verb, rest string) bool {
 	e := editorOf(rt, n)
-	row, err := strconv.Atoi(rest)
-	valid := err == nil && row >= 0 && row < e.tb.rowsValue().Len()
+	row, valid := eventIndex(rest, e.tb.rowsValue().Len())
 	switch verb {
 	case "edit":
 		if valid && n.attrs["editable"].Raw == "true" || valid && len(gridEditors(rt, n)) > 0 {

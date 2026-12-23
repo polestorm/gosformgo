@@ -89,17 +89,9 @@ func lifecycleEvent(rt *Runtime, n *Node, b *binding, arg string) {
 
 func renderLifecycle(r *renderer, n *Node, c ctx) {
 	l := lifecycleOf(r.st, n)
-	visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
+	_, enabled := r.clickable(n, c)
 	_, listens := n.attrs["onmove"]
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
-	label, hasLabel := r.st.textProp(n, "caption")
-	r.tag("div", a("class", "sf-lifecycle"), a("data-sf-node", n.Key), on("hidden", !visible), a("role", "group"),
-		when(hasLabel, a("aria-labelledby", r.id(n)+"-label")), when(!hasLabel, a("aria-label", r.message("lifecycle"))))
-	if hasLabel {
-		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
-		r.esc(label)
-		r.end("div")
-	}
+	hasLabel := r.partBox(n, "sf-lifecycle", "", r.message("lifecycle"))
 	r.stageList(n, r.st.items(n), l.State, "", hasLabel)
 	if len(l.Moves) > 0 {
 		r.tag("div", a("class", "sf-moves"), a("role", "group"), a("aria-label", r.message("moves")))

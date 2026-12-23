@@ -22,6 +22,7 @@ cellAlign
 change
 control
 control.describedBy
+decodeSent
 element
 field Key
 field Line
@@ -89,6 +90,7 @@ renderer.end
 renderer.esc
 renderer.lit
 renderer.message
+renderer.sentOpen
 renderer.tag
 showNumber
 snapshot

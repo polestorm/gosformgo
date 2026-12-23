@@ -475,10 +475,7 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			return
 		}
 	}
-	rowOf := func(s string) (int, bool) {
-		i, err := strconv.Atoi(s)
-		return i, err == nil && i >= 0 && i < tb.rowsValue().Len()
-	}
+	rowOf := func(s string) (int, bool) { return eventIndex(s, tb.rowsValue().Len()) }
 	callRow := func(attr *Node, key string, row int) { gridCall(rt, st, attr, key, row) }
 	if layoutEvent(rt, n, st, verb, rest) {
 		return
@@ -502,7 +499,7 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			st.sortBy(rest)
 		}
 	case "page":
-		if p, err := strconv.Atoi(rest); err == nil && p >= 1 && p <= rt.browse(n).pages {
+		if p, ok := eventIndex(rest, rt.browse(n).pages+1); ok && p >= 1 {
 			st.page, st.loaded = p, false
 			if tb.hasSource() {
 				*tb.selected() = -1 // inna strona to inne wiersze
@@ -532,9 +529,7 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 // i pasek stron.
 func renderBrowse(r *renderer, n *Node, c ctx) {
 	st := r.st.(gridState)
-	visible := r.st.boolProp(n, "visible", true)
-	enabled := r.st.boolProp(n, "enabled", true)
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	visible, enabled := r.clickable(n, c)
 	info := st.browse(n)
 	selected := st.selected(n)
 	loc := r.st.loc()

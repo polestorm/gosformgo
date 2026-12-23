@@ -194,15 +194,8 @@ func diffOf(st state, n *Node) *Diff {
 
 func renderDiff(r *renderer, n *Node, _ ctx) {
 	d := diffOf(r.st, n)
-	label, hasLabel := r.st.textProp(n, "caption")
 	split := r.lit(n, "as") == "split"
-	r.tag("div", a("class", "sf-diff"), a("id", r.id(n)), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)),
-		a("role", "group"), when(hasLabel, a("aria-labelledby", r.id(n)+"-label")), when(!hasLabel, a("aria-label", r.message("diff"))))
-	if hasLabel {
-		r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
-		r.esc(label)
-		r.end("div")
-	}
+	r.partBox(n, "sf-diff", r.id(n), r.message("diff"))
 	if d.Old == d.New {
 		r.tag("div", a("class", "sf-diff-same"))
 		r.esc(r.message("no-diff"))

@@ -35,9 +35,7 @@ func init() {
 }
 
 func renderButton(r *renderer, n *Node, c ctx) {
-	visible := r.st.boolProp(n, "visible", true)
-	enabled := r.st.boolProp(n, "enabled", true)
-	r.snap.clickable[n.Key] = c.shown && visible && enabled
+	visible, enabled := r.clickable(n, c)
 	class := "sf-button"
 	if r.lit(n, "default") == "true" {
 		class += " sf-primary"
