@@ -108,6 +108,7 @@ func renderProgress(r *renderer, n *Node, c ctx) {
 	r.b.WriteString("</progress>")
 	if running {
 		r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-cancel", n.Key), on("disabled", cancelling))
+		r.icon("cancel")
 		r.esc(r.message("stop"))
 		r.b.WriteString("</button>")
 	}

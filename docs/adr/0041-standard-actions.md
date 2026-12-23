@@ -40,6 +40,12 @@ Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Mi
    ikonę. Przycisk z własną procedurą nie dostaje osobnego atrybutu znaczenia: Michał odrzucił `purpose`
    („wystarczy icon”), bo `icon` już podaje znaczenie, a nie plik. slogic dostaje ikony z tego samego pliku.
    `<tool>` dalej wymaga `icon` (pasek pokazuje sam rysunek); zwolnienie z niego przy `type` to osobna decyzja.
+8. **[U] Przyciski, które rysuje sama kontrolka, też mają ikonę czynności** (Michał, 2026-12-23: „czy przycisk usuń
+   w NonconformityForm nie powinien też w standardzie mieć ikony”; listę wybrała Claude **[P]**). Lista plików:
+   „Usuń” kosz, „Dodaj pliki” wysyłanie (`upload`); tabela: „Wyczyść filtry” gumka (`clear`); pasek postępu:
+   „Przerwij” krzyżyk; podgląd pliku: „Otwórz” i „Pobierz” swoje ikony. Bez ikony zostają przyciski ze strzałkami
+   (`‹`, `›`: znak to już rysunek), „Dziś” kalendarza, „Pełny rozmiar” i „Obróć” podglądu obrazu, podpis i przyciski
+   układu tabeli, bo ich czynność nie ma rysunku w zestawie albo ikona nic by nie dodała.
 
 ## Konsekwencje
 

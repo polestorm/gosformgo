@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Buttons drawn by controls show the icon of their action too: Remove and Add files of `<files>`, Clear filters of a
+  grid, Stop of a progress bar, Open and Download of a viewer (ADR 0041 point 8).
 - Every question window has a copy button in its top right corner: it puts the title, the question, the file name
   and the answers on the clipboard as text (ADR 0040 point 23).
 - Buttons, menu items and toolbar buttons with a standard action (`type`) show its icon without an `icon`

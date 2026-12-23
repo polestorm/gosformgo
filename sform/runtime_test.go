@@ -1096,7 +1096,7 @@ func TestProgressIsVisibleWhileTheProcedureRuns(t *testing.T) {
 	done := make(chan eventResponse, 1)
 	go func() { done <- main.send("click", "Run", nil) }()
 	h := main.waitLive("Praca: zaczynam")
-	if !strings.Contains(h, `<progress id="sf-MainForm-Work" aria-labelledby="sf-MainForm-Work-text" value="0" max="3">`) || !strings.Contains(h, `data-sf-cancel="Work">Przerwij</button>`) || strings.Contains(h, " hidden") {
+	if !strings.Contains(h, `<progress id="sf-MainForm-Work" aria-labelledby="sf-MainForm-Work-text" value="0" max="3">`) || !strings.Contains(h, `data-sf-cancel="Work"><svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">`+icons["cancel"]+`</svg>Przerwij</button>`) || strings.Contains(h, " hidden") {
 		t.Errorf("the running bar is not as expected: %s", h)
 	}
 	fx.main.step <- struct{}{}

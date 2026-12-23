@@ -170,10 +170,12 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 	}
 	if typ != "" {
 		r.tag("a", a("class", "sf-button"), a("href", url), a("target", "_blank"), a("rel", "noopener"))
+		r.icon("open")
 		r.esc(r.message("open-file"))
 		r.end("a")
 	}
 	r.tag("a", a("class", "sf-button"), a("href", url), a("download", f.Name))
+	r.icon("download")
 	r.esc(r.message("download"))
 	r.end("a")
 	r.end("div")

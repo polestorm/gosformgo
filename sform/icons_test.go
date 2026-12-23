@@ -128,3 +128,25 @@ func TestActionIcons(t *testing.T) {
 		t.Error(`icon="none" is only for what is clicked`)
 	}
 }
+
+// Przyciski, które rysuje sama kontrolka, mają ikonę swojej czynności (ADR 0041 pkt 8).
+// REQ: CTL-071
+func TestControlButtonIcons(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><files name="Docs" caption="Pliki"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &struct{ Docs Files }{}
+	target.Docs.Items = []Attachment{{Name: "a.pdf", Data: []byte("a")}}
+	rt, err := Bind(form, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const open = `<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">`
+	html := rt.render().html
+	for _, name := range []string{"delete", "upload"} {
+		if !strings.Contains(html, open+icons[name]+"</svg>") {
+			t.Errorf("the list of files should show the icon %s", name)
+		}
+	}
+}

@@ -89,7 +89,7 @@ func TestGridFilterByFieldType(t *testing.T) {
 	c.filter("Amount", "between", "", "100")
 	check("range without a lower end", "alfa", "Epsilon")
 	if page := c.get("/"); !strings.Contains(page, `data-sf-filter-to="Amount" value="100"`) || !strings.Contains(page, `<option value="false" selected>nie</option>`) ||
-		!strings.Contains(page, `data-sf-nofilter="">Wyczyść filtry</button>`) || !strings.Contains(page, `<span class="sf-pager-count">1–2 z 2</span>`) {
+		!strings.Contains(page, `</svg>Wyczyść filtry</button>`) || !strings.Contains(page, `<span class="sf-pager-count">1–2 z 2</span>`) {
 		t.Errorf("the conditions should be shown back in the filter row:\n%s", page)
 	}
 	if got := target.Items.Filters(); len(got) != 2 || got[1].Field != "Amount" || got[1].Op != FilterBetween || got[1].Value != nil {

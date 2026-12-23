@@ -159,6 +159,7 @@ func inputFiles(r *renderer, ct control) {
 			if usable {
 				r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-unfile", n.Key), a("data-sf-at", fmt.Sprintf("%d:%s", i, f.Name)),
 					a("aria-label", loc.msg("delete-row")+": "+f.Name))
+				r.icon("delete") // przyciski kontrolek mają ikony czynności jak type= (ADR 0041 pkt 8)
 				r.esc(loc.msg("delete-row"))
 				r.b.WriteString("</button>")
 			}
@@ -173,6 +174,7 @@ func inputFiles(r *renderer, ct control) {
 	if usable {
 		// Pole przeglądarki pokazuje „nie wybrano pliku” także wtedy, gdy lista ma pliki, więc widać tylko napis.
 		r.tag("label", a("class", "sf-button sf-add-files"))
+		r.icon("upload")
 		r.esc(loc.msg("add-files"))
 		r.tag("input", a("type", "file"), on("multiple", true), a("id", ct.id+"-add"), when(ct.named, a("data-sf-files", ct.key)),
 			opt("accept", acceptList(n)), a("class", "sf-hidden-text"))

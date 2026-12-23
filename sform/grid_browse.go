@@ -885,6 +885,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		r.b.WriteString("</span>")
 		if info.active > 0 {
 			r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-nofilter", ""), on("disabled", !enabled))
+			r.icon("clear")
 			r.esc(loc.msg("filter-clear"))
 			r.b.WriteString("</button>")
 		}
