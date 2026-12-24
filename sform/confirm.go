@@ -55,8 +55,11 @@ type Question struct {
 	Text string // the question, such as "Delete the invoice FV/12?"
 	// Title is the title of the window; empty: none.
 	Title string
-	// Kind is what the window says: "info", "warning", "error" or "question"; the theme gives the colour and
-	// the picture. Empty or unknown: "info" for a message with one button, "question" otherwise.
+	// Kind is what the window says: "info", "warning", "error", "question" or "delete"; the theme gives the
+	// colour and the picture. Empty or unknown: "info" for a message with one button, "question" otherwise.
+	// "delete" asks before something is removed, like confirmdelete of a form file: it looks like "warning", the
+	// consent has a bin, and what the program leaves empty is filled in the program's language: the question
+	// ("Delete?") and, with "yesno" or Reason, Yes ("Delete") and No ("Keep"). Name the thing in Subject.
 	Kind string
 	// Answers is the set of answers in the program's language: "yesno" (Yes and No, the default), "okcancel"
 	// (OK and Cancel), "ok" (one OK, for a message) or "yesnocancel" (Yes, No and Cancel).
@@ -73,9 +76,9 @@ type Question struct {
 	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back. It goes
 	// with Answers only.
 	Skip string
-
-	subject     string // czego dotyczy pytanie z pliku, np. nazwa usuwanego pliku; osobny wiersz pod pytaniem
-	consentIcon string // ikona zgody; pusta: znaczek zatwierdzenia, przy confirmdelete kosz
+	// Subject is what the question is about, such as "Invoice FV/12", in its own line under the question; empty:
+	// none. With it a general question stays correct in every language, while the thing changes.
+	Subject string
 }
 
 // Response is what the user answered in a window of Window.Ask.
@@ -96,7 +99,29 @@ const (
 
 // questionKinds to rodzaje okna pytania i znaczenie (tone) notatki z tekstem, od którego motyw bierze kolor
 // i rysunek.
-var questionKinds = map[string]string{"info": "info", "warning": "warning", "error": "danger", "question": "neutral"}
+var questionKinds = map[string]string{"info": "info", "warning": "warning", "error": "danger", "question": "neutral", "delete": "warning"}
+
+// withDefaults: rodzaj "delete" uzupełnia to, czego program nie podał: pytanie, a przy zestawie "yesno" (także przy
+// Reason) napisy zgody i odmowy (ADR 0040 pkt 25). Inne rodzaje zostają bez zmian.
+func (q Question) withDefaults(loc locale) Question {
+	if q.Kind != "delete" {
+		return q
+	}
+	q.Text = cmp.Or(q.Text, loc.msg("delete-question"))
+	if q.Answers == "" || q.Answers == "yesno" { // wybrany zestaw, np. "okcancel", zostaje przy swoich napisach
+		q.Yes = cmp.Or(q.Yes, loc.msg("delete-yes"))
+		q.No = cmp.Or(q.No, loc.msg("delete-no"))
+	}
+	return q
+}
+
+// consentIcon: ikona przycisku zgody; przy usuwaniu kosz, inaczej znaczek zatwierdzenia.
+func (q Question) consentIcon() string {
+	if q.Kind == "delete" {
+		return "delete"
+	}
+	return "confirm"
+}
 
 // questionTone: znaczenie notatki okna pytania. Rodzaj pusty albo nieznany nie zostawia okna bez rysunku (ADR 0040
 // pkt 21): komunikat z jednym przyciskiem to informacja, każde inne okno to pytanie.
@@ -126,6 +151,8 @@ func (rt *Runtime) askThen(q Question, skip string, then func(page *Runtime)) bo
 // go nie ma, a odpowiedź to zgoda). Przyciski stoją od zgody do bezpiecznej odpowiedzi, która jest ostatnia
 // i domyślna (A1); porzucone okno to ta sama bezpieczna odpowiedź, a przy samym „OK” zgoda.
 func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a Reply, shown bool) {
+	loc := rt.locale()
+	q = q.withDefaults(loc)
 	if q.Text == "" || rt.app == nil || rt.app.classes[askFormName] == nil {
 		return ReplyYes, false
 	}
@@ -133,7 +160,6 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 	if skip != "" && rt.app.skipped(owner, skip) {
 		return ReplyYes, false
 	}
-	loc := rt.locale()
 	yes, no, cancel := loc.msg("yes"), loc.msg("no"), loc.msg("browse-cancel")
 	if q.Answers == "okcancel" || q.Answers == "ok" {
 		yes, no = "OK", cancel
@@ -141,7 +167,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 	yes, no, cancel = cmp.Or(q.Yes, yes), cmp.Or(q.No, no), cmp.Or(q.Cancel, cancel)
 	var answers, icons []string // od bezpiecznej (A1, domyślna) do zgody; ikony według roli (ADR 0040 pkt 22)
 	safe := ReplyNo
-	consent := cmp.Or(q.consentIcon, "confirm")
+	consent := q.consentIcon()
 	switch q.Answers {
 	case "ok":
 		answers, icons, safe = []string{yes}, []string{"confirm"}, ReplyYes
@@ -157,7 +183,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		}
 		seen[t] = true
 	}
-	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.subject}, answers: answers, icons: icons, skippable: skip != "", skipText: loc.msg("ask-skip"),
+	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.Subject}, answers: answers, icons: icons, skippable: skip != "", skipText: loc.msg("ask-skip"),
 		title: q.Title, tone: questionTone(q.Kind, len(answers))}
 	f.then = func(page *Runtime, answer string) {
 		if answer != yes {
@@ -198,7 +224,7 @@ func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 		return true
 	}
 	q, skip := rt.question(n, key)
-	q.subject = subject
+	q.Subject = subject
 	return rt.ask(q, skip)
 }
 
@@ -206,8 +232,7 @@ func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
 	q = Question{Answers: n.attrs["confirmanswers"].Raw, Kind: "question"}
 	if key == "confirmdelete" {
-		q.Kind = "warning" // usunięcia nie cofnie żadne „Wstecz” (ADR 0040 pkt 21)
-		q.consentIcon = "delete"
+		q.Kind = "delete" // ton ostrzeżenia: usunięcia nie cofnie żadne „Wstecz” (ADR 0040 pkt 21, 25)
 	}
 	q.Text, _ = rt.textProp(n, key)
 	q.Yes, _ = rt.textProp(n, "confirmyes")

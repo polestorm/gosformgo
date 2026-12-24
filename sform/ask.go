@@ -84,6 +84,7 @@ const reasonDialogName = "SformReason"
 
 const reasonSource = `<form name="SformReason" caption="{Title}" focus="Reason" copyable="true">
   <note name="Question" tone="{Tone}"/>
+  <note name="Subject" visible="{HasSubject}"/>
     <edit name="Reason" caption="{ReasonLabel}" lines="3" required="true" width="wide"/>
   <buttons>
     <button name="Cancel" caption="{CancelText}" cancel="true" result="cancel"/>
@@ -93,10 +94,11 @@ const reasonSource = `<form name="SformReason" caption="{Title}" focus="Reason" 
 
 type reasonDialog struct {
 	Question   Note
+	Subject    Note // czego dotyczy pytanie (Question.Subject)
 	Reason     Edit
 	Cancel, Ok Button
 
-	label, ok, cancel, title, tone string
+	label, ok, cancel, title, tone, okIcon string
 }
 
 func (f *reasonDialog) ReasonLabel() string { return f.label }
@@ -104,12 +106,13 @@ func (f *reasonDialog) OkText() string      { return f.ok }
 func (f *reasonDialog) CancelText() string  { return f.cancel }
 func (f *reasonDialog) Title() string       { return f.title }
 func (f *reasonDialog) Tone() string        { return f.tone }
+func (f *reasonDialog) HasSubject() bool    { return f.Subject.Text != "" }
 
 // buttonIcon: przyciski okna powodu mają ikony ról jak okno pytania (ADR 0040 pkt 22).
 func (f *reasonDialog) buttonIcon(name string) string {
 	switch name {
 	case "Ok":
-		return "confirm"
+		return cmp.Or(f.okIcon, "confirm")
 	case "Cancel":
 		return "cancel"
 	}
@@ -141,6 +144,8 @@ func registerAsk(a *App) {
 //     "yesnocancel"; Yes, No and Cancel give own texts of its buttons. Response.Reply says what the user chose.
 //   - Choices gives own answers instead, such as "PDF", "XML", "Both", "Cancel": up to four, shown in this order.
 //     Response.Choice is the text the user chose.
+//   - Kind "delete" asks before something is removed: Text, Yes and No may stay empty, and Subject names the
+//     thing, such as Question{Kind: "delete", Subject: "Invoice FV/12"}.
 //   - Reason adds a field for a reason, such as "Why is the document withdrawn?", with OK and Cancel (Yes and
 //     Cancel give own texts). OK does not close the window while the field is empty; Response.Reason holds what
 //     the user wrote.
@@ -184,13 +189,14 @@ func (w *Window) Ask(q Question) Response {
 // askChoices: własne odpowiedzi stoją w podanej kolejności, ostatnia jest bezpieczna (A1: domyślna, pod Esc).
 // Porzucone okno i dwie jednakowe odpowiedzi dają ostatnią. Reply: zgoda przy każdej poza ostatnią.
 func (w *Window) askChoices(q Question) Response {
+	q = q.withDefaults(w.app().locale())
 	safe := q.Choices[len(q.Choices)-1]
 	answers := slices.Clone(q.Choices)
 	slices.Reverse(answers) // A1 to ostatnia odpowiedź, A4 pierwsza
 	if len(slices.Compact(slices.Sorted(slices.Values(answers)))) != len(answers) {
 		return Response{Reply: ReplyNo, Choice: safe}
 	}
-	f := &askForm{Question: Note{Text: q.Text}, answers: answers, title: q.Title, tone: questionTone(q.Kind, len(answers))}
+	f := &askForm{Question: Note{Text: q.Text}, Subject: Note{Text: q.Subject}, answers: answers, title: q.Title, tone: questionTone(q.Kind, len(answers))}
 	got := w.ShowModal(askFormName, f)
 	if got == "" || !slices.Contains(q.Choices, got) || got == safe {
 		return Response{Reply: ReplyNo, Choice: safe}
@@ -201,9 +207,10 @@ func (w *Window) askChoices(q Question) Response {
 // askReason: okno z polem powodu, wymaganym przed „OK” (ADR 0022 pkt 6).
 func (w *Window) askReason(q Question) Response {
 	loc := w.app().locale()
+	q = q.withDefaults(loc)
 	kind := cmp.Or(q.Kind, "question")
-	f := &reasonDialog{Question: Note{Text: q.Text}, label: loc.msg("reason"), ok: cmp.Or(q.Yes, "OK"),
-		cancel: cmp.Or(q.Cancel, loc.msg("browse-cancel")), title: q.Title, tone: questionTone(kind, 2)}
+	f := &reasonDialog{Question: Note{Text: q.Text}, Subject: Note{Text: q.Subject}, label: loc.msg("reason"), ok: cmp.Or(q.Yes, "OK"),
+		cancel: cmp.Or(q.Cancel, loc.msg("browse-cancel")), title: q.Title, tone: questionTone(kind, 2), okIcon: q.consentIcon()}
 	if w.ShowModal(reasonDialogName, f) != "ok" {
 		return Response{Reply: ReplyNo}
 	}

@@ -50,7 +50,11 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 		t.Fatalf("the action should ask first, got %+v", got)
 	}
 	ask, _, page := wb.open(askPath)
-	if !strings.Contains(page, question) || !strings.Contains(page, ">Tak</button>") || !strings.Contains(page, ">Nie</button>") {
+	yes, no := ">Tak</button>", ">Nie</button>"
+	if strings.Contains(page, ">Usuń</button>") { // pytanie o usunięcie (Kind "delete", confirmdelete)
+		yes, no = ">Usuń</button>", ">Zostaw</button>"
+	}
+	if !strings.Contains(page, question) || !strings.Contains(page, yes) || !strings.Contains(page, no) {
 		t.Errorf("the question window lacks %q or its answers", question)
 	}
 	for _, want := range also {
@@ -64,7 +68,7 @@ func answer(t *testing.T, wb *web, path string, got eventResponse, question, but
 	} else if ask.arg = "80"; !strings.Contains(ask.send("copy", m[1], nil).Text, question) {
 		t.Errorf("a copy of the window should hold the question %q", question)
 	}
-	if !strings.Contains(page, `data-default`) || strings.Index(page, ">Tak</button>") > strings.Index(page, ">Nie</button>") {
+	if !strings.Contains(page, `data-default`) || strings.Index(page, yes) > strings.Index(page, no) {
 		t.Error("No should be the default answer, at the end")
 	}
 	if !strings.Contains(page, `data-sf-focus="A1"`) {
@@ -110,7 +114,7 @@ func TestConfirmAsksBeforeTheAction(t *testing.T) {
 	// Lista plików pyta przed usunięciem.
 	c.arg = "remove:0:a.pdf"
 	c = answer(t, wb, path, c.send("element", "Docs", nil), "Usunąć ten plik?", "A1", "a.pdf", "sf-tone-warning",
-		`<path d="M3 6h18"/>`) // zgoda na usunięcie ma kosz
+		`<path d="M3 6h18"/>`, ">Zostaw</button>") // zgoda na usunięcie ma kosz, odpowiedzi „Usuń” i „Zostaw”
 	if len(target.Docs.Items) != 2 {
 		t.Error("No should keep the file")
 	}
@@ -426,6 +430,7 @@ func TestWindowConfirm(t *testing.T) {
 }
 
 // REQ: CTL-070
+// REQ: CTL-074
 func TestWindowAsk(t *testing.T) {
 	var q Question
 	var got []Reply
@@ -535,6 +540,25 @@ func TestWindowAsk(t *testing.T) {
 	}
 	if ask([]string{"PDF", "XML", "Anuluj"}, "A1", false); last() != ReplyNo || choices[len(choices)-1] != "Anuluj" {
 		t.Errorf("the safe choice: %v %q", last(), choices[len(choices)-1])
+	}
+	// Usuwanie (CTL-074): pytanie, napisy i kosz z biblioteki, rzecz w osobnym wierszu; Esc zostawia.
+	q = Question{Kind: "delete", Subject: "Faktura FV/032"}
+	page = ask([]string{"Usuń", "Zostaw"}, "A1", false)
+	for _, want := range []string{">Czy usunąć?</p>", ">Faktura FV/032</p>", "sf-tone-warning", `<path d="M3 6h18"/>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("a delete question should show %q:\n%s", want, page)
+		}
+	}
+	if last() != ReplyNo {
+		t.Errorf("Keep of a delete question: %v", last())
+	}
+	// Własne teksty mają pierwszeństwo, wybrany zestaw zostaje przy swoich napisach.
+	q = Question{Kind: "delete", Text: "Usunąć klienta?", Answers: "okcancel"}
+	if page = ask([]string{"OK", "Anuluj"}, "A2", false); !strings.Contains(page, ">Usunąć klienta?</p>") || strings.Contains(page, ">Zostaw</button>") {
+		t.Errorf("own text of a delete question:\n%s", page)
+	}
+	if last() != ReplyYes {
+		t.Errorf("OK of a delete question: %v", last())
 	}
 	if (&Window{}).Ask(Question{Text: "?", Answers: "yesnocancel"}).Reply != ReplyYes {
 		t.Error("outside an App Ask should give ReplyYes")

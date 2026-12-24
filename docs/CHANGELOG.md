@@ -8,6 +8,10 @@
   `Reply`, `Choice` and `Reason`. The safe answer is now always the last button and the one Esc gives, also with
   own answers: the old `Ask` gave the first one. The reason window has a title, a kind and button icons like the
   question window (ADR 0040 point 24).
+- `Question.Kind` `"delete"` asks before something is removed: a warning with a bin on the consent, and the
+  question ("Delete?") and the answers ("Delete", "Keep") filled in when left empty. `Question.Subject` names the
+  thing in its own line. `confirmdelete` of a form file uses the same kind, so without own texts it now answers
+  "Delete" and "Keep" instead of "Yes" and "No" (ADR 0040 point 25).
 - Pages say when their script is blocked or did not load: a bar asks to allow scripts and reload, and the form
   fades (ADR 0010 point 11).
 - `App.ModalOverForm` shows modal windows over a still picture of the form that opened them, under a light shade

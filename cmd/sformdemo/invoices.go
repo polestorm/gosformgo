@@ -51,7 +51,7 @@ func (f *InvoicesForm) CanSend() bool { return !f.Invoices.Row().Sent }
 func (f *InvoicesForm) SendClick(row int) { f.Invoices.Rows[row].Sent = true }
 
 func (f *InvoicesForm) RemoveClick(row int) {
-	if f.Window.Ask(sform.Question{Text: "Usunąć fakturę " + f.Invoices.Rows[row].Number + "?", Kind: "warning", Yes: "Usuń", No: "Zostaw"}).Reply == sform.ReplyYes {
+	if f.Window.Ask(sform.Question{Kind: "delete", Subject: "Faktura " + f.Invoices.Rows[row].Number}).Reply == sform.ReplyYes {
 		f.Invoices.Remove(row)
 	}
 }

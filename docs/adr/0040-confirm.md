@@ -133,6 +133,22 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     każde pytanie w kodzie to `Window.Ask`; okno, które pyta o więcej niż powód (pole, wybór, hasło), to własny
     formularz programu (`RegisterDialog`, `ShowModal`). Slogic bez zmian: jego `ask` i `message` (ADR 0001 slogic)
     wołają to samo `Window.Ask`. Wymagania CTL-058, CTL-070, APP-010, test `TestWindowAsk`.
+25. **[U] Pytanie o usunięcie z programu: `Kind: "delete"` i `Subject`** (Michał, 2026-12-24: „zrób Kind delete
+    z Subject i domyślnymi tekstami”; powód: usuwanie będzie częste, więc pytanie o nie ma być jednym krótkim
+    wywołaniem, a okno ma wyglądać tak samo jak przy `confirmdelete`). Dotąd pytanie z kodu o usunięcie miało przy
+    „Usuń” ptaszek zgody, bo kosz dawał tylko `confirmdelete` w pliku. **[P]** Szczegóły:
+    - `delete` wygląda jak `warning` (pkt 21), zgoda ma kosz; `confirmdelete` w pliku to ten sam rodzaj, więc oba
+      okna są jednakowe, a ukryta ikona zgody w bibliotece znika;
+    - czego program nie podał, uzupełnia biblioteka w jego języku: pytanie „Czy usunąć?” (`delete-question`),
+      a przy zestawie `yesno` (domyślnym) i przy `Reason` napisy „Usuń” i „Zostaw” (`delete-yes`, `delete-no`);
+      wybrany inny zestaw, np. `okcancel`, zostaje przy swoich napisach. Zmienia to też `confirmdelete` bez
+      `confirmyes`/`confirmno`: zamiast „Tak” i „Nie” pokazuje „Usuń” i „Zostaw”;
+    - `Subject` to osobny wiersz pod pytaniem z tym, czego pytanie dotyczy (np. „Faktura FV/032”), znany już
+      z `confirmdelete` na liście plików (pkt 20), teraz dostępny w kodzie, także przy `Choices` i `Reason`. Rzecz
+      nie jest doklejana do zdania, bo biblioteka nie zna odmiany („fakturę”, „plik”, „klienta”): ogólne pytanie
+      z rzeczą pod spodem jest poprawne w każdym języku, a kto chce pełne zdanie, podaje `Text`.
+    Przykład: `w.Ask(sform.Question{Kind: "delete", Subject: "Faktura " + nr})`. Slogic może później dostać
+    `ask delete …` (decyzja SLOGIC). Wymaganie CTL-074, test `TestWindowAsk`.
 
 ## Konsekwencje
 
