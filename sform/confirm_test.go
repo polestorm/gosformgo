@@ -367,14 +367,14 @@ func TestConfirmAnswers(t *testing.T) {
 	}
 }
 
-// Pytanie zadane przez program (Window.Confirm, ADR 0040 pkt 15): te same odpowiedzi, odmowa domyślna i pole
+// Pytanie zadane przez program (Window.Ask, ADR 0040 pkt 15): te same odpowiedzi, odmowa domyślna i pole
 // „Nie pokazuj więcej” z kluczem od wywołującego, przywracane przez App.AskAgain.
 // REQ: CTL-058
 func TestWindowConfirm(t *testing.T) {
 	var got []bool
 	p := &scripted{listens: map[string][]Listen{"Tables": {{"Drop", "click"}}}}
 	p.on = func(w *Window, element, event string, args Args) error {
-		ok := w.Confirm(Question{Text: "Usunąć tabelę?", Answers: "okcancel", Yes: "Usuń tabelę", Skip: "Tables/Usunąć tabelę?"})
+		ok := w.Ask(Question{Text: "Usunąć tabelę?", Answers: "okcancel", Yes: "Usuń tabelę", Skip: "Tables/Usunąć tabelę?"}).Reply == ReplyYes
 		p.mu.Lock()
 		got = append(got, ok)
 		p.mu.Unlock()
@@ -386,7 +386,7 @@ func TestWindowConfirm(t *testing.T) {
 		t.Helper()
 		askPath := resolve(path, resp.Go)
 		if !strings.HasPrefix(askPath, "/SformAsk/") {
-			t.Fatalf("Confirm should open the question, got %+v", resp)
+			t.Fatalf("Ask should open the question, got %+v", resp)
 		}
 		ask, _, page := wb.open(askPath)
 		if i, j := strings.Index(page, ">Usuń tabelę</button>"), strings.Index(page, ">Anuluj</button>"); i < 0 || j < i ||
@@ -420,18 +420,21 @@ func TestWindowConfirm(t *testing.T) {
 		t.Error("after AskAgain the question should be asked again")
 	}
 	// Bez App okna nie ma: zgoda.
-	if !(&Window{}).Confirm(Question{Text: "?"}) {
-		t.Error("outside an App Confirm should give true")
+	if (&Window{}).Ask(Question{Text: "?"}).Reply != ReplyYes {
+		t.Error("outside an App Ask should give the consent")
 	}
 }
 
 // REQ: CTL-070
-func TestWindowChoose(t *testing.T) {
+func TestWindowAsk(t *testing.T) {
 	var q Question
 	var got []Reply
+	var choices []string
 	p := &scripted{listens: map[string][]Listen{"Tables": {{"Drop", "click"}}}}
 	p.on = func(w *Window, element, event string, args Args) error {
-		r := w.Choose(q)
+		resp := w.Ask(q)
+		r := resp.Reply
+		choices = append(choices, resp.Choice)
 		p.mu.Lock()
 		got = append(got, r)
 		p.mu.Unlock()
@@ -445,7 +448,7 @@ func TestWindowChoose(t *testing.T) {
 		resp := c.send("click", "Drop", nil)
 		askPath := resolve(path, resp.Go)
 		if !strings.HasPrefix(askPath, "/SformAsk/") {
-			t.Fatalf("Choose should open the window, got %+v", resp)
+			t.Fatalf("Ask should open the window, got %+v", resp)
 		}
 		win, _, page := wb.open(askPath)
 		at := -1
@@ -522,8 +525,37 @@ func TestWindowChoose(t *testing.T) {
 	if resp := c.send("click", "Drop", nil); resp.Go != "" || last() != ReplyCancel {
 		t.Errorf("same texts: %+v, %v", resp, last())
 	}
-	if (&Window{}).Choose(Question{Text: "?", Answers: "yesnocancel"}) != ReplyYes {
-		t.Error("outside an App Choose should give ReplyYes")
+	// Własne odpowiedzi w podanej kolejności; ostatnia jest bezpieczna, domyślna i pod Esc.
+	q = Question{Text: "W jakim formacie?", Title: "Eksport", Choices: []string{"PDF", "XML", "Anuluj"}}
+	if page = ask([]string{"PDF", "XML", "Anuluj"}, "A2", false); !strings.Contains(page, "Eksport") {
+		t.Errorf("own answers:\n%s", page)
+	}
+	if last() != ReplyYes || choices[len(choices)-1] != "XML" {
+		t.Errorf("choice XML: %v %q", last(), choices[len(choices)-1])
+	}
+	if ask([]string{"PDF", "XML", "Anuluj"}, "A1", false); last() != ReplyNo || choices[len(choices)-1] != "Anuluj" {
+		t.Errorf("the safe choice: %v %q", last(), choices[len(choices)-1])
+	}
+	if (&Window{}).Ask(Question{Text: "?", Answers: "yesnocancel"}).Reply != ReplyYes {
+		t.Error("outside an App Ask should give ReplyYes")
+	}
+	if r := (&Window{}).Ask(Question{Text: "?", Choices: []string{"A", "B"}}); r.Reply != ReplyYes || r.Choice != "A" {
+		t.Errorf("outside an App Ask with Choices: %+v", r)
+	}
+	for _, bad := range []Question{
+		{Text: "?", Choices: []string{"1", "2", "3", "4", "5"}},
+		{Text: "?", Choices: []string{"A", "B"}, Skip: "x"},
+		{Text: "?", Reason: true, Skip: "x"},
+		{Text: "?", Reason: true, Choices: []string{"A"}},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("Ask(%+v) should panic", bad)
+				}
+			}()
+			(&Window{}).Ask(bad)
+		}()
 	}
 }
 

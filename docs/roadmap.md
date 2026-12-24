@@ -27,7 +27,7 @@ Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kro
 | przed v0.1.0 | pytanie przed czynnością `confirm`, `confirmdelete` (ADR 0040) | wykonane 2026-12-18 |
 | przed v0.1.0 | czynności standardowe `type` i metoda `Action` (ADR 0041, prośba SLOGIC) | wykonane 2026-12-18 |
 | przed v0.1.0 | schemat XSD z rejestru `sform schema` i opis słownika ze zdarzeniami (ADR 0042) | wykonane 2026-12-18 |
-| przed v0.1.0 | okno powodu `AskReason` (ADR 0022 pkt 6) | wykonane 2026-12-18 |
+| przed v0.1.0 | okno powodu `AskReason` (ADR 0022 pkt 6) | wykonane 2026-12-18; od 2026-12-23 `Window.Ask` z `Reason` (ADR 0040 pkt 24) |
 | przed v0.1.0 | jedna reguła dla atrybutów: `var`, `Set`/`Get` (ADR 0043) | wykonane 2026-12-18 |
 | przed v0.1.0 | `<grid>` zamiast `<table>`, `Grid[R]` zamiast `Table[R]` (ADR 0044, prośba SLOGIC) | wykonane 2026-12-19 |
 | przed v0.1.0 | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover` i kontener w kontrakcie (ADR 0045, prośba Michała przez SLOGIC) | wykonane 2026-12-19 |

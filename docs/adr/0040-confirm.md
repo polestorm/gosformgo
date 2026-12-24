@@ -111,6 +111,28 @@ w programie, w Go i w języku skryptowym (slogic, ADR 0036 pkt 15).
     ASCII/Unicode”; wariant „w każdym oknie”). Okno pytania ma `copyable="true"` (ADR 0035 pkt 10): przycisk
     w prawym górnym rogu kopiuje tytuł, pytanie, nazwę pliku i teksty przycisków jako tekst, jak Ctrl+C w oknie
     komunikatu Windows. Ukryte pole „Nie pokazuj więcej” do kopii nie trafia.
+24. **[U] Jedno wywołanie pytania w programie: `Window.Ask(Question) Response`** (Michał, 2026-12-23: „nie podoba mi
+    się, że programista musi znać wiele funkcji aby zadać pytanie w kodzie … to powinna być jedna komenda
+    z opcjami”; potwierdzone „tak” na propozycję). Zastępuje `Window.Ask(tekst, odpowiedzi…)`, `Window.Confirm`
+    (pkt 15), `Window.Choose` (pkt 19) i `Window.AskReason` (ADR 0022 pkt 6); te znikają, bo biblioteka nie ma
+    jeszcze wydania. Wygląd i okno zostają (formularz pytania, okno powodu jako osobny formularz z polem). Opcje
+    w `Question`: zestaw `Answers` z własnymi `Yes`, `No`, `Cancel`; własne odpowiedzi `Choices` (do czterech,
+    w podanej kolejności); pole powodu `Reason`; `Title`, `Kind`, `Skip` jak dotąd. Wynik `Response`: `Reply`
+    (zgoda, odmowa, anulowanie), `Choice` (tekst wybranej odpowiedzi przy `Choices`), `Reason`. **[P]** Szczegóły
+    wykonania:
+    - bezpieczna odpowiedź stoi zawsze ostatnia i jest pod Esc, także przy `Choices` (ostatnia z listy; `Reply` to
+      wtedy odmowa, przy każdej innej zgoda). Znika pułapka dawnego `Ask`, w którym pod Esc stała pierwsza podana
+      odpowiedź (demo pytało „Usuń” / „Zostaw” i Esc usuwał fakturę; pkt 19 mówił błędnie, że to zawsze
+      bezpieczna odpowiedź);
+    - przy `Reason` Enter daje „OK” dopiero z wpisanym powodem, a Esc „Anuluj”; okno powodu dostaje tytuł, rodzaj
+      i ikony przycisków jak okno pytania;
+    - `Skip` działa tylko z `Answers`; `Skip` z `Choices` albo `Reason` i `Choices` z `Reason` to błąd programisty
+      (`panic`), tak jak więcej niż cztery odpowiedzi;
+    - bez `App` okna nie ma: zgoda, przy `Choices` pierwsza odpowiedź.
+    Kryterium dla programisty: pytanie o jedną czynność z pliku to atrybut `confirm` albo `confirmdelete` (bez kodu);
+    każde pytanie w kodzie to `Window.Ask`; okno, które pyta o więcej niż powód (pole, wybór, hasło), to własny
+    formularz programu (`RegisterDialog`, `ShowModal`). Slogic bez zmian: jego `ask` i `message` (ADR 0001 slogic)
+    wołają to samo `Window.Ask`. Wymagania CTL-058, CTL-070, APP-010, test `TestWindowAsk`.
 
 ## Konsekwencje
 

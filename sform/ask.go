@@ -1,6 +1,10 @@
 package sform
 
-import "strings"
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
 
 // Okno pytania: odpowiednik MessageDlg. To zwykły formularz z RegisterDialog.
 
@@ -47,7 +51,7 @@ func (f *askForm) answer(i int) string {
 	return ""
 }
 
-// buttonIcon: przycisk A1…A4 dostaje ikonę roli swojej odpowiedzi; bez ról (Window.Ask z własnymi odpowiedziami)
+// buttonIcon: przycisk A1…A4 dostaje ikonę roli swojej odpowiedzi; bez ról (Window.Ask z Choices)
 // tylko samo „OK” ma znaczek zatwierdzenia.
 func (f *askForm) buttonIcon(name string) string {
 	i := int(name[len(name)-1] - '1')
@@ -78,12 +82,12 @@ func (f *askForm) Tone() string     { return f.tone }
 
 const reasonDialogName = "SformReason"
 
-const reasonSource = `<form name="SformReason" focus="Reason">
-  <note name="Question"/>
+const reasonSource = `<form name="SformReason" caption="{Title}" focus="Reason" copyable="true">
+  <note name="Question" tone="{Tone}"/>
     <edit name="Reason" caption="{ReasonLabel}" lines="3" required="true" width="wide"/>
   <buttons>
     <button name="Cancel" caption="{CancelText}" cancel="true" result="cancel"/>
-    <button name="Ok" caption="OK" default="true" result="ok"/>
+    <button name="Ok" caption="{OkText}" default="true" result="ok"/>
   </buttons>
 </form>`
 
@@ -92,11 +96,25 @@ type reasonDialog struct {
 	Reason     Edit
 	Cancel, Ok Button
 
-	label, cancel string
+	label, ok, cancel, title, tone string
 }
 
 func (f *reasonDialog) ReasonLabel() string { return f.label }
+func (f *reasonDialog) OkText() string      { return f.ok }
 func (f *reasonDialog) CancelText() string  { return f.cancel }
+func (f *reasonDialog) Title() string       { return f.title }
+func (f *reasonDialog) Tone() string        { return f.tone }
+
+// buttonIcon: przyciski okna powodu mają ikony ról jak okno pytania (ADR 0040 pkt 22).
+func (f *reasonDialog) buttonIcon(name string) string {
+	switch name {
+	case "Ok":
+		return "confirm"
+	case "Cancel":
+		return "cancel"
+	}
+	return ""
+}
 
 func registerAsk(a *App) {
 	for _, d := range []struct {
@@ -116,31 +134,78 @@ func registerAsk(a *App) {
 	}
 }
 
-// Ask shows a question in a modal window, like MessageDlg in Delphi, and returns the answer the user chose:
-// one of answers, of which the first is the default one and the one Esc gives. It returns "" when the window
-// was abandoned. With
-// no answers given the only one is "OK". Call it only from an event procedure. For a reason use AskReason; a
-// window that asks for more, such as a password, is a form of the program: see RegisterDialog.
-func (w *Window) Ask(text string, answers ...string) string {
-	if len(answers) == 0 {
-		answers = []string{"OK"}
+// Ask shows a question or a message in a modal window, like MessageDlg in Delphi, and returns the answer. It is
+// the one call for every question of a program; what the window asks is set by the fields of q:
+//
+//   - Answers picks a set: "yesno" (the default), "okcancel", "ok" (a message with one button) or
+//     "yesnocancel"; Yes, No and Cancel give own texts of its buttons. Response.Reply says what the user chose.
+//   - Choices gives own answers instead, such as "PDF", "XML", "Both", "Cancel": up to four, shown in this order.
+//     Response.Choice is the text the user chose.
+//   - Reason adds a field for a reason, such as "Why is the document withdrawn?", with OK and Cancel (Yes and
+//     Cancel give own texts). OK does not close the window while the field is empty; Response.Reason holds what
+//     the user wrote.
+//
+// The safe answer is the last button, and Esc, closing or abandoning the window gives it: No with two answers,
+// Cancel with three, OK for a message, the last of Choices, Cancel with Reason. It is also the default one, the one
+// Enter gives right away, except with Reason, where Enter gives OK after a reason was written. With Skip set (for
+// Answers only), a question the owner agreed to for good is not shown and Ask returns ReplyYes. Outside an App, as
+// in a preview, there is no window and Ask returns ReplyYes with the first of Choices. Call it only from an event
+// procedure. A window that asks for more, such as a password, is a form of the program: see RegisterDialog.
+func (w *Window) Ask(q Question) Response {
+	switch {
+	case len(q.Choices) > 4:
+		panic("sform: Ask takes at most four choices")
+	case q.Skip != "" && (len(q.Choices) > 0 || q.Reason):
+		panic("sform: Skip goes with Answers only, not with Choices or Reason")
+	case len(q.Choices) > 0 && q.Reason:
+		panic("sform: Ask takes Choices or Reason, not both")
 	}
-	if len(answers) > 4 {
-		panic("sform: Ask takes at most four answers")
+	if w.rt == nil || w.rt.app == nil {
+		a := Response{Reply: ReplyYes}
+		if len(q.Choices) > 0 {
+			a.Choice = q.Choices[0]
+		}
+		return a
 	}
-	return w.ShowModal(askFormName, &askForm{Question: Note{Text: text}, answers: answers, tone: questionTone("", len(answers))})
+	switch {
+	case q.Reason:
+		return w.askReason(q)
+	case len(q.Choices) > 0:
+		return w.askChoices(q)
+	}
+	skip := ""
+	if q.Skip != "" {
+		skip = "program\x1f" + q.Skip // osobno od kluczy confirm z pliku
+	}
+	r, _ := w.rt.choose(q, skip, nil)
+	return Response{Reply: r}
 }
 
-// AskReason shows a question with a field for the reason, such as "Why is the document withdrawn?", and
-// returns what the user wrote, with ok set when they confirmed it. The reason is required: OK does not close
-// the window while the field is empty. It returns "", false when the user cancelled or abandoned the window.
-// Call it only from an event procedure. A window that asks for a password is a form of the program: see
-// RegisterDialog.
-func (w *Window) AskReason(text string) (reason string, ok bool) {
-	loc := w.app().locale()
-	f := &reasonDialog{Question: Note{Text: text}, label: loc.msg("reason"), cancel: loc.msg("browse-cancel")}
-	if w.ShowModal(reasonDialogName, f) != "ok" {
-		return "", false
+// askChoices: własne odpowiedzi stoją w podanej kolejności, ostatnia jest bezpieczna (A1: domyślna, pod Esc).
+// Porzucone okno i dwie jednakowe odpowiedzi dają ostatnią. Reply: zgoda przy każdej poza ostatnią.
+func (w *Window) askChoices(q Question) Response {
+	safe := q.Choices[len(q.Choices)-1]
+	answers := slices.Clone(q.Choices)
+	slices.Reverse(answers) // A1 to ostatnia odpowiedź, A4 pierwsza
+	if len(slices.Compact(slices.Sorted(slices.Values(answers)))) != len(answers) {
+		return Response{Reply: ReplyNo, Choice: safe}
 	}
-	return strings.TrimSpace(f.Reason.Value), true
+	f := &askForm{Question: Note{Text: q.Text}, answers: answers, title: q.Title, tone: questionTone(q.Kind, len(answers))}
+	got := w.ShowModal(askFormName, f)
+	if got == "" || !slices.Contains(q.Choices, got) || got == safe {
+		return Response{Reply: ReplyNo, Choice: safe}
+	}
+	return Response{Reply: ReplyYes, Choice: got}
+}
+
+// askReason: okno z polem powodu, wymaganym przed „OK” (ADR 0022 pkt 6).
+func (w *Window) askReason(q Question) Response {
+	loc := w.app().locale()
+	kind := cmp.Or(q.Kind, "question")
+	f := &reasonDialog{Question: Note{Text: q.Text}, label: loc.msg("reason"), ok: cmp.Or(q.Yes, "OK"),
+		cancel: cmp.Or(q.Cancel, loc.msg("browse-cancel")), title: q.Title, tone: questionTone(kind, 2)}
+	if w.ShowModal(reasonDialogName, f) != "ok" {
+		return Response{Reply: ReplyNo}
+	}
+	return Response{Reply: ReplyYes, Reason: strings.TrimSpace(f.Reason.Value)}
 }

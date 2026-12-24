@@ -27,7 +27,7 @@ type openTarget struct {
 
 func (f *openTarget) HasB() bool { return !f.noB }
 func (f *openTarget) GoClick()   { f.Third.SetFocus() }
-func (f *openTarget) AskClick()  { f.Window.Ask("Na pewno?") }
+func (f *openTarget) AskClick()  { f.Window.Ask(Question{Text: "Na pewno?", Answers: "ok"}) }
 
 type openProgram struct {
 	*web

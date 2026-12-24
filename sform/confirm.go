@@ -49,8 +49,8 @@ func (p *parser) checkConfirm(n *Node) {
 	}
 }
 
-// Question is a question or a message that a program shows with Window.Confirm or Window.Choose, the same window
-// the attributes confirm and confirmdelete of a form file show before an action.
+// Question is a question or a message that a program shows with Window.Ask, the same window the attributes
+// confirm and confirmdelete of a form file show before an action.
 type Question struct {
 	Text string // the question, such as "Delete the invoice FV/12?"
 	// Title is the title of the window; empty: none.
@@ -59,22 +59,33 @@ type Question struct {
 	// the picture. Empty or unknown: "info" for a message with one button, "question" otherwise.
 	Kind string
 	// Answers is the set of answers in the program's language: "yesno" (Yes and No, the default), "okcancel"
-	// (OK and Cancel), "ok" (one OK, for a message) or "yesnocancel" (Yes, No and Cancel). Confirm knows only
-	// the two pairs; use Choose for "ok" and "yesnocancel".
+	// (OK and Cancel), "ok" (one OK, for a message) or "yesnocancel" (Yes, No and Cancel).
 	Answers string
 	// Own texts of the consent, the refusal and the cancelling, such as "Delete table"; empty: from Answers.
-	// With "ok", Yes is the text of the only button.
+	// With "ok", Yes is the text of the only button; with Reason, Yes and Cancel name its two buttons.
 	Yes, No, Cancel string
+	// Choices are own answers in place of Answers, up to four, in the order shown; the last is the safe one.
+	Choices []string
+	// Reason adds a field for a reason, required before OK.
+	Reason bool
 	// Skip, when not empty, adds "Don't show this message again" to the window and names the question for the
 	// consent kept with it, such as the window name and the question as written in the script, without values
-	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back.
+	// put into it. The same Skip is the same question; App.AskAgain and type="askagain" bring it back. It goes
+	// with Answers only.
 	Skip string
 
 	subject     string // czego dotyczy pytanie z pliku, np. nazwa usuwanego pliku; osobny wiersz pod pytaniem
 	consentIcon string // ikona zgody; pusta: znaczek zatwierdzenia, przy confirmdelete kosz
 }
 
-// Reply is what the user answered in a window of Window.Choose.
+// Response is what the user answered in a window of Window.Ask.
+type Response struct {
+	Reply  Reply  // the consent, the refusal or the cancelling; with Choices, ReplyNo for the last one
+	Choice string // with Choices, the text the user chose
+	Reason string // with Reason, what the user wrote, without spaces at the ends
+}
+
+// Reply is the kind of answer in a window of Window.Ask.
 type Reply int
 
 const (
@@ -97,36 +108,6 @@ func questionTone(kind string, answers int) string {
 		return "info"
 	}
 	return "neutral"
-}
-
-// Confirm asks the question in a modal window and reports whether the user agreed. The refusal is the default
-// answer, so Enter does not agree by habit. With Skip set, a question the owner agreed to for good is not asked
-// and Confirm returns true. Outside an App, as in a preview, there is no window and Confirm returns true, like
-// confirm in a form file. Call it only from an event procedure. Confirm shows "ok" and "yesnocancel" as "yesno";
-// use Choose for them.
-func (w *Window) Confirm(q Question) bool {
-	if q.Answers != "okcancel" {
-		q.Answers = "yesno"
-	}
-	return w.Choose(q) == ReplyYes
-}
-
-// Choose shows the question or the message in a modal window and returns the answer. The default answer, the
-// one Enter gives right away, is the safe one: No with two answers, Cancel with three, OK with one. Closing the
-// window or Esc gives the same: ReplyNo with two answers, ReplyCancel with three, ReplyYes for a message
-// with "ok". With Skip set, a question the owner agreed to for good is not shown and Choose returns ReplyYes;
-// with "ok" the box is kept when the user presses OK. Outside an App, as in a preview, there is no window and
-// Choose returns ReplyYes. Call it only from an event procedure.
-func (w *Window) Choose(q Question) Reply {
-	if w.rt == nil {
-		return ReplyYes
-	}
-	skip := ""
-	if q.Skip != "" {
-		skip = "program\x1f" + q.Skip // osobno od kluczy confirm z pliku
-	}
-	a, _ := w.rt.choose(q, skip, nil)
-	return a
 }
 
 // ask zadaje pytanie oknem Ask; skip to klucz zgody na stałe, pusty bez pola „Nie pokazuj więcej”. Bez App

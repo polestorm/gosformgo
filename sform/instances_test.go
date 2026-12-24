@@ -51,7 +51,7 @@ func (f *docTarget) FormCreate() {
 }
 func (f *docTarget) DoneClick() { f.Window.Close() }
 func (f *docTarget) AskClick() {
-	f.answer, f.answered = f.Window.Ask("Usunąć dokument?", "Tak", "Nie"), true
+	f.answer, f.answered = f.Window.Ask(Question{Text: "Usunąć dokument?", Choices: []string{"Tak", "Nie"}}).Choice, true
 }
 
 // web to przeglądarka testu: wysyła żądania w imieniu użytkownika i nie chodzi sama za przekierowaniami.
@@ -403,7 +403,7 @@ func TestAskReturnsTheChosenAnswer(t *testing.T) {
 			t.Errorf("the question page lacks %q:\n%s", want, page)
 		}
 	}
-	if got := ask.send("click", "A2", nil); resolve(askPath, got.Go) != docPath {
+	if got := ask.send("click", "A1", nil); resolve(askPath, got.Go) != docPath {
 		t.Fatalf("an answer should return to the asking form, got %+v", got)
 	}
 	doc, _, _ = wb.open(docPath)
@@ -471,13 +471,13 @@ type afterAskTarget struct {
 
 func (f *afterAskTarget) ManyClick() {
 	for _, q := range []string{"a", "b", "c", "d"} {
-		f.answers = append(f.answers, f.Window.Ask(q, "Tak", "Nie"))
+		f.answers = append(f.answers, f.Window.Ask(Question{Text: q, Choices: []string{"Tak", "Nie"}}).Choice)
 	}
 	f.Second.SetFocus()
 }
 
 func (f *afterAskTarget) LeaveClick() {
-	f.Window.Ask("Wyjść?", "Tak")
+	f.Window.Ask(Question{Text: "Wyjść?", Answers: "ok", Yes: "Tak"})
 	f.Window.Open("HubForm")
 }
 

@@ -18,7 +18,8 @@ type reasonUserTarget struct {
 }
 
 func (f *reasonUserTarget) WithdrawClick() {
-	f.reason, f.ok = f.Window.AskReason("Dlaczego wycofać dokument?")
+	r := f.Window.Ask(Question{Text: "Dlaczego wycofać dokument?", Reason: true})
+	f.reason, f.ok = r.Reason, r.Reply == ReplyYes
 	f.done = true
 }
 
@@ -40,10 +41,10 @@ func TestAskReasonNeedsAReason(t *testing.T) {
 	ask := func() (*liveClient, string) {
 		askPath := resolve(path, c.send("click", "Withdraw", nil).Go)
 		if !strings.HasPrefix(askPath, "/SformReason/") {
-			t.Fatalf("AskReason should show the reason window, got %q", askPath)
+			t.Fatalf("Ask with Reason should show the reason window, got %q", askPath)
 		}
 		w, _, page := wb.open(askPath)
-		for _, want := range []string{"Dlaczego wycofać dokument?", ">Powód", ">OK</button>", ">Anuluj</button>"} {
+		for _, want := range []string{"Dlaczego wycofać dokument?", ">Powód", "OK</button>", "Anuluj</button>", "sf-tone-neutral", "<svg"} {
 			if !strings.Contains(page, want) {
 				t.Errorf("the reason window lacks %q", want)
 			}

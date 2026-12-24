@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **One call for every question of a program: `Window.Ask(Question) Response`.** It replaces `Window.Ask(text,
+  answers...)`, `Window.Confirm`, `Window.Choose` and `Window.AskReason`, which are gone. `Question` gains
+  `Choices` (own answers, up to four, the last one safe) and `Reason` (a required reason field); `Response` holds
+  `Reply`, `Choice` and `Reason`. The safe answer is now always the last button and the one Esc gives, also with
+  own answers: the old `Ask` gave the first one. The reason window has a title, a kind and button icons like the
+  question window (ADR 0040 point 24).
+- Pages say when their script is blocked or did not load: a bar asks to allow scripts and reload, and the form
+  fades (ADR 0010 point 11).
+- `App.ModalOverForm` shows modal windows over a still picture of the form that opened them, under a light shade
+  set by `--sf-modal-shade` (ADR 0010 point 10).
+
 - Clean-up after the external DRY review (`docs/external/code-review-dry-2026-12-23.md`), batch A: shared helpers
   for duplicated code (a data field read twice, grid sorting, the grid and tree message row, the HTTP answers
   "busy", JSON and the stylesheet, the changed fields of a signature), a dead condition removed and the Markdown

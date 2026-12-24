@@ -43,7 +43,7 @@ func (f *MenuForm) SendClick() {
 		return
 	}
 	f.Count.Error = ""
-	if f.Window.Ask(fmt.Sprintf("Wysłać %d faktur?", count), "Tak", "Nie") != "Tak" {
+	if f.Window.Ask(sform.Question{Text: fmt.Sprintf("Wysłać %d faktur?", count)}).Reply != sform.ReplyYes {
 		return
 	}
 	f.Result.Visible = false
