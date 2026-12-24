@@ -187,7 +187,7 @@ func (a *App) addClass(cl *formClass) error {
 		return &BindError{[]string{"the application already has a form named " + cl.name}}
 	}
 	if a.Markdown == nil && needsMarkdown(cl.form.Root) {
-		return &BindError{[]string{"the form " + cl.name + " has a text with format=\"markdown\": set App.Markdown before adding it"}}
+		return &BindError{[]string{"the form " + cl.name + " has a text with format=\"markdown\" or \"mermaid\": set App.Markdown before adding it"}}
 	}
 	a.classes[cl.name] = cl
 	if a.main == "" && !cl.dialog {

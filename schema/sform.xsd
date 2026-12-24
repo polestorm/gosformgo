@@ -1855,7 +1855,7 @@
     </xs:attribute>
     <xs:attribute name="format">
       <xs:annotation><xs:documentation xml:lang="en">The language the text is written in.</xs:documentation></xs:annotation>
-      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="markdown"><xs:annotation><xs:documentation xml:lang="en">Markdown, with headings, lists and links; the program supplies the converter.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="markdown"><xs:annotation><xs:documentation xml:lang="en">Markdown, with headings, lists and links; the program supplies the converter.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="mermaid"><xs:annotation><xs:documentation xml:lang="en">A Mermaid diagram, drawn by the Markdown converter of the program as a mermaid code block.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="onclick" type="name">
       <xs:annotation><xs:documentation xml:lang="en">The procedure called when the user clicks the element.</xs:documentation></xs:annotation>

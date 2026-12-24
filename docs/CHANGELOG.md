@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `<note format="mermaid">` shows a Mermaid diagram without Markdown around it. The program's Markdown converter
+  draws it as a mermaid code block, so no new hook is needed (ADR 0021 point 9).
 - **One call for every question of a program: `Window.Ask(Question) Response`.** It replaces `Window.Ask(text,
   answers...)`, `Window.Confirm`, `Window.Choose` and `Window.AskReason`, which are gone. `Question` gains
   `Choices` (own answers, up to four, the last one safe) and `Reason` (a required reason field); `Response` holds

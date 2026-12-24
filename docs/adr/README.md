@@ -26,7 +26,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0018](0018-icons.md) | ikony podawane znaczeniem, rysunki z zestawu Lucide | 6 |
 | [0019](0019-validation.md) | sprawdzanie wartości: kiedy, formaty, komunikaty, przycisk domyślny i anulowanie | 9 |
 | [0020](0020-lists.md) | lista do ułożenia `<sortlist>` i dwa panele `<transfer>` | 8 |
-| [0021](0021-markdown-note.md) | markdown w notatce, konwerter podłącza program | 7 |
+| [0021](0021-markdown-note.md) | markdown w notatce, konwerter podłącza program; diagram `format="mermaid"` przez ten sam konwerter (pkt 9) | 7 |
 | [0022](0022-dialogs.md) | okna dialogowe `RegisterDialog`, `result` na przycisku | 6 |
 | [0023](0023-opened-parts.md) | otwarta zakładka i zwinięta grupa: pamięć egzemplarza i pinezka | 6 |
 | [0024](0024-number-meaning.md) | znaczenie liczby: `format="money"` i `format="quantity"` | 6 |

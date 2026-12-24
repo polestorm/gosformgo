@@ -13,10 +13,9 @@
       N --> K([Zamknięcie])
       W --> K
     ```
-
-    ## Stany dokumentu
-
-    ```mermaid
+  </note>
+  <!-- Sam diagram, bez markdown: format="mermaid". Rysuje go ten sam konwerter jako blok mermaid. -->
+  <note format="mermaid" as="document">
     stateDiagram-v2
       [*] --> Projekt
       Projekt --> Przegląd
@@ -24,6 +23,5 @@
       Przegląd --> Zatwierdzony
       Zatwierdzony --> Wycofany
       Wycofany --> [*]
-    ```
   </note>
 </form>

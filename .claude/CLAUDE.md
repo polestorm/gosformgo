@@ -24,7 +24,7 @@ zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako e
 `<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Ikony przez znaczenie: `icon`,
 lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`).
 Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartością daje hak `problem` albo `empty`.
-`<sortlist>` i `<transfer>` (ADR 0020). `<note format="markdown">`: konwerter daje program (ADR 0021).
+`<sortlist>` i `<transfer>` (ADR 0020). `<note format="markdown">`: konwerter daje program (ADR 0021); `format="mermaid"` to sam diagram, oddawany temu konwerterowi jako blok mermaid (pkt 9).
 Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi na nich.
 Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
 Układ bez współrzędnych (ADR 0046): `arrange.go` dzieli dzieci kontenera na odcinki (pola w kolumnie tytułów, grupy w rzędzie, karty) tak samo dla HTML i tekstu; atrybuty `layout`, `fixed`, `captions`, `<group as="family|area">`; tekst nazywający element to zawsze `caption` (`label` nie istnieje); nie ma `fields`, `panels`, `tabs`, `tab`.

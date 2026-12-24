@@ -29,6 +29,20 @@ Instrukcja nad formularzem albo opis procedury potrzebuje list, wyróżnień i o
    z gomermaidgo ma tylko atrybuty prezentacji, więc przechodzi przez CSP strony bez zmian; tło jest białe, bo
    kreski są czarne, a motywy bywają ciemne. Diagram z błędem zostaje kodem z komunikatem. Odbiorca tekstowy
    pokazuje źródło diagramu.
+9. **[U] Sam diagram: `<note format="mermaid">`** (Michał, 2026-12-24: „zrób 1 i 2”, po propozycji, żeby diagram
+   bez otoczki markdown był kolejną wartością `format`, a nie elementem `<mermaid>`, `<external type>` ani
+   `<code syntax>`). **[P]** Szczegóły:
+   - treść notatki to źródło diagramu; biblioteka zdejmuje wcięcie pliku i oddaje je konwerterowi programu
+     (`App.Markdown`) jako blok ```` ```mermaid ````, z płotem dłuższym niż najdłuższy ciąg znaków ` w tekście.
+     Osobnego zaczepu diagramu nie ma: program, który rysuje bloki mermaid w markdown, rysuje i ten format, a bez
+     konwertera formularz nie przejdzie `App.Add` (jak markdown). Tekst od programu (`Note.Text`) też jest źródłem
+     diagramu, więc diagram może zmieniać się z danymi;
+   - sam plik bez programu i odbiorca tekstowy pokazują źródło;
+   - kolejny język diagramu (np. PlantUML) to kolejna wartość `format` i blok z tym językiem, bez zmiany rdzenia.
+   Diagram z kontrolkami w blokach (v2) odrzucony jako sprzeczny z K7 i ADR 0046; zamiast niego do rozważenia
+   diagram reagujący na kliknięcie bloku (open-questions). Podgląd (`Preview`) nie dostaje osobnego pola: program
+   podgląda z konwerterem, ustawiając `Runtime.Markdown` po `Preview.Run`, jak `/play/` w demo; tak ma zrobić
+   Studio (sesja STUDIO). Wymaganie CTL-075, test `TestMermaidNote`, przykład „Diagram” w `/play/`.
 
 ## Koszt
 

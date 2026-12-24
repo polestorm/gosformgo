@@ -76,3 +76,41 @@ func TestMarkdownNote(t *testing.T) {
 		t.Error("a badge with markdown was accepted")
 	}
 }
+
+// REQ: CTL-075
+func TestMermaidNote(t *testing.T) {
+	src := "<form name=\"F\">\n  <note name=\"Flow\" format=\"mermaid\">\n    flowchart LR\n      A --&gt; B\n      %% ``` w komentarzu\n  </note>\n</form>"
+	form, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp("pl")
+	if _, err := app.Add(form, &struct{ Flow Note }{}); err == nil || !strings.Contains(err.Error(), "App.Markdown") {
+		t.Fatalf("a form with a diagram was accepted without a converter: %v", err)
+	}
+	// Diagram trafia do konwertera markdown jako blok mermaid, bez wcięcia pliku; płot dłuższy niż ``` w tekście.
+	var seen string
+	app.Markdown = func(b []byte) []byte { seen = string(b); return []byte("<svg></svg>") }
+	rt, err := app.Add(form, &struct{ Flow Note }{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(rt.Handler())
+	t.Cleanup(srv.Close)
+	page := (&liveClient{t: t, srv: srv}).get("/")
+	want := "````mermaid\nflowchart LR\nA --> B\n%% ``` w komentarzu\n````\n"
+	if seen != want {
+		t.Errorf("the converter got %q, want %q", seen, want)
+	}
+	if !strings.Contains(page, `<div class="sf-note sf-markdown" data-sf-node="Flow"><svg></svg></div>`) {
+		t.Errorf("the page lacks the diagram:\n%s", page)
+	}
+	// Sam plik, bez programu: źródło diagramu jako zwykły tekst.
+	var b bytes.Buffer
+	if err := form.HTML(&b, nil); err != nil || !strings.Contains(b.String(), "sf-plain") || !strings.Contains(b.String(), "A --&gt; B") {
+		t.Errorf("static HTML: %v %s", err, b.String())
+	}
+	if got := fenced("mermaid", "a"); got != "```mermaid\na\n```\n" {
+		t.Errorf("fenced: %q", got)
+	}
+}

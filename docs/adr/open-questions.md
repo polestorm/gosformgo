@@ -68,6 +68,10 @@ Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   mogłyby pokazywać samą ikonę, np. trybem `icononly` ustawianym w pliku sform. Do ustalenia: gdzie stoi
   przełącznik (przycisk, grupa przycisków, formularz, aplikacja), podpis zostaje jako `title` i `aria-label`
   dla czytnika ekranu, jak na pasku narzędzi, oraz co pokazuje odbiorca tekstowy (dziś podpis w nawiasach).
+- **Diagram reagujący** (Michał, 2026-12-24, zamiast kontrolek w blokach diagramu, ADR 0021 pkt 9). Kliknięcie
+  bloku diagramu woła zdarzenie programu z nazwą bloku (np. `StepClick("Ocena")`), a program nadaje blokom
+  znaczenie (zrobione, bieżący, zaległy), od którego motyw bierze kolor; edycja zostaje w polach obok albo
+  w oknie. Wymaga nazw bloków w SVG z gomermaidgo; bliskie `<lifecycle>` i `<stages>`, ale dla dowolnego grafu.
 
 ## Z budowy prototypu (2026-12-14, 2026-12-15)
 

@@ -13,7 +13,8 @@ var noteCSS string
 //go:embed assets/note.js
 var noteJS string
 
-// Note is the program side of <note>. With format="markdown" the text is Markdown, also when the program sets it.
+// Note is the program side of <note>. With format="markdown" the text is Markdown, also when the program sets it;
+// with format="mermaid" it is a Mermaid diagram.
 type Note struct {
 	Text string
 	Control
@@ -30,13 +31,14 @@ func init() {
 			"as=badge":        "A short state, such as Draft or Approved, coloured by its tone.",
 			"format":          "The language the text is written in.",
 			"format=markdown": "Markdown, with headings, lists and links; the program supplies the converter.",
+			"format=mermaid":  "A Mermaid diagram, drawn by the Markdown converter of the program as a mermaid code block.",
 			"tone":            "The meaning of the text: neutral, info, success, warning or danger; the theme gives the colour.",
 		},
 		asserts: []AssertInfo{
 			{Test: `not(string(@format) != '' and string(@as) = 'badge')`, Code: CodeConflict, Message: `<note as="badge"> is one short text and cannot have "format"`},
 		},
 		// as="document": dłuższy tekst do czytania (instrukcja, licencja), z zachowanym podziałem na wiersze.
-		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document", "badge"), "tone": textRef, "format": enum("markdown")}),
+		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document", "badge"), "tone": textRef, "format": enum("markdown", "mermaid")}),
 		text:  true, flow: true, leaf: true, css: noteCSS, js: noteJS,
 		goType: reflect.TypeFor[Note](),
 		bind: func(field any) *binding {
@@ -75,9 +77,13 @@ func renderNote(r *renderer, n *Node, c ctx) {
 		class += " sf-tone-" + tone
 	}
 	converted, ok := "", false
-	if r.lit(n, "format") == "markdown" {
+	if format := r.lit(n, "format"); format != "" {
 		tag, text = "div", dedent(text)
-		if converted, ok = r.markdown(n, text); ok {
+		src := text
+		if format == "mermaid" {
+			src = fenced("mermaid", text)
+		}
+		if converted, ok = r.markdown(n, src); ok {
 			class += " sf-markdown"
 		} else {
 			class += " sf-plain"
@@ -110,9 +116,27 @@ func (r *renderer) markdown(n *Node, text string) (string, bool) {
 	return out, true
 }
 
-// needsMarkdown mówi, czy formularz ma tekst, do którego potrzebny jest konwerter.
+// fenced: diagram jako blok kodu markdown z językiem (ADR 0021 pkt 9). Konwerter programu rysuje go tak samo
+// jak blok w notatce markdown, więc diagram nie potrzebuje osobnego zaczepu. Płot jest dłuższy niż najdłuższy ciąg
+// znaków ` w tekście, żeby tekst nie zamknął bloku.
+func fenced(lang, text string) string {
+	run, longest := 0, 0
+	for _, c := range text {
+		if c == '`' {
+			run++
+			longest = max(longest, run)
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("`", max(3, longest+1))
+	return fence + lang + "\n" + text + "\n" + fence + "\n"
+}
+
+// needsMarkdown mówi, czy formularz ma tekst, do którego potrzebny jest konwerter (markdown i diagram).
 func needsMarkdown(n *Node) bool {
-	return n.attrs["format"].Raw == "markdown" || slices.ContainsFunc(n.Children, needsMarkdown)
+	f := n.attrs["format"].Raw
+	return f == "markdown" || f == "mermaid" || slices.ContainsFunc(n.Children, needsMarkdown)
 }
 
 // dedent zdejmuje wspólne wcięcie wierszy, które tekst dostał od wcięcia pliku formularza. Pierwszy wiersz
@@ -138,10 +162,10 @@ func dedent(s string) string {
 	return strings.Join(lines, "\n")
 }
 
-// textNote: sam tekst zawinięty do szerokości; dokument i markdown bez wcięcia z pliku.
+// textNote: sam tekst zawinięty do szerokości; dokument, markdown i diagram (jako źródło) bez wcięcia z pliku.
 func textNote(t *texter, n *Node, w int, c textCtx) block {
 	text := t.st.content(n)
-	if n.attrs["as"].Raw == "document" || n.attrs["format"].Raw == "markdown" {
+	if n.attrs["as"].Raw == "document" || n.attrs["format"].Raw != "" {
 		text = dedent(text)
 	}
 	if strings.TrimSpace(text) == "" {
