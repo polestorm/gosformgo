@@ -129,6 +129,29 @@ func TestActionIcons(t *testing.T) {
 	}
 }
 
+// Przycisk pod Esc (cancel="true") ma krzyżyk bez atrybutu icon i bez czynności; icon="none" go zdejmuje (ADR 0041 pkt 9).
+// REQ: CTL-076
+func TestCancelButtonIcon(t *testing.T) {
+	const open = `<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">`
+	for src, want := range map[string]bool{
+		`<button name="Back" caption="Anuluj" cancel="true" result="cancelled"/>`: true,
+		`<button name="Back" caption="Anuluj" cancel="true" icon="none"/>`:        false,
+		`<button name="Back" caption="Anuluj"/>`:                                   false,
+	} {
+		form, err := Parse(strings.NewReader(`<form name="F"><buttons>` + src + `</buttons></form>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rt, err := Bind(form, &struct{ Back Button }{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(rt.render().html, open+icons["cancel"]+"</svg>Anuluj"); got != want {
+			t.Errorf("%s: cancel icon %v, want %v", src, got, want)
+		}
+	}
+}
+
 // Przyciski, które rysuje sama kontrolka, mają ikonę swojej czynności (ADR 0041 pkt 8).
 // REQ: CTL-071
 func TestControlButtonIcons(t *testing.T) {

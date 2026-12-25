@@ -79,6 +79,7 @@ Status: przyjęte
 | CTL-073 | Strona bez skryptu (zablokowany, np. NoScript, albo niewczytany): strona formularza przychodzi z oznaczeniem `data-sf-noscript`, które skrypt strony zdejmuje jako pierwszą czynność; dopóki jest, na górze stoi pasek z komunikatem biblioteki `no-script` (pl, en) z prośbą o zezwolenie na skrypty i odświeżenie, a formularz blednie i nie przyjmuje kliknięć. |
 | CTL-074 | Pytanie o usunięcie z programu (ADR 0040 pkt 25): `Question.Kind` `delete` wygląda jak `warning`, a zgoda ma kosz; pytanie, którego program nie podał, to komunikat biblioteki `delete-question` („Czy usunąć?”), a przy zestawie `yesno` i przy `Reason` puste `Yes` i `No` to `delete-yes` i `delete-no` („Usuń”, „Zostaw”); inny zestaw zostaje przy swoich napisach. `Question.Subject` pokazuje w osobnym wierszu pod pytaniem, czego ono dotyczy. `confirmdelete` w pliku to ten sam rodzaj. |
 | CTL-075 | Diagram w notatce (ADR 0021 pkt 9): `<note format="mermaid">` oddaje źródło diagramu bez wcięcia pliku konwerterowi programu (`App.Markdown`) jako blok kodu `mermaid` z płotem dłuższym niż najdłuższy ciąg znaków ` w tekście i wstawia wynik; bez konwertera formularz jest błędem przy dodawaniu do `App`, a sam plik bez programu pokazuje źródło. |
+| CTL-076 | Przycisk anulowania (ADR 0041 pkt 9): `<button cancel="true">` bez atrybutu `icon` i bez `type` pokazuje ikonę `cancel`; `icon="none"` ją zdejmuje, własny `icon` wygrywa. |
 
 Status: szkic
 

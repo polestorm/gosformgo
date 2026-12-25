@@ -46,8 +46,8 @@ var actionIcons = map[string]string{
 // odpowiedzi). Metoda nieeksportowana, więc program jej nie poda.
 type buttonIconer interface{ buttonIcon(name string) string }
 
-// iconOf to ikona klikanego elementu: z atrybutu icon, od formularza biblioteki albo z czynności standardowej;
-// pusta przy icon="none".
+// iconOf to ikona klikanego elementu: z atrybutu icon, od formularza biblioteki, z czynności standardowej albo
+// z roli przycisku anulowania (cancel="true"); pusta przy icon="none".
 func (r *renderer) iconOf(n *Node) string {
 	icon := r.lit(n, "icon")
 	if icon == "" {
@@ -59,6 +59,9 @@ func (r *renderer) iconOf(n *Node) string {
 	}
 	if icon == "" {
 		icon = actionIcons[r.lit(n, "type")]
+	}
+	if icon == "" && r.lit(n, "cancel") == "true" {
+		icon = "cancel" // przycisk pod Esc ma rolę anulowania, jak w oknie pytania (ADR 0041 pkt 9)
 	}
 	if icon == noIcon {
 		return ""

@@ -47,6 +47,13 @@ Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Mi
    (`‹`, `›`: znak to już rysunek), „Dziś” kalendarza, „Pełny rozmiar” i „Obróć” podglądu obrazu, podpis i przyciski
    układu tabeli, bo ich czynność nie ma rysunku w zestawie albo ikona nic by nie dodała.
 
+9. **[U] Przycisk pod Esc ma krzyżyk** (Michał, 2026-12-25: „zgoda” na propozycję, po pytaniu, czy „Anuluj”
+   z `cancel="true"` nie powinien dostać ikony jak „Zapisz” z `type="save"`). `<button cancel="true">` bez `icon`
+   i bez `type` pokazuje ikonę `cancel`, tak jak bezpieczna odpowiedź w oknie pytania (ADR 0040 pkt 22);
+   `icon="none"` ją zdejmuje, a własny `icon` wygrywa. **[P]** Odrzucone: `type="cancel"`, które samo ustawia Esc
+   i napis, bo `type` prosi program o czynność (metoda `Action`), a przycisk okna z `result` tylko je zamyka;
+   domyślne napisy z `type` to osobna decyzja. Wymaganie CTL-076, test `TestCancelButtonIcon`.
+
 ## Konsekwencje
 
 - slogic dostanie czynność przez przyszłe API wiązania celu, który nie jest strukturą Go (ADR 0036 pkt 7); SLOGIC

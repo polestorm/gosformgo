@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `<button cancel="true">` without an icon shows the cancel icon, as the safe answer of a question window does
+  (ADR 0041 point 9).
 - `ElementInfo.Category` gives the group of an element in the palette of an editor, one of `sform.Categories`
   (`fields`, `layout`, `actions`, `views`, `records`, `window`); parts of other elements have none (ADR 0042
   point 8).
