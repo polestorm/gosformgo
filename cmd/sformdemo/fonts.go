@@ -2,17 +2,19 @@ package main
 
 import (
 	"bytes"
-	"embed"
 	"fmt"
 	"html"
+	"io/fs"
 	"net/http"
 	"strings"
+
+	"github.com/polestorm/gosformgo/sform/styles"
 )
 
-//go:embed fonts
-var fontFiles embed.FS
+// Kroje do porównania leżą w pakiecie sform/styles (ADR 0066) razem z licencjami i pochodzeniem; demo podaje je
+// pod /play/fonts/ dla strony porównania i dla wyboru kroju na formularzach.
 
-// demoFont to krój do wyboru na stronie kontrolek. Slug jest początkiem nazw plików w fonts/.
+// demoFont to krój do wyboru na stronie kontrolek. Slug nazywa go w atrybucie data-demo-font.
 type demoFont struct{ slug, family, fallback, about string }
 
 var demoFonts = []demoFont{
@@ -33,10 +35,8 @@ var demoFonts = []demoFont{
 
 // fontsCSS: reguły @font-face i wybór kroju atrybutem strony. Podwojony atrybut wygrywa z krojem motywu.
 func fontsCSS() string {
-	faces, err := fontFiles.ReadFile("fonts/fonts.css")
-	must(err)
 	var b strings.Builder
-	b.Write(faces)
+	b.WriteString(styles.FontFaces("/play/fonts/"))
 	for _, f := range demoFonts {
 		fmt.Fprintf(&b, "[data-demo-font=\"%s\"][data-demo-font] { --sf-font: \"%s\", %s; }\n", f.slug, f.family, f.fallback)
 	}
@@ -73,7 +73,7 @@ func fontsPage(themes string) []byte {
 // serveFont podaje plik kroju; pliki się nie zmieniają, więc przeglądarka może je zatrzymać.
 func serveFont(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("file")
-	data, err := fontFiles.ReadFile("fonts/" + name)
+	data, err := fs.ReadFile(styles.Fonts, name)
 	if err != nil || !bytes.HasPrefix(data, []byte("wOF2")) {
 		http.NotFound(w, r)
 		return

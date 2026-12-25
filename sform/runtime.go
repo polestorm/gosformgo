@@ -52,6 +52,8 @@ type Runtime struct {
 	Markdown func(src []byte) []byte
 	// RichText lets the user write in the formatted text itself; see App.RichText.
 	RichText bool
+	// Styles are the named looks of the program; see App.Styles. A preview without an App gets them here.
+	Styles []Style
 
 	converted map[string][2]string // notatka → tekst i jego HTML
 
@@ -903,9 +905,10 @@ func (rt *Runtime) newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", rt.servePage)
 	mux.HandleFunc("GET /sform.css", func(w http.ResponseWriter, r *http.Request) {
-		serveStylesheet(w, rt.app)
+		serveStylesheet(w, rt.Styles, rt.app)
 	})
 	mux.HandleFunc("GET /icon/{file}", rt.serveIcon)
+	mux.HandleFunc("GET /style/{file...}", func(w http.ResponseWriter, r *http.Request) { serveStyleFile(w, r, rt.Styles) })
 	mux.HandleFunc("GET /live", rt.serveLive)
 	mux.HandleFunc("GET /file", rt.serveFile)
 	mux.HandleFunc("GET /text", rt.serveText)
@@ -1309,12 +1312,12 @@ func writeJSON(w http.ResponseWriter, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
-// serveStylesheet wysyła arkusz biblioteki, a za nim arkusz aplikacji, gdy okno ma aplikację.
-func serveStylesheet(w http.ResponseWriter, app *App) {
+// serveStylesheet wysyła arkusz biblioteki, za nim style programu i arkusz aplikacji, gdy okno ma aplikację.
+func serveStylesheet(w http.ResponseWriter, styles []Style, app *App) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	css := Stylesheet()
+	own := ""
 	if app != nil {
-		css += "\n" + app.CSS
+		own = app.CSS
 	}
-	w.Write([]byte(css))
+	w.Write([]byte(fullStylesheet(styles, own)))
 }

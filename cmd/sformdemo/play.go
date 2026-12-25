@@ -14,6 +14,7 @@ import (
 
 	"github.com/polestorm/gohighlightgo/highlight"
 	"github.com/polestorm/gosformgo/sform"
+	"github.com/polestorm/gosformgo/sform/styles"
 )
 
 // Strona kontrolek i prób formatu: po lewej spis i plik formularza, po prawej ten formularz, działający
@@ -68,8 +69,23 @@ var demoSamples = []playSample{
 // trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
 var trialSamples = []playSample{{"Próba skrótów", keysForm, "", nil}}
 
-// playThemes to style do wyboru: wbudowane w bibliotekę; pierwszy idzie za ustawieniem systemu.
-var playThemes = sform.Themes("pl")
+// playStyles to style nazwane pakietu sform/styles; playThemes to wszystkie do wyboru, pierwszy idzie za ustawieniem
+// systemu.
+var (
+	playStyles = styles.All()
+	playThemes = sform.Themes("pl", playStyles...)
+)
+
+// playStylesheet: arkusz biblioteki ze stylami pakietu, a za nim arkusz demo (jak w App: najpierw Styles, potem CSS).
+func playStylesheet() []byte {
+	var b strings.Builder
+	b.WriteString(sform.Stylesheet())
+	for _, s := range playStyles {
+		b.WriteString("\n" + s.CSS)
+	}
+	b.WriteString("\n" + themes + fontsCSS())
+	return []byte(b.String())
+}
 
 type playRequest struct {
 	XML   string            `json:"xml"`
@@ -167,7 +183,7 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 		report(file, err)
 		return resp, nil
 	}
-	rt.Lang, rt.Markdown, rt.DatePicker = "pl", renderMarkdown, true
+	rt.Lang, rt.Markdown, rt.DatePicker, rt.Styles = "pl", renderMarkdown, true, playStyles
 	rt.RichText = form.Contract.FormName == "RichTextForm" // edytor wybiera program, a nie plik formularza
 	run.handler = rt.Handler()
 
@@ -314,9 +330,15 @@ func playPage(theme string) []byte {
 // idzie za ustawieniem systemu.
 func colorsCSS() []byte {
 	css := func(name string) string { s, _ := highlight.ThemeCSS(name); return s }
+	dark := []string{`[data-sf-theme="dark"]`}
+	for _, s := range playStyles {
+		if s.Dark {
+			dark = append(dark, `[data-sf-theme="`+s.Name+`"]`)
+		}
+	}
 	return []byte(css("auto") +
 		"[data-sf-theme]:not([data-sf-theme=\"\"]) {\n" + css("light") + "}\n" +
-		":is([data-sf-theme=\"dark\"], [data-sf-theme=\"graphite\"]):not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
+		":is(" + strings.Join(dark, ", ") + "):not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
 }
 
 // playHandler obsługuje adresy pod /play/.
@@ -332,13 +354,15 @@ func playHandler(theme string) http.Handler {
 		})
 	}
 	file := func(name string) []byte { data, _ := playFiles.ReadFile("play/" + name); return data }
-	css := []byte(sform.Stylesheet() + themes + fontsCSS())
+	css := playStylesheet()
 	static("/play/{$}", "text/html; charset=utf-8", playPage(theme))
 	static("/play/play.js", "text/javascript; charset=utf-8", file("play.js"))
 	static("/play/play.css", "text/css; charset=utf-8", file("play.css"))
 	static("/play/fonts/{$}", "text/html; charset=utf-8", fontsPage(themeOptions(theme)))
 	static("/play/fonts.js", "text/javascript; charset=utf-8", file("fonts.js"))
 	mux.HandleFunc("GET /play/fonts/{file}", serveFont)
+	mux.HandleFunc("GET /play/style/{file}", serveFont) // kroje stylów pod adresem z ich arkusza (style/…)
+	mux.HandleFunc("GET /play/run/{id}/style/{file}", serveFont)
 	static("/play/colors.css", "text/css; charset=utf-8", colorsCSS())
 	static("/play/sform.css", "text/css; charset=utf-8", css)
 	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // arkusz podglądu razem z motywami

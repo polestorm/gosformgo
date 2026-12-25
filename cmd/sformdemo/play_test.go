@@ -87,7 +87,7 @@ func TestPlayServer(t *testing.T) {
 	if _, page := do("GET", "/play/", ""); !strings.Contains(page, `<option value="unicode">`) {
 		t.Error("the page has no text view")
 	}
-	if _, css := do("GET", "/play/run/1/sform.css", ""); !strings.Contains(css, "rainy-day") {
+	if _, css := do("GET", "/play/run/1/sform.css", ""); !strings.Contains(css, `[data-sf-theme="rainy-day"]`) {
 		t.Error("the running form has no themes")
 	}
 	if _, calls := do("GET", "/play/run/1/calls", ""); !strings.Contains(calls, "oncreate: Start()") {

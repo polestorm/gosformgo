@@ -57,7 +57,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0049](0049-column-number-format.md) | liczba w kolumnie bez `type`: `format="money\|quantity"` i `decimals`, bez wzorców wyglądu; kolumna wymaga liczby | 4, 24 |
 | [0050](0050-empty-cells.md) | puste komórki liczby i daty: wskaźnik w wierszu, `nil` to pusto; program bez struktury Go dostaje i podaje `nil` | 12, 47 |
 | [0051](0051-debug-log.md) | dziennik debugowania `<debug lines>`: tylko przy `App.Debug`, wiersze przez `Window.Debug` | 4, 17 |
-| [0052](0052-appbar-themes.md) | pasek aplikacji `<appbar>` (nazwa, wersja, `<user>`, `<themes>`, `<close>`), style wbudowane w bibliotekę | 4, 17 |
+| [0052](0052-appbar-themes.md) | pasek aplikacji `<appbar>` (nazwa, wersja, `<user>`, `<themes>`, `<close>`), style wbudowane w bibliotekę (od ADR 0066 w pakiecie `sform/styles`) | 4, 17 |
 | [0053](0053-last-page-closed.md) | `App.LastPageClosed`: program dowiaduje się, że zamknięto ostatnią stronę aplikacji | 17 |
 | [0054](0054-apps-and-studio.md) | rozeznanie: aplikacje w sform i edytor napisany w sform z Pascalem (ramki, kod, podgląd, lista właściwości) | — |
 | [0055](0055-xsd11-schema-check.md) | schemat XSD 1.1 z regułami parsera (`schema/sform11.xsd`) i sprawdzanie nim jako opt-in w osobnym module `xsdcheck` | 1, 8 |
@@ -71,5 +71,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0063](0063-file-browser.md) | własne okno wyboru pliku i katalogu z adapterami `io/fs.FS`; rozeznanie, odłożone | 1 |
 | [0064](0064-print.md) | wydruk jako trzeci odbiorca (HTML do druku), atrybut `print`, tryby card/blank/sheet, PDF przez moduł `gosformgo/pdf` (gopdfgo), opt-out w programach; propozycja | 1 |
 | [0065](0065-chart.md) | wykres `<chart>`: wartości jak w `<grid>` z `*.sdata.xml`, wykres z wierszy tabeli (`source`, do oceny), rysunek przez `App.Chart`, bez niego tabela; przyjęty, krok 1 wdrożony | 1 |
+| [0066](0066-styles-package.md) | style jako całość w pakiecie `sform/styles` (kolory, kroje, ikony), `styles.Install`, `sform.Style` i `App.Styles`; rdzeń z wyglądem podstawowym; 7 nowych styli | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

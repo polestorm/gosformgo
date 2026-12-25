@@ -88,8 +88,11 @@ type App struct {
 	// Theme names the look of the whole program. It becomes the attribute data-sf-theme of every page, so a
 	// style sheet can redefine the --sf-* variables for it; no control needs a class of its own.
 	Theme string
-	// CSS is appended to the shared style sheet: the place for themes and the program's own variables.
+	// CSS is appended to the shared style sheet, after Styles: the place for the program's own themes and variables.
 	CSS string
+	// Styles are the named looks of the program, each whole with its colours, fonts and files; styles.Install from
+	// the package sform/styles adds all the ones of the library. Without App.Themes a user may choose any of them.
+	Styles []Style
 
 	// Owner tells whose request this is. key tells owners apart, value (for example the signed-in user) is
 	// handed to form constructors, and ok == false means that nobody is signed in. An instance answers only
@@ -233,6 +236,9 @@ func (a *App) adopt(rt *Runtime, cl *formClass) {
 	}
 	if a.Markdown != nil {
 		rt.Markdown = a.Markdown
+	}
+	if a.Styles != nil {
+		rt.Styles = a.Styles
 	}
 }
 
@@ -612,7 +618,7 @@ func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string,
 	switch {
 	case rest == "sform.css":
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		fmt.Fprint(w, Stylesheet(), "\n", a.CSS)
+		fmt.Fprint(w, fullStylesheet(a.Styles, a.CSS))
 	case rest != "" || r.Method != http.MethodGet:
 		// Zdarzenie albo pytanie ze starej strony: niech załaduje się od nowa i zobaczy, co dalej.
 		writeJSON(w, eventResponse{Go: "./"})

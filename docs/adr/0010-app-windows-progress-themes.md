@@ -29,7 +29,8 @@ pisana pod ksefbridge; postęp tak; szczegóły poniżej zaproponował Claude)
    nadpisuje zmienne (`[data-sf-theme="coffee"] { --sf-accent: … }`). Plik formularza nadal nie zna wyglądu.
 8. **[U] Kroje pisma są wbudowane w program, nigdy pobierane z serwerów Google** (2026-12-16): strona nie dopuszcza
    zasobów z zewnątrz, a program ma działać bez sieci. Biblioteka nie zawiera krojów; podaje je program przez `App.CSS`
-   i własny adres. Demonstracja ma 13 krojów do wyboru (`cmd/sformdemo/fonts.go`, `/play/fonts/`). [P] Styl domyślny
+   i własny adres. Demonstracja ma 13 krojów do wyboru (`cmd/sformdemo/fonts.go`, `/play/fonts/`). Od 2026-12-25
+   kroje leżą w pakiecie `sform/styles` razem ze stylami, które ich używają (ADR 0066); rdzeń nadal ich nie zawiera. [P] Styl domyślny
    zostaje przy czcionce systemowej.
 9. **[U] Wyłączone musi być widać w każdym motywie** (Michał, 2026-12-16). [P] Blednie całe pole razem z etykietą, a kontrolka
     traci tło; kolor liczy się z motywu (`--sf-off`, `--sf-off-line`), więc motyw nie musi go podawać. „Tylko do odczytu” to inny

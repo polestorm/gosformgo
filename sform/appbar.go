@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -112,9 +113,21 @@ func appUser(st state) string {
 func appTheme(st state) (list []string, current string) {
 	rt, ok := st.(*Runtime)
 	if !ok || rt.app == nil {
-		return builtinThemes, ""
+		var styles []Style
+		if ok {
+			styles = rt.Styles
+		}
+		return append(slices.Clone(builtinThemes), styleNames(styles)...), ""
 	}
 	return rt.app.offeredThemes(), rt.app.themeOf(rt.settingsOwner())
+}
+
+// stylesOf: style programu okna; bez okna (sam plik) żadnych.
+func stylesOf(st state) []Style {
+	if rt, ok := st.(*Runtime); ok {
+		return rt.Styles
+	}
+	return nil
 }
 
 func renderAppbar(r *renderer, n *Node, c ctx) {
@@ -145,7 +158,7 @@ func renderAppbar(r *renderer, n *Node, c ctx) {
 				a("title", label), a("data-sf-node", ch.Key))
 			for _, t := range list {
 				r.tag("option", a("value", t), on("selected", t == current))
-				r.esc(r.st.loc().themeCaption(t))
+				r.esc(r.st.loc().themeCaption(stylesOf(r.st), t))
 				r.end("option")
 			}
 			r.end("select")
@@ -177,7 +190,7 @@ func textAppbar(t *texter, n *Node, w int, c textCtx) block {
 			}
 		case "themes":
 			_, current := appTheme(t.st)
-			right = append(right, t.msg("theme")+": "+t.st.loc().themeCaption(current))
+			right = append(right, t.msg("theme")+": "+t.st.loc().themeCaption(stylesOf(t.st), current))
 		case "close":
 			right = append(right, t.g.button+t.msg("quit")+t.g.buttonEnd)
 		}
@@ -241,7 +254,7 @@ const closedPath = "~closed/"
 // serveClosed: strona po zamknięciu aplikacji, z przyciskiem, który otwiera ją od nowa.
 func (a *App) serveClosed(w http.ResponseWriter, rest string) {
 	if rest == "sform.css" {
-		serveStylesheet(w, a)
+		serveStylesheet(w, a.Styles, a)
 		return
 	}
 	title := a.Name

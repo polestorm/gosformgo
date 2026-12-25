@@ -28,6 +28,6 @@ HTMX, and form generators for the web. Running them as a black box is allowed.
   `bc51ac0a1630`), ISC and MIT licences in `sform/assets/icons-LICENSE.txt`. The shapes are unchanged; only the outer
   `<svg>` element is left out. Each line names the original file. One more drawing, `neutral`
   (a circle with a dash), is our own.
-- `cmd/sformdemo/fonts/`: 13 font families from Google Fonts, SIL Open Font License 1.1, only for the demonstration; the
+- `sform/styles/fonts/` (until 2026-12-25 `cmd/sformdemo/fonts/`): 13 font families from Google Fonts, SIL Open Font License 1.1, for the styles of the package `sform/styles`; the
   library contains no fonts. The files are the WOFF2 subsets `latin` and `latin-ext` as served on 2026-12-16, unchanged;
   `SOURCES.tsv` gives the address and the SHA-256 of each, `OFL-*.txt` the licences.

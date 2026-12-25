@@ -6,33 +6,41 @@ import (
 	"slices"
 )
 
-// Style programu (ADR 0052). Wbudowane style żyją w bibliotece (assets/themes.css); program wybiera domyślny
-// (App.Theme) i te, które użytkownik może wybrać w <themes> (App.Themes). Wybór użytkownika obowiązuje we wszystkich
+// Style programu (ADR 0052, 0066). Rdzeń ma wygląd podstawowy (assets/themes.css: systemowy, jasny, ciemny); style
+// nazwane dokłada program przez App.Styles (style.go). Program wybiera domyślny (App.Theme) i te, które użytkownik
+// może wybrać w <themes> (App.Themes). Wybór użytkownika obowiązuje we wszystkich
 // jego oknach: App trzyma go w pamięci, a przy magazynie ustawień także na następne uruchomienia (klucz appSettings).
 
 //go:embed assets/themes.css
 var themesCSS string
 
 // builtinThemes: nazwy w kolejności listy; "" to wygląd biblioteki, który idzie za ustawieniem systemu.
-var builtinThemes = []string{"", "light", "dark", "coffee", "rainy-day", "storm", "graphite", "laboratory"}
+var builtinThemes = []string{"", "light", "dark"}
 
 // appSettings to nazwa „formularza” w magazynie ustawień, pod którą leżą ustawienia całej aplikacji.
 const appSettings = "~app"
 
-// Themes returns the built-in looks with their captions in the language, in the order of the list a user sees:
-// the empty name is the default look of the library, which follows the light or dark setting of the system.
-// Any of them can be App.Theme or one of App.Themes.
-func Themes(lang string) []Item {
+// Themes returns the looks with their captions in the language, in the order of the list a user sees: first the
+// built-in ones of the library (the empty name follows the light or dark setting of the system, then "light" and
+// "dark"), then the given styles. Any of them can be App.Theme or one of App.Themes.
+func Themes(lang string, styles ...Style) []Item {
 	loc := locale{lang: lang}
-	out := make([]Item, 0, len(builtinThemes))
-	for _, name := range builtinThemes {
-		out = append(out, Item{Value: name, Caption: loc.themeCaption(name)})
+	names := append(slices.Clone(builtinThemes), styleNames(styles)...)
+	out := make([]Item, 0, len(names))
+	for _, name := range names {
+		out = append(out, Item{Value: name, Caption: loc.themeCaption(styles, name)})
 	}
 	return out
 }
 
-// themeCaption: podpis stylu wbudowanego; styl programu (z App.CSS) nazywa się swoją nazwą.
-func (l locale) themeCaption(name string) string {
+// themeCaption: podpis wyglądu wbudowanego albo stylu programu; styl spoza obu (z samego App.CSS) nazywa się
+// swoją nazwą.
+func (l locale) themeCaption(styles []Style, name string) string {
+	for _, s := range styles {
+		if s.Name == name {
+			return s.caption(l.lang)
+		}
+	}
 	if !slices.Contains(builtinThemes, name) {
 		return name
 	}
@@ -42,11 +50,11 @@ func (l locale) themeCaption(name string) string {
 	return l.msg("theme-" + name)
 }
 
-// offeredThemes: style do wyboru; bez App.Themes wszystkie wbudowane. Domyślny jest na liście zawsze.
+// offeredThemes: style do wyboru; bez App.Themes wbudowane i wszystkie z App.Styles. Domyślny jest na liście zawsze.
 func (a *App) offeredThemes() []string {
 	list := a.Themes
 	if len(list) == 0 {
-		list = builtinThemes
+		list = append(slices.Clone(builtinThemes), styleNames(a.Styles)...)
 	}
 	if !slices.Contains(list, a.Theme) {
 		list = append([]string{a.Theme}, list...)

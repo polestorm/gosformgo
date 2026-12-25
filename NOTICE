@@ -13,8 +13,9 @@ Material by other authors:
   Full texts: sform/assets/icons-LICENSE.txt. A program built with this library
   contains the drawings, so these notices apply to it as well.
 
-- cmd/sformdemo/fonts/ (the demonstration program only): fonts from Google Fonts,
-  SIL Open Font License 1.1. Full texts: cmd/sformdemo/fonts/OFL-*.txt.
+- sform/styles/fonts/ (the package sform/styles, opt-in): fonts from Google Fonts,
+  SIL Open Font License 1.1. Full texts: sform/styles/fonts/OFL-*.txt. A program that
+  imports sform/styles contains the fonts, so these notices apply to it as well.
   atkinson-hyperlegible-next: Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
   encode-sans: Copyright 2020 The Encode Project Authors (https://github.com/thundernixon/Encode-Sans), with Reserved Font Name "Encode Sans”.
   encode-sans-condensed: the same copyright (Encode Sans Condensed, a width of the same family).

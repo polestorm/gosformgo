@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/polestorm/gosformgo/sform"
+	"github.com/polestorm/gosformgo/sform/styles"
 )
 
 //go:embed themes.css
@@ -30,13 +31,14 @@ func must(err error) {
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "address to listen on")
-	theme := flag.String("theme", "", "look of the program: light, dark, coffee, rainy-day, storm, graphite, laboratory or empty for the default")
+	theme := flag.String("theme", "", "look of the program: light, dark, one of sform/styles (such as storm or red-tape) or empty for the default")
 	overForm := flag.Bool("modal-over-form", true, "show modal windows over a still picture of the form that opened them; false shows them on a plain grey page")
 	settings := flag.String("settings", "", "directory for what users set up in forms; empty keeps nothing")
 	flag.Parse()
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes+fontsCSS()
+	styles.Install(app)    // style nazwane z krojami (ADR 0066)
 	app.Name = "StormForm" // wersję pokazuje commit, z którego zbudowano program (go build)
 	app.Markdown = renderMarkdown
 	app.ModalOverForm = *overForm // okno modalne nad obrazem formularza (ADR 0010 pkt 10)

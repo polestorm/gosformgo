@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Styles are whole and live in the package `sform/styles`**: colours, fonts and the files they point to.
+  `styles.Install(app)` adds all of them; `sform.Style` and `App.Styles` are the mechanism. The core keeps only
+  the basic look (system, light, dark): `coffee`, `rainy-day`, `storm`, `graphite` and `laboratory` moved to the
+  package, so a program that used them adds `styles.Install`. The fonts moved from the demonstration program into
+  the package. Seven new styles: `red-herring`, `white-elephant`, `silver-lining`, `blue-sky`, `rose-coloured`,
+  `red-tape`, `smoke-and-mirrors`. Every style passes a WCAG 2.2 contrast test (ADR 0066).
 - `<note format="mermaid">` shows a Mermaid diagram without Markdown around it. The program's Markdown converter
   draws it as a mermaid code block, so no new hook is needed (ADR 0021 point 9).
 - **One call for every question of a program: `Window.Ask(Question) Response`.** It replaces `Window.Ask(text,

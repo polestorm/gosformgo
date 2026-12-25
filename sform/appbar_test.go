@@ -22,6 +22,8 @@ func TestAppbar(t *testing.T) {
 	var quit atomic.Int32
 	app := NewApp("pl")
 	app.Name, app.Version, app.Themes, app.Settings = "Produkty", "0.3.1", []string{"storm", "laboratory"}, store
+	// Style nazwane daje program (zwykle sform/styles); tu dwa jak z pakietu i jeden, którego nie ma na liście.
+	app.Styles = []Style{{Name: "storm", Captions: map[string]string{"en": "Storm", "pl": "Burza"}}, {Name: "laboratory", Captions: map[string]string{"en": "Laboratory"}}, {Name: "coffee"}}
 	app.Quit = func(any) { quit.Add(1) }
 	if err := app.AddProgram(&scripted{}, form); err != nil {
 		t.Fatal(err)
