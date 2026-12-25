@@ -136,7 +136,7 @@ func TestCancelButtonIcon(t *testing.T) {
 	for src, want := range map[string]bool{
 		`<button name="Back" caption="Anuluj" cancel="true" result="cancelled"/>`: true,
 		`<button name="Back" caption="Anuluj" cancel="true" icon="none"/>`:        false,
-		`<button name="Back" caption="Anuluj"/>`:                                   false,
+		`<button name="Back" caption="Anuluj"/>`:                                  false,
 	} {
 		form, err := Parse(strings.NewReader(`<form name="F"><buttons>` + src + `</buttons></form>`))
 		if err != nil {
