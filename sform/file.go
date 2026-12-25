@@ -38,7 +38,8 @@ func init() {
 	base := attrs(valueControl, map[string]attrSpec{"accept": textLit})
 	delete(base, "update") // plik idzie do programu zawsze od razu po wybraniu
 	register("file", &element{
-		doc: "A field for choosing one file.",
+		category: "fields",
+		doc:      "A field for choosing one file.",
 		docs: map[string]string{
 			"accept": "The file extensions the field takes, without dots and separated by commas, such as pdf,png.",
 		},

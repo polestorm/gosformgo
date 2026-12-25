@@ -9,7 +9,8 @@ type Button struct {
 
 func init() {
 	register("button", &element{
-		doc: "A button that runs a procedure or a standard action.",
+		category: "actions",
+		doc:      "A button that runs a procedure or a standard action.",
 		docs: map[string]string{
 			"caption": "The text on the button.",
 			"default": "Whether Enter presses this button; it checks the whole form first.",

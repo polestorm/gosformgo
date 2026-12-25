@@ -34,7 +34,8 @@ type Link struct {
 
 func init() {
 	register("links", &element{
-		doc: "Records related to the current one, such as the actions of a nonconformity. The program keeps the list.",
+		category: "records",
+		doc:      "Records related to the current one, such as the actions of a nonconformity. The program keeps the list.",
 		docs: map[string]string{
 			"onopen": "The procedure called when the user opens a related record.",
 			"onadd":  "The procedure called when the user wants to add a link; the program lets them choose the record. Without it the list has no add button.",

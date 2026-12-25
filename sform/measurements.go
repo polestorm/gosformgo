@@ -62,7 +62,8 @@ func (m *Measurements) Out() int {
 
 func init() {
 	register("measurements", &element{
-		doc: "A table of measurements with limits from the program; the library rates every result as within or out of limits.",
+		category: "records",
+		doc:      "A table of measurements with limits from the program; the library rates every result as within or out of limits.",
 		docs: map[string]string{
 			"decimals": "The number of digits after the decimal point of the results.",
 		},

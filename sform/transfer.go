@@ -24,7 +24,8 @@ func init() {
 	base := attrs(valueControl, map[string]attrSpec{"source": {kind: kindSource}, "ordered": boolLit, "filterable": boolLit})
 	delete(base, "update")
 	register("transfer", &element{
-		doc: "Two lists, available and chosen: the user moves items between them.",
+		category: "views",
+		doc:      "Two lists, available and chosen: the user moves items between them.",
 		docs: map[string]string{
 			"ordered":    "Whether the user also arranges the order of the chosen items.",
 			"filterable": "Whether each list has a field that filters its items.",

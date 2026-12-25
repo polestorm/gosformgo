@@ -81,7 +81,10 @@ type element struct {
 	window bool // wypełnia okno sam: jedyne dziecko formularza (kreator, ADR 0057)
 	// domain: kontrolka dziedzinowa (np. "qms"), nie ogólna (ADR 0059). Rdzeń jej nie zna, a ona korzysta tylko
 	// z zestawu pomocników, który byłby API modułu dziedziny (TestDomainBoundary); pusty to słownik podstawowy.
-	domain   string
+	domain string
+	// category: grupa elementu w palecie edytora (categories, ADR 0042 pkt 8); pusta dla części innych elementów
+	// (kolumna, pozycja, strona kreatora) i dla formularza.
+	category string
 	control  bool // kontrolka z wartością
 	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
 	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.

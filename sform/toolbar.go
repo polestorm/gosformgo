@@ -26,6 +26,7 @@ type ToolButton struct {
 
 func init() {
 	register("toolbar", &element{
+		category: "window",
 		doc:      "A row of buttons with icons under the menu, for the most used commands.",
 		attrs:    map[string]attrSpec{"caption": textLit},
 		children: []string{"tool", "separator"},

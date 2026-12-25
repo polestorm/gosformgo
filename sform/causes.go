@@ -35,7 +35,8 @@ func (c *Causes) Root() string {
 
 func init() {
 	register("causes", &element{
-		doc: "An analysis of causes by asking why five times: each answer opens the next question, and the last one is the root cause.",
+		category: "records",
+		doc:      "An analysis of causes by asking why five times: each answer opens the next question, and the last one is the root cause.",
 		docs: map[string]string{
 			"steps": "The largest number of questions; 5 when not given.",
 		},

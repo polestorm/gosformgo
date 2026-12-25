@@ -25,8 +25,9 @@ const (
 
 func init() {
 	register("debug", &element{
-		doc:  "The place of the debugging log of a development build. It takes no room unless the program turns debugging on, so one file serves both builds.",
-		docs: map[string]string{"lines": "The number of log lines the user sees at once; 8 when not given."},
+		category: "window",
+		doc:      "The place of the debugging log of a development build. It takes no room unless the program turns debugging on, so one file serves both builds.",
+		docs:     map[string]string{"lines": "The number of log lines the user sees at once; 8 when not given."},
 		formAsserts: []AssertInfo{
 			{Test: `count(.//debug) le 1`, Code: CodeConflict, Message: `a form has at most one <debug>`},
 		},

@@ -19,7 +19,8 @@ type Edit struct {
 
 func init() {
 	register("edit", &element{
-		doc: "A text field: one line, or several with lines.",
+		category: "fields",
+		doc:      "A text field: one line, or several with lines.",
 		docs: map[string]string{
 			"value":                 "The text the field has when the form opens.",
 			"format":                "The kind of text the field expects; the library checks it and writes it the usual way.",

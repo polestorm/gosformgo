@@ -17,6 +17,7 @@ type Date struct {
 func init() {
 	date := attrSpec{kind: kindDate, ref: true}
 	register("date", &element{
+		category: "fields",
 		defaults: map[string]string{"as": "date"},
 		doc:      "A date field, or a date with a time, or a time.",
 		docs: map[string]string{

@@ -17,6 +17,7 @@ type Choice struct {
 
 func init() {
 	register("choice", &element{
+		category: "fields",
 		defaults: map[string]string{"as": "dropdown"},
 		doc:      "A choice from a list of items written in the file or supplied by the program.",
 		docs: map[string]string{

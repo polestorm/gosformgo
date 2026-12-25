@@ -24,7 +24,8 @@ type Diff struct {
 
 func init() {
 	register("diff", &element{
-		doc: "The differences between two versions of a text, word by word, such as a procedure before and after a change.",
+		category: "views",
+		doc:      "The differences between two versions of a text, word by word, such as a procedure before and after a change.",
 		docs: map[string]string{
 			"as":        "How the differences are shown.",
 			"as=inline": "One text with the removed and the added words marked.",

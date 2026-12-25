@@ -46,6 +46,22 @@ zewnątrz. Michał wybrał tę pracę 2026-12-18 („rób 1”).
    - test `TestVocabularyDocs` pilnuje stylu, literówek w kluczach i tego, że każdy element i każdy jego atrybut
      ma opis, więc nowy element bez opisu nie przejdzie. Opisy powstały 2026-12-22 w czterech partiach w kolejności
      STUDIO (najczęstsze kontrolki; elementy każdego okna; menu, paski, podział, kreator, drzewo, kalendarz; reszta).
+8. **[U] Grupa elementu w palecie edytora: `ElementInfo.Category`** (Michał, 2026-12-25: „dodaj Category
+   z poprawkami”, na prośbę STUDIO, którego paleta dzieli się na podpisane grupy, a przydział trzymało we własnej
+   tabeli). Wartości z listy `sform.Categories`, w stałej kolejności: `fields`, `layout`, `actions`, `views`,
+   `records`, `window`. Kolejność grup na ekranie i elementów w grupie zostaje po stronie edytora. **[P]** Grupę
+   podaje element przy rejestracji (`category`), nie lista w rdzeniu (`TestCoreNamesNoElement`); ma ją każdy
+   element, który stoi sam w formularzu (w treści, na górze, na dole, jako całe okno), a części innych elementów
+   (kolumna, pozycja, strona kreatora) i formularz jej nie mają (`TestElementCategories`, wymaganie API-009).
+   Przydział z podziału STUDIO z dwiema poprawkami: `status` (pasek stanu) w `window`, a `button` i `buttons`
+   we własnej grupie `actions` zamiast `layout`:
+   - `fields`: edit number date check choice lookup file files signature;
+   - `layout`: group row note split wizard;
+   - `actions`: button buttons;
+   - `views`: grid tree checklist calendar chart matrix tiles sortlist transfer viewer diff progress;
+   - `records`: comments history links lifecycle stages causes measurements;
+   - `window`: appbar toolbar menu debug status.
+   Plik formularza i schemat się nie zmieniają: to opis dla narzędzi.
 
 ## Konsekwencje
 

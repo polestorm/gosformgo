@@ -41,6 +41,7 @@ var numberRef = attrSpec{kind: kindNumber, ref: true}
 
 func init() {
 	register("chart", &element{
+		category: "views",
 		defaults: map[string]string{"kind": "bars"},
 		doc:      "A chart of rows from the program: the first column labels the axis, every other column is a series of numbers. It only shows data.",
 		docs: map[string]string{

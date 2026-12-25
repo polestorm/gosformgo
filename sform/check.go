@@ -10,7 +10,8 @@ type Check struct {
 
 func init() {
 	register("check", &element{
-		doc: "A check box: a yes or no value.",
+		category: "fields",
+		doc:      "A check box: a yes or no value.",
 		docs: map[string]string{
 			"value": "Whether the box is checked when the form opens.",
 		},

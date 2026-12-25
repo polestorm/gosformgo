@@ -35,7 +35,8 @@ type Tile struct {
 
 func init() {
 	register("tiles", &element{
-		doc: "Indicators of a dashboard: tiles with a name, a value, its unit, the direction of change and a short note. The program computes the values.",
+		category: "views",
+		doc:      "Indicators of a dashboard: tiles with a name, a value, its unit, the direction of change and a short note. The program computes the values.",
 		docs: map[string]string{
 			"onopen": "The procedure called when the user opens a tile, such as to show its list.",
 		},

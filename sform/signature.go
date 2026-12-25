@@ -92,7 +92,8 @@ func init() {
 		delete(base, key)
 	}
 	register("signature", &element{
-		doc: "A place for one person's signature under the content of the form. The program checks who signs.",
+		category: "fields",
+		doc:      "A place for one person's signature under the content of the form. The program checks who signs.",
 		docs: map[string]string{
 			"meaning": "The statement the person signs, such as Approved.",
 			"covers":  "The names of the parts of the form the signature stands under, separated by spaces. When their content changes, the signature is no longer valid.",

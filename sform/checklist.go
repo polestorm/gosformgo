@@ -35,7 +35,8 @@ type Answer struct {
 
 func init() {
 	register("checklist", &element{
-		doc: "Questions answered from the same set of answers, each with a comment.",
+		category: "views",
+		doc:      "Questions answered from the same set of answers, each with a comment.",
 		docs: map[string]string{
 			"source": "The name of the list of questions the program supplies, instead of items written in the file.",
 			"icons":  "Whether the answers show the icon of their tone beside the text.",

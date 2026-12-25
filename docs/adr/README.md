@@ -47,7 +47,7 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0039](0039-split-and-status.md) | podział okna `<split>` z przesuwaną granicą i pasek stanu `<status>`/`<cell>` | 7 |
 | [0040](0040-confirm.md) | pytanie przed czynnością: `confirm` na przycisku, pozycji menu i paska, `confirmdelete` na liście plików i tabeli; jedno wywołanie pytania w programie `Window.Ask(Question)` (pkt 24), pytanie o usunięcie `Kind: "delete"` z `Subject` (pkt 25) | 7 |
 | [0041](0041-standard-actions.md) | czynności standardowe: `type="save|delete|new|cancel|first|prior|next|last"` na przycisku, pozycji menu i paska, metoda `Action` | 3, 7 |
-| [0042](0042-vocabulary-and-schema.md) | publiczny opis słownika `Vocabulary` (zdarzenia, warunki atrybutów) i schemat XSD `schema/sform.xsd` | 1, 8 |
+| [0042](0042-vocabulary-and-schema.md) | publiczny opis słownika `Vocabulary` (zdarzenia, warunki atrybutów, grupa palety `Category`, pkt 8) i schemat XSD `schema/sform.xsd` | 1, 8 |
 | [0043](0043-var.md) | jedna reguła dla atrybutów: stałe, chyba że `var="…"` albo klamra | 1, 3, 4 |
 | [0044](0044-grid.md) | `<grid>` zamiast `<table>`: jedno słowo dla tabeli na ekranie, `table` zostaje dla bazy | 19 |
 | [0045](0045-shared-events.md) | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover`; strona wysyła tylko słuchane, kontener w kontrakcie | 18 |

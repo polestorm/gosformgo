@@ -34,7 +34,16 @@ type ElementInfo struct {
 	Asserts []AssertInfo
 	// Doc says what the element is, in English, one or two sentences without markup; empty when not yet described.
 	Doc string
+	// Category is the group of the element in the palette of an editor, one of Categories: "fields", "layout",
+	// "actions", "views", "records" or "window". It is empty for a part of another element, such as a column, an
+	// item or a page of a wizard, and for the form itself.
+	Category string
 }
+
+// Categories are the groups of elements in the palette of an editor, in a fixed order: fields to enter values,
+// layout that arranges them, actions the user starts, views that show many values, records of a case (QMS)
+// and the parts of the window itself.
+var Categories = []string{"fields", "layout", "actions", "views", "records", "window"}
 
 // AttributeInfo describes one attribute of an element.
 type AttributeInfo struct {
@@ -83,7 +92,7 @@ func Vocabulary() []ElementInfo {
 	for _, elementName := range slices.Sorted(maps.Keys(vocabulary)) {
 		e := vocabulary[elementName]
 		info := ElementInfo{Name: elementName, Text: e.text, Control: e.control, Clickable: e.clickable, RowScope: e.rowScope,
-			Root: e.root, Doc: e.doc}
+			Root: e.root, Doc: e.doc, Category: e.category}
 		specs, when := variants(e)
 		for key, as := range specs {
 			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required,

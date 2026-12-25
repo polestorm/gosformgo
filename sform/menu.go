@@ -24,7 +24,8 @@ type MenuItem struct {
 
 func init() {
 	register("menu", &element{
-		doc: "The menu bar of the window, at the very top of the form.",
+		category: "window",
+		doc:      "The menu bar of the window, at the very top of the form.",
 		asserts: []AssertInfo{
 			{Test: `count(.//@shortcut) = count(distinct-values(.//@shortcut/string()))`, Code: CodeConflict, Message: `a shortcut is used twice in the menu`},
 		},

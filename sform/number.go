@@ -33,6 +33,7 @@ func (n *Number) Clear() { n.Value, n.Empty = Decimal{}, true }
 func init() {
 	num := attrSpec{kind: kindNumber, ref: true}
 	register("number", &element{
+		category: "fields",
 		defaults: map[string]string{"as": "field"},
 		doc:      "A number field: an amount, a quantity or any decimal number.",
 		docs: map[string]string{

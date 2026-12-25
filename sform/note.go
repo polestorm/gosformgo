@@ -22,6 +22,7 @@ type Note struct {
 
 func init() {
 	register("note", &element{
+		category: "layout",
 		defaults: map[string]string{"as": "line"},
 		doc:      "Text for the user to read, such as an instruction or a state; the text is the content of the element.",
 		docs: map[string]string{

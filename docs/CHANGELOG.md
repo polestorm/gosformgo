@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `ElementInfo.Category` gives the group of an element in the palette of an editor, one of `sform.Categories`
+  (`fields`, `layout`, `actions`, `views`, `records`, `window`); parts of other elements have none (ADR 0042
+  point 8).
 - **Styles are whole and live in the package `sform/styles`**: colours, fonts and the files they point to.
   `styles.Install(app)` adds all of them; `sform.Style` and `App.Styles` are the mechanism. The core keeps only
   the basic look (system, light, dark): `coffee`, `rainy-day`, `storm`, `graphite` and `laboratory` moved to the

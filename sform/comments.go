@@ -35,7 +35,8 @@ type Comment struct {
 
 func init() {
 	register("comments", &element{
-		doc: "Remarks of the reviewers: who, when, what and whether it is resolved, with a field for a new remark. The program keeps the list.",
+		category: "records",
+		doc:      "Remarks of the reviewers: who, when, what and whether it is resolved, with a field for a new remark. The program keeps the list.",
 		docs: map[string]string{
 			"onadd":     "The procedure called when the user adds a remark; the program saves it.",
 			"onresolve": "The procedure called when the user marks a remark as resolved.",

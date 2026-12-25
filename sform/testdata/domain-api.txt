@@ -34,6 +34,7 @@ field attrs
 field b
 field bind
 field bound
+field category
 field check
 field clickable
 field complete

@@ -60,9 +60,10 @@ func (p *Progress) requestCancel() { p.cancelled.Store(true) }
 
 func init() {
 	register("progress", &element{
-		doc:   "A progress bar of a long task the program runs; it shows itself only while the task runs.",
-		attrs: attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
-		flow:  true, leaf: true, ownsState: true,
+		category: "views",
+		doc:      "A progress bar of a long task the program runs; it shows itself only while the task runs.",
+		attrs:    attrs(stateAttrs, map[string]attrSpec{"name": required(name), "caption": textRef}),
+		flow:     true, leaf: true, ownsState: true,
 		goType: reflect.TypeFor[Progress](),
 		bind:   bindExt[Progress],
 		attach: func(rt *Runtime, n *Node, b *binding) {

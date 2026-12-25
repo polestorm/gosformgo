@@ -25,7 +25,8 @@ type StatusCell struct {
 
 func init() {
 	register("status", &element{
-		doc: "The status bar at the bottom of the window, with cells the program fills.",
+		category: "window",
+		doc:      "The status bar at the bottom of the window, with cells the program fills.",
 		docs: map[string]string{
 			"anchor":        "What the bar belongs to.",
 			"anchor=window": "The window: the bar stands at its bottom even under short content. Without it the bar follows the content and keeps to the bottom only when the content is long.",

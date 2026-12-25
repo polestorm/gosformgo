@@ -89,7 +89,8 @@ type calendarBinding interface {
 
 func init() {
 	register("calendar", &element{
-		doc: "A month plan: a grid of days with the entries the program gives.",
+		category: "views",
+		doc:      "A month plan: a grid of days with the entries the program gives.",
 		docs: map[string]string{
 			"onday":     "The procedure called when the user points to another day.",
 			"ondayopen": "The procedure called when the user opens a day with Enter or a double click, usually to add an entry.",

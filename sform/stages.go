@@ -20,7 +20,8 @@ type Stages struct {
 
 func init() {
 	register("stages", &element{
-		doc: "The stages of a process with the current one marked, such as Draft, Review, Approved.",
+		category: "records",
+		doc:      "The stages of a process with the current one marked, such as Draft, Review, Approved.",
 		docs: map[string]string{
 			"value":  "The value of the current stage.",
 			"source": "The name of the list of stages the program supplies, instead of items written in the file.",

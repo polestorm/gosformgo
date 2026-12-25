@@ -36,7 +36,8 @@ type WebLink struct {
 
 func init() {
 	register("wizard", &element{
-		doc: "A wizard: steps the user goes through one at a time with Back, Next, Finish and Cancel. It is the only content of its window.",
+		category: "layout",
+		doc:      "A wizard: steps the user goes through one at a time with Back, Next, Finish and Cancel. It is the only content of its window.",
 		docs: map[string]string{
 			"onstep":      "The procedure called before the wizard moves to another step; the program may send it elsewhere or keep it.",
 			"onfinish":    "The procedure called when the user finishes, after the fields of the last step are checked.",

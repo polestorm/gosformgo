@@ -23,6 +23,7 @@ var appbarJS string
 
 func init() {
 	register("appbar", &element{
+		category: "window",
 		doc:      "The application bar at the top of the window: the name and version of the application on the left, the elements written inside it on the right. The library draws it the same way in every application.",
 		attrs:    map[string]attrSpec{},
 		children: []string{"user", "themes", "close"},

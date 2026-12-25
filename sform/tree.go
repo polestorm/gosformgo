@@ -175,7 +175,8 @@ func treeItems(t treeBinding) []treeItem {
 
 func init() {
 	register("tree", &element{
-		doc: "Records arranged in a tree, from the program or from node elements written in the file.",
+		category: "views",
+		doc:      "Records arranged in a tree, from the program or from node elements written in the file.",
 		docs: map[string]string{
 			"collapsed": "Whether only the roots are shown when the form opens.",
 		},

@@ -39,6 +39,7 @@ func (m *Matrix) Level() string {
 
 func init() {
 	register("matrix", &element{
+		category: "views",
 		doc:      "A rating on two scales at once, such as a risk from its likelihood and its impact.",
 		attrs:    valueControl,
 		children: []string{"level", "columns", "rows"},

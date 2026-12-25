@@ -120,6 +120,7 @@ type gridState interface {
 
 func init() {
 	register("grid", &element{
+		category: "views",
 		defaults: map[string]string{"editing": "row"},
 		doc:      "A table of rows from the program, for browsing or for editing.",
 		docs: map[string]string{

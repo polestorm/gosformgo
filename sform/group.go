@@ -16,6 +16,7 @@ var tabsJS string
 // layout="tabbed" robi z dzieci karty, a otwartą kartę pamięta egzemplarz (ADR 0023).
 func init() {
 	register("group", &element{
+		category: "layout",
 		defaults: map[string]string{"as": "family", "layout": "auto"},
 		doc:      "A container of controls that belong together, or a part of the window.",
 		docs: map[string]string{
