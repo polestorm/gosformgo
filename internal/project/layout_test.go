@@ -4,16 +4,17 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// TestRootFiles: w katalogu głównym leżą najwyżej LICENSE, NOTICE, README.md i go.mod; pliki ukryte się nie
-// liczą. Szkielet docs/ i requirements/ jest na miejscu. Przeniesiony z gosettingsgo.
+// TestRootFiles: w katalogu głównym leżą najwyżej LICENSE, NOTICE, README.md, go.mod i go.sum (moduł ma
+// zależność, ADR 0067); pliki ukryte się nie liczą. Szkielet docs/ i requirements/ jest na miejscu. Przeniesiony z gosettingsgo.
 // REQ: API-002
 func TestRootFiles(t *testing.T) {
-	allowed := []string{"LICENSE", "NOTICE", "README.md", "go.mod"}
+	allowed := []string{"LICENSE", "NOTICE", "README.md", "go.mod", "go.sum"}
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
@@ -70,13 +71,27 @@ func TestGoVersion(t *testing.T) {
 	}
 }
 
-// TestDependencies: moduł zależy wyłącznie od biblioteki standardowej (ADR 0001 pkt 2, K8).
+// TestDependencies: rdzeń zależy tylko od biblioteki standardowej i od modułów rodziny go*go z listy, każdy
+// z wydanego tagu, nie z pseudo-wersji (ADR 0001 pkt 2, K8; ADR 0067).
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
-	if strings.Contains(readFile(t, "go.mod"), "require") {
-		t.Error("go.mod requires another module; only the standard library is allowed")
+	allowed := map[string]bool{"github.com/polestorm/godecimalgo": true}
+	release := regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+	for line := range strings.Lines(readFile(t, "go.mod")) {
+		f := strings.Fields(strings.TrimPrefix(strings.TrimSpace(line), "require "))
+		if len(f) < 2 || !strings.Contains(f[0], ".") || f[0] == "module" {
+			continue
+		}
+		if !allowed[f[0]] {
+			t.Errorf("go.mod requires %s; only the standard library and the listed go*go modules are allowed", f[0])
+		}
+		if !release.MatchString(f[1]) {
+			t.Errorf("go.mod requires %s %s; only a released tag is allowed", f[0], f[1])
+		}
 	}
-	if _, err := os.Stat("go.sum"); err == nil {
-		t.Error("go.sum exists although the module has no dependencies")
+	for line := range strings.Lines(readFile(t, "go.sum")) {
+		if f := strings.Fields(line); len(f) > 0 && !allowed[f[0]] {
+			t.Errorf("go.sum lists %s", f[0])
+		}
 	}
 }

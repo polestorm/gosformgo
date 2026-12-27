@@ -209,10 +209,10 @@ func (f *InvoiceForm) recalculate() {
 	hundred := sform.NewDecimal(100, 0)
 	for i := range f.Lines.Rows {
 		line := &f.Lines.Rows[i]
-		line.NetValue = line.Quantity.Mul(line.NetPrice).Round(2)
+		line.NetValue = line.Quantity.Mul(line.NetPrice).Round(2, sform.HalfAway)
 		net = net.Add(line.NetValue)
 		if rate, err := sform.ParseDecimal(line.VatRate); err == nil {
-			vat = vat.Add(line.NetValue.Mul(rate).Quo(hundred, 2))
+			vat = vat.Add(line.NetValue.Mul(rate).Quo(hundred, 2, sform.HalfAway))
 		}
 	}
 	f.gross = net.Add(vat)

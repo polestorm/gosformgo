@@ -15,6 +15,8 @@ pozostałe to szczegóły wykonania zaproponowane przez Claude'a (**[P]**).
    `NewDecimal(1999, 2)` i `ParseDecimal("1 234,50")`. Zaokrąglanie połówek od zera. Wynik dłuższy niż 18 cyfr
    traci końcowe miejsca po przecinku; panika jest tylko wtedy, gdy nie mieści się część całkowita, i przy
    dzieleniu przez zero. Bez zależności: tylko `math/big` w obliczeniach pośrednich.
+   **Od 2026-12-27 zastąpione przez ADR 0067:** `Decimal` to typ z `godecimalgo`, do 200 cyfr, z dokładnym
+   mnożeniem i sposobem zaokrąglenia w `Quo` i `Round`.
 4. **[P] `Number`** ma `Value Decimal` i `Empty bool`. Pole jest puste, gdy `Empty` i wartość zero; wystarczy
    ustawić niezerową wartość, żeby ją pokazać, `Clear()` czyści pole, a zwykłe zero wymaga `Empty = false`.
 5. **[P] Zapis na stronie:** `decimals` z pliku ustala liczbę miejsc przy pokazywaniu i zaokrągla to, co wpisał

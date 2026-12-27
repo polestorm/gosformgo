@@ -203,6 +203,11 @@ func (rt *Runtime) settle() {
 	for name, b := range rt.bound { // program mógł wyzerować całą strukturę (*f = Form{})
 		b.ctl.rt, b.ctl.key = rt, name
 	}
+	for _, n := range rt.form.order {
+		if b := rt.bound[n.Key]; b != nil && b.fit != nil {
+			b.fit(n)
+		}
+	}
 	for _, l := range rt.late {
 		raw := attrText(rt.call(l.method), rt.locale())
 		if checkValue(l.as, raw) == nil {

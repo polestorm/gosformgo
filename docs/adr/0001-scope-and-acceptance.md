@@ -43,7 +43,7 @@ bez dotykania `main` (pkt 5 planu).
 | K5 | serwer zdarzeń odpowiada tylko lokalnie i tylko stronie z żetonem | testy | I |
 | K6 | wrogie wejście (plik sform, zdarzenie): kod błędu, bez paniki, limity; fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje fuzzingu | I |
 | K7 | każda kontrolka w swoim obszarze; dodanie kontrolki nie zmienia cudzych plików | przegląd, test układu | E |
-| K8 | zależności: tylko biblioteka standardowa, `CGO_ENABLED=0` | `TestDependencies`, CI | I |
+| K8 | zależności: tylko biblioteka standardowa i moduły go*go z wydanego tagu (od ADR 0067: `godecimalgo`), `CGO_ENABLED=0` | `TestDependencies`, CI | I |
 | K9 | karta niezgodności według QMS przechodzi wszystkie etapy bez obejść | `sformdemo` (plan, krok 4e) | O |
 | K10 | README i dokumentacja według reguł rodziny | przegląd | O |
 

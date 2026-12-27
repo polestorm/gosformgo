@@ -119,14 +119,14 @@ func places(n *Node) (int, bool) {
 		return 2, n.attrs["format"].Raw == "money"
 	}
 	p, _ := strconv.Atoi(v.Raw)
-	return min(p, maxScale), true
+	return min(p, maxPlaces), true
 }
 
 // showNumber zapisuje liczbę tak, jak widzi ją użytkownik: zaokrągloną według pliku i w zapisie, który wynika
 // z jej znaczenia.
 func showNumber(d Decimal, n *Node, loc locale) string {
 	if p, ok := places(n); ok {
-		d = d.Round(p)
+		d = d.Round(p, HalfAway)
 	}
 	return writeNumber(d.String(), n, loc)
 }
@@ -154,7 +154,7 @@ func readNumber(raw string, n *Node, loc locale) (Decimal, bool) {
 		return Decimal{}, false
 	}
 	if p, ok := places(n); ok {
-		d = d.Round(p)
+		d = d.Round(p, HalfAway)
 	}
 	return d, true
 }
@@ -164,7 +164,7 @@ func bindNumber(field any) *binding {
 	empty := func() bool { return p.Empty && p.Value.IsZero() }
 	get := func(n *Node, loc locale) string {
 		switch {
-		case p.invalid && p.Value == p.rawAt:
+		case p.invalid && p.Value.Cmp(p.rawAt) == 0:
 			return p.raw
 		case empty():
 			return ""
@@ -191,7 +191,14 @@ func bindNumber(field any) *binding {
 		p.Value, p.Empty = d, false
 		return changed, get(n, loc) != raw
 	}
-	return &binding{ctl: &p.Control, ext: p, get: get, set: set}
+	// Wynik programu dłuższy niż miejsca pola zaokrągla się w polu, nie tylko na ekranie: program czyta potem
+	// to, co widzi użytkownik.
+	fit := func(n *Node) {
+		if d, ok := places(n); ok && p.Value.Scale() > d && !(p.invalid && p.Value.Cmp(p.rawAt) == 0) {
+			p.Value = p.Value.Round(d, HalfAway)
+		}
+	}
+	return &binding{ctl: &p.Control, ext: p, get: get, set: set, fit: fit}
 }
 
 func problemNumber(rt *Runtime, n *Node, value string) string {

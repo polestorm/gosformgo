@@ -4,8 +4,8 @@ Program windows designed the way Delphi forms are, for programs written in Go. A
 XML format, **sform** (StormForm, files `*.sform.xml`): which controls it has, how they are nested and in what
 order, what they are called and which event procedures they use. The file says nothing about appearance and
 contains no logic. `gosformgo` reads such a file, checks it without the program, binds it to a Go struct by
-name and draws it; today in a browser window served from the program itself. Pure Go: no cgo, no dependencies
-outside the standard library.
+name and draws it; today in a browser window served from the program itself. Pure Go: no cgo; the only dependency
+outside the standard library is `godecimalgo`, the decimal numbers of the go*go family.
 
 **Status: prototype. The format, the API and the layout of the code will change; there is no release yet.**
 
@@ -87,7 +87,7 @@ Where it is weaker, by design or for now:
 - `cmd/sform`: `check`, `contract`, `skeleton`, `render` (HTML) and `text` (ASCII or Unicode, optionally with
   terminal colours) for a form file;
 - `cmd/sformdemo`: example forms with their procedures and a page showing every control next to its source; a
-  separate module, because it uses `gohighlightgo` for colours, while the library has no dependencies.
+  separate module, because it uses `gohighlightgo` for colours, which the library does not need.
 
 ## Usage
 

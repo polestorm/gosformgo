@@ -79,7 +79,7 @@ func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[str
 			if d, err := strconv.Atoi(col.attrs["decimals"].Raw); err == nil {
 				decimals = d
 			}
-			out[field] = writeNumber(sum.Quo(NewDecimal(int64(n), 0), decimals).String(), col, loc)
+			out[field] = writeNumber(sum.Quo(NewDecimal(int64(n), 0), decimals, HalfAway).String(), col, loc)
 		}
 	}
 	return out

@@ -139,3 +139,30 @@ func TestAmountIsNotCutInAnAlwaysEditedGrid(t *testing.T) {
 		t.Errorf("no %s in:\n%s", want, html)
 	}
 }
+
+// Wynik programu dłuższy niż miejsca pola zaokrągla się w samym polu przed rysowaniem; pole bez miejsc
+// zostawia wszystkie cyfry.
+// REQ: CTL-077
+func TestProgramResultIsRoundedToTheFieldPlaces(t *testing.T) {
+	form, err := Parse(strings.NewReader(`<form name="F"><number name="Amount" format="money"/><number name="Rate" decimals="4"/><number name="Exact"/></form>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &struct{ Amount, Rate, Exact Number }{}
+	rt, err := Bind(form, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	quo := NewDecimal(10000000000, 0).Quo(NewDecimal(7, 0), 10, HalfAway)
+	f.Amount.Value, f.Rate.Value, f.Exact.Value = quo, quo, quo
+	rt.render()
+	for name, got := range map[string]Decimal{"Amount": f.Amount.Value, "Rate": f.Rate.Value} {
+		want := map[string]string{"Amount": "1428571428.57", "Rate": "1428571428.5714"}[name]
+		if got.String() != want {
+			t.Errorf("%s = %s, want %s", name, got, want)
+		}
+	}
+	if f.Exact.Value.String() != "1428571428.5714285714" {
+		t.Errorf("Exact = %s", f.Exact.Value)
+	}
+}

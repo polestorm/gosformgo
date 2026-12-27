@@ -9,6 +9,7 @@ require (
 )
 
 require (
+	github.com/polestorm/godecimalgo v0.1.0 // indirect
 	github.com/polestorm/goregexgo v0.3.0 // indirect
 	github.com/polestorm/goxmlgo v0.6.0 // indirect
 	github.com/polestorm/goxpath3go v0.2.0 // indirect

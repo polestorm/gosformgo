@@ -132,7 +132,7 @@ func asDecimal(v reflect.Value) Decimal {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return NewDecimal(v.Int(), 0)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return NewDecimal(int64(v.Uint()), 0)
+		return uintDecimal(v.Uint())
 	}
 	d, _ := ParseDecimal(strconv.FormatFloat(v.Float(), 'f', -1, 64))
 	return d

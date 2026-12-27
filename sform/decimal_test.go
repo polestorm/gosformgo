@@ -1,6 +1,9 @@
 package sform
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func dec(t *testing.T, s string) Decimal {
 	t.Helper()
@@ -21,7 +24,7 @@ func TestDecimalParseAndString(t *testing.T) {
 			t.Errorf("ParseDecimal(%q) = %s, want %s", in, got, want)
 		}
 	}
-	for _, in := range []string{"", "abc", "1.2.3", "1,2,3", "--1", "1e5", ".", "99999999999999999999", "0.1234567890123456789"} {
+	for _, in := range []string{"", "abc", "1.2.3", "1,2,3", "--1", "1e5", ".", "1" + strings.Repeat("0", MaxDigits), "0." + strings.Repeat("1", MaxDigits)} {
 		if _, err := ParseDecimal(in); err != ErrBadDecimal {
 			t.Errorf("ParseDecimal(%q): error %v, want ErrBadDecimal", in, err)
 		}
@@ -39,15 +42,15 @@ func TestDecimalArithmetic(t *testing.T) {
 	check("0.1+0.2", dec(t, "0.1").Add(dec(t, "0.2")), "0.3")
 	check("1.5-2.25", dec(t, "1.5").Sub(dec(t, "2.25")), "-0.75")
 	check("2*1500.50", dec(t, "2").Mul(dec(t, "1500.50")), "3001.00")
-	check("3001*23/100", dec(t, "3001.00").Mul(dec(t, "23")).Quo(dec(t, "100"), 2), "690.23")
-	check("1/3", dec(t, "1").Quo(dec(t, "3"), 4), "0.3333")
-	check("2/3", dec(t, "2").Quo(dec(t, "3"), 4), "0.6667")
-	check("-2/3", dec(t, "-2").Quo(dec(t, "3"), 4), "-0.6667")
-	check("round 1.005", dec(t, "1.005").Round(2), "1.01")
-	check("round -1.005", dec(t, "-1.005").Round(2), "-1.01")
-	check("round 1.004", dec(t, "1.004").Round(2), "1.00")
-	check("round up 1.5", dec(t, "1.5").Round(3), "1.500")
-	check("round 2.5 to 0", dec(t, "2.5").Round(0), "3")
+	check("3001*23/100", dec(t, "3001.00").Mul(dec(t, "23")).Quo(dec(t, "100"), 2, HalfAway), "690.23")
+	check("1/3", dec(t, "1").Quo(dec(t, "3"), 4, HalfAway), "0.3333")
+	check("2/3", dec(t, "2").Quo(dec(t, "3"), 4, HalfAway), "0.6667")
+	check("-2/3", dec(t, "-2").Quo(dec(t, "3"), 4, HalfAway), "-0.6667")
+	check("round 1.005", dec(t, "1.005").Round(2, HalfAway), "1.01")
+	check("round -1.005", dec(t, "-1.005").Round(2, HalfAway), "-1.01")
+	check("round 1.004", dec(t, "1.004").Round(2, HalfAway), "1.00")
+	check("round up 1.5", dec(t, "1.5").Round(3, HalfAway), "1.500")
+	check("round 2.5 to 0", dec(t, "2.5").Round(0, HalfAway), "3")
 	check("new", NewDecimal(1999, 2), "19.99")
 	if dec(t, "1.5").Cmp(dec(t, "1.50")) != 0 || dec(t, "1.5").Cmp(dec(t, "1.49")) != 1 || dec(t, "-1").Cmp(Decimal{}) != -1 {
 		t.Error("Cmp is wrong")
@@ -57,18 +60,29 @@ func TestDecimalArithmetic(t *testing.T) {
 	}
 	// Wynik dłuższy niż 18 cyfr traci końcowe miejsca po przecinku, a nie wartość.
 	long := dec(t, "1.123456789").Mul(dec(t, "1.123456789")).Mul(dec(t, "1.123456789"))
-	if long.Round(6).String() != "1.417977" {
+	if long.Round(6, HalfAway).String() != "1.417977" {
 		t.Errorf("long product = %s", long)
 	}
 }
 
 // REQ: CTL-001
-func TestDecimalPanicsOnlyWhenTheWholePartOverflows(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Error("no panic on overflow")
-		}
-	}()
+func TestDecimalTakesTheDigitsOfARule(t *testing.T) {
+	// 10000000000 / 7 z goslogicgo: dawny limit 18 cyfr zatrzymywał zdarzenie.
+	if got := dec(t, "10000000000").Quo(dec(t, "7"), 10, HalfAway).String(); got != "1428571428.5714285714" {
+		t.Errorf("10000000000/7 = %s", got)
+	}
+	whole := strings.Repeat("9", MaxDigits)
+	if got := dec(t, "-"+whole).String(); got != "-"+whole {
+		t.Errorf("%d digits do not survive: %s", MaxDigits, got)
+	}
+	if got := dec(t, whole[:100]+","+whole[:100]).Scale(); got != 100 {
+		t.Errorf("scale = %d", got)
+	}
 	big := NewDecimal(9_000_000_000_000_000, 0)
-	big.Mul(big)
+	if got := big.Mul(big).String(); got != "81"+strings.Repeat("0", 30) {
+		t.Errorf("product = %s", got)
+	}
+	if got := uintDecimal(1<<64 - 1).String(); got != "18446744073709551615" {
+		t.Errorf("uint64 = %s", got)
+	}
 }

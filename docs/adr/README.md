@@ -72,5 +72,6 @@ treści; numery punktów zostały, bo odwołują się do nich kod, testy i same 
 | [0064](0064-print.md) | wydruk jako trzeci odbiorca (HTML do druku), atrybut `print`, tryby card/blank/sheet, PDF przez moduł `gosformgo/pdf` (gopdfgo), opt-out w programach; propozycja | 1 |
 | [0065](0065-chart.md) | wykres `<chart>`: wartości jak w `<grid>` z `*.sdata.xml`, wykres z wierszy tabeli (`source`, do oceny), rysunek przez `App.Chart`, bez niego tabela; przyjęty, krok 1 wdrożony | 1 |
 | [0066](0066-styles-package.md) | style jako całość w pakiecie `sform/styles` (kolory, kroje, ikony), `styles.Install`, `sform.Style` i `App.Styles`; rdzeń z wyglądem podstawowym; 7 nowych styli | 1 |
+| [0067](0067-godecimalgo.md) | `sform.Decimal` to typ z `godecimalgo` v0.1.0 (do 200 cyfr, `Quo`/`Round` ze sposobem zaokrąglenia, bez `==`), pierwsza zależność rdzenia; wynik programu zaokrąglany do miejsc pola | 1 |
 
 Pytania bez decyzji: [open-questions.md](open-questions.md). Przykłady formularzy: [../examples.md](../examples.md).

@@ -3,10 +3,10 @@
 Projekt: interfejsy programów w Go projektowane jak formularze Delphi. Formularz opisuje własny format XML
 **sform** (StormForm, pliki `*.sform.xml`): kontrolki, zagnieżdżenie, kolejność, nazwy i procedury zdarzeń, bez
 wyglądu i bez logiki. `gosformgo` to implementacja w Go: parser z kontraktem, odbiorca HTML, wiązanie ze
-strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go, tylko biblioteka standardowa.
+strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go: biblioteka standardowa i jeden moduł rodziny, `godecimalgo` (ADR 0067).
 
 Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
-ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, data to `time.Time` (ADR 0008).
+ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, alias typu z `godecimalgo` (ADR 0067: 200 cyfr, `Quo`/`Round` z `HalfAway`, bez `==`, wynik programu zaokrąglany do miejsc pola zaczepem `fit`), data to `time.Time` (ADR 0008).
 Krok 3 (hasło, plik, dłuższy tekst; ADR 0009) wykonany;
 krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) i 3b (egzemplarze formularzy, właściciel, `Ask`; ADR 0011) też.
 Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
@@ -56,7 +56,7 @@ tekstem, daje hak `said`. Części wspólne elementów w `parts.go` (po recenzji
 | K5 | serwer zdarzeń tylko lokalnie i z żetonem | testy | I |
 | K6 | wrogie wejście bez paniki, limity, fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje | I |
 | K7 | każda kontrolka w swoim obszarze | przegląd, test układu | E |
-| K8 | tylko biblioteka standardowa, bez cgo | `TestDependencies`, CI | I |
+| K8 | biblioteka standardowa i moduły go*go z tagu (ADR 0067), bez cgo | `TestDependencies`, CI | I |
 | K9 | karta niezgodności według QMS przechodzi wszystkie etapy bez obejść | `sformdemo` | O |
 | K10 | README i dokumentacja według reguł rodziny | przegląd | O |
 

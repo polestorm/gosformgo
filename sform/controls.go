@@ -46,6 +46,8 @@ type binding struct {
 	// set zwraca, czy wartość się zmieniła i czy strona pokazuje co innego, niż program teraz przyjął.
 	get func(n *Node, loc locale) string
 	set func(n *Node, raw string, loc locale) (changed, redraw bool)
+	// fit dopasowuje wartość ustawioną przez program do pola (np. liczbę do jego miejsc) przed rysowaniem.
+	fit func(n *Node)
 }
 
 // control daje Control z typu kontrolki, która go osadza; przez osadzenie metoda jest na każdym takim typie,

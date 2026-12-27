@@ -3,7 +3,9 @@ Copyright 2026 Michał Głębowski
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-It uses only the Go standard library.
+It uses the Go standard library and one module of the go*go family:
+github.com/polestorm/godecimalgo (decimal numbers), Copyright 2026 Michał Głębowski,
+Apache License, Version 2.0.
 
 Material by other authors:
 
