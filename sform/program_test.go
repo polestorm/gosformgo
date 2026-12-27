@@ -126,6 +126,30 @@ func TestProgramHandlesEventsAndState(t *testing.T) {
 
 // Get i Set zgłaszają błędy ze stałym kodem; zapis właściwości podlega var, a wartość ma swój typ.
 // REQ: APP-011
+// Window.Set zaokrągla liczbę do miejsc pola od razu: Get w tym samym zdarzeniu daje to, co zobaczy użytkownik.
+// REQ: CTL-077
+func TestProgramSetRoundsToTheFieldPlaces(t *testing.T) {
+	var got any
+	p := &scripted{listens: map[string][]Listen{"F": {{"Calc", "click"}}}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		if err := w.Set("A", "value", NewDecimal(10, 0).Quo(NewDecimal(3, 0), 10, HalfAway)); err != nil {
+			return err
+		}
+		var err error
+		got, err = w.Get("A", "value")
+		return err
+	}
+	c, _ := startProgram(t, p, `<form name="F"><number name="A" decimals="2"/><button name="Calc" caption="Licz"/></form>`)
+	c.send("change", "A", map[string]any{"A": "abc"}) // tekst, którego nie da się odczytać
+	c.send("click", "Calc", nil)
+	if d, ok := got.(Decimal); !ok || d.String() != "3.33" {
+		t.Errorf("Get after Set = %v, want 3.33", got)
+	}
+	if page := c.page(); !strings.Contains(page, `value="3,33"`) || strings.Contains(page, `value="abc"`) {
+		t.Errorf("the page should show 3,33 in place of the bad text")
+	}
+}
+
 func TestProgramStateErrors(t *testing.T) {
 	var errs []error
 	p := &scripted{listens: map[string][]Listen{"Order": {{"Calc", "click"}}}}

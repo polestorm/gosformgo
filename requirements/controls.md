@@ -80,7 +80,7 @@ Status: przyjęte
 | CTL-074 | Pytanie o usunięcie z programu (ADR 0040 pkt 25): `Question.Kind` `delete` wygląda jak `warning`, a zgoda ma kosz; pytanie, którego program nie podał, to komunikat biblioteki `delete-question` („Czy usunąć?”), a przy zestawie `yesno` i przy `Reason` puste `Yes` i `No` to `delete-yes` i `delete-no` („Usuń”, „Zostaw”); inny zestaw zostaje przy swoich napisach. `Question.Subject` pokazuje w osobnym wierszu pod pytaniem, czego ono dotyczy. `confirmdelete` w pliku to ten sam rodzaj. |
 | CTL-075 | Diagram w notatce (ADR 0021 pkt 9): `<note format="mermaid">` oddaje źródło diagramu bez wcięcia pliku konwerterowi programu (`App.Markdown`) jako blok kodu `mermaid` z płotem dłuższym niż najdłuższy ciąg znaków ` w tekście i wstawia wynik; bez konwertera formularz jest błędem przy dodawaniu do `App`, a sam plik bez programu pokazuje źródło. |
 | CTL-076 | Przycisk anulowania (ADR 0041 pkt 9): `<button cancel="true">` bez atrybutu `icon` i bez `type` pokazuje ikonę `cancel`; `icon="none"` ją zdejmuje, własny `icon` wygrywa. |
-| CTL-077 | Liczby z `godecimalgo` (ADR 0067): pole liczby przyjmuje do 200 cyfr (`MaxDigits`, granica goslogicgo), a wynik programu z większą liczbą miejsc niż pole (`decimals`, `format="money"`) zaokrągla się w samym polu (połówki od zera) przed rysowaniem; pole bez liczby miejsc zachowuje wszystkie cyfry. |
+| CTL-077 | Liczby z `godecimalgo` (ADR 0067): pole liczby przyjmuje do 200 cyfr (`MaxDigits`, granica goslogicgo), a wynik programu z większą liczbą miejsc niż pole (`decimals`, `format="money"`) zaokrągla się w samym polu (połówki od zera): przy `Window.Set` od razu, a przy zapisie wprost do `Number.Value` przed rysowaniem; pole bez liczby miejsc zachowuje wszystkie cyfry. |
 
 Status: szkic
 

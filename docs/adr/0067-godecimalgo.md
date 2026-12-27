@@ -32,8 +32,11 @@ z dwóch fuzzerów, bez znalezisk.
    różne bez ostrzeżenia. Teraz porównuje się przez `Equal` albo `Cmp`. Struktury z polem `Decimal` też przestają
    być porównywalne. Klucz tabeli (`sform:"key"`, ADR 0012) i drzewa (ADR 0015) i tak musi być tekstem albo
    liczbą całkowitą.
-6. **[U] Wynik programu zaokrągla się do miejsc pola** (warunek Michała). Przed rysowaniem (`settle`, zaczep
-   `fit` wiązania) `Number.Value` z większą liczbą miejsc niż pole (`decimals`, a przy `format="money"` dwa)
+6. **[U] Wynik programu zaokrągla się do miejsc pola** (warunek Michała; decyzja 114 goslogicgo: przy wejściu
+   wartości do pola). `Window.Set` zaokrągla od razu, więc `Get`, reguły i zapis w tym samym zdarzeniu widzą
+   wartość pola. Dla programów w Go, które piszą wprost do `Number.Value`, robi to samo `settle` przed rysowaniem
+   (zaczep `fit` wiązania). Wartość od programu zastępuje też tekst, którego nie dało się odczytać. W obu
+   przypadkach `Number.Value` z większą liczbą miejsc niż pole (`decimals`, a przy `format="money"` dwa)
    zaokrągla się połówkami od zera. Program czyta potem to, co widzi użytkownik. Pole bez liczby miejsc zachowuje
    wszystkie cyfry. Komórek tabeli to nie dotyczy: pokazują zaokrąglenie, a wiersz zostaje taki, jak dał program.
 7. **[P] Mnożenie jest dokładne.** Dawniej wynik dłuższy niż 18 cyfr tracił końcowe miejsca, a część całkowita

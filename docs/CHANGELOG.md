@@ -7,8 +7,9 @@
   exact, and only division by zero panics. Breaking: `Quo` and `Round` take a rounding, e.g.
   `d.Round(2, sform.HalfAway)`, which gives what the old type did. `==` on a `Decimal`, and on a struct holding
   one, no longer compiles; compare with `Equal` or `Cmp`. A `Decimal` is written to JSON as text (ADR 0067).
-- A program result with more decimal places than its `<number>` field is rounded in the field itself before the
-  form is drawn, so the program reads back what the user sees (ADR 0067 point 6).
+- A program result with more decimal places than its `<number>` field is rounded in the field itself: at once
+  by `Window.Set`, so `Get` in the same event returns the rounded value, and before drawing for a value written
+  straight to `Number.Value`. The program reads back what the user sees (ADR 0067 point 6).
 - A `<button cancel="true">` without an icon shows the cancel icon, as the safe answer of a question window does
   (ADR 0041 point 9).
 - `ElementInfo.Category` gives the group of an element in the palette of an editor, one of `sform.Categories`

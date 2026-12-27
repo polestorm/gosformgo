@@ -419,6 +419,11 @@ func (w *Window) Set(element, attr string, value any) error {
 	if empty.IsValid() {
 		empty.SetBool(value == nil)
 	}
+	// Wartość wchodzi do pola od razu w postaci pola (liczba w jego miejscach): Get, reguły i zapis w tym samym
+	// zdarzeniu widzą to, co zobaczy użytkownik (ADR 0067 pkt 6).
+	if b := w.rt.bound[n.Key]; b != nil && b.fit != nil {
+		b.fit(n)
+	}
 	return nil
 }
 

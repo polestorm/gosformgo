@@ -194,8 +194,10 @@ func bindNumber(field any) *binding {
 	// Wynik programu dłuższy niż miejsca pola zaokrągla się w polu, nie tylko na ekranie: program czyta potem
 	// to, co widzi użytkownik.
 	fit := func(n *Node) {
-		if d, ok := places(n); ok && p.Value.Scale() > d && !(p.invalid && p.Value.Cmp(p.rawAt) == 0) {
-			p.Value = p.Value.Round(d, HalfAway)
+		// Więcej miejsc niż w polu ma tylko wartość od programu (wpis użytkownika jest już zaokrąglony), więc
+		// zastępuje ona też tekst, którego nie dało się odczytać.
+		if d, ok := places(n); ok && p.Value.Scale() > d {
+			p.Value, p.invalid = p.Value.Round(d, HalfAway), false
 		}
 	}
 	return &binding{ctl: &p.Control, ext: p, get: get, set: set, fit: fit}
