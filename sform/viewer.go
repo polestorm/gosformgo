@@ -107,6 +107,22 @@ func init() {
 				p.File = files[i]
 			}
 		},
+		getValue: func(b *binding) any {
+			if f := b.ext.(*Viewer).current(); f.Name != "" {
+				return f
+			}
+			return nil
+		},
+		setValue: func(b *binding, n *Node, value any) error {
+			if from, ok := n.attrs["from"]; ok {
+				return &Error{Code: CodeConflict, Message: fmt.Sprintf("<viewer> %s shows the file chosen in %s; the program cannot set it", n.Key, from.Raw)}
+			}
+			f, err := attachmentValue(n, value)
+			if err == nil {
+				b.ext.(*Viewer).File = f
+			}
+			return err
+		},
 		download: func(b *binding, i int) (Attachment, bool) {
 			p := b.ext.(*Viewer)
 			f := p.current()

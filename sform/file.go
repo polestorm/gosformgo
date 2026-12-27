@@ -2,6 +2,7 @@ package sform
 
 import (
 	_ "embed"
+	"fmt"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -54,9 +55,39 @@ func init() {
 			return saidFiles([]Attachment{{Name: f.Name, Data: f.Data}}), true
 		},
 		empty: func(b *binding) bool { return b.ext.(*File).Empty() },
+		getValue: func(b *binding) any {
+			if f := b.ext.(*File); !f.Empty() {
+				return Attachment{Name: f.Name, Data: f.Data}
+			}
+			return nil
+		},
+		setValue: func(b *binding, n *Node, value any) error {
+			f, err := attachmentValue(n, value)
+			if err == nil && f.Data == nil && f.Load != nil { // pole trzyma same bajty
+				f.Data, err = f.Load()
+			}
+			if err == nil {
+				p := b.ext.(*File)
+				p.Name, p.Data = f.Name, f.Data
+			}
+			return err
+		},
 		input: inputFile, drawTextInput: textFile,
 		css: fileCSS, js: fileJS,
 	})
+}
+
+// attachmentValue czyta plik od programu (Window.Set): Attachment albo nil, czyli brak pliku. Z nazwy zostaje
+// sama nazwa, bez ścieżki.
+func attachmentValue(n *Node, value any) (Attachment, error) {
+	switch f := value.(type) {
+	case nil:
+		return Attachment{}, nil
+	case Attachment:
+		f.Name = f.Name[strings.LastIndexAny(f.Name, `/\`)+1:]
+		return f, nil
+	}
+	return Attachment{}, &Error{Code: CodeBadValue, Message: fmt.Sprintf("value of %s: a %T, want a sform.Attachment or nil", n.Key, value)}
 }
 
 // uploadFile przyjmuje plik. Listę rozszerzeń z pliku formularza sprawdza program, nie tylko okno wyboru.

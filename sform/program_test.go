@@ -150,6 +150,63 @@ func TestProgramSetRoundsToTheFieldPlaces(t *testing.T) {
 	}
 }
 
+// Plik w programie bez struktury: Window.Get i Window.Set dają sform.Attachment, nil to brak pliku; podgląd
+// z from pokazuje plik wybrany przez użytkownika, więc program go nie ustawia. SVG pokazuje się jako obraz.
+// REQ: CTL-078
+func TestProgramFileValues(t *testing.T) {
+	var got []any
+	var setErr error
+	p := &scripted{listens: map[string][]Listen{"F": {{"Put", "click"}, {"Read", "click"}}}}
+	p.on = func(w *Window, element, event string, args Args) error {
+		switch element {
+		case "Put":
+			svg := Attachment{Name: `C:\rysunki\schemat.svg`, Load: func() ([]byte, error) { return []byte("<svg/>"), nil }}
+			if err := w.Set("Doc", "value", svg); err != nil {
+				return err
+			}
+			if err := w.Set("Show", "value", Attachment{Name: "schemat.svg", Data: []byte("<svg/>")}); err != nil {
+				return err
+			}
+			setErr = w.Set("Picked", "value", svg)
+			if err := w.Set("Doc", "value", 7); err == nil {
+				t.Error("a number is not a file")
+			}
+		case "Read":
+			got = got[:0]
+			for _, name := range []string{"Doc", "Show", "Picked", "Empty"} {
+				v, err := w.Get(name, "value")
+				if err != nil {
+					return err
+				}
+				got = append(got, v)
+			}
+		}
+		return nil
+	}
+	c, _ := startProgram(t, p, `<form name="F"><file name="Doc"/><file name="Empty"/><viewer name="Show"/><viewer name="Picked" from="Doc"/>
+<button name="Put" caption="Wstaw"/><button name="Read" caption="Czytaj"/></form>`)
+	c.send("click", "Put", nil)
+	c.send("click", "Read", nil)
+	if e, ok := setErr.(*Error); !ok || e.Code != CodeConflict {
+		t.Errorf("Set on a viewer with from: %v, want %s", setErr, CodeConflict)
+	}
+	if len(got) != 4 {
+		t.Fatalf("got %v", got)
+	}
+	for i, name := range []string{"Doc", "Show", "Picked"} {
+		f, ok := got[i].(Attachment)
+		if !ok || f.Name != "schemat.svg" || string(f.Data) != "<svg/>" {
+			t.Errorf("%s = %#v, want schemat.svg with its data", name, got[i])
+		}
+	}
+	if got[3] != nil {
+		t.Errorf("an empty file field gives %v, want nil", got[3])
+	}
+	if page := c.page(); !strings.Contains(page, `<img src="file?name=Show&amp;i=`) {
+		t.Error("an svg should be shown as an image")
+	}
+}
+
 func TestProgramStateErrors(t *testing.T) {
 	var errs []error
 	p := &scripted{listens: map[string][]Listen{"Order": {{"Calc", "click"}}}}

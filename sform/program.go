@@ -361,6 +361,9 @@ func (w *Window) Get(element, attr string) (any, error) {
 		}
 		return programRow(l.row), nil
 	}
+	if el := vocabulary[n.Kind]; attr == "value" && el.getValue != nil {
+		return el.getValue(w.rt.bound[n.Key]), nil
+	}
 	if attr == "value" {
 		f, err := valueField(ctl, n)
 		if err != nil {
@@ -407,6 +410,9 @@ func (w *Window) Set(element, attr string, value any) error {
 		}
 		l.pick(v)
 		return nil
+	}
+	if el := vocabulary[n.Kind]; el.setValue != nil {
+		return el.setValue(w.rt.bound[n.Key], n, value)
 	}
 	f, err := valueField(ctl, n)
 	if err != nil {

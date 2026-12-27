@@ -175,6 +175,10 @@ type element struct {
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
 	// download oddaje i-ty plik elementu, gdy użytkownik go otwiera.
 	download func(b *binding, i int) (Attachment, bool)
+	// getValue i setValue to wartość dla Window.Get i Window.Set (atrybut "value"), gdy nie jest polem Value
+	// ani Text (np. plik jako Attachment); nil znaczy brak wartości.
+	getValue func(b *binding) any
+	setValue func(b *binding, n *Node, value any) error
 
 	// preview zwraca wskaźnik na pole z przykładowymi danymi, gdy formularz działa bez programu (Preview).
 	preview func(p *previewer, n *Node) any

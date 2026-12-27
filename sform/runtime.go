@@ -936,7 +936,14 @@ func (rt *Runtime) newHandler() http.Handler {
 var inlineTypes = map[string]string{
 	"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
 	"webp": "image/webp", "txt": "text/plain; charset=utf-8",
+	// SVG może mieć skrypt: strona pokazuje go jako <img>, w którym skrypt nie działa, a otwarty wprost w karcie
+	// dostaje nagłówek sandboxedTypes.
+	"svg": "image/svg+xml",
 }
+
+// sandboxedTypes dostają przy oddaniu politykę, która blokuje skrypty, zasoby z zewnątrz i formularze, także
+// gdy plik otwarto wprost pod jego adresem.
+var sandboxedTypes = map[string]bool{"image/svg+xml": true}
 
 // inlineType: rodzaj pliku, który przeglądarka pokazuje sama; pusty, gdy trzeba go pobrać.
 func inlineType(name string) string {
@@ -981,6 +988,9 @@ func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": f.Name}))
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	if sandboxedTypes[typ] {
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	}
 	h.Set("Content-Length", strconv.Itoa(len(data)))
 	w.Write(data)
 }

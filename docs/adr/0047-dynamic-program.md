@@ -27,7 +27,11 @@ Odpowiedzi SLOGIC na 16 pytań SFORM są podstawą punktów niżej; [M] oznacza 
 4. **Typy wartości**: tekst `string`, liczba całkowita `int64`, liczba dziesiętna `sform.Decimal` (nigdy przez
    `float64`; dostęp do współczynnika i skali albo tekstu kanonicznego), `bool`, data i data z godziną `time.Time`
    (data: dzień kalendarzowy, północ UTC; data z godziną: czas ścienny bez przeliczania stref; który z nich, mówi
-   kontrakt), wartość pusta `nil`. Pozycje list: `[]sform.Item`.
+   kontrakt), wartość pusta `nil`. Pozycje list: `[]sform.Item`. Plik `<file>` i `<viewer>`: `sform.Attachment`,
+   a `nil` to brak pliku (od 2026-12-27, na prośbę SLOGIC: typ `file` w slogic). `Set` zostawia z nazwy samą nazwę
+   bez ścieżki. Pole pliku od razu wczytuje treść z `Load`, a podgląd zostawia `Load` na chwilę otwarcia.
+   `<viewer from>` pokazuje plik wybrany przez użytkownika, więc `Set` daje błąd `sform.conflict`. Element podaje
+   taką wartość zaczepami `getValue` i `setValue` w rejestrze; `<files>` ich na razie nie ma.
 5. **Jedno wejście zdarzeń**: `Handle(w, element, zdarzenie, args) error`. Argumenty nazwane: wiersz siatki to klucz
    i mapa kolumna→wartość; czynności standardowe (`type="save"` itd., ADR 0041) to zdarzenie `action` z nazwą
    czynności, w siatce z nazwą siatki i kluczem wiersza. Przypisanie z programu nie woła `change`, jak w Go.

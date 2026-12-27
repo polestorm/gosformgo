@@ -81,6 +81,7 @@ Status: przyjęte
 | CTL-075 | Diagram w notatce (ADR 0021 pkt 9): `<note format="mermaid">` oddaje źródło diagramu bez wcięcia pliku konwerterowi programu (`App.Markdown`) jako blok kodu `mermaid` z płotem dłuższym niż najdłuższy ciąg znaków ` w tekście i wstawia wynik; bez konwertera formularz jest błędem przy dodawaniu do `App`, a sam plik bez programu pokazuje źródło. |
 | CTL-076 | Przycisk anulowania (ADR 0041 pkt 9): `<button cancel="true">` bez atrybutu `icon` i bez `type` pokazuje ikonę `cancel`; `icon="none"` ją zdejmuje, własny `icon` wygrywa. |
 | CTL-077 | Liczby z `godecimalgo` (ADR 0067): pole liczby przyjmuje do 200 cyfr (`MaxDigits`, granica goslogicgo), a wynik programu z większą liczbą miejsc niż pole (`decimals`, `format="money"`) zaokrągla się w samym polu (połówki od zera): przy `Window.Set` od razu, a przy zapisie wprost do `Number.Value` przed rysowaniem; pole bez liczby miejsc zachowuje wszystkie cyfry. |
+| CTL-078 | Pliki w programie bez struktury (ADR 0047 pkt 4, ADR 0032 pkt 3): `Window.Get` i `Window.Set` dla `<file>` i `<viewer>` dają `sform.Attachment`, a `nil` to brak pliku; `<viewer from>` odmawia `Set` z kodem `sform.conflict`; SVG pokazuje się jako obraz, a oddany plik SVG ma politykę `sandbox` bez skryptów i zasobów z zewnątrz. |
 
 Status: szkic
 

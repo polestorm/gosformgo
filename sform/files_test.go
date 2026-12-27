@@ -91,6 +91,16 @@ func TestFiles(t *testing.T) {
 	if code, _, _ := open("name=Other&i=2"); code != 500 {
 		t.Errorf("a failed Load: %d", code)
 	}
+	// SVG jest pokazywany, ale otwarty wprost nie wykona skryptu ani nie sięgnie na zewnątrz (CTL-078).
+	target.Other.Items = append(target.Other.Items, Attachment{Name: "schemat.svg", Data: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)})
+	c.get("/")
+	if _, h, _ := open("name=Other&i=3"); h.Get("Content-Type") != "image/svg+xml" || !strings.HasPrefix(h.Get("Content-Disposition"), "inline") ||
+		h.Get("Content-Security-Policy") != "default-src 'none'; style-src 'unsafe-inline'; sandbox" {
+		t.Errorf("svg served as %v", h)
+	}
+	if _, h, _ := open("name=Scans&i=0"); h.Get("Content-Security-Policy") != "" {
+		t.Error("a pdf must not get the sandbox: the browser's viewer would stop")
+	}
 	for _, query := range []string{"name=Scans&i=9", "name=Scans&i=-1", "name=Nope&i=0", "name=Scans&i=x", ""} {
 		if code, _, _ := open(query); code != 404 {
 			t.Errorf("%s: %d", query, code)

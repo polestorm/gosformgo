@@ -15,7 +15,11 @@ razem.
    interpreter PDF. Cena: pasek narzędzi wygląda inaczej w każdej przeglądarce i nie idzie za motywem, a program nie wie, którą
    stronę ktoś czyta. Przeglądarka bez podglądu PDF pokazuje zdanie zastępcze; przyciski „Otwórz” i „Pobierz” są zawsze.
 3. **[P] Obraz pokazuje kontrolka**: dopasowany do pola, w pełnym rozmiarze z przewijaniem i z obrotem co 90°. Obrót nie zmienia pliku.
-   Tekst jest w ramce `iframe` z `sandbox`. Inne pliki, także HTML i SVG, które mogą zawierać skrypt, można tylko pobrać.
+   Tekst jest w ramce `iframe` z `sandbox`. Inne pliki, także HTML, które mogą zawierać skrypt, można tylko pobrać.
+   **SVG** (od 2026-12-27, na prośbę SLOGIC) pokazuje się jak obraz, w `<img>`, gdzie skrypt z pliku nie działa.
+   Otwarty wprost pod swoim adresem dostaje nagłówek `Content-Security-Policy: default-src 'none'; style-src
+   'unsafe-inline'; sandbox`: bez skryptu, bez zasobów z zewnątrz, w osobnym pochodzeniu. PDF tego nagłówka nie
+   dostaje, bo `sandbox` zatrzymałby przeglądarkę PDF.
 4. **[P] Kliknięcie nazwy na liście pokazuje plik obok.** Z Ctrl, Cmd albo Shift, a także gdy podgląd jest w zamkniętej zakładce, otwiera się
    karta jak dotąd. Na początku widać pierwszy plik; gdy pokazany plik zniknie z listy, wraca pierwszy.
 5. **[P] Adres pliku ma numer, który rośnie razem ze zmianą pliku.** Zmiana innego pola nie przeładowuje podglądu, a stary adres nie

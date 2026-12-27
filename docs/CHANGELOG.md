@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `Window.Get` and `Window.Set` read and set the file of a `<file>` field and of a `<viewer>` as a
+  `sform.Attachment`; nil is no file. A viewer with `from` shows the user's choice and refuses `Set` with
+  `sform.conflict` (ADR 0047 point 4).
+- `<viewer>` shows SVG pictures as images. Opened on its own, an SVG file is served with a sandboxing
+  `Content-Security-Policy`, so a script in it does not run (ADR 0032 point 3).
 - **`sform.Decimal` is now the type of `github.com/polestorm/godecimalgo`**, the first dependency of the core
   (a released, signed tag). A number holds up to 200 digits (`sform.MaxDigits`) instead of 18, multiplication is
   exact, and only division by zero panics. Breaking: `Quo` and `Round` take a rounding, e.g.
