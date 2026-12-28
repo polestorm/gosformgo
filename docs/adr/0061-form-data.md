@@ -140,7 +140,7 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
 
 ## Do ustalenia
 
-16. `<data>` wewnątrz `<form>` (pkt 2 i 6): przyjęte 2026-12-22 i wdrożone w 942dfd1, **[U] wycofane** (Michał,
+16. `<data>` wewnątrz `<form>` (pkt 2 i 6): przyjęte 2026-12-22 i wdrożone w b90ccc2, **[U] wycofane** (Michał,
     2026-12-23): „wolę w tym miejscu przewidywalność kontra wygodę; każdy format niesie tylko jeden typ danych”.
     Dwie drogi do tego samego to kolejne miejsce do decydowania, a zysk wygody jest mały. Patrząc na pliki, widać od
     razu, czy są wartości: jest `Okno.sdata.xml` albo go nie ma. Plik formularza to tylko definicja, wartości są

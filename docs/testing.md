@@ -959,7 +959,7 @@ kursor w liście tabel. Esc i ostatniego kroku w przeglądarce nie oglądałam (
 
 ## 2026-12-22: dane formularza `*.sdata.xml` (ADR 0061)
 
-Commity 1947942, a5bb591, fb66020. `TestGalleryDataRoundTrip` (DATA-001): dla 43 przykładów galerii dane wczytane
+Commity 9de3a54, 6bb6636, 214709d. `TestGalleryDataRoundTrip` (DATA-001): dla 43 przykładów galerii dane wczytane
 do podglądu wracają z `Window.Data` co do bajta (zapisy wyszukiwania pominięte, bo okno ich nie zwraca).
 `TestReadDataProblems` (DATA-002): 9 rodzajów złego dokumentu, każdy z kodem. `TestLoadData` (DATA-003): pełny
 obieg na formularzu z każdym rodzajem wartości i drzewem trzypoziomowym, sześć złych wartości z kodem i wierszem 2,
@@ -981,5 +981,16 @@ Zgłoszenie SLOGIC przed upublicznieniem: `ReadData` czyta pliki z zewnątrz, a 
 albo daje błędy z kodem `sform.*`, wierszem w dokumencie i treścią, albo zapisany przez `WriteTo` czyta się znowu
 i zapisuje co do bajta tak samo, a wczytany do podglądu (`Preview{Data}`) daje bezpieczną stronę i dane okna, które
 się czytają. Ziarna to dane galerii; `TestGalleryDataIsClean` sprawdza je tym samym sprawdzianem. Mac właściciela
-(M4), na kodzie `d5a880e` z fuzzerem: 90 s, `-parallel 2`, 1,08 mln wykonań, 24 nowe wejścia, bez znalezisk.
+(M4), na kodzie `02e8d3f` z fuzzerem: 90 s, `-parallel 2`, 1,08 mln wykonań, 24 nowe wejścia, bez znalezisk.
 Kampania 24 h rdzenia na każdy fuzzer zlecona przez `fuzzboard submit` (wpis w `docs/test-log.md`).
+
+## 2026-12-28: historia repozytorium bez binarki demo
+
+Decyzja Michała przed upublicznieniem („tak przepisz aby usunąć”): binarka `cmd/sformdemo/sformdemo` (23 MB,
+Mach-O) leżała w historii od dawnego `1947942`. `git filter-repo --invert-paths --path cmd/sformdemo/sformdemo`
+przepisał wszystkie commity od tego miejsca (pierwszy niezmieniony: `ab63805`); drzewo plików ostatniego commita
+jest identyczne co do bajta (`1c9ddad` przed i po), repozytorium ma 2,8 MB zamiast 24 MB. Skróty commitów
+w dokumentach przepisane według mapy filter-repo; skróty w opisach commitów przepisał sam filter-repo. Starsze
+skróty, które jeszcze krążą: `1947942` → `9de3a54`, `d5a880e` → `02e8d3f`, `a474b81` → `8ba70be`, `1c8af13` →
+`39c6935`. Kampania fuzzingu zlecona przed przepisaniem biegnie na P16 w zadaniu `gosformgo/gosformgo-a474b81`;
+jej kod to `8ba70be`.

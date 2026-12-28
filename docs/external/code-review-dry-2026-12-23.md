@@ -293,7 +293,7 @@ każda z pełnymi testami (rdzeń, `cmd/sformdemo`, `xsdcheck`, `tools/schemache
 S19 (mechaniczne); B — S1, S2, S3, S7 (kontrakt strony z programem, z testami kontraktu); C — S5, S6, S8 (dwie
 władze); D — S9–S14. Wykonanie po zgodzie Michała, bo recenzja nie jest jego zleceniem.
 
-**Wykonanie (2026-12-23, po zgodzie Michała):** partia A w 03a0dad, B w f1118bf, C w 9ab0470, D w commicie
+**Wykonanie (2026-12-23, po zgodzie Michała):** partia A w e7c9ffc, B w b7c8247, C w d4fada4, D w commicie
 następującym po tym wpisie; każda z pełnymi testami. Odstępstwa od planu: w S2 `menu.go` i `wizard.go` zostały
 bez zmian (menu liczy oba atrybuty raz dla wszystkich rodzajów pozycji, kreator nie ma `visible`); w S10
 `matrix.go`, `sortlist.go`, `viewer.go`, `calendar.go` i `progress.go` też, bo poza programem mają inną wartość
