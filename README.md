@@ -73,7 +73,7 @@ Where it is weaker, by design or for now:
 - character masks are not supported yet, and the named field formats are mostly Polish (tax, personal and company
   numbers, post codes);
 - tested mainly in Chrome; Safari and Firefox get less attention;
-- a prototype: no release yet, and fuzzing has so far run on an earlier commit only.
+- a prototype: no release yet, and fuzzing has so far run on earlier commits only.
 
 ## Contents
 
@@ -138,8 +138,9 @@ Prototype, see [docs/roadmap.md](docs/roadmap.md); no release yet. The criteria 
 
 Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (the form parser) and `FuzzEvent`
 (the event server), 24 core hours each on commit 8ed7cb1 (4 hours wall clock on 6 cores), no findings;
-`FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. A campaign of all four fuzzers on a later
-commit (cb9d356) is under way.
+`FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. A campaign on commit cb9d356 ran before
+the data documents had a fuzzer of their own; `FuzzData` (form data documents, `*.sdata.xml`) is new, and a
+campaign of all five fuzzers on the current code comes before the first release.
 
 ## The test corpus
 

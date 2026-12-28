@@ -3,3 +3,6 @@
 !/.claude/CLAUDE.md
 # wyniki robocze narzędzi
 /out/
+
+# binarka demo budowana lokalnie (go build w cmd/sformdemo)
+/cmd/sformdemo/sformdemo

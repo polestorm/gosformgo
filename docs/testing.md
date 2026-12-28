@@ -973,3 +973,13 @@ cyfr z kropką). Pamięć typów podglądu (pytanie STUDIO): `reflect.StructOf` 
 +3 KB sterty, dla 100 000 różnych kształtów jednopolowych +38 MB (go 1.26, M4). Chrome na 8766: karta „Dane” na
 stronie Przegląd, zmiana wartości w danych zmienia podgląd, „99,50” daje „dane, wiersz 4: … [sform.data-value]”;
 Wskaźniki i Plan miesiąca z polskimi danymi z plików.
+
+## 2026-12-28: fuzzer dokumentu danych `FuzzData` (SAFE-003)
+
+Zgłoszenie SLOGIC przed upublicznieniem: `ReadData` czyta pliki z zewnątrz, a nie miał fuzzera. `FuzzData`
+(`sform/data_fuzz_test.go`) bierze dowolny dokument i jeden z formularzy galerii z własnym `.sdata.xml`: dokument
+albo daje błędy z kodem `sform.*`, wierszem w dokumencie i treścią, albo zapisany przez `WriteTo` czyta się znowu
+i zapisuje co do bajta tak samo, a wczytany do podglądu (`Preview{Data}`) daje bezpieczną stronę i dane okna, które
+się czytają. Ziarna to dane galerii; `TestGalleryDataIsClean` sprawdza je tym samym sprawdzianem. Mac właściciela
+(M4), na kodzie `d5a880e` z fuzzerem: 90 s, `-parallel 2`, 1,08 mln wykonań, 24 nowe wejścia, bez znalezisk.
+Kampania 24 h rdzenia na każdy fuzzer zlecona przez `fuzzboard submit` (wpis w `docs/test-log.md`).

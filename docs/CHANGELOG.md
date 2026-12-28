@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fuzzer `FuzzData`: any form data document (`*.sdata.xml`) on every gallery form. A document either fails with
+  coded errors and lines, or writes back to a document that reads and writes again byte for byte, and loads into
+  the form without a panic (SAFE-003). The demo binary is no longer kept in git.
 - `Window.Get` and `Window.Set` read and set the file of a `<file>` field and of a `<viewer>` as a
   `sform.Attachment`; nil is no file. A viewer with `from` shows the user's choice and refuses `Set` with
   `sform.conflict` (ADR 0047 point 4).
