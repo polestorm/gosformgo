@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A button caption no longer breaks on its own: a button short of room moves to the next line whole. A `|` in
+  the caption breaks it where the author wants and `||` is a `|` itself; a caption from the program is shown as it
+  is (ADR 0041 point 10).
 - Fuzzer `FuzzData`: any form data document (`*.sdata.xml`) on every gallery form. A document either fails with
   coded errors and lines, or writes back to a document that reads and writes again byte for byte, and loads into
   the form without a panic (SAFE-003). The demo binary is no longer kept in git.

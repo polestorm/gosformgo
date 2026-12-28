@@ -53,6 +53,14 @@ Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Mi
    `icon="none"` ją zdejmuje, a własny `icon` wygrywa. **[P]** Odrzucone: `type="cancel"`, które samo ustawia Esc
    i napis, bo `type` prosi program o czynność (metoda `Action`), a przycisk okna z `result` tylko je zamyka;
    domyślne napisy z `type` to osobna decyzja. Wymaganie CTL-076, test `TestCancelButtonIcon`.
+10. **[U] Napis przycisku nie łamie się sam, a `|` łamie go na życzenie** (Michał, 2026-12-28: „zabroń łamania
+    napisu w przycisku, choć chciałbym też mieć możliwość […] łamania na życzenie użytkownika, np. znak |”). Powód:
+    przycisk w wąskim wierszu łamał napis i stawiał ikonę nad nim, więc przyciski jednego formularza miały różną
+    wysokość. Teraz `.sf-button` ma `white-space: nowrap`; brak miejsca przenosi cały przycisk do następnej linii.
+    `|` w `caption` z pliku łamie wiersz (spacje przy nim odpadają), a wiersze stoją blokiem obok ikony;
+    **[P]** `||` to sam znak `|`, a podpis od programu (klamra) zostaje, jak jest, bo wartość z danych nie steruje
+    układem. Odbiorca tekstowy składa wiersze spacją. Dotyczy `<button>`; pozycje menu i paska narzędzi mają własne
+    podpisy. Wymaganie CTL-079, test `TestButtonCaptionBreaks`.
 
 ## Konsekwencje
 

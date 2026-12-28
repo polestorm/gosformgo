@@ -121,9 +121,13 @@
 
 .sf-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 .sf-button {
+  white-space: nowrap;
   min-height: var(--sf-control); padding: 0.3rem 1.1rem; font: inherit; color: var(--sf-text); cursor: pointer;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
+/* Napis przycisku nie łamie się sam; wiersze z „|” w podpisie (ADR 0041 pkt 10) stoją blokiem obok ikony. */
+.sf-lines { display: inline-block; vertical-align: middle; text-align: center; white-space: nowrap; }
+.sf-button:has(> .sf-lines) > .sf-svg { vertical-align: middle; }
 .sf-primary { color: var(--sf-accent-text); background: var(--sf-accent); border-color: var(--sf-accent); font-weight: 600; }
 /* Opóźnienie: naciśnięty przycisk jest wyłączony na czas odpowiedzi programu i nie ma przy tym migać. */
 .sf-button:disabled { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); cursor: not-allowed; transition: color 0s 0.25s, background 0s 0.25s, border-color 0s 0.25s; }

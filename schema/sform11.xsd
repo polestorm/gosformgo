@@ -122,7 +122,7 @@
       <xs:annotation><xs:documentation xml:lang="en">Whether Esc presses this button.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="caption" type="text" use="required">
-      <xs:annotation><xs:documentation xml:lang="en">The text on the button.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation xml:lang="en">The text on the button. It stays on one line; a | breaks it where the author wants, and || is a | itself. A caption from the program (in braces) is shown as it is.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="confirm" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A question the user must accept before the action runs. The default answer is no.</xs:documentation></xs:annotation>
