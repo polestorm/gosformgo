@@ -8,6 +8,8 @@
 - The text of a `<number>` whose unit is wider than the field cuts the unit, so the line keeps its width (found by
   `FuzzForm`). Rewriting a numbered list from 999999999 no longer numbers later points past nine digits, which
   turned them into a paragraph (found by `FuzzRoundTrip`).
+- A text line ending in a bare backslash is no longer taken as the header of a table under it, as in gomdgo; the
+  table that followed it was rewritten as a list (found by `FuzzRoundTrip` on 312145b).
 - A button caption no longer breaks on its own: a button short of room moves to the next line whole. A `|` in
   the caption breaks it where the author wants and `||` is a `|` itself; a caption from the program is shown as it
   is (ADR 0041 point 10).

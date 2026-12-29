@@ -340,7 +340,8 @@ func (p *outline) takes(n *node, c *cursor) bool {
 // table: wiersz kresek pod tekstem, który ma tyle samo komórek, zamienia ostatni wiersz tekstu w nagłówek tabeli.
 func (p *outline) table(para *node, rest string) bool {
 	k := len(para.text) - 1
-	if !tableRule.MatchString(rest) || !strings.Contains(rest+para.text[k], "|") || cells(rest) != cells(para.text[k]) {
+	if !tableRule.MatchString(rest) || !strings.Contains(rest+para.text[k], "|") || cells(rest) != cells(para.text[k]) ||
+		openEscape(para.text[k]) {
 		return false
 	}
 	if k == 0 {
@@ -352,6 +353,14 @@ func (p *outline) table(para *node, rest string) bool {
 	n := p.add(para.up, &node{kind: tableNode})
 	n.first--
 	return true
+}
+
+// openEscape mówi, czy wiersz kończy się ukośnikiem, który niczego nie poprzedza. Taki wiersz nie jest nagłówkiem
+// tabeli, tak jak w gomdgo: wiersz `a\` nad `-|` zostaje akapitem.
+func openEscape(line string) bool {
+	line = strings.TrimRight(line, " \t")
+	n := len(line) - len(strings.TrimRight(line, "\\"))
+	return n%2 == 1
 }
 
 // cells liczy komórki wiersza tabeli; skrajne kreski są opcjonalne, a kreska po ukośniku nie dzieli.
