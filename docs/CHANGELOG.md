@@ -3,7 +3,8 @@
 ## Unreleased
 
 - `godecimalgo` v0.1.1: `Mul`, `Quo` and `Round` panic on a scale that does not fit an `int` and on an unknown
-  rounding; form numbers of up to 200 digits never reach either.
+  rounding; form numbers of up to 200 digits never reach either. A program that builds a number with
+  `NewDecimal` and an extreme scale, or passes a value outside the `Rounding` constants, can reach them.
 - The text of a `<number>` whose unit is wider than the field cuts the unit, so the line keeps its width (found by
   `FuzzForm`). Rewriting a numbered list from 999999999 no longer numbers later points past nine digits, which
   turned them into a paragraph (found by `FuzzRoundTrip`).
