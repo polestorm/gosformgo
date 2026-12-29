@@ -275,6 +275,11 @@ func textNumber(t *texter, ct control, w int, c textCtx) block {
 	unit := t.text(n, "unit")
 	room := w
 	if unit != "" {
+		// Jednostka nie może wypchnąć pola poza szerokość: zostawiamy miejsce na najwęższe pole i odstęp.
+		least := max(cells(t.g.open)+cells(t.g.shut), cells(t.g.offOpen)+cells(t.g.offShut)) + 1
+		unit = t.cut(unit, max(w-least-1, 0))
+	}
+	if unit != "" {
 		room -= cells(unit) + 1
 	}
 	fw := min(chars(numberRem), max(room, 1))

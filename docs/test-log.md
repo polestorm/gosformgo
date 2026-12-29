@@ -47,3 +47,26 @@ fuzz cache was removed afterwards.
 
 Commit cb9d356, job `gosformgo/gosformgo-cb9d356-2` (package `cmd/sformdemo`, the rich-text editor), same build as above.
 The fuzz cache was removed before its entries were counted.
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzForm` | P16 (linux/amd64, i9-13980HX) | 2026-12-28 12:34 – 17:04 | 4.5 h | 3 | 7.2 (4.5 h × 3 × 8/15) | 151.1 million | 1162 | 1 (below) |
+| `FuzzEvent` | P16 (linux/amd64, i9-13980HX) | 2026-12-28 12:34 – 2026-12-29 03:34 | 15.0 h | 3 | 24 (15 h × 3 × 8/15) | 18.4 million | 3455 | none |
+| `FuzzFormats` | P16 (linux/amd64, i9-13980HX) | 2026-12-28 12:34 – 2026-12-29 03:34 | 15.0 h | 3 | 24 (15 h × 3 × 8/15) | 744.4 million | 295 | none |
+| `FuzzData` | P16 (linux/amd64, i9-13980HX) | 2026-12-28 12:34 – 2026-12-29 03:34 | 15.0 h | 3 | 24 (15 h × 3 × 8/15) | 791.0 million | 1526 | none |
+| `FuzzRoundTrip` | P16 (linux/amd64, i9-13980HX) | 2026-12-28 12:34 – 18:09 | 5.6 h | 3 | 8.9 (5.6 h × 3 × 8/15) | 184.9 million | 3692 | 1 (below) |
+
+Commit 8ba70be (a474b81 before the history rewrite of 2026-12-28), all five fuzzers at once (15 processes, 8 fast cores
+counted), binaries built on the station with `-fuzz` (`gathering baseline coverage` at the start of each log), Go 1.26.6;
+job `gosformgo/gosformgo-a474b81`. `FuzzEvent` ended with Go's end-of-time race (`context deadline exceeded`, no failing
+input). Two findings, both fixed on 2026-12-29 and kept as seeds:
+
+- `FuzzForm`: a `<number>` whose `unit` was wider than the field made a text line wider than the page (the box at its
+  narrowest plus the unit). The text renderer now cuts the unit to the room left. Seed
+  `sform/testdata/fuzz/FuzzForm/c23612b7d2c25eba`.
+- `FuzzRoundTrip`: a numbered list starting at 999999999 was rewritten with 1000000000 as its second point, ten digits,
+  which CommonMark reads as a paragraph. Points after 999999999 now keep that number (only the first number of a list
+  counts). Seed `cmd/sformdemo/testdata/fuzz/FuzzRoundTrip/fa3dc17a6d87d826`.
+
+The job's fuzz cache was removed afterwards. These hours count for 8ba70be only; `FuzzForm` and `FuzzRoundTrip` did not
+reach 24 core hours, so a campaign on the fixed code comes before the first release.

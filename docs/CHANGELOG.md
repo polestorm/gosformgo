@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `godecimalgo` v0.1.1: `Mul`, `Quo` and `Round` panic on a scale that does not fit an `int` and on an unknown
+  rounding; form numbers of up to 200 digits never reach either.
+- The text of a `<number>` whose unit is wider than the field cuts the unit, so the line keeps its width (found by
+  `FuzzForm`). Rewriting a numbered list from 999999999 no longer numbers later points past nine digits, which
+  turned them into a paragraph (found by `FuzzRoundTrip`).
 - A button caption no longer breaks on its own: a button short of room moves to the next line whole. A `|` in
   the caption breaks it where the author wants and `||` is a `|` itself; a caption from the program is shown as it
   is (ADR 0041 point 10).

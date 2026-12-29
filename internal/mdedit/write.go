@@ -193,7 +193,8 @@ func writeList(out *strings.Builder, items []Block, refs bool) {
 			} else {
 				levels[depth] = lv
 			}
-		} else {
+		} else if levels[depth].number < maxListNumber {
+			// Numer dłuższy niż dziewięć cyfr nie jest już punktem listy; liczy się tylko numer pierwszego punktu.
 			levels[depth].number++
 		}
 		lv := &levels[depth]
@@ -460,6 +461,9 @@ func codeSpan(s string) string {
 	}
 	return fence + s + fence
 }
+
+// maxListNumber to największy numer punktu listy w CommonMark (dziewięć cyfr, jak w numbered).
+const maxListNumber = 999999999
 
 var (
 	lineStart = regexp.MustCompile(`^(?:#{1,6}(?:[ \n]|$)|[-+*](?:[ \n]|$)|>|[-=:|]|\+|_(?: *_){2}|~{3})`)

@@ -138,9 +138,11 @@ Prototype, see [docs/roadmap.md](docs/roadmap.md); no release yet. The criteria 
 
 Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (the form parser) and `FuzzEvent`
 (the event server), 24 core hours each on commit 8ed7cb1 (4 hours wall clock on 6 cores), no findings;
-`FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. A campaign on commit cb9d356 ran before
-the data documents had a fuzzer of their own; `FuzzData` (form data documents, `*.sdata.xml`) is new, and a
-campaign of all five fuzzers on the current code comes before the first release.
+`FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. The latest campaign, all five fuzzers on
+commit 8ba70be (P16, 15 hours wall clock), gave `FuzzEvent`, `FuzzFormats` and `FuzzData` (form data documents,
+`*.sdata.xml`) 24 core hours each without findings; `FuzzForm` and `FuzzRoundTrip` each stopped at a finding after
+7.2 and 8.9 core hours, both fixed since. A campaign of all five fuzzers on the current code comes before the first
+release.
 
 ## The test corpus
 

@@ -16,7 +16,7 @@ z dwóch fuzzerów, bez znalezisk.
 
 ## Decyzja
 
-1. **[U] `sform.Decimal` to alias `decimal.Decimal`** z `godecimalgo` v0.1.0. Rdzeń zależy od tego jednego modułu
+1. **[U] `sform.Decimal` to alias `decimal.Decimal`** z `godecimalgo` (od 2026-12-29 v0.1.1; wcześniej v0.1.0). Rdzeń zależy od tego jednego modułu
    rodziny, od wydanego, podpisanego tagu. To wyjątek od K8 („tylko biblioteka standardowa”), dopuszczony przez
    literę „I” ROADIE dla modułów go*go. `TestDependencies` pilnuje listy dozwolonych modułów i tego, że wersja jest
    tagiem, nie pseudo-wersją. `go.sum` leży w katalogu głównym.
