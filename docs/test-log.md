@@ -89,3 +89,16 @@ as seeds:
 - `FuzzRoundTrip`: a paragraph line ending in a bare backslash (`a\`) was taken as the header of a table, so the table
   after it fell apart into a list when rewritten. gomdgo keeps such a line in the paragraph, and so does the block
   splitter now. Seed `cmd/sformdemo/testdata/fuzz/FuzzRoundTrip/2bb691c774777bf1`.
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzRoundTrip` | M6 (darwin/arm64, Apple M6) | 2026-12-29 14:59 – 18:59 | 4.0 h | 6 | 24 (4 h × 6) | 737.5 million | 4036 | none |
+| `FuzzForm` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 15:01 – 18:01 | 3.0 h | 16 | 24 (3 h × 16 × 8/16) | 595.2 million | 1756 | none |
+
+The two fuzzers again, each on the commit with its fix: `FuzzRoundTrip` on 5c85563 (job `gosformgo/gosformgo-5c85563`),
+`FuzzForm` on f60f97b (job `gosformgo/gosformgo-f60f97b`); both run by the SLOGIC session, binaries built on the station
+with `-fuzz` (`gathering baseline coverage` at the start of both logs), Go 1.26.6. No failing input, so no new seeds; the
+fuzz caches of both jobs were removed afterwards. Each fuzzer now has a run of 24 core hours without findings, though
+not on one commit: `FuzzEvent`, `FuzzFormats` and `FuzzData` on 8ba70be, `FuzzRoundTrip` on 5c85563, `FuzzForm` on
+f60f97b. The package `sform` changed after 8ba70be (the unit of `<number>` in text, the bounds of `lines` and
+`decimals`).

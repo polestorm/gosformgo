@@ -142,7 +142,9 @@ Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (th
 commit 8ba70be (P16, 15 hours wall clock), gave `FuzzEvent`, `FuzzFormats` and `FuzzData` (form data documents,
 `*.sdata.xml`) 24 core hours each without findings; `FuzzForm` and `FuzzRoundTrip` each stopped at a finding after
 7.2 and 8.9 core hours, both fixed since. On commit 312145b the two of them found one more case each, after 5.2 and
-3.9 core hours, also fixed. A campaign of all five fuzzers on the current code comes before the first release.
+3.9 core hours, also fixed; after those fixes each ran 24 core hours without findings, `FuzzRoundTrip` on 5c85563
+(M6, 4 hours wall clock) and `FuzzForm` on f60f97b (P16, 3 hours wall clock). `FuzzEvent`, `FuzzFormats` and
+`FuzzData` have not run since 8ba70be, and the package `sform` has changed since then.
 
 ## The test corpus
 
