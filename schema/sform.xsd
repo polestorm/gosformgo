@@ -626,8 +626,9 @@
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"><xs:annotation><xs:documentation xml:lang="en">Beside the control, the captions of neighbours in one even column; in a narrow window they move above unless fixed.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="above"><xs:annotation><xs:documentation xml:lang="en">Above the control, which then takes the whole row.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
-    <xs:attribute name="decimals" type="integer.ref">
+    <xs:attribute name="decimals">
       <xs:annotation><xs:documentation xml:lang="en">The number of digits after the decimal point.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="200"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="duedays" type="integer.ref">
       <xs:annotation><xs:documentation xml:lang="en">Shows the date as a deadline: how many days are left or how late it is, with a warning this many days before.</xs:documentation></xs:annotation>
@@ -849,8 +850,9 @@
   </xs:complexType>
   <xs:complexType name="debug.type">
     <xs:annotation><xs:documentation xml:lang="en">The place of the debugging log of a development build. It takes no room unless the program turns debugging on, so one file serves both builds.</xs:documentation></xs:annotation>
-    <xs:attribute name="lines" type="integer.ref">
+    <xs:attribute name="lines">
       <xs:annotation><xs:documentation xml:lang="en">The number of log lines the user sees at once; 8 when not given.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="100"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="var">
       <xs:annotation><xs:documentation xml:lang="en">The attributes the program may change while the form is open; all names every one of them. Any attribute not named stays as the file gives it.</xs:documentation></xs:annotation>
@@ -905,8 +907,9 @@
     <xs:attribute name="hint" type="text">
       <xs:annotation><xs:documentation xml:lang="en">A longer explanation the user sees on demand, such as a tooltip or a line under the field.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="lines" type="integer.ref">
+    <xs:attribute name="lines">
       <xs:annotation><xs:documentation xml:lang="en">The number of lines the field shows; more than one makes a field for longer text.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="100"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="mask" type="text">
       <xs:annotation><xs:documentation xml:lang="en">The pattern the typed value must follow.</xs:documentation></xs:annotation>
@@ -1695,8 +1698,9 @@
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"><xs:annotation><xs:documentation xml:lang="en">Beside the control, the captions of neighbours in one even column; in a narrow window they move above unless fixed.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="above"><xs:annotation><xs:documentation xml:lang="en">Above the control, which then takes the whole row.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
-    <xs:attribute name="decimals" type="integer.ref">
+    <xs:attribute name="decimals">
       <xs:annotation><xs:documentation xml:lang="en">The number of digits after the decimal point of the results.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="200"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>
@@ -1890,8 +1894,9 @@
       <xs:annotation><xs:documentation xml:lang="en">Where the captions of the controls stand, from here down. Without it, one-line controls have the caption beside and wide ones above.</xs:documentation></xs:annotation>
       <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="beside"><xs:annotation><xs:documentation xml:lang="en">Beside the control, the captions of neighbours in one even column; in a narrow window they move above unless fixed.</xs:documentation></xs:annotation></xs:enumeration><xs:enumeration value="above"><xs:annotation><xs:documentation xml:lang="en">Above the control, which then takes the whole row.</xs:documentation></xs:annotation></xs:enumeration></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
-    <xs:attribute name="decimals" type="integer.ref">
+    <xs:attribute name="decimals">
       <xs:annotation><xs:documentation xml:lang="en">The number of digits after the decimal point.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:union memberTypes="ref"><xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="200"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
     </xs:attribute>
     <xs:attribute name="enabled" type="bool.ref">
       <xs:annotation><xs:documentation xml:lang="en">Whether the user can use the element. A disabled container disables everything inside it.</xs:documentation></xs:annotation>

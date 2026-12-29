@@ -68,7 +68,7 @@ func init() {
 			"decimals": "The number of digits after the decimal point of the results.",
 		},
 		domain: "qms",
-		attrs:  attrs(valueControl, map[string]attrSpec{"decimals": intLit}),
+		attrs:  attrs(valueControl, map[string]attrSpec{"decimals": intUpTo(maxPlaces)}),
 		flow:   true, control: true, leaf: true, noCell: true,
 		goType: reflect.TypeFor[Measurements](),
 		bind:   bindExt[Measurements],

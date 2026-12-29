@@ -141,8 +141,8 @@ Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (th
 `FuzzRoundTrip` (the rich-text editor), 24 core hours on commit 37a8aa7. The latest campaign, all five fuzzers on
 commit 8ba70be (P16, 15 hours wall clock), gave `FuzzEvent`, `FuzzFormats` and `FuzzData` (form data documents,
 `*.sdata.xml`) 24 core hours each without findings; `FuzzForm` and `FuzzRoundTrip` each stopped at a finding after
-7.2 and 8.9 core hours, both fixed since. A campaign of all five fuzzers on the current code comes before the first
-release.
+7.2 and 8.9 core hours, both fixed since. On commit 312145b the two of them found one more case each, after 5.2 and
+3.9 core hours, also fixed. A campaign of all five fuzzers on the current code comes before the first release.
 
 ## The test corpus
 

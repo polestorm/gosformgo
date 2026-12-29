@@ -76,10 +76,12 @@ field typing
 field upTo
 glyphs
 intLit
+intUpTo
 labelGroup
 labelMode
 locale
 locale.msg
+maxPlaces
 of
 on
 opt

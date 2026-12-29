@@ -47,6 +47,7 @@ type attrSpec struct {
 	ref      bool // czy dopuszcza {Nazwa}
 	required bool
 	inherit  inheritMode // czy kontener przekazuje atrybut w dół (inherit.go)
+	max      int         // największa liczba całkowita (kindInt); 0 to bez górnej granicy
 }
 
 // labelMode mówi, jak kontrolka z wartością nosi etykietę.
@@ -246,6 +247,10 @@ var (
 	name    = attrSpec{kind: kindName}
 	event   = attrSpec{kind: kindEvent}
 )
+
+// intUpTo to liczba całkowita z górną granicą: atrybut, którego wartość rysunek powtarza (wiersze, miejsca po
+// przecinku), nie może kazać serwerowi pracować bez końca.
+func intUpTo(max int) attrSpec { return attrSpec{kind: kindInt, max: max} }
 
 func enum(values ...string) attrSpec { return attrSpec{kind: kindEnum, enum: values} }
 

@@ -125,6 +125,18 @@ func writeSchema(w io.Writer, v11 bool) error {
 				b.WriteString("</xs:simpleType>\n    </xs:attribute>\n")
 				continue
 			}
+			if a.Type == "integer" && a.Max > 0 {
+				fmt.Fprintf(&b, "    <xs:attribute name=%q%s>\n%s      <xs:simpleType>", a.Name, use, attrDoc(a))
+				if a.Program {
+					b.WriteString(`<xs:union memberTypes="ref"><xs:simpleType>`)
+				}
+				fmt.Fprintf(&b, `<xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="%d"/></xs:restriction>`, a.Max)
+				if a.Program {
+					b.WriteString(`</xs:simpleType></xs:union>`)
+				}
+				b.WriteString("</xs:simpleType>\n    </xs:attribute>\n")
+				continue
+			}
 			t := named[a.Type]
 			if a.Program && slices.Contains([]string{"bool", "integer", "number", "date"}, t) {
 				t += ".ref"

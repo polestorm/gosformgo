@@ -72,6 +72,8 @@ type AttributeInfo struct {
 	Doc string
 	// ValueDocs says what some of the Values mean, by value; a value whose meaning is plain has no entry.
 	ValueDocs map[string]string
+	// Max is the largest value of an "integer" attribute; 0 when it has no upper bound.
+	Max int
 }
 
 // EventInfo describes an event an element raises.
@@ -96,7 +98,7 @@ func Vocabulary() []ElementInfo {
 		specs, when := variants(e)
 		for key, as := range specs {
 			info.Attributes = append(info.Attributes, AttributeInfo{key, kindNames[as.kind], slices.Clone(as.enum), as.required,
-				braceable(key, as), inheritNames[as.inherit], when[key], fixedAttrs[key], cmp.Or(attrDefault(key, as), e.defaults[key]), "", nil})
+				braceable(key, as), inheritNames[as.inherit], when[key], fixedAttrs[key], cmp.Or(attrDefault(key, as), e.defaults[key]), "", nil, as.max})
 			if as.kind == kindEvent {
 				info.Events = append(info.Events, EventInfo{Attr: key, Name: strings.TrimPrefix(key, "on"),
 					Row: e.rowScope && !slices.Contains(e.plainEvents, key)})

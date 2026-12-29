@@ -20,7 +20,10 @@ var debugJS string
 
 const (
 	debugLinesDefault = 8
-	debugKept         = 500 // tyle ostatnich wierszy trzyma okno
+	// maxLines to najwięcej wierszy pola i dziennika: rysunek tekstowy powtarza każdy wiersz, a wyższego pola
+	// i tak nie widać na ekranie (ADR 0042 pkt 9).
+	maxLines  = 100
+	debugKept = 500 // tyle ostatnich wierszy trzyma okno
 )
 
 func init() {
@@ -31,7 +34,7 @@ func init() {
 		formAsserts: []AssertInfo{
 			{Test: `count(.//debug) le 1`, Code: CodeConflict, Message: `a form has at most one <debug>`},
 		},
-		attrs: map[string]attrSpec{"lines": intLit},
+		attrs: map[string]attrSpec{"lines": intUpTo(maxLines)},
 		flow:  true, leaf: true, css: debugCSS, js: debugJS,
 		check: func(p *parser, n *Node) {
 			p.positive(n, "lines", 0)

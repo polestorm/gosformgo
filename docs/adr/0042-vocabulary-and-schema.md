@@ -62,6 +62,15 @@ zewnątrz. Michał wybrał tę pracę 2026-12-18 („rób 1”).
    - `records`: comments history links lifecycle stages causes measurements;
    - `window`: appbar toolbar menu debug status.
    Plik formularza i schemat się nie zmieniają: to opis dla narzędzi.
+9. **[P] Górna granica liczb, które rysunek powtarza** (2026-12-29, po znalezisku `FuzzForm` na 312145b:
+   `<edit lines="166660">` zajmował widok tekstowy na 1,6 s i 2 GB przydziałów, a czas rósł liniowo z liczbą).
+   Atrybut całkowity może mieć w rejestrze górną granicę (`intUpTo`). Sprawdza ją `checkRaw`, więc obowiązuje
+   plik (`sform.bad-value` z wierszem) i `Control.Set`. Słownik podaje ją w `AttributeInfo.Max`, a oba schematy
+   jako `xs:maxInclusive`. Granice: `lines` w `<edit>` i `<debug>` najwyżej 100 (`maxLines`; wyższego pola
+   i tak nie widać), `decimals` w `<number>`, w kolumnie tabeli i w `<measurements>` najwyżej 200 (`maxPlaces`,
+   tyle cyfr ma liczba; średnia w podsumowaniu kolumny dzieliła dotąd do dowolnej liczby miejsc). Bez granicy
+   zostają liczby, które niczego nie powtarzają: `maxlength`, `pagesize` (wiersze daje program), `duedays`;
+   `step` daty i `steps` w `<causes>` miały granice już wcześniej.
 
 ## Konsekwencje
 

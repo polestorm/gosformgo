@@ -10,6 +10,10 @@
   turned them into a paragraph (found by `FuzzRoundTrip`).
 - A text line ending in a bare backslash is no longer taken as the header of a table under it, as in gomdgo; the
   table that followed it was rewritten as a list (found by `FuzzRoundTrip` on 312145b).
+- `lines` on `<edit>` and `<debug>` is at most 100, and `decimals` on `<number>`, a grid column and
+  `<measurements>` at most 200; a larger value is `sform.bad-value` with its line. Before, a large `lines` kept the
+  text view busy for seconds (found by `FuzzForm` on 312145b). `AttributeInfo.Max` gives the bound of an integer
+  attribute, and the schemas carry it as `maxInclusive` (ADR 0042 point 9).
 - A button caption no longer breaks on its own: a button short of room moves to the next line whole. A `|` in
   the caption breaks it where the author wants and `||` is a `|` itself; a caption from the program is shown as it
   is (ADR 0041 point 10).

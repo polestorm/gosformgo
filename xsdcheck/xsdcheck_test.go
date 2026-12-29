@@ -94,6 +94,8 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 		{"unknown attribute", wrap(`<edit name="A" colour="red"/>`), sform.CodeUnknownAttribute},
 		{"unknown element", wrap(`<blink/>`), sform.CodeUnknownElement},
 		{"value out of its list", wrap(`<edit name="A" width="200px"/>`), sform.CodeBadValue},
+		{"too many lines", wrap(`<edit name="A" lines="101"/>`), sform.CodeBadValue},
+		{"too many decimals", wrap(`<number name="A" decimals="201"/>`), sform.CodeBadValue},
 		{"missing name of the form", "<form>\n</form>", sform.CodeMissingAttribute},
 		{"wizard with a neighbour", wrap(`<edit name="E"/><wizard name="W"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard>`), sform.CodeConflict},
 		{"wizard with one page", wrap(`<wizard name="W"><page name="P1" caption="1"/></wizard>`), sform.CodeMissingAttribute},

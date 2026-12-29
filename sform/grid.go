@@ -356,7 +356,7 @@ func columnAttrsFor(raw []xml.Attr) map[string]attrSpec {
 }
 
 // numberShown to opcje kolumny bez type, które mówią, jak pokazać liczbę: te same co na <number> (ADR 0049).
-var numberShown = map[string]attrSpec{"format": enum("money", "quantity"), "decimals": intLit}
+var numberShown = map[string]attrSpec{"format": enum("money", "quantity"), "decimals": intUpTo(maxPlaces)}
 
 // markNumbers zaznacza w kontrakcie kolumny bez type, które mówią, jak pokazać liczbę.
 func markNumbers(grid *Node, columns []Field) {

@@ -70,3 +70,22 @@ input). Two findings, both fixed on 2026-12-29 and kept as seeds:
 
 The job's fuzz cache was removed afterwards. These hours count for 8ba70be only; `FuzzForm` and `FuzzRoundTrip` did not
 reach 24 core hours, so a campaign on the fixed code comes before the first release.
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzForm` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 13:31 – 14:49 | 1.3 h | 8 | 5.2 (1.3 h × 8 × 8/16) | 135.7 million | 1101 | 1 (below) |
+| `FuzzRoundTrip` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 13:31 – 14:29 | 1.0 h | 8 | 3.9 (1.0 h × 8 × 8/16) | 78.8 million | 3327 | 1 (below) |
+
+Commit 312145b, the two fuzzers that had stopped at a finding on 8ba70be, both at once (16 processes, 8 fast cores
+counted), binaries built on the station with `-fuzz` (`gathering baseline coverage` at the start of both logs), Go 1.26.6;
+job `gosformgo/gosformgo-312145b`, run by the SLOGIC session. Both stopped at a finding, both fixed on 2026-12-29 and kept
+as seeds:
+
+- `FuzzForm`: `<edit lines="166660" format="markdown">` kept one execution busy past Go's limit ("fuzzing process hung").
+  Not an endless loop: the text view drew every line, 1.6 s and about 2 GB of allocations for this value, growing
+  linearly. `lines` is now at most 100 and `decimals` at most 200 (ADR 0042 point 9). Seed
+  `sform/testdata/fuzz/FuzzForm/79ef7e91933b0705`, which now fails at once with `sform.bad-value`; `TestIntegerBounds`
+  checks the bounds themselves.
+- `FuzzRoundTrip`: a paragraph line ending in a bare backslash (`a\`) was taken as the header of a table, so the table
+  after it fell apart into a list when rewritten. gomdgo keeps such a line in the paragraph, and so does the block
+  splitter now. Seed `cmd/sformdemo/testdata/fuzz/FuzzRoundTrip/2bb691c774777bf1`.

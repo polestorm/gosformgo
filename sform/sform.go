@@ -505,6 +505,8 @@ func checkRaw(as attrSpec, raw string) (want string) {
 	case kindInt:
 		if i, err := strconv.Atoi(raw); err != nil || i < 0 {
 			return "a non-negative whole number"
+		} else if as.max > 0 && i > as.max {
+			return fmt.Sprintf("a whole number from 0 to %d", as.max)
 		}
 	case kindNumber:
 		if _, err := strconv.ParseFloat(raw, 64); err != nil {

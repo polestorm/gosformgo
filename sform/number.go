@@ -56,7 +56,7 @@ func init() {
 			{Test: `not((@vertical or @ticks) and not(string(@as) = 'slider'))`, Code: CodeConflict, Message: `vertical and ticks need as="slider"`},
 			{Test: `not(string(@as) = 'slider' and not(@min and @max))`, Code: CodeMissingAttribute, Message: `as="slider" needs "min" and "max"`},
 		},
-		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intLit, "unit": textRef,
+		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intUpTo(maxPlaces), "unit": textRef,
 			"format": enum("money", "quantity"), // czym jest liczba; zapis wynika z tego i z języka
 			"as":     enum("field", "spinner", "slider"), "step": {kind: kindNumber}, "ticks": {kind: kindNumber}}),
 		flow: true, control: true, leaf: true,
