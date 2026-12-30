@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -203,7 +204,8 @@ func TestFileSettings(t *testing.T) {
 	if len(files) != 2 {
 		t.Errorf("files: %v", files)
 	}
-	if info, _ := os.Stat(files[0]); info.Mode().Perm() != 0o600 {
+	// Windows has no Unix permission bits (Go reports -rw-rw-rw-), so there only the place on disk is checked.
+	if info, _ := os.Stat(files[0]); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("settings should be readable by the program only: %v", info.Mode())
 	}
 	if err := s.Save("anna@example.com", "F", nil); err != nil {

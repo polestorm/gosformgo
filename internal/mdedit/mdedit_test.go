@@ -129,7 +129,7 @@ func TestLongInput(t *testing.T) {
 			Markdown(doc)
 		}
 	}
-	if took := time.Since(start); took > 20*time.Second {
+	if took := time.Since(start); took > 20*time.Second*raceSlowdown {
 		t.Errorf("long input took %v", took)
 	} else {
 		t.Log(took)

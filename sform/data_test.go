@@ -311,7 +311,11 @@ func TestPreviewRunsOnSampleData(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
 		}
-		rt.Data().WriteTo(&got)
+		// Both documents take the moment from the clock; on a slow machine (the race detector in CI) they can fall on two
+		// seconds, so the comparison is about the values.
+		shown := rt.Data()
+		shown.At = sample.At
+		shown.WriteTo(&got)
 		if got.String() != want.String() {
 			t.Errorf("%s: the preview does not show its sample data:\n%s\nwant:\n%s", filepath.Base(path), got.String(), want.String())
 			continue
