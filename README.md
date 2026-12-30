@@ -7,7 +7,7 @@ contains no logic. `gosformgo` reads such a file, checks it without the program,
 name and draws it; today in a browser window served from the program itself. Pure Go: no cgo; the only dependency
 outside the standard library is `godecimalgo`, the decimal numbers of the go*go family.
 
-**Status: prototype. The format, the API and the layout of the code will change; there is no release yet.**
+**Status: v0.1.0, an early release. The format, the API and the layout of the code may still change between 0.x versions.**
 
 How it differs from other ways of building a user interface in Go:
 
@@ -73,7 +73,7 @@ Where it is weaker, by design or for now:
 - character masks are not supported yet, and the named field formats are mostly Polish (tax, personal and company
   numbers, post codes);
 - tested mainly in Chrome; Safari and Firefox get less attention;
-- a prototype: no release yet; each fuzzer has 24 core hours on the current code, the longest run 9 hours wall clock.
+- an early release (v0.1.0): tried on our own forms only; each fuzzer has 24 core hours on the released code, the longest run 9 hours wall clock.
 
 ## Contents
 
@@ -133,8 +133,9 @@ with `Window.Ask`. `cmd/sformdemo` shows all of it.
 
 ## Status
 
-Prototype, see [docs/roadmap.md](docs/roadmap.md); no release yet. The criteria for the first release are in
-[ADR 0001](docs/adr/0001-scope-and-acceptance.md).
+v0.1.0 (2026-12-30), the first release, see [docs/roadmap.md](docs/roadmap.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md). The
+criteria of the first release are in [ADR 0001](docs/adr/0001-scope-and-acceptance.md); the release and its tests are in
+[docs/test-log.md](docs/test-log.md).
 
 Fuzzing so far (details in [docs/test-log.md](docs/test-log.md)): `FuzzForm` (the form parser) and `FuzzEvent`
 (the event server), 24 core hours each on commit 8ed7cb1 (4 hours wall clock on 6 cores), no findings;

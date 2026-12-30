@@ -6,6 +6,17 @@ Entries are appended, never edited.
 No release yet. One fuzzer so far, `FuzzRoundTrip` (the rich-text editor); the form parser and the event server have none
 (see `docs/roadmap.md`, criterion K6).
 
+## Releases
+
+| Version | Date | Library code | Depends on |
+|---|---|---|---|
+| v0.1.0 | 2026-12-30 | commit `f60f97b`; `62a1c2c` only translates comments (the same tokens), and the later commits up to the tagged one change only tests, the demo, `.gitattributes` and documents | `github.com/polestorm/godecimalgo` v0.1.1 |
+
+Fuzzing of this code: every fuzzer has 24 core hours without findings, `FuzzForm` on f60f97b, `FuzzRoundTrip` on
+5c85563 (its code has not changed since), `FuzzEvent`, `FuzzFormats` and `FuzzData` on 1cc7a3a (the code of f60f97b);
+the entries are below. CI on 8310f1a passed on Ubuntu, macOS and Windows with Go 1.26 and stable, the race step
+included.
+
 ## Before the first release
 
 | Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | Findings |

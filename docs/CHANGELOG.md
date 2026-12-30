@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 (2026-12-30)
+
+The first release. Release tags are signed from this one on.
 
 - `godecimalgo` v0.1.1: `Mul`, `Quo` and `Round` panic on a scale that does not fit an `int` and on an unknown
   rounding; form numbers of up to 200 digits never reach either. A program that builds a number with
