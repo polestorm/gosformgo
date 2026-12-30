@@ -1,6 +1,6 @@
 # Requirements: repository and code layout
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|
@@ -13,7 +13,7 @@ Status: przyjęte
 | API-009 | `Vocabulary` gives the editor palette group (`Category`, ADR 0042 point 8) from the list `Categories` (`fields`, `layout`, `actions`, `views`, `records`, `window`) for every element that stands on its own in a form; parts of other elements and the form have it empty. |
 | API-006 | `Window.Snapshot` and `Window.Changes` give the changes of the form's values in the user's words: the field's label and the names of items, and from texts and tables only the lines that differ. The snapshot survives being written to JSON, and passwords are not in it. |
 
-Status: szkic
+Status: draft
 
 | Id | Requirement |
 |---|---|

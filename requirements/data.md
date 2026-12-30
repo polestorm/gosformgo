@@ -2,7 +2,7 @@
 
 Data document `*.sdata.xml` according to ADR 0061: the form's values separate from the template.
 
-Status: przyjęte
+Status: accepted
 
 | ID | Requirement |
 |---|---|

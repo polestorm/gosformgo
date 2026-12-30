@@ -1,6 +1,6 @@
 # Requirements: HTML renderer
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|

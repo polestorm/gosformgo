@@ -1,6 +1,6 @@
 # Requirements: text renderer
 
-Status: przyjęte
+Status: accepted
 
 Text renderer (ADR 0035): the same form drawn in characters, without behaviour.
 

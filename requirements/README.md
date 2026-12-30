@@ -17,12 +17,12 @@ Every requirement has an identifier `PREFIX-nnn`. Tests refer to them with `REQ:
 
 ## Draft and accepted requirement
 
-A file has a line `Status: szkic` (draft), `Status: przyjęte` (accepted) or `Status: wycofane` (withdrawn); the
-Polish words are fixed keywords that the test reads (exactly these words, nothing else on the line). The line
+A file has a line `Status: draft`, `Status: accepted` or `Status: withdrawn`; the words are fixed
+keywords that the test reads (exactly these words, nothing else on the line). The line
 applies to the tables below it, up to the next such line. `TestRequirementsCovered` requires a test only for
 accepted requirements, but a `REQ:` reference to an identifier that does not exist is always an error.
 An identifier once accepted does not change its meaning; a withdrawn requirement moves to the table
-`Status: wycofane` with a note on what replaced it.
+`Status: withdrawn` with a note on what replaced it.
 
 The requirements accepted on 2026-12-15 describe what the prototype does and what its tests check. A step of the plan
 starts with a review of its drafts.

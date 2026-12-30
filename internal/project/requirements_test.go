@@ -17,7 +17,7 @@ var prefixRow = regexp.MustCompile("^\\| `([A-Z]{2,5})` \\|")
 var anyID = regexp.MustCompile(`\b[A-Z]{2,5}-\d{3}\b`)
 
 // TestRequirementsCovered: every accepted requirement from requirements/ has a test, and every „REQ:” reference
-// points to an existing requirement (accepted or draft). A line „Status: szkic” or „Status: przyjęte” applies to
+// points to an existing requirement (accepted or draft). A line "Status: draft" or "Status: accepted" applies to
 // the tables under it, up to the next such line (requirements/README.md). Moved from gozipgo.
 // REQ: API-001
 func TestRequirementsCovered(t *testing.T) {
@@ -42,7 +42,7 @@ func TestRequirementsCovered(t *testing.T) {
 		for _, line := range strings.Split(readFile(t, doc), "\n") {
 			if s, ok := strings.CutPrefix(line, "Status: "); ok {
 				status = strings.TrimSpace(s)
-				if status != "szkic" && status != "przyjęte" && status != "wycofane" {
+				if status != "draft" && status != "accepted" && status != "withdrawn" {
 					t.Errorf("%s: unknown status %q", doc, status)
 				}
 				continue
@@ -60,8 +60,8 @@ func TestRequirementsCovered(t *testing.T) {
 			if _, dup := accepted[id]; dup {
 				t.Errorf("requirement %s is defined twice", id)
 			}
-			accepted[id] = status == "przyjęte"
-			withdrawn[id] = status == "wycofane"
+			accepted[id] = status == "accepted"
+			withdrawn[id] = status == "withdrawn"
 		}
 	}
 

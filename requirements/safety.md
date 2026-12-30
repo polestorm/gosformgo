@@ -1,6 +1,6 @@
 # Requirements: safety
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|
@@ -8,7 +8,7 @@ Status: przyjęte
 | SAFE-002 | The event server answers only on a local address, and an event requires a token from the page (K5). |
 | SAFE-004 | A preview with `Preview.Guarded` (the caller guards access, ADR 0062) also answers under a public name, and an event still requires a token; without this option a public name is refused. |
 
-Status: szkic
+Status: draft
 
 | Id | Requirement |
 |---|---|

@@ -1,6 +1,6 @@
 # Requirements: binding and events
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|

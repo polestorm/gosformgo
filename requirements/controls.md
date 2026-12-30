@@ -1,11 +1,11 @@
 # Requirements: controls for the MVP and the grid component
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|
 | CTL-001 | On the program side a number is an exact decimal number (`sform.Decimal`), a date is `time.Time`, also in grid cells; `decimals` sets the notation and rounding, the decimal sign depends on the window's language; text that cannot be read does not change the value and gives a library message (ADR 0008). |
-| CTL-002 | Password field (`<edit secret="true">`): the value is never written to the page; the field shows only that the program has it, and an empty field with such a marker does not erase the value (ADR 0009). || CTL-002 | Password field (`<edit secret="true">`): the value is never written to the page; the field shows only that the program has it, and an empty field with such a marker does not erase the value (ADR 0009). |
+| CTL-002 | Password field (`<edit secret="true">`): the value is never written to the page; the field shows only that the program has it, and an empty field with such a marker does not erase the value (ADR 0009). 
 | CTL-003 | File choice (`<file>`): the program gets the name without a path and the content together with the change event; the program checks the extensions from `accept`; a file that is too large, of another type or for a control that may not be changed is not accepted (ADR 0009). |
 | CTL-004 | Longer text to read (`<note as="document">`) keeps the division into lines and is escaped; the program may supply the content (ADR 0009). |
 | CTL-005 | The program has several forms (`App`); a procedure opens another form, closes its own and shows a modal window whose result it waits for; the form under the modal window is unavailable (ADR 0010). |
@@ -84,7 +84,7 @@ Status: przyjęte
 | CTL-078 | Files in a program without a struct (ADR 0047 point 4, ADR 0032 point 3): `Window.Get` and `Window.Set` for `<file>` and `<viewer>` give `sform.Attachment`, and `nil` is no file; `<viewer from>` refuses `Set` with the code `sform.conflict`; SVG is shown as an image, and a served SVG file has a `sandbox` policy without scripts and external resources. |
 | CTL-079 | A button's label (ADR 0041 point 10) does not break on its own (`white-space: nowrap`); `\|` in a caption from the file breaks it at that place, `\|\|` is the character `\|`, a caption from the program stays as it is; the text renderer joins the lines with a space. |
 
-Status: szkic
+Status: draft
 
 Written down 2026-12-15 from a review of the ksefbridge interface (ADR 0001 point 5); every step of the plan starts with a review of them.
 

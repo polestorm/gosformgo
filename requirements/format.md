@@ -1,6 +1,6 @@
 # Requirements: the sform file
 
-Status: przyjęte
+Status: accepted
 
 | Id | Requirement |
 |---|---|

@@ -1,6 +1,6 @@
 # Requirements: program with many forms and instances
 
-Status: przyjęte
+Status: accepted
 
 From ADR 0011; accepted 2026-12-15 together with the implementation.
 
