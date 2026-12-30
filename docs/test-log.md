@@ -102,3 +102,15 @@ fuzz caches of both jobs were removed afterwards. Each fuzzer now has a run of 2
 not on one commit: `FuzzEvent`, `FuzzFormats` and `FuzzData` on 8ba70be, `FuzzRoundTrip` on 5c85563, `FuzzForm` on
 f60f97b. The package `sform` changed after 8ba70be (the unit of `<number>` in text, the bounds of `lines` and
 `decimals`).
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzEvent` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 19:07 – 2026-12-30 04:07 | 9.0 h | 5 | 24 (9 h × 5 × 8/15) | 16.2 million | 3540 | none |
+| `FuzzFormats` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 19:07 – 2026-12-30 04:07 | 9.0 h | 5 | 24 (9 h × 5 × 8/15) | 580.4 million | 279 | none |
+| `FuzzData` | P16 (linux/amd64, i9-13980HX) | 2026-12-29 19:07 – 2026-12-30 04:07 | 9.0 h | 5 | 24 (9 h × 5 × 8/15) | 545.1 million | 1607 | none |
+
+Commit 1cc7a3a (its Go code is that of f60f97b), the three fuzzers at once (15 processes, 8 fast cores counted), binaries
+built on the station with `-fuzz` (`gathering baseline coverage` at the start of each log), Go 1.26.6; job
+`gosformgo/gosformgo-1cc7a3a`, run by the SLOGIC session. No failing input, so no new seeds; the job's fuzz cache was
+removed afterwards. Together with `FuzzRoundTrip` on 5c85563 (the editor and its package `internal/mdedit` have not
+changed since) and `FuzzForm` on f60f97b, every fuzzer has 24 core hours without findings on the current code.

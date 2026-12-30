@@ -73,7 +73,7 @@ Where it is weaker, by design or for now:
 - character masks are not supported yet, and the named field formats are mostly Polish (tax, personal and company
   numbers, post codes);
 - tested mainly in Chrome; Safari and Firefox get less attention;
-- a prototype: no release yet, and fuzzing has so far run on earlier commits only.
+- a prototype: no release yet; each fuzzer has 24 core hours on the current code, the longest run 9 hours wall clock.
 
 ## Contents
 
@@ -144,7 +144,8 @@ commit 8ba70be (P16, 15 hours wall clock), gave `FuzzEvent`, `FuzzFormats` and `
 7.2 and 8.9 core hours, both fixed since. On commit 312145b the two of them found one more case each, after 5.2 and
 3.9 core hours, also fixed; after those fixes each ran 24 core hours without findings, `FuzzRoundTrip` on 5c85563
 (M6, 4 hours wall clock) and `FuzzForm` on f60f97b (P16, 3 hours wall clock). `FuzzEvent`, `FuzzFormats` and
-`FuzzData` have not run since 8ba70be, and the package `sform` has changed since then.
+`FuzzData` then ran 24 core hours each on commit 1cc7a3a (P16, 9 hours wall clock), without findings. Every fuzzer
+thus has 24 core hours without findings on the current code; the longest of these runs is 9 hours wall clock.
 
 ## The test corpus
 
