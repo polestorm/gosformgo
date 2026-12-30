@@ -139,7 +139,7 @@ as a string.
 ## Proposed order
 
 1. **Michał's decision:** whether the bridge to Pascal comes back as a second path next to slogic (ADR 0036 point 15
-   left this open). sform does not have to choose: both languages stand on `AddProgram`.
+   left this open). Decided 2026-12-30: no, the bridge is abandoned (ADR 0036 point 16). sform does not have to choose: both languages stand on `AddProgram`.
 2. **First trial of the bridge** on text fields and buttons (the plan from ADR 0036), after sform v0.1.0 and the
    first gopasgo release.
 3. **sform: A, E and B**, in this order. Each of them will be useful to ordinary applications, and together they are

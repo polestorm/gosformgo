@@ -36,7 +36,7 @@ Order and scope: ADR 0001. We update the column "State" after every step.
 | before v0.1.0 | field tools `tools="copy clear"` on `<edit>` (ADR 0048); later the same tools for `number`, `date` and other fields | done 2026-12-20 (`<edit>`) |
 | before v0.1.0 | form data `*.sdata.xml` (ADR 0061): step 1 — reading, writing, `Window.Data`/`LoadData`, `Preview.Data`, data files of the gallery and the tab „Dane” (Data) on `/play/`, XSD 1.1 schema of the data from the form, `sform data`/`dataschema`/`check` with data; next `<data>` in the form file | step 1 done 2026-12-22 |
 | after v0.1.0 | an initial sform from a Go struct, one-off, and functions copying between the model and the form (ADR 0003 points 11–12), one tool | — |
-| later | fuzzing and v0.1.0; after the release the designer as a design mode in the HTML renderer, keeping the comments and formatting of the file (ADR 0006 point 29); procedures in Pascal through gopasgo (ADR 0036; a trial after host records and `unit` in gopasgo) | — |
+| later | fuzzing and v0.1.0; after the release the designer as a design mode in the HTML renderer, keeping the comments and formatting of the file (ADR 0006 point 29) | — |
 
 ## State of the MVP criteria (ADR 0001)
 

@@ -41,7 +41,7 @@ the content; the point numbers stayed, because the code, the tests and the decis
 | [0033](0033-spelling.md) | spell checking by the browser, opt-in, user switch | 7 |
 | [0034](0034-inherited-attributes.md) | attributes inherited through containers: options downwards, state locks | 5 |
 | [0035](0035-text-renderer.md) | text renderer: ASCII and Unicode, responsive layout, copying (stages) | 10 |
-| [0036](0036-pascal-procedures.md) | form procedures in Pascal (gopasgo): two files as in Delphi, host records; proposal | 7 |
+| [0036](0036-pascal-procedures.md) | form procedures in Pascal (gopasgo): two files as in Delphi, host records; abandoned 2026-12-30, window programs are written in slogic | 7 |
 | [0037](0037-menu.md) | window menu `<menu>`/`<submenu>`/`<menuitem>`, shortcuts as in Delphi (Ctrl is ⌘ on a Mac), forbidden shortcuts, trial `/play/keys` | 9 |
 | [0038](0038-toolbar.md) | toolbar `<toolbar>`/`<tool>`: icons only, wrapping, only at the top, toggle button | 8 |
 | [0039](0039-split-and-status.md) | window split `<split>` with a movable boundary and status bar `<status>`/`<cell>` | 7 |
