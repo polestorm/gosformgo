@@ -100,12 +100,12 @@ type InvoiceCustomer struct {
 }
 
 var invoiceCustomers = []InvoiceCustomer{
-	{1, "Acme sp. z o.o.", "5260001246", "Warszawa"}, {2, "Borealis S.A.", "7010002137", "Gdańsk"},
-	{3, "Cumulus GmbH", "DE811907980", "Berlin"}, {4, "Delta Transport sp.k.", "6770065406", "Kraków"},
-	{5, "Epsilon Logistics", "8992367273", "Wrocław"}, {6, "Fregata s.c.", "5862014478", "Gdynia"},
-	{7, "Gamma Med sp. z o.o.", "7792369887", "Poznań"}, {8, "Helios Druk", "7251801126", "Łódź"},
-	{9, "Iskra Narzędzia S.A.", "6570008363", "Kielce"}, {10, "Jantar Bursztyn", "5830003993", "Gdańsk"},
-	{11, "Kormoran Meble", "7390207757", "Olsztyn"}, {12, "Łąka i Synowie", "9462068994", "Lublin"},
+	{1, "Acme sp. z o.o.", "5260001247", "Warszawa"}, {2, "Borealis S.A.", "7010002137", "Gdańsk"},
+	{3, "Cumulus GmbH", "DE811907981", "Berlin"}, {4, "Delta Transport sp.k.", "6770065407", "Kraków"},
+	{5, "Epsilon Logistics", "8992367274", "Wrocław"}, {6, "Fregata s.c.", "5862014478", "Gdynia"},
+	{7, "Gamma Med sp. z o.o.", "7792369888", "Poznań"}, {8, "Helios Druk", "7251801127", "Łódź"},
+	{9, "Iskra Narzędzia S.A.", "6570008363", "Kielce"}, {10, "Jantar Bursztyn", "5830003994", "Gdańsk"},
+	{11, "Kormoran Meble", "7390207758", "Olsztyn"}, {12, "Łąka i Synowie", "9462068995", "Lublin"},
 }
 
 // The register has more customers than the drop-down list shows at once (20), so that there is something to browse in
