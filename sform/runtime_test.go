@@ -1099,7 +1099,9 @@ func TestModalWindowBlocksTheProcedureUntilItCloses(t *testing.T) {
 	main.send("click", "Delete", map[string]any{"Note": "drugi"})
 	confirm, _ = fx.open("ConfirmForm")
 	confirm.send("click", "No", nil)
-	fx.open("MainForm")
+	// As above: the answer to "sync" comes after the procedure ends, so its writes are seen here.
+	main, _ = fx.open("MainForm")
+	main.send("sync", "", nil)
 	if len(fx.main.answers) != 2 || fx.main.answers[1] != "" || fx.main.Note.Value != "drugi" {
 		t.Errorf("answers %v, note %q", fx.main.answers, fx.main.Note.Value)
 	}
