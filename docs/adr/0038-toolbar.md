@@ -1,22 +1,22 @@
-# 0038 Pasek narzędzi: `<toolbar>`, `<tool>`
+# 0038 Toolbar: `<toolbar>`, `<tool>`
 
-Status: przyjęta · 2026-12-17
+Status: accepted · 2026-12-17
 
-## Kontekst
+## Context
 
-ADR 0004 pkt 17: pasek narzędzi miał przyjść po menu. Michał (2026-12-17) poprosił o niego od razu, po menu
-(ADR 0037), i rozstrzygnął trzy pytania: tylko ikony, zawijanie, tylko na górze. Akcji jak `TActionList` nie ma
-(ADR 0004 pkt 18), więc przycisk paska ma własne `onclick`, podpis i dostępność.
+ADR 0004 point 17: the toolbar was to come after the menu. Michał (2026-12-17) asked for it at once, after the menu
+(ADR 0037), and settled three questions: icons only, wrapping, only at the top. There are no actions like
+`TActionList` (ADR 0004 point 18), so a toolbar button has its own `onclick`, caption and availability.
 
-## Decyzja
+## Decision
 
-1. **[U] Pasek jest teraz, przed v0.1.0** (decyzja Michała z 2026-12-17).
-2. **[U] Tylko ikony.** Podpis (`caption`) jest wymagany, ale widać go jako podpowiedź (`title`) i czyta go
-   czytnik ekranu (`aria-label`); `icon` też jest wymagana. Bez `ShowCaptions` z Delphi.
-3. **[U] Za wąski pasek zawija się** do następnego rzędu; bez przycisku „»” z resztą w liście.
-4. **[U] Tylko na górze formularza**, jak menu: grupa `@top` w rejestrze. Menu i pasek stoją przed resztą treści,
-   każdy najwyżej raz, w dowolnej kolejności (zwykle menu, potem pasek).
-5. **[P] Składnia jak `TToolBar`/`TToolButton`:**
+1. **[U] The toolbar is now, before v0.1.0** (Michał's decision of 2026-12-17).
+2. **[U] Icons only.** The caption (`caption`) is required, but it is shown as a tooltip (`title`) and read by a screen
+   reader (`aria-label`); `icon` is required too. No `ShowCaptions` from Delphi.
+3. **[U] A toolbar that is too narrow wraps** to the next row; no "»" button with the rest in a list.
+4. **[U] Only at the top of the form**, like the menu: the group `@top` in the registry. The menu and the toolbar stand
+   before the rest of the content, each at most once, in any order (usually the menu, then the toolbar).
+5. **[P] Syntax like `TToolBar`/`TToolButton`:**
 
    ```xml
    <toolbar>
@@ -26,18 +26,19 @@ ADR 0004 pkt 17: pasek narzędzi miał przyjść po menu. Michał (2026-12-17) p
    </toolbar>
    ```
 
-   Program: `sform.ToolButton` (stan jak przycisku i `Down`). To samo polecenie co w menu woła tę samą procedurę.
-6. **[P] Przycisk przełączany** (`toggle="true"`, jak `Style = tbsCheck`): kliknięcie zmienia `Down` przed
-   procedurą, a program może go ustawić sam. Wymaga `name`, bo stan trzyma program; `down="true"` daje stan
-   początkowy. Strona pokazuje go przez `aria-pressed`. Rdzeń dostał ogólny hak `press` (działa po kliknięciu
-   dostępnego elementu, przed `onclick`).
-7. **[P] Klawiatura jak w wzorcu ARIA `toolbar`:** pasek to jedno miejsce w kolejności Tab, strzałki w lewo
-   i w prawo chodzą po dostępnych przyciskach (z zawinięciem), Home i End skaczą na początek i koniec.
-8. **[P] Tekst:** podpisy w nawiasach przycisku (w tekście nie ma ikon), wciśnięty jak przycisk domyślny,
-   wyłączony jak wyłączony przycisk, grupy rozdziela `│`; za długi wiersz zawija się jak na stronie.
+   Program: `sform.ToolButton` (state like a button, and `Down`). The same command as in the menu calls the same
+   procedure.
+6. **[P] A toggle button** (`toggle="true"`, like `Style = tbsCheck`): a click changes `Down` before the procedure, and
+   the program can set it itself. It requires `name`, because the program holds the state; `down="true"` gives the
+   initial state. The page shows it through `aria-pressed`. The core got a general hook `press` (it runs after a click
+   on an available element, before `onclick`).
+7. **[P] Keyboard as in the ARIA `toolbar` pattern:** the toolbar is one place in the Tab order, left and right arrows
+   move over the available buttons (with wrap-around), Home and End jump to the start and the end.
+8. **[P] Text:** captions in button brackets (there are no icons in text), a pressed one like the default button, a
+   disabled one like a disabled button, groups separated by `│`; a line that is too long wraps as on the page.
 
-## Konsekwencje
+## Consequences
 
-- Pasek nie ma skrótów: skrót należy do pozycji menu (ADR 0037).
-- Gdy to samo polecenie stoi w menu i na pasku, dostępność ustawia się w obu miejscach. Jeśli to zacznie uwierać,
-  wracamy do akcji (ADR 0004 pkt 18).
+- The toolbar has no shortcuts: a shortcut belongs to a menu item (ADR 0037).
+- When the same command stands in the menu and on the toolbar, availability is set in both places. If this starts to
+  chafe, we return to actions (ADR 0004 point 18).

@@ -1,13 +1,13 @@
-// Strona kontrolek: plik formularza idzie do programu, który sprawdza go i uruchamia z przykładowymi danymi.
-// Podgląd to osobna, działająca strona formularza w ramce; tutaj jest tylko edytor i to, co wokół niego.
+// Controls page: the form file goes to the program, which checks it and runs it with sample data.
+// The preview is a separate, working form page in a frame; here there is only the editor and what surrounds it.
 (function () {
   "use strict";
   function byId(id) { return document.getElementById(id); }
   var source = byId("source"), preview = byId("preview"), problems = byId("problems"), values = byId("values");
   var contract = byId("contract"), attributes = byId("attributes"), log = byId("log"), state = byId("state"), theme = byId("theme"), font = byId("font");
   var bools = {}, texts = {}, timer = null, seq = 0, scroll = 0;
-  var live = null; // adres działającego formularza programu, dopóki nikt nie zmienił źródła
-  // Dwa pliki przykładu: szablon formularza i jego dane (ADR 0061). Edytor pokazuje jeden z nich naraz.
+  var live = null; // address of the program's running form, as long as nobody has changed the source
+  // Two files of a sample: the form template and its data (ADR 0061). The editor shows one of them at a time.
   var files = { form: "", data: "" }, active = "form", tabs = { form: byId("tab-form"), data: byId("tab-data") };
   function choose(which) {
     files[active] = source.value;
@@ -30,16 +30,16 @@
     if (cls) e.className = cls;
     return e;
   }
-  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* bez pamięci też działa */ } }
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* works without storage too */ } }
   function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
-  // Rozdzielacz: szerokość źródła w pikselach, a podgląd bierze resztę. Pamiętana między wizytami.
+  // Splitter: the source width in pixels, and the preview takes the rest. Remembered between visits.
   (function () {
     var split = byId("split"), main = split.parentNode, view = preview.parentNode, badge = byId("view-width");
     var minSource = 160, minView = 240, hide = null;
     function sourceWidth() { return split.previousElementSibling.getBoundingClientRect().width; }
     function room() { return main.getBoundingClientRect().right - split.previousElementSibling.getBoundingClientRect().left - split.offsetWidth; }
-    // Węższe okno nie zgniata podglądu: zapamiętana szerokość źródła ustępuje.
+    // A narrower window does not squash the preview: the remembered source width gives way.
     function fit(px) { return "min(" + Math.round(px) + "px, calc(100vw - 13rem - " + minView + "px))"; }
     function show() {
       var w = Math.round(view.getBoundingClientRect().width);
@@ -96,8 +96,8 @@
     });
   })();
 
-  // Kolory składni liczy program. Do jego odpowiedzi wiersze bez zmian zostają w kolorach, a zmienione widać
-  // zwykłym tekstem, więc pisanie nie czeka na nic. Znaczniki kolorów nie przechodzą przez koniec wiersza.
+  // The program computes the syntax colours. Until it answers, unchanged lines keep their colours and changed ones show
+  // as plain text, so typing waits for nothing. The colour tags do not cross a line end.
   var colored = byId("colored"), painted = { text: [], html: [] }, colorSeq = 0;
   function escaped(line) { return line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function put(text, html) {
@@ -114,12 +114,12 @@
     fetch("color", { method: "POST", headers: { "Content-Type": "text/plain" }, body: value })
       .then(function (r) { return r.ok ? r.text() : null; })
       .then(function (html) { if (html !== null && mine === colorSeq) put(now, html.split("\n")); })
-      .catch(function () { /* bez kolorów edytor działa dalej */ });
+      .catch(function () { /* without colours the editor still works */ });
   }
   function follow() { colored.style.transform = "translate(" + -source.scrollLeft + "px," + -source.scrollTop + "px)"; }
   source.addEventListener("scroll", follow);
 
-  // quiet: użytkownik pisze w edytorze, więc podgląd nie może zabrać mu kursora.
+  // quiet: the user is typing in the editor, so the preview must not take the cursor away.
   function render(quiet) {
     var mine = ++seq;
     files[active] = source.value;
@@ -149,14 +149,14 @@
     preview.classList.toggle("play-stale", !resp.run);
     textView.classList.toggle("play-stale", !resp.run);
     if (!resp.run) {
-      // Formularz z błędem nie rusza: zostaje ostatni poprawny, przygaszony.
+      // A form with an error does not start: the last valid one stays, dimmed.
       state.textContent = "Błędów: " + (resp.problems || []).length;
       return;
     }
     state.textContent = "Poprawny";
     try { scroll = quiet ? preview.contentWindow.scrollY : 0; } catch (e) { scroll = 0; }
     preview.inert = quiet;
-    // Formularz programu pokazuje się prawdziwy, z danymi i procedurami; podgląd pliku dopiero po zmianie źródła.
+    // A program form shows as the real one, with data and procedures; the file preview only after the source changes.
     preview.src = live || "run/" + resp.run + "/";
     byId("log-panel").hidden = !!live;
     showValues(live ? [] : resp.values || []);
@@ -183,8 +183,8 @@
     }
   }
 
-  // Widok tekstowy: ten sam działający formularz (także ten z programu), narysowany znakami przez serwer.
-  // Ramka zostaje w tle, więc wartości wpisane w HTML widać po przełączeniu na tekst.
+  // Text view: the same running form (also the one from the program), drawn with characters by the server.
+  // The frame stays in the background, so values typed in HTML show after switching to text.
   var view = byId("view"), textView = byId("text-view"), textWidth = byId("text-width"), textSeq = 0;
   function charWidth() {
     var probe = el("span", "0000000000");
@@ -216,7 +216,7 @@
     fetch(path + "text?width=" + width + (mode === "unicode" ? "&unicode=1" : ""))
       .then(function (r) { return r.ok ? r.text() : null; })
       .then(function (text) { if (text !== null && mine === textSeq) textView.textContent = text; })
-      .catch(function () { /* tekst pojawi się przy następnym odświeżeniu */ });
+      .catch(function () { /* the text will appear at the next refresh */ });
   }
   view.addEventListener("change", function () { remember("sform-play-view", view.value); showText(); });
   textWidth.addEventListener("input", showText);
@@ -244,7 +244,7 @@
     fetch(preview.contentWindow.location.pathname + "calls")
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (calls) { log.replaceChildren.apply(log, calls.reverse().map(function (c) { return el("li", c); })); })
-      .catch(function () { /* dziennik pojawi się przy następnym zdarzeniu */ });
+      .catch(function () { /* the log will appear at the next event */ });
   }
 
   function showValues(list) {
@@ -297,7 +297,7 @@
       fetch("sample/" + n + "/files").then(function (r) { return r.json(); })]).then(function (got) {
       files = { form: got[0], data: got[1].data || "" };
       named(got[1].form, got[1].dataFile && got[1].data ? got[1].dataFile : "");
-      active = "data"; // choose przepisze edytor do pliku, który był otwarty
+      active = "data"; // choose will copy the editor into the file that was open
       source.value = files.data;
       choose(recall("sform-play-tab") === "data" ? "data" : "form");
       bools = {};
@@ -311,7 +311,7 @@
   });
 
   source.addEventListener("input", function () {
-    remember("sform-play-sample", ""); // od teraz to własny tekst, a nie przykład
+    remember("sform-play-sample", ""); // from now on this is own text, not a sample
     if (live) {
       live = null;
       byId("live").hidden = true;
@@ -321,7 +321,7 @@
     clearTimeout(timer);
     timer = setTimeout(function () { render(true); }, 300);
   });
-  // Tab w edytorze wstawia wcięcie; z pola wychodzi się przez Escape i Tab.
+  // Tab in the editor inserts an indent; one leaves the field with Escape and Tab.
   var leaving = false;
   source.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { leaving = true; return; }
@@ -340,12 +340,12 @@
   font.addEventListener("change", function () { remember("sform-play-font", font.value); paint(); });
   var savedFont = recall("sform-play-font");
   if (savedFont !== null) font.value = savedFont;
-  if (font.selectedIndex < 0) font.value = ""; // zapamiętana czcionka, której już nie ma
+  if (font.selectedIndex < 0) font.value = ""; // a remembered font that no longer exists
   var savedTheme = recall("sform-play-theme");
   if (savedTheme !== null) theme.value = savedTheme;
   paint();
-  // Wraca ostatni przykład albo własny tekst, nad którym ktoś pracował.
-  // Adres może wskazać przykład (?sample=N, np. z /play/keys); wtedy on ma pierwszeństwo.
+  // The last sample, or own text someone was working on, comes back.
+  // The address may point to a sample (?sample=N, e.g. from /play/keys); then it takes precedence.
   var asked = new URLSearchParams(location.search).get("sample");
   var last = asked !== null ? asked : recall("sform-play-sample"), text = asked !== null ? "" : recall("sform-play");
   ["form", "data"].forEach(function (k) {

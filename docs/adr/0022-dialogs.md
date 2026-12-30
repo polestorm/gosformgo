@@ -1,38 +1,42 @@
-# 0022 Okna dialogowe i wynik przycisku
+# 0022 Dialog windows and the button result
 
-Status: kierunek przyjęty (Michał, 2026-12-16: „coś uniwersalnego, do użycia w wielu sytuacjach”), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-16: „coś uniwersalnego, do użycia w wielu sytuacjach” – "something
+universal, to be used in many situations"), details [P]
 
-## Kontekst
+## Context
 
-Karta niezgodności potrzebuje zatwierdzenia z powodem i hasłem. `Ask` zwraca tylko wybraną odpowiedź. Własny formularz
-modalny był możliwy, ale wymagał konstruktora, przekazania argumentu, procedury na każdy przycisk i drogi powrotnej
-dla wpisanych wartości.
+The nonconformity report needs approval with a reason and a password. `Ask` returns only the chosen answer. An own
+modal form was possible, but required a constructor, passing an argument, a procedure for each button and a way back
+for the typed values.
 
-## Decyzja
+## Decision
 
-1. **[P] `result` na `<button>`**, odpowiednik `ModalResult`: po kliknięciu formularz zamyka się z tym wynikiem.
-   Wartość to tekst albo `{Nazwa}`. Działa w każdym formularzu, więc „Zamknij” nie potrzebuje procedury.
-2. **[P] Kolejność jak przy `onclick`**: przycisk domyślny najpierw sprawdza pola (ADR 0019), potem rusza `onclick`,
-   na końcu formularz się zamyka. Gdy program ustawił komunikat przy polu albo w komórce, formularz zostaje otwarty,
-   a kursor idzie do tego pola. Przycisk anulowania zamyka zawsze.
-3. **[P] `RegisterDialog[T]`**: formularz bez konstruktora. Procedura tworzy `*T`, wpisuje wartości początkowe, woła
-   `ShowModal(nazwa, d)` i czyta z `d` to, co wpisał użytkownik. Wartość zerowa zaczyna od tej z pliku. `Visible`,
-   `Enabled` i `ReadOnly` daje plik, więc o widoczności decyduje `{Nazwa}`.
-   Tak samo konstruktor `Register` (od 2026-12-21, po zgłoszeniu STUDIO): niezerowa wartość, którą wpisał w kontrolkę,
-   ma pierwszeństwo przed plikiem; wcześniej plik ją nadpisywał i program musiał ją ustawiać w `oncreate`.
-4. **[P] Czekająca procedura rusza po końcu zdarzenia, które zamknęło okno**, więc czyta gotowe wartości.
-5. **[P] `Ask` stoi na tych samych klockach** i nie ma własnych procedur.
-6. **[U] Biblioteka ma gotowe okno na powód, a na hasło nie** (Michał, 2026-12-18). `Window.AskReason(pytanie)`
-   pokazuje pytanie i wymagane pole „Powód” z „OK” i „Anuluj” (jak `Ask`, na tych samych klockach) i zwraca
-   wpisany powód oraz `ok`. Okno na hasło (pole, limity, sprawdzenie) zostaje programowi, bo to osobna
-   odpowiedzialność. Wzór do skopiowania: `cmd/sformdemo/approval.*`, jedno okno dla wszystkich formularzy programu.
+1. **[P] `result` on `<button>`**, the equivalent of `ModalResult`: after the click the form closes with this result.
+   The value is text or `{Name}`. It works in every form, so „Zamknij” ("Close") needs no procedure.
+2. **[P] Order as with `onclick`**: the default button first checks the fields (ADR 0019), then `onclick` runs,
+   and at the end the form closes. When the program set a message at a field or in a cell, the form stays open,
+   and the cursor goes to that field. The cancel button always closes.
+3. **[P] `RegisterDialog[T]`**: a form without a constructor. The procedure creates `*T`, writes initial values, calls
+   `ShowModal(name, d)` and reads from `d` what the user typed. A zero value starts from the one in the file.
+   `Visible`, `Enabled` and `ReadOnly` are given by the file, so `{Name}` decides about visibility.
+   The same for the `Register` constructor (since 2026-12-21, after a report from STUDIO): a non-zero value it wrote
+   into a control takes precedence over the file; earlier the file overwrote it and the program had to set it in
+   `oncreate`.
+4. **[P] The waiting procedure resumes after the end of the event that closed the window**, so it reads finished
+   values.
+5. **[P] `Ask` is built on the same blocks** and has no procedures of its own.
+6. **[U] The library has a ready window for a reason, but not for a password** (Michał, 2026-12-18).
+   `Window.AskReason(question)` shows the question and a required field „Powód” ("Reason") with „OK” and „Anuluj”
+   ("Cancel") (like `Ask`, on the same blocks) and returns the typed reason and `ok`. The password window (field,
+   limits, check) stays with the program, because it is a separate responsibility. Model to copy:
+   `cmd/sformdemo/approval.*`, one window for all forms of the program.
 
-## Odrzucone
+## Rejected
 
-- Okno budowane w Go z listy pól (jak `InputQuery`): drugi, uboższy opis formularza obok pliku.
-- Okno jako element wewnątrz formularza: nie da się go użyć z kilku formularzy.
+- A window built in Go from a list of fields (like `InputQuery`): a second, poorer form description next to the file.
+- A window as an element inside a form: it cannot be used from several forms.
 
-## Czego to nie daje
+## What this does not give
 
-Podpisu elektronicznego w rozumieniu przepisów: okno zbiera powód i hasło, a tożsamość, limit prób i zapis śladu
-należą do programu.
+An electronic signature in the legal sense: the window collects a reason and a password, and identity, the limit of
+attempts and recording the trail belong to the program.

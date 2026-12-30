@@ -83,7 +83,7 @@ func TestLookupFindsAndPicks(t *testing.T) {
 	if strings.Contains(page, "Beta") {
 		t.Error("the list shows a record the program did not return")
 	}
-	// Wybór spoza pokazanej listy jest pomijany.
+	// A choice from outside the shown list is skipped.
 	c.tell("Supplier", "pick:7")
 	c.tell("Supplier", "pick:-1")
 	if target.Supplier.Chosen || target.changes != 0 {
@@ -96,12 +96,12 @@ func TestLookupFindsAndPicks(t *testing.T) {
 	if page = c.get("/"); !strings.Contains(page, `value="Alfabet"`) || strings.Contains(page, "sf-lookup-list") {
 		t.Error("after a pick the field shows the display field and the list is gone")
 	}
-	// Po wyborze stara lista nie obowiązuje.
+	// After a choice the old list no longer applies.
 	c.tell("Supplier", "pick:0")
 	if target.Supplier.Row.ID != 3 {
 		t.Error("a pick without an open list changed the record")
 	}
-	// Zamknięcie zostawia wybór, wyczyszczenie go zdejmuje i woła procedurę zmiany raz.
+	// Closing leaves the choice, clearing removes it and calls the change procedure once.
 	c.tell("Supplier", "find:zzz")
 	if page = c.get("/"); !strings.Contains(page, "Nic nie znaleziono") {
 		t.Error("an empty result should say so")

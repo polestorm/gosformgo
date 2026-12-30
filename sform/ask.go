@@ -6,12 +6,12 @@ import (
 	"strings"
 )
 
-// Okno pytania: odpowiednik MessageDlg. To zwykły formularz z RegisterDialog.
+// The question window: the equivalent of MessageDlg. It is an ordinary form from RegisterDialog.
 
 const askFormName = "SformAsk"
 
-// focus: przycisk domyślny ma fokus od razu, więc Enter zaraz po otwarciu wybiera go (odmowę przy pytaniu
-// przed czynnością, ADR 0040 pkt 3), także gdy użytkownik nie kliknął jeszcze w okno.
+// focus: the default button has focus at once, so Enter right after opening chooses it (the refusal for a
+// confirmation question, ADR 0040 point 3), also when the user has not clicked into the window yet.
 const askSource = `<form name="SformAsk" caption="{Title}" focus="A1" copyable="true">
   <note name="Question" tone="{Tone}"/>
   <note name="Subject" visible="{HasSubject}"/>
@@ -26,16 +26,16 @@ const askSource = `<form name="SformAsk" caption="{Title}" focus="A1" copyable="
 
 type askForm struct {
 	Question       Note
-	Subject        Note  // czego dotyczy pytanie, np. nazwa usuwanego pliku (confirmdelete na liście plików)
-	Skip           Check // „Nie pokazuj więcej tego komunikatu” przy confirmskip (confirm.go)
+	Subject        Note  // what the question is about, e.g. the name of the file being deleted (confirmdelete on the file list)
+	Skip           Check // „Nie pokazuj więcej tego komunikatu” ("Do not show this message again") with confirmskip (confirm.go)
 	A1, A2, A3, A4 Button
 
 	answers     []string
-	icons       []string // ikony przycisków w kolejności answers, według roli odpowiedzi (ADR 0040 pkt 22)
+	icons       []string // button icons in the order of answers, by the role of the answer (ADR 0040 point 22)
 	skippable   bool
 	skipText    string
-	title, tone string                             // tytuł okna i znaczenie notatki z rodzaju pytania (Question.Title, Question.Kind)
-	then        func(page *Runtime, answer string) // w zdarzeniu odpowiedzi, na stronie okna pytania (confirm.go)
+	title, tone string                             // window title and note meaning from the kind of question (Question.Title, Question.Kind)
+	then        func(page *Runtime, answer string) // in the answer event, on the page of the question window (confirm.go)
 }
 
 func (f *askForm) answered(page *Runtime, answer string) {
@@ -51,8 +51,8 @@ func (f *askForm) answer(i int) string {
 	return ""
 }
 
-// buttonIcon: przycisk A1…A4 dostaje ikonę roli swojej odpowiedzi; bez ról (Window.Ask z Choices)
-// tylko samo „OK” ma znaczek zatwierdzenia.
+// buttonIcon: button A1…A4 gets the icon of its answer's role; without roles (Window.Ask with Choices)
+// only a plain "OK" has the confirm mark.
 func (f *askForm) buttonIcon(name string) string {
 	i := int(name[len(name)-1] - '1')
 	if f.icons == nil && len(f.answers) == 1 && f.answers[0] == "OK" {
@@ -77,8 +77,8 @@ func (f *askForm) SkipText() string { return f.skipText }
 func (f *askForm) Title() string    { return f.title }
 func (f *askForm) Tone() string     { return f.tone }
 
-// Okno powodu (ADR 0022 pkt 6): pytanie, pole na powód wymagane przed „OK” i „Anuluj”. Hasła biblioteka nie
-// pyta: to osobna odpowiedzialność programu (RegisterDialog).
+// The reason window (ADR 0022 point 6): a question, a reason field required before "OK", and "Cancel". The library
+// does not ask for a password: that is a separate responsibility of the program (RegisterDialog).
 
 const reasonDialogName = "SformReason"
 
@@ -94,7 +94,7 @@ const reasonSource = `<form name="SformReason" caption="{Title}" focus="Reason" 
 
 type reasonDialog struct {
 	Question   Note
-	Subject    Note // czego dotyczy pytanie (Question.Subject)
+	Subject    Note // what the question is about (Question.Subject)
 	Reason     Edit
 	Cancel, Ok Button
 
@@ -108,7 +108,7 @@ func (f *reasonDialog) Title() string       { return f.title }
 func (f *reasonDialog) Tone() string        { return f.tone }
 func (f *reasonDialog) HasSubject() bool    { return f.Subject.Text != "" }
 
-// buttonIcon: przyciski okna powodu mają ikony ról jak okno pytania (ADR 0040 pkt 22).
+// buttonIcon: the buttons of the reason window have role icons like the question window (ADR 0040 point 22).
 func (f *reasonDialog) buttonIcon(name string) string {
 	switch name {
 	case "Ok":
@@ -180,19 +180,19 @@ func (w *Window) Ask(q Question) Response {
 	}
 	skip := ""
 	if q.Skip != "" {
-		skip = "program\x1f" + q.Skip // osobno od kluczy confirm z pliku
+		skip = "program\x1f" + q.Skip // separate from the confirm keys from the file
 	}
 	r, _ := w.rt.choose(q, skip, nil)
 	return Response{Reply: r}
 }
 
-// askChoices: własne odpowiedzi stoją w podanej kolejności, ostatnia jest bezpieczna (A1: domyślna, pod Esc).
-// Porzucone okno i dwie jednakowe odpowiedzi dają ostatnią. Reply: zgoda przy każdej poza ostatnią.
+// askChoices: own answers stand in the given order, the last one is safe (A1: the default, under Esc).
+// An abandoned window and two identical answers give the last one. Reply: consent for every one but the last.
 func (w *Window) askChoices(q Question) Response {
 	q = q.withDefaults(w.app().locale())
 	safe := q.Choices[len(q.Choices)-1]
 	answers := slices.Clone(q.Choices)
-	slices.Reverse(answers) // A1 to ostatnia odpowiedź, A4 pierwsza
+	slices.Reverse(answers) // A1 is the last answer, A4 the first
 	if len(slices.Compact(slices.Sorted(slices.Values(answers)))) != len(answers) {
 		return Response{Reply: ReplyNo, Choice: safe}
 	}
@@ -204,7 +204,7 @@ func (w *Window) askChoices(q Question) Response {
 	return Response{Reply: ReplyYes, Choice: got}
 }
 
-// askReason: okno z polem powodu, wymaganym przed „OK” (ADR 0022 pkt 6).
+// askReason: a window with a reason field, required before "OK" (ADR 0022 point 6).
 func (w *Window) askReason(q Question) Response {
 	loc := w.app().locale()
 	q = q.withDefaults(loc)

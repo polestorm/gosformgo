@@ -38,17 +38,17 @@ func main() {
 
 	app := sform.NewApp("pl")
 	app.Theme, app.CSS = *theme, themes+fontsCSS()
-	styles.Install(app)    // style nazwane z krojami (ADR 0066)
-	app.Name = "StormForm" // wersję pokazuje commit, z którego zbudowano program (go build)
+	styles.Install(app)    // named styles with typefaces (ADR 0066)
+	app.Name = "StormForm" // the version shows the commit the program was built from (go build)
 	app.Markdown = renderMarkdown
-	app.ModalOverForm = *overForm // okno modalne nad obrazem formularza (ADR 0010 pkt 10)
-	app.DatePicker = true         // własne okienko daty; bez tego okienko daje przeglądarka
-	app.MaxPerOwner = 1000        // strona kontrolek otwiera nowy egzemplarz przy każdym wybraniu formularza z listy
+	app.ModalOverForm = *overForm // modal window over an image of the form (ADR 0010 point 10)
+	app.DatePicker = true         // own date picker; without it the browser provides the picker
+	app.MaxPerOwner = 1000        // the controls page opens a new instance each time a form is chosen from the list
 	if *settings != "" {
 		app.Settings = sform.FileSettings(*settings)
 	}
-	// Menu jest jedno (formularz główny); pozostałe formularze otwierają się jako osobne egzemplarze,
-	// więc dwie faktury w dwóch kartach nie wchodzą sobie w drogę.
+	// There is one menu (the main form); the other forms open as separate instances,
+	// so two invoices in two tabs do not get in each other's way.
 	must(sform.RegisterSingle(app, parse(menuForm), func(*sform.Create) (*MenuForm, error) { return &MenuForm{}, nil }))
 	must(sform.Register(app, parse(customerForm), func(*sform.Create) (*CustomerForm, error) { return &CustomerForm{}, nil }))
 	must(sform.Register(app, parse(invoiceForm), func(*sform.Create) (*InvoiceForm, error) { return &InvoiceForm{}, nil }))
@@ -63,7 +63,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	// Obok programu: strona do prób formatu, która rysuje plik formularza bez programu po drugiej stronie.
+	// Beside the program: a page for format trials that draws a form file without a program on the other side.
 	mux := http.NewServeMux()
 	mux.Handle("/play/", playHandler(*theme))
 	mux.Handle("/", app.Handler())

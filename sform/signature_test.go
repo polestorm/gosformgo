@@ -55,7 +55,8 @@ func (f *cardTarget) ApprovalSign() { f.asked++; f.Approval.Sign("Anna Wilk", "k
 func (f *cardTarget) SecondSign()   { f.Second.Sign("Jan Kos", "") }
 func (f *cardTarget) DoneClick()    { f.done++ }
 
-// Zmiany są w słowach użytkownika: etykiety pól i nazwy pozycji, a z tekstów i tabel tylko różne wiersze.
+// The changes are in the user's words: field labels and item names, and of texts and grids only the lines that
+// differ.
 // REQ: API-006
 func TestChanges(t *testing.T) {
 	f := &cardTarget{}
@@ -102,7 +103,8 @@ func TestDiffering(t *testing.T) {
 	}
 }
 
-// Podpis wymaga kompletu pól, obejmuje wskazaną część i przestaje być ważny, gdy ta część się zmieni.
+// The signature requires a complete set of fields, covers the given part and stops being valid when that part
+// changes.
 // REQ: CTL-037
 func TestSignature(t *testing.T) {
 	f := &cardTarget{}

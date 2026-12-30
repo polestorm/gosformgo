@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Element <files>: lista załączników. Użytkownik dokłada pliki (kilka naraz), otwiera je i usuwa.
+// Element <files>: a list of attachments. The user adds files (several at once), opens them and deletes them.
 
 //go:embed assets/files.css
 var filesCSS string
@@ -44,7 +44,7 @@ type Files struct {
 func init() {
 	base := attrs(valueControl, map[string]attrSpec{"accept": textLit}, confirmDeleteAttrs)
 	delete(base, "update")
-	delete(base, "required") // przeglądarka nie zna listy, a program sam wie, ilu plików potrzebuje
+	delete(base, "required") // the browser does not know the list, and the program knows itself how many files it needs
 	register("files", &element{
 		category: "fields",
 		doc:      "A list of attached files: the user adds several at once, opens them and removes them.",
@@ -72,7 +72,7 @@ func init() {
 	})
 }
 
-// saidFiles to nazwy i rozmiary plików. Treści nie porównujemy: program może ją trzymać gdzie indziej.
+// saidFiles are the names and sizes of the files. We do not compare the content: the program may keep it elsewhere.
 func saidFiles(files []Attachment) SnapshotField {
 	var values, texts []string
 	for _, f := range files {
@@ -91,7 +91,7 @@ func (f *Files) at(i int) (Attachment, bool) {
 	return f.Items[i], true
 }
 
-// refuse dopisuje powód odmowy; przy kilku plikach naraz zostają wszystkie powody.
+// refuse adds a reason for refusal; with several files at once all the reasons stay.
 func (f *Files) refuse(message string) {
 	if f.Error == f.ownError && f.ownError != "" {
 		message = f.ownError + "; " + message
@@ -116,8 +116,8 @@ func uploadToFiles(b *binding, n *Node, name string, data []byte, loc locale) bo
 	return true
 }
 
-// filesEvent: pick: zaczyna nowy wybór (stare komunikaty znikają), remove:<numer>:<nazwa> usuwa plik. Nazwa
-// chroni przed usunięciem innego pliku, gdy program zmienił listę, zanim strona się o tym dowiedziała.
+// filesEvent: pick: starts a new choice (old messages disappear), remove:<number>:<name> deletes a file. The name
+// protects against deleting another file when the program changed the list before the page learned about it.
 func filesEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	p := b.ext.(*Files)
 	verb, rest, _ := strings.Cut(arg, ":")
@@ -155,7 +155,7 @@ func inputFiles(r *renderer, ct control) {
 			if usable {
 				r.tag("button", a("type", "button"), a("class", "sf-button"), a("data-sf-unfile", n.Key), a("data-sf-at", fmt.Sprintf("%d:%s", i, f.Name)),
 					a("aria-label", loc.msg("delete-row")+": "+f.Name))
-				r.icon("delete") // przyciski kontrolek mają ikony czynności jak type= (ADR 0041 pkt 8)
+				r.icon("delete") // control buttons have action icons like type= (ADR 0041 point 8)
 				r.esc(loc.msg("delete-row"))
 				r.b.WriteString("</button>")
 			}
@@ -168,7 +168,8 @@ func inputFiles(r *renderer, ct control) {
 		r.b.WriteString("</span>")
 	}
 	if usable {
-		// Pole przeglądarki pokazuje „nie wybrano pliku” także wtedy, gdy lista ma pliki, więc widać tylko napis.
+		// The browser's field shows „nie wybrano pliku” ("no file chosen") even when the list has files, so only the
+		// text is visible.
 		r.tag("label", a("class", "sf-button sf-add-files"))
 		r.icon("upload")
 		r.esc(loc.msg("add-files"))
@@ -179,7 +180,7 @@ func inputFiles(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textFiles: pliki na liście, każdy z rozmiarem, a pod nimi przycisk dodawania.
+// textFiles: the files on the list, each with its size, and below them the add button.
 func textFiles(t *texter, ct control, w int, c textCtx) block {
 	items := of[Files](t.st, ct.n).Items
 	usable := ct.enabled && !ct.readonly

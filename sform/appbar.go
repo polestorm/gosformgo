@@ -10,10 +10,11 @@ import (
 	"sync"
 )
 
-// Element <appbar>: pasek aplikacji na samej górze okna (ADR 0052). Po lewej nazwa i wersja aplikacji, które daje
-// program (App.Name, App.Version) i kompilacja (commit); po prawej elementy wpisane przez autora, w jego kolejności:
-// <user/> (zalogowana osoba, App.User), <themes/> (wybór stylu) i <close/> (zamknięcie aplikacji). Plik niczego
-// nie pokazuje sam: treść i działanie daje biblioteka razem z programem, więc wszystkie aplikacje wyglądają tak samo.
+// Element <appbar>: the app bar at the very top of the window (ADR 0052). On the left the name and version of the
+// application, given by the program (App.Name, App.Version) and by the build (commit); on the right the elements
+// written by the author, in the author's order: <user/> (the signed-in person, App.User), <themes/> (style choice)
+// and <close/> (closing the application). The file shows nothing by itself: content and behaviour come from the
+// library together with the program, so all applications look the same.
 
 //go:embed assets/appbar.css
 var appbarCSS string
@@ -43,13 +44,13 @@ func init() {
 		doc: "The person signed in to the application, as the program gives it."})
 	register("themes", &element{attrs: map[string]attrSpec{},
 		doc: "The choice of the style of the application; the user's choice is kept in the application settings."})
-	register("close", &element{attrs: confirmAttrs, // pytanie przed zamknięciem jak na przycisku (ADR 0052 pkt 9)
+	register("close", &element{attrs: confirmAttrs, // confirmation question before closing as on a button (ADR 0052 point 9)
 		doc:  "The button that closes the application.",
 		docs: map[string]string{"confirm": "A question the user must accept before the application closes. The default answer is no."}})
 }
 
-// buildCommit: skrót commitu (4 znaki), z którego zbudowano program, z plusem przy zmianach poza commitem. go run
-// go nie zapisuje, więc wtedy jest pusty.
+// buildCommit: short commit (4 characters) the program was built from, with a plus for changes outside the
+// commit. go run does not record it, so then it is empty.
 var buildCommit = sync.OnceValue(func() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
@@ -80,7 +81,7 @@ var buildCommit = sync.OnceValue(func() string {
 // empty when the build recorded no commit, as with go run.
 func BuildCommit() string { return versionText("", buildCommit()) }
 
-// appIdentity: nazwa i wersja do pokazania; bez programu (podgląd) słowo „Aplikacja”.
+// appIdentity: name and version to show; without a program (preview) the word „Aplikacja” ("Application").
 func appIdentity(st state) (name, version string) {
 	rt, ok := st.(*Runtime)
 	if !ok || rt.app == nil {
@@ -93,7 +94,7 @@ func appIdentity(st state) (name, version string) {
 	return name, versionText(rt.app.Version, buildCommit())
 }
 
-// versionText: wersja i skrót commitu w nawiasie, np. „1.0 [af35]” (Michał, 2026-12-20, przez SLOGIC).
+// versionText: version and short commit in brackets, e.g. "1.0 [af35]" (Michał, 2026-12-20, via SLOGIC).
 func versionText(version, commit string) string {
 	if commit != "" {
 		commit = "[" + commit + "]"
@@ -101,7 +102,7 @@ func versionText(version, commit string) string {
 	return strings.TrimSpace(version + " " + commit)
 }
 
-// appUser: zalogowana osoba według App.User; pusta, gdy program jej nie podaje.
+// appUser: the signed-in person according to App.User; empty when the program does not give one.
 func appUser(st state) string {
 	rt, ok := st.(*Runtime)
 	if !ok || rt.app == nil || rt.app.User == nil {
@@ -110,7 +111,7 @@ func appUser(st state) string {
 	return rt.app.User(rt.owner.value)
 }
 
-// appTheme: style do wyboru i bieżący; bez programu wbudowane i wygląd domyślny.
+// appTheme: styles to choose from and the current one; without a program the built-in ones and the default look.
 func appTheme(st state) (list []string, current string) {
 	rt, ok := st.(*Runtime)
 	if !ok || rt.app == nil {
@@ -123,7 +124,7 @@ func appTheme(st state) (list []string, current string) {
 	return rt.app.offeredThemes(), rt.app.themeOf(rt.settingsOwner())
 }
 
-// stylesOf: style programu okna; bez okna (sam plik) żadnych.
+// stylesOf: styles of the window's program; without a window (the file alone) none.
 func stylesOf(st state) []Style {
 	if rt, ok := st.(*Runtime); ok {
 		return rt.Styles
@@ -175,7 +176,8 @@ func renderAppbar(r *renderer, n *Node, c ctx) {
 	r.end("header")
 }
 
-// textAppbar: nazwa i wersja po lewej, po prawej osoba, styl i przycisk zamknięcia, w jednym wierszu z kreską pod.
+// textAppbar: name and version on the left, on the right the person, style and close button, in one line with a
+// rule below.
 func textAppbar(t *texter, n *Node, w int, c textCtx) block {
 	name, version := appIdentity(t.st)
 	left := name
@@ -207,9 +209,10 @@ func textAppbar(t *texter, n *Node, w int, c textCtx) block {
 	return block{t.cut(line, w), strings.Repeat(t.g.h, w)}
 }
 
-// quitEvent: <close> z paska aplikacji. Z confirm najpierw pyta (ADR 0052 pkt 9); zgoda zamyka aplikację jeszcze
-// w zdarzeniu odpowiedzi, więc odpowiedź dostaje strona okna pytania, a ta, która pytała, już się nie ładuje.
-// Pytanie z confirmskip jest jedno dla całej aplikacji, nie dla każdego formularza z paskiem.
+// quitEvent: <close> from the app bar. With confirm it asks first (ADR 0052 point 9); consent closes the
+// application still in the answer event, so the answer goes to the page of the confirmation window, and the page
+// that asked does not load any more. The question with confirmskip is one for the whole application, not for each
+// form with a bar.
 func (rt *Runtime) quitEvent() {
 	if rt.app == nil {
 		return
@@ -218,23 +221,23 @@ func (rt *Runtime) quitEvent() {
 		if _, ok := n.attrs["confirm"]; ok && n.Kind == "close" {
 			q, skip := rt.question(n, "confirm")
 			if skip != "" {
-				skip = "~appbar" + strings.TrimPrefix(skip, rt.formName()) // zamiast nazwy formularza (ta nie zaczyna się od ~)
+				skip = "~appbar" + strings.TrimPrefix(skip, rt.formName()) // instead of the form name (that one does not start with ~)
 			}
 			if !rt.askThen(q, skip, rt.quit) {
-				return // odmowa albo zgoda obsłużona w oknie pytania
+				return // refusal or consent handled in the confirmation window
 			}
 		}
 	}
 	rt.quit(rt)
 }
 
-// quit zamyka wszystkie okna użytkownika i woła App.Quit; page (strona, która dostanie odpowiedź) przechodzi na
-// stronę „aplikacja zamknięta” albo, z App.QuitCloses, zamyka okno.
+// quit closes all the user's windows and calls App.Quit; page (the page that gets the answer) goes to the
+// "application closed" page or, with App.QuitCloses, closes the window.
 func (rt *Runtime) quit(page *Runtime) {
 	a := rt.app
 	a.CloseOwner(rt.owner.key)
 	if a.Quit != nil {
-		go a.Quit(rt.owner.value) // po odpowiedzi: program może np. zatrzymać serwer
+		go a.Quit(rt.owner.value) // after the answer: the program may e.g. stop the server
 	}
 	to := "../../" + closedPath
 	if page.id == "" {
@@ -249,10 +252,10 @@ func (rt *Runtime) quit(page *Runtime) {
 	page.st.Unlock()
 }
 
-// closedPath to adres strony po zamknięciu aplikacji, względem korzenia programu.
+// closedPath is the address of the page after the application is closed, relative to the program root.
 const closedPath = "~closed/"
 
-// serveClosed: strona po zamknięciu aplikacji, z przyciskiem, który otwiera ją od nowa.
+// serveClosed: the page after the application is closed, with a button that opens it again.
 func (a *App) serveClosed(w http.ResponseWriter, rest string) {
 	if rest == "sform.css" {
 		serveStylesheet(w, a.Styles, a)

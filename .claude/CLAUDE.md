@@ -1,89 +1,89 @@
-# gosformgo — instrukcje dla Claude Code
+# gosformgo — instructions for Claude Code
 
-Projekt: interfejsy programów w Go projektowane jak formularze Delphi. Formularz opisuje własny format XML
-**sform** (StormForm, pliki `*.sform.xml`): kontrolki, zagnieżdżenie, kolejność, nazwy i procedury zdarzeń, bez
-wyglądu i bez logiki. `gosformgo` to implementacja w Go: parser z kontraktem, odbiorca HTML, wiązanie ze
-strukturą programu po nazwach i serwer zdarzeń dla okna lokalnego. Czyste Go: biblioteka standardowa i jeden moduł rodziny, `godecimalgo` (ADR 0067).
+Project: user interfaces of Go programs designed like Delphi forms. A form is described in its own XML format
+**sform** (StormForm, files `*.sform.xml`): controls, nesting, order, names and event procedures, with no
+look and no logic. `gosformgo` is the Go implementation: a parser with a contract, an HTML renderer, binding to
+the program's struct by name, and an event server for a local window. Pure Go: the standard library and one family module, `godecimalgo` (ADR 0067).
 
-Repozytorium założone 2026-12-15 (decyzja Michała). **Stan: prototyp, kroki 1 i 2 planu wykonane** (układ rodziny,
-ADR-y, wymagania; każdy element w swoim pliku z wpisem w rejestrze, `docs/roadmap.md`). liczba to `sform.Decimal`, alias typu z `godecimalgo` (ADR 0067: 200 cyfr, `Quo`/`Round` z `HalfAway`, bez `==`, wynik programu zaokrąglany do miejsc pola zaczepem `fit`), data to `time.Time` (ADR 0008).
-Krok 3 (hasło, plik, dłuższy tekst; ADR 0009) wykonany;
-krok 3a (`App`, okna modalne, postęp, motywy; ADR 0010) i 3b (egzemplarze formularzy, właściciel, `Ask`; ADR 0011) też.
-Krok 4a (tabela przeglądowa, ADR 0012) wykonany.
-Krok 4b wykonany: filtr kolumn, magazyn ustawień `App.Settings`, układ kolumn użytkownika, pinezka (ADR 0012
-pkt 16–20).
-`cmd/sformdemo` to osobny moduł (zależy od `gohighlightgo`): `go run -C cmd/sformdemo .`, a testy i `go vet` trzeba
-puścić także w nim, bo `./...` z katalogu głównego go nie obejmuje.
-Strona kontrolek: `sformdemo`, adres `/play/` (działający podgląd przez `sform.Preview`, ADR 0017); nowy element
-musi mieć przykład w `cmd/sformdemo/gallery/` (pilnuje tego test) i, gdy ma własny typ pola, hak `preview`.
-Krok 4c (edycja w tabeli, ADR 0012 pkt 21–28) wykonany; edytor kolumny w zapisie C (`type` na kolumnie, pkt 27).
-Krok 4d (podsumowanie i zaznaczanie wielu wierszy, pkt 29–30) wykonany; eksport CSV odłożony.
-Próba na ksefbridge zarzucona 2026-12-15 (program stron, nie formularzy; ustawienia ma ze schematu); zastąpiła ją
-karta niezgodności według QMS (`cmd/sformdemo/nonconformity.*`, krok 4e, nowe K9). Dodane: `hint`, pozycje wyłączone, data z godziną, `unit`, `multiple`,
-zwijana grupa, znaczek stanu (ADR 0004 pkt 19b–19c), `<lookup>`, także jako edytor kolumny (ADR 0013; okno przeglądania `browse="dialog"` w `lookup_browse.go`, rejestrowane zaczepem `dialogs`),
-`<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (plan miesiąca, ADR 0016). Ikony przez znaczenie: `icon`,
-lista w `sform/assets/icons.txt`, rysunki z Lucide (ADR 0018); nowe znaczenie dopisz też do galerii (`22-icons`).
-Sprawdzanie pól (ADR 0019): `formats.go`, `validate.go`; nowy element z wartością daje hak `problem` albo `empty`.
-`<sortlist>` i `<transfer>` (ADR 0020). `<note format="markdown">`: konwerter daje program (ADR 0021); `format="mermaid"` to sam diagram, oddawany temu konwerterowi jako blok mermaid (pkt 9).
-Okna dialogowe: `RegisterDialog` i `result` na przycisku (ADR 0022); `Ask` stoi na nich.
-Otwarta zakładka i zwinięta grupa: `open.go`, haki `opens` i `reveal` (ADR 0023).
-Układ bez współrzędnych (ADR 0046): `arrange.go` dzieli dzieci kontenera na odcinki (pola w kolumnie tytułów, grupy w rzędzie, karty) tak samo dla HTML i tekstu; atrybuty `layout`, `fixed`, `captions`, `<group as="family|area">`; tekst nazywający element to zawsze `caption` (`label` nie istnieje); nie ma `fields`, `panels`, `tabs`, `tab`.
-Liczby: `format="money|quantity"` nazywa znaczenie, zapis i czytanie według języka w `controls.go` (ADR 0024).
-Pole z formatowaniem: `<edit lines format="markdown">`, `markdown.go` (ADR 0025). Narzędzia pola `tools="copy clear"` (`tools.go`, ADR 0048): atrybut z listą słów (`kindList`, w słowniku `names`), dziedziczony w dół. Kolumna bez `type` z `format`/`decimals` pokazuje liczbę (ADR 0049, `Field.Number`). Pusta komórka liczby i daty to wskaźnik `nil` w wierszu (`grid_empty.go`, ADR 0050). Dziennik `<debug>` (`debug.go`, ADR 0051) tylko przy `App.Debug`. Pasek aplikacji `<appbar>` i style (`appbar.go`, `theme.go`, ADR 0052): rdzeń ma tylko wygląd podstawowy (`assets/themes.css`), style nazwane jako całość (kolory, kroje) są w pakiecie `sform/styles` (`looks.go`, `fonts/`), włączane `styles.Install(app)`, mechanizm `sform.Style`/`App.Styles` w `style.go` (ADR 0066); nowy styl przechodzi `TestContrast`.
-Okienko daty i godziny: `picker.go`, włącza program przez `App.DatePicker` (ADR 0026).
-Pisanie w gotowym tekście (prototyp): `rich.go`, `internal/mdedit`, włącza program przez `App.RichText` (ADR 0027).
-Suwak `as="slider"` (`slider.go`, wspólny dla `<number>` i `<choice>`) i `<stages>` (ADR 0028). Lista kontrolna `<checklist>` (ADR 0029). Macierz `<matrix>` (ADR 0031).
-Pisownia sprawdzana przez przeglądarkę, opt-in (`spelling`, `spellingswitch`, `spelling.go`, ADR 0033).
-Atrybuty dziedziczone przez kontenery (`inherit.go`, ADR 0034): tryb `down` (opcje) albo `lock` (stan) przy atrybucie w słowniku;
-nowy kontener dostaje `container: true`, a stan czyta się przez `boolProp` (z kontenerami), nie `ownBool`.
-Program bez struktury Go (`program.go`, ADR 0047): `App.AddProgram`, `Program.Listens`/`Handle`, stan okna w sform, `Window.Get`/`Set`, okna w dwóch krokach (`Create`, `Show`, `ShowAndWait`, `CloseWithValue`, wynik okna modalnego przez `closing`), `Validate`, siatki (`program_grid.go`: `GridProgram`, wiersz z ukrytym kluczem `Key_`, `programGrid` jak siatka podglądu, `SetRow`/`SetCell`/`Refresh`), wybór zapisu, klamry i listy (`program_find.go`: `FinderProgram`, `ValueProgram`, `ItemProgram`, `programLookup`), `UserError.Element`, `destroy`; okno dostaje strukturę z kontraktu jak podgląd, a słuchane zdarzenia procedury `~klucz~zdarzenie` w kopii drzewa klasy. Odbiorca tekstowy (`text.go`, `layout.go`, ADR 0035): element rysuje się zaczepem `drawText` albo `drawTextInput` (wymagany od
-każdego elementu, `TestTextDrawsEveryElement`), wzorce całej galerii w `sform/testdata/text`; liczby układu wspólne z arkuszem są w `layout.go`. Podgląd pliku `<viewer>` (ADR 0032); `refTo` w rejestrze mówi, na jakie elementy wolno wskazać w `refs`.
-Menu okna `<menu>` (`menu.go`, ADR 0037): grupa `@top` w rejestrze, skróty jak w Delphi, zakazane w `reservedShortcuts`, próba na `/play/keys`. Pasek narzędzi `<toolbar>` (`toolbar.go`, ADR 0038), hak `press` przed `onclick`. Zdarzenia wspólne `onclick`/`onenter`/`onexit`/`onhover` dopisuje rejestr (`events.go`, ADR 0045); strona wysyła tylko słuchane (`data-sf-on`). Tabela na ekranie to `<grid>` i `Grid[R]` (pliki `grid*.go`, ADR 0044; `table` zostaje dla bazy, znacznik HTML w wyniku to nadal `<table>`). Jedna reguła dla atrybutów (`var.go`, ADR 0043): stałe, chyba że `var` albo klamra; okno zmieniające atrybuty ma własną kopię drzewa (`Form.clone`), `Control.Set`/`Get`, pilnowanie stanu w `settle` przed rysowaniem. Opisy elementów i atrybutów po angielsku (`doc`/`docs` przy `register`, wspólne w `docs.go`, `TestVocabularyDocs`, ADR 0042 pkt 7): nowy element dostaje opis. Opis słownika `Vocabulary` i schemat `schema/sform.xsd` (`vocabulary.go`, `schema.go`, ADR 0042; po zmianie rejestru `go test ./sform -run TestSchemaIsCurrent -update`, walidacja w osobnym module `tools/schemacheck`). Schemat XSD 1.1 z regułami (`assert.go`, pola `asserts`/`formAsserts` w `register`, `schema/sform11.xsd`) i sprawdzanie nim opt-in w osobnym module `xsdcheck` (`Enable`, zaczep `UseSchemaChecker`, ADR 0055); nowa reguła parsera dostaje asercję i przypadek w `xsdcheck`, a testy i `go vet` trzeba puścić też w `xsdcheck`. Czynności standardowe `type` (`action.go`, metoda `Action`, ADR 0041). Pytanie przed czynnością `confirm`/`confirmdelete`: `confirm.go`, `Runtime.confirmed` (ADR 0040); `confirmskip` (pole „Nie pokazuj więcej”, zgoda w ustawieniach aplikacji `~app`, `theme.go`) i czynność biblioteki `type="askagain"`; odpowiedzi `confirmanswers`, `confirmyes`, `confirmno`; to samo z programu jednym wywołaniem `Window.Ask(Question) Response` (pkt 24: zestawy `Answers`, własne `Choices`, pole `Reason`, `Skip`; bezpieczna odpowiedź ostatnia, domyślna i pod Esc; `Kind: "delete"` z `Subject` i tekstami biblioteki, pkt 25). Zamknięcie ostatniej strony: `App.LastPageClosed`, strumień obecności `~presence` (`presence.go`, jedno połączenie na przeglądarkę przez Web Locks w `window.js`, ADR 0053). `App.QuitCloses`: `quit` zamyka okno przeglądarki (`close` w odpowiedzi, przejścia przez `location.replace`, ADR 0052 pkt 8); `<close confirm>` pyta, a zgoda zamyka w zdarzeniu odpowiedzi okna pytania (zaczep `answered`, `askThen`, pkt 9). Podgląd pod nazwą publiczną tylko z jawnym `Preview.Guarded` (dostępu pilnuje wywołujący, wyjątek od K5, ADR 0062). Logowanie własnym oknem programu: `App.Guard`, `App.SettingsOwner`, `Window.Restart` (ADR 0058). Podział `<split>` (`split.go`, miejsce granicy przez mechanizm `open`) i pasek stanu `<status>` (`status.go`, grupa `@bottom`), ADR 0039.
-Kontrolki QMS (ADR 0056, do zatwierdzenia): termin `due` na `<date>` (`due.go`), `<links>`, `<lifecycle>` (etapy wspólne z `<stages>`: `stageList`, `stagePath`), `<diff>` (różnice słowo po słowie w bibliotece), `<measurements>` (ocena wyniku na serwerze, `rt.force` po zmianie), `due` na kolumnie daty, `<tiles>`, `<comments>`, `<causes>` (części wspólne list z przyciskami zdarzeń w `parts.go`); kreator `<wizard>`/`<page>` (`wizard.go`, ADR 0057, zatwierdzony: jedyna treść okna przez `window` w rejestrze, kroki przełączane widocznością, nagłówek i stopka kroku jako części podmieniane osobno `renderer.part`, `closeWith`, Anuluj przy wpisanych danych najpierw pyta); przykłady `cmd/sformdemo/gallery/qms-*` w osobnej grupie `/play/`; przycisk w elemencie woła jego zdarzenie przez `data-sf-act`/`data-sf-arg`, element z kilku pól składa wartość przez `data-sf-collect`/`data-sf-part`. Dane podglądu piszemy w ASCII (`TestRandomForms`). Przewijany obszar ma stały pasek i cień przy krawędzi (ADR 0060, koniec `sform.css`): nowy obszar dopisz do listy tam, bez `scrollbar-color`/`scrollbar-width`. Kontrolki dziedzinowe (`<measurements>`, `<causes>`) mają w rejestrze `domain: "qms"`, siedzą we własnym pliku i sięgają do rdzenia tylko przez spis `sform/testdata/domain-api.txt` (`TestDomainBoundary`, ADR 0059); nowa kontrolka dziedzinowa też dostaje `domain`.
-Dane formularza `*.sdata.xml` (`data.go`, `data_window.go`, ADR 0061): `<data xmlns="urn:polestorm:sform:data" at>` z `<value name>`, treść plików na końcu w `<content id>` z odsyłaczem `contentref` i `size`; kształt wartości wynika z pola Go kontrolki (wybór zapisu, wiersze, jedna wartość albo pola małymi literami), więc nowa kontrolka nie potrzebuje niczego; każdy przykład galerii ma plik `.sdata.xml` (pilnuje `TestGalleryDataRoundTrip`: dane wracają co do bajta; punkt wyjścia z podglądu: `go run ./cmd/sform data PLIK.sform.xml`); podgląd bez danych rysuje z `Preview.SampleData` (zaczepy `preview` wymyślają dane jako dokument, pkt 17), `/play/` pokazuje go w karcie „Dane”; schemat danych z formularza `DataSchema` (`data_schema.go`, test w `xsdcheck`). Wykres `<chart>` (`chart.go`, ADR 0065): kolumny jak w `<calendar>` (pierwsza etykiety, reszta serie liczb, `Number` ustawia `checkChart`), wartość jak w tabeli przez `rowsValue`; krok 1 to tabela zastępcza, zaczep `App.Chart` dopiero w kroku 3.
-`<history>`, `<signature>` i zmiany wartości (`snapshot.go`, ADR 0030): nowa kontrolka, której wartość nie jest zwykłym
-tekstem, daje hak `said`. Części wspólne elementów w `parts.go` (po recenzji DRY, `docs/external/code-review-dry-2026-12-23.md`): numer ze strony tylko przez `eventIndex`, zapis „zdarzenia przyjmowane” przez `r.clickable`/`partOpen`, obudowa z tytułem `partBox`, stan pól składanych `sentOpen`/`decodeSent`, wartość kontrolki `of[T]`, wiązanie `bindCtl[T]`/`bindExt[T]` (`controls.go`), pole z wierszami `boundField` i `missingField`. Zacznij od `docs/adr/README.md`,
+Repository created 2026-12-15 (Michał's decision). **State: prototype, steps 1 and 2 of the plan done** (family layout,
+ADRs, requirements; every element in its own file with an entry in the registry, `docs/roadmap.md`). A number is `sform.Decimal`, a type alias from `godecimalgo` (ADR 0067: 200 digits, `Quo`/`Round` with `HalfAway`, no `==`, a program result rounded to the field's places by the hook `fit`), a date is `time.Time` (ADR 0008).
+Step 3 (password, file, longer text; ADR 0009) done;
+step 3a (`App`, modal windows, progress, themes; ADR 0010) and 3b (form instances, owner, `Ask`; ADR 0011) too.
+Step 4a (browse grid, ADR 0012) done.
+Step 4b done: column filter, settings store `App.Settings`, user column layout, pin (ADR 0012
+points 16–20).
+`cmd/sformdemo` is a separate module (it depends on `gohighlightgo`): `go run -C cmd/sformdemo .`, and tests and `go vet` have
+to be run in it as well, because `./...` from the root directory does not cover it.
+Controls page: `sformdemo`, address `/play/` (a working preview through `sform.Preview`, ADR 0017); a new element
+must have an example in `cmd/sformdemo/gallery/` (a test checks this) and, when it has its own field type, a `preview` hook.
+Step 4c (editing in the grid, ADR 0012 points 21–28) done; column editor in notation C (`type` on the column, point 27).
+Step 4d (summary and selecting many rows, points 29–30) done; CSV export postponed.
+The trial on ksefbridge was abandoned 2026-12-15 (a program of pages, not forms; it takes its settings from a schema); it was replaced by
+the nonconformity report according to QMS (`cmd/sformdemo/nonconformity.*`, step 4e, new K9). Added: `hint`, disabled items, date with time, `unit`, `multiple`,
+collapsible group, status badge (ADR 0004 points 19b–19c), `<lookup>`, also as a column editor (ADR 0013; the browse window `browse="dialog"` in `lookup_browse.go`, registered by the hook `dialogs`),
+`<files>` (ADR 0014), `<tree>` (ADR 0015). `<calendar>` (month plan, ADR 0016). Icons by meaning: `icon`,
+the list in `sform/assets/icons.txt`, drawings from Lucide (ADR 0018); add a new meaning to the gallery too (`22-icons`).
+Field checks (ADR 0019): `formats.go`, `validate.go`; a new element with a value provides a `problem` or `empty` hook.
+`<sortlist>` and `<transfer>` (ADR 0020). `<note format="markdown">`: the program provides the converter (ADR 0021); `format="mermaid"` is the diagram alone, handed to that converter as a mermaid block (point 9).
+Dialog windows: `RegisterDialog` and `result` on a button (ADR 0022); `Ask` is built on them.
+Open tab and collapsed group: `open.go`, hooks `opens` and `reveal` (ADR 0023).
+Layout without coordinates (ADR 0046): `arrange.go` splits a container's children into runs (fields in a caption column, groups in a row, tabs) in the same way for HTML and text; attributes `layout`, `fixed`, `captions`, `<group as="family|area">`; the text naming an element is always `caption` (`label` does not exist); there are no `fields`, `panels`, `tabs`, `tab`.
+Numbers: `format="money|quantity"` names the meaning; writing and reading follow the language in `controls.go` (ADR 0024).
+Field with formatting: `<edit lines format="markdown">`, `markdown.go` (ADR 0025). Field tools `tools="copy clear"` (`tools.go`, ADR 0048): an attribute with a list of words (`kindList`, in the vocabulary `names`), inherited downwards. A column without `type` with `format`/`decimals` shows a number (ADR 0049, `Field.Number`). An empty number or date cell is a `nil` pointer in the row (`grid_empty.go`, ADR 0050). The log `<debug>` (`debug.go`, ADR 0051) only with `App.Debug`. The application bar `<appbar>` and styles (`appbar.go`, `theme.go`, ADR 0052): the core has only the basic look (`assets/themes.css`), named styles as a whole (colours, fonts) are in the package `sform/styles` (`looks.go`, `fonts/`), switched on by `styles.Install(app)`, the mechanism `sform.Style`/`App.Styles` in `style.go` (ADR 0066); a new style passes `TestContrast`.
+Date and time picker: `picker.go`, the program switches it on through `App.DatePicker` (ADR 0026).
+Writing in formatted text (prototype): `rich.go`, `internal/mdedit`, the program switches it on through `App.RichText` (ADR 0027).
+Slider `as="slider"` (`slider.go`, shared by `<number>` and `<choice>`) and `<stages>` (ADR 0028). Checklist `<checklist>` (ADR 0029). Matrix `<matrix>` (ADR 0031).
+Spelling checked by the browser, opt-in (`spelling`, `spellingswitch`, `spelling.go`, ADR 0033).
+Attributes inherited through containers (`inherit.go`, ADR 0034): mode `down` (options) or `lock` (state) on the attribute in the vocabulary;
+a new container gets `container: true`, and state is read through `boolProp` (with containers), not `ownBool`.
+Program without a Go struct (`program.go`, ADR 0047): `App.AddProgram`, `Program.Listens`/`Handle`, window state in sform, `Window.Get`/`Set`, windows in two steps (`Create`, `Show`, `ShowAndWait`, `CloseWithValue`, the result of a modal window through `closing`), `Validate`, grids (`program_grid.go`: `GridProgram`, a row with a hidden key `Key_`, `programGrid` like the preview grid, `SetRow`/`SetCell`/`Refresh`), lookup, braces and lists (`program_find.go`: `FinderProgram`, `ValueProgram`, `ItemProgram`, `programLookup`), `UserError.Element`, `destroy`; the window gets a struct from the contract like the preview, and the listened events get procedures `~key~event` in the class's copy of the tree. Text renderer (`text.go`, `layout.go`, ADR 0035): an element draws itself with the hook `drawText` or `drawTextInput` (required of
+every element, `TestTextDrawsEveryElement`), golden files of the whole gallery in `sform/testdata/text`; layout numbers shared with the stylesheet are in `layout.go`. File preview `<viewer>` (ADR 0032); `refTo` in the registry says which elements may be pointed to in `refs`.
+Window menu `<menu>` (`menu.go`, ADR 0037): group `@top` in the registry, shortcuts as in Delphi, forbidden ones in `reservedShortcuts`, trial on `/play/keys`. Toolbar `<toolbar>` (`toolbar.go`, ADR 0038), hook `press` before `onclick`. The shared events `onclick`/`onenter`/`onexit`/`onhover` are added by the registry (`events.go`, ADR 0045); the page sends only listened ones (`data-sf-on`). A table on screen is `<grid>` and `Grid[R]` (files `grid*.go`, ADR 0044; `table` stays for the database, the HTML tag in the output is still `<table>`). One rule for attributes (`var.go`, ADR 0043): fixed, unless `var` or braces; a window that changes attributes has its own copy of the tree (`Form.clone`), `Control.Set`/`Get`, state checks in `settle` before drawing. Descriptions of elements and attributes in English (`doc`/`docs` at `register`, shared ones in `docs.go`, `TestVocabularyDocs`, ADR 0042 point 7): a new element gets a description. The vocabulary description `Vocabulary` and the schema `schema/sform.xsd` (`vocabulary.go`, `schema.go`, ADR 0042; after a registry change `go test ./sform -run TestSchemaIsCurrent -update`, validation in the separate module `tools/schemacheck`). XSD 1.1 schema with rules (`assert.go`, fields `asserts`/`formAsserts` in `register`, `schema/sform11.xsd`) and checking with it opt-in in the separate module `xsdcheck` (`Enable`, hook `UseSchemaChecker`, ADR 0055); a new parser rule gets an assertion and a case in `xsdcheck`, and tests and `go vet` have to be run in `xsdcheck` too. Standard actions `type` (`action.go`, method `Action`, ADR 0041). Confirmation question `confirm`/`confirmdelete`: `confirm.go`, `Runtime.confirmed` (ADR 0040); `confirmskip` (the field „Nie pokazuj więcej” – "Don't show again", consent in the application settings `~app`, `theme.go`) and the library action `type="askagain"`; answers `confirmanswers`, `confirmyes`, `confirmno`; the same from the program with one call `Window.Ask(Question) Response` (point 24: sets `Answers`, own `Choices`, field `Reason`, `Skip`; the safe answer last, default and under Esc; `Kind: "delete"` with `Subject` and library texts, point 25). Closing the last page: `App.LastPageClosed`, presence stream `~presence` (`presence.go`, one connection per browser through Web Locks in `window.js`, ADR 0053). `App.QuitCloses`: `quit` closes the browser window (`close` in the response, navigation through `location.replace`, ADR 0052 point 8); `<close confirm>` asks, and consent closes in the answer event of the question window (hook `answered`, `askThen`, point 9). Preview under a public name only with an explicit `Preview.Guarded` (the caller guards access, an exception to K5, ADR 0062). Sign-in with the program's own window: `App.Guard`, `App.SettingsOwner`, `Window.Restart` (ADR 0058). Split `<split>` (`split.go`, the position of the boundary through the `open` mechanism) and status bar `<status>` (`status.go`, group `@bottom`), ADR 0039.
+QMS controls (ADR 0056, awaiting approval): deadline `due` on `<date>` (`due.go`), `<links>`, `<lifecycle>` (stages shared with `<stages>`: `stageList`, `stagePath`), `<diff>` (word-by-word differences in the library), `<measurements>` (the result is judged on the server, `rt.force` after a change), `due` on a date column, `<tiles>`, `<comments>`, `<causes>` (shared parts of lists with event buttons in `parts.go`); wizard `<wizard>`/`<page>` (`wizard.go`, ADR 0057, approved: the only content of the window through `window` in the registry, steps switched by visibility, step header and footer as parts replaced separately by `renderer.part`, `closeWith`, Cancel with data entered asks first); examples `cmd/sformdemo/gallery/qms-*` in a separate group of `/play/`; a button inside an element calls its event through `data-sf-act`/`data-sf-arg`, an element made of several fields assembles its value through `data-sf-collect`/`data-sf-part`. Preview data is written in ASCII (`TestRandomForms`). A scrolled area has a permanent scrollbar and a shadow at the edge (ADR 0060, end of `sform.css`): add a new area to the list there, without `scrollbar-color`/`scrollbar-width`. Domain controls (`<measurements>`, `<causes>`) have `domain: "qms"` in the registry, sit in their own file and reach the core only through the list `sform/testdata/domain-api.txt` (`TestDomainBoundary`, ADR 0059); a new domain control also gets `domain`.
+Form data `*.sdata.xml` (`data.go`, `data_window.go`, ADR 0061): `<data xmlns="urn:polestorm:sform:data" at>` with `<value name>`, file contents at the end in `<content id>` with the reference `contentref` and `size`; the shape of a value follows from the control's Go field (lookup, rows, one value or lower-case fields), so a new control needs nothing; every gallery example has a `.sdata.xml` file (checked by `TestGalleryDataRoundTrip`: the data comes back byte for byte; starting point from the preview: `go run ./cmd/sform data PLIK.sform.xml`); a preview without data draws from `Preview.SampleData` (`preview` hooks invent the data as a document, point 17), `/play/` shows it in the tab „Dane” (Data); the data schema from the form `DataSchema` (`data_schema.go`, test in `xsdcheck`). Chart `<chart>` (`chart.go`, ADR 0065): columns as in `<calendar>` (the first gives labels, the rest are number series, `Number` is set by `checkChart`), the value as in a grid through `rowsValue`; step 1 is a substitute table, the hook `App.Chart` only in step 3.
+`<history>`, `<signature>` and value changes (`snapshot.go`, ADR 0030): a new control whose value is not plain
+text provides a `said` hook. Shared parts of elements in `parts.go` (after the DRY review, `docs/external/code-review-dry-2026-12-23.md`): a number from the page only through `eventIndex`, the "accepted events" notation through `r.clickable`/`partOpen`, a box with a title `partBox`, the state of composite fields `sentOpen`/`decodeSent`, a control's value `of[T]`, binding `bindCtl[T]`/`bindExt[T]` (`controls.go`), a field with rows `boundField` and `missingField`. Start with `docs/adr/README.md`,
 `docs/adr/0001-scope-and-acceptance.md`, `docs/roadmap.md`, `docs/examples.md`, `docs/adr/open-questions.md`.
 
-## Kryteria gotowości MVP (skrót ADR 0001)
+## MVP readiness criteria (summary of ADR 0001)
 
-| # | Kryterium | Gdzie mierzone | ROADIE |
+| # | Criterion | Where measured | ROADIE |
 |---|---|---|---|
-| K1 | plik sprawdzony bez programu, błąd z kodem i wierszem | testy | R |
-| K2 | ten sam plik i wartości dają ten sam HTML co do bajta | testy wzorców | D |
-| K3 | niezgodność programu z formularzem wykryta przy starcie | testy | R |
-| K4 | o stanie decyduje program, nie strona | testy | I |
-| K5 | serwer zdarzeń tylko lokalnie i z żetonem | testy | I |
-| K6 | wrogie wejście bez paniki, limity, fuzzing ≥ 24 h rdzenia na fuzzer | testy, stacje | I |
-| K7 | każda kontrolka w swoim obszarze | przegląd, test układu | E |
-| K8 | biblioteka standardowa i moduły go*go z tagu (ADR 0067), bez cgo | `TestDependencies`, CI | I |
-| K9 | karta niezgodności według QMS przechodzi wszystkie etapy bez obejść | `sformdemo` | O |
-| K10 | README i dokumentacja według reguł rodziny | przegląd | O |
+| K1 | file checked without the program, error with a code and a line | tests | R |
+| K2 | the same file and values give the same HTML byte for byte | golden-file tests | D |
+| K3 | a mismatch between the program and the form detected at start | tests | R |
+| K4 | the program decides the state, not the page | tests | I |
+| K5 | event server only local and with a token | tests | I |
+| K6 | hostile input without panic, limits, fuzzing ≥ 24 core hours per fuzzer | tests, stations | I |
+| K7 | every control in its own area | review, layout test | E |
+| K8 | standard library and go*go modules from a tag (ADR 0067), no cgo | `TestDependencies`, CI | I |
+| K9 | the nonconformity report according to QMS passes all stages without workarounds | `sformdemo` | O |
+| K10 | README and documentation according to the family rules | review | O |
 
-Po każdym kroku dopisz pomiar do `docs/testing.md` i zaktualizuj `docs/roadmap.md`.
+After each step add a measurement to `docs/testing.md` and update `docs/roadmap.md`.
 
-## Ustalenia z Michałem — nie zmieniać bez niego
+## Agreed with Michał — do not change without him
 
-Pełna treść w ADR 0002–0006; oznaczenie **[U]** to ustalenie, **[P]** propozycja Claude'a do potwierdzenia.
-Najważniejsze:
+Full text in ADR 0002–0006; the mark **[U]** is an agreed decision, **[P]** a proposal by Claude awaiting confirmation.
+The most important:
 
-- format to własny XML, nie HTML; plik nie zawiera wyglądu ani wyrażeń; wymienialny odbiorca;
-- sform nie zna Go: nazwy w pliku są deklaracją, program się do nich dostosowuje; jedna nazwa (`name`),
-  wartość od programu w klamrach;
-- element to rodzaj kontrolki, atrybut to opcja; nowe atrybuty są opt-in i nazywają funkcję albo zamiar
-  wartością z nazwanej listy, nigdy wygląd;
-- o stanie decyduje program; strona tylko wstawia przysłany HTML; własny skrypt, bez HTMX;
-- każda kontrolka to osobny podprojekt w tym repozytorium; tabela to osobny komponent (ADR 0012);
-- format nie jest związany z Go; `gosformgo` to nazwa implementacji.
+- the format is its own XML, not HTML; the file contains no look and no expressions; the renderer is replaceable;
+- sform does not know Go: the names in the file are a declaration, the program adapts to them; one name (`name`),
+  a value from the program in braces;
+- an element is a kind of control, an attribute is an option; new attributes are opt-in and name a function or an intent
+  with a value from a named list, never a look;
+- the program decides the state; the page only inserts the HTML it receives; our own script, no HTMX;
+- every control is a separate subproject in this repository; the grid is a separate component (ADR 0012);
+- the format is not tied to Go; `gosformgo` is the name of the implementation.
 
-## Jak pracujemy
+## How we work
 
-- nowy element to nowy plik z `register(...)`; rdzeń nie wymienia elementów z nazwy (`TestCoreNamesNoElement`);
-- najpierw test, potem kod; każde przyjęte wymaganie z `requirements/` ma test z `REQ:`;
-- repozytorium `github.com/polestorm/gosformgo` (prywatne od 2026-12-15); commit i push tylko na prośbę
-  właściciela;
-- **reguły wspólne rodziny go*go** są w globalnym `~/.claude/CLAUDE.md` i nie są tu powtarzane;
-- bez mierzonego porównania z konkurencją (ADR 0001 pkt 3);
-- wzorce HTML w `sform/testdata` zmieniamy przez `go test ./sform -update` i przegląd różnicy;
-- próba na ksefbridge tylko w osobnym katalogu roboczym gita; `main` ksefbridge nie dotykamy;
-- GoGridGo (`../controls/gogridgo`) i `gosettingsgo/form` czytamy, nie zmieniamy.
+- a new element is a new file with `register(...)`; the core does not name any element (`TestCoreNamesNoElement`);
+- test first, then code; every accepted requirement in `requirements/` has a test with `REQ:`;
+- repository `github.com/polestorm/gosformgo` (private since 2026-12-15); commit and push only at the owner's
+  request;
+- **the shared rules of the go*go family** are in the global `~/.claude/CLAUDE.md` and are not repeated here;
+- no measured comparison with competitors (ADR 0001 point 3);
+- HTML golden files in `sform/testdata` are changed with `go test ./sform -update` and a review of the difference;
+- the trial on ksefbridge only in a separate git worktree; we do not touch `main` of ksefbridge;
+- GoGridGo (`../controls/gogridgo`) and `gosettingsgo/form` we read, we do not change.

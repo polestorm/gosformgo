@@ -1,5 +1,5 @@
 <form name="MarkdownForm" caption="Tekst markdown">
-  <!-- Konwerter podłącza program: app.Markdown = markdown.Render. Znak < pisze się w pliku jako &lt; -->
+  <!-- The program plugs in the converter: app.Markdown = markdown.Render. The character < is written in the file as &lt; -->
   <note format="markdown">
     Wybierz **datę audytu**, a potem _audytorów_:
 

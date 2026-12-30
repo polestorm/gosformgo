@@ -11,8 +11,8 @@ import (
 	"github.com/polestorm/gosformgo/sform/styles"
 )
 
-// Każdy krój z listy demo jest w pakiecie stylów, a jego pliki demo podaje pod adresami z arkusza (pliki,
-// licencje i pochodzenie sprawdza sam pakiet: sform/styles).
+// Every typeface on the demo list is in the styles package, and the demo serves its files at the addresses from the
+// stylesheet (the files, licences and provenance are checked by the package itself: sform/styles).
 func TestFonts(t *testing.T) {
 	handler := playHandler("")
 	css := fontsCSS()
@@ -28,7 +28,7 @@ func TestFonts(t *testing.T) {
 			t.Errorf("%s: not in sform/styles", f.family)
 		}
 	}
-	// Kroje stylów w podglądzie: arkusz wskazuje style/…, a demo podaje je pod tym adresem.
+	// Style typefaces in the preview: the stylesheet points to style/…, and the demo serves them at that address.
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/play/run/1/style/encode-sans-latin.woff2", nil))
 	if rec.Code != 200 || !bytes.HasPrefix(rec.Body.Bytes(), []byte("wOF2")) {

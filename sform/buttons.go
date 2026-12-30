@@ -17,7 +17,7 @@ func renderButtons(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textButtons: przyciski w wierszu przy prawej krawędzi, jak na stronie; co się nie mieści, idzie niżej.
+// textButtons: buttons in a row at the right edge, as on the page; what does not fit goes lower.
 func textButtons(t *texter, n *Node, w int, c textCtx) block {
 	var pieces []string
 	for _, ch := range n.Children {

@@ -1,4 +1,4 @@
-/* Historia zapisu: dni, a w nich wpisy z godziną; najnowsze na górze. */
+/* Record history: days, and in them entries with the time; newest at the top. */
 .sf-history-day { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--sf-muted); }
 .sf-history ol, .sf-changes { margin: 0; padding: 0; list-style: none; }
 .sf-moment { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 1.6rem; position: relative; padding-bottom: 0.7rem; }

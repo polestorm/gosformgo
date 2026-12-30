@@ -17,7 +17,7 @@ const startForm = `<form name="Start" caption="Start">
   <buttons><button name="Leave" caption="Wyloguj" onclick="LeaveClick"/></buttons>
 </form>`
 
-// browserSession to sesja przeglądarki programu: gość albo zalogowana osoba.
+// browserSession is the program's browser session: a guest or a signed-in person.
 type browserSession struct {
 	mu     sync.Mutex
 	person string
@@ -34,7 +34,7 @@ type signInTarget struct {
 }
 
 func (f *signInTarget) EnterClick() {
-	f.Window.Owner().(*browserSession).set(f.Who.Value) // ta sama sesja, którą dostał konstruktor
+	f.Window.Owner().(*browserSession).set(f.Who.Value) // the same session the constructor got
 	f.Window.Restart()
 }
 
@@ -52,7 +52,7 @@ func TestSignInWithOwnWindow(t *testing.T) {
 	var mu sync.Mutex
 	app := NewApp("pl")
 	app.Owner = func(r *http.Request) (string, any, bool) {
-		key := r.Header.Get("X-User") // tu: klucz sesji przeglądarki
+		key := r.Header.Get("X-User") // here: the key of the browser session
 		mu.Lock()
 		defer mu.Unlock()
 		if sessions[key] == nil {
@@ -88,7 +88,7 @@ func TestSignInWithOwnWindow(t *testing.T) {
 	wb.srv = httptest.NewServer(app.Handler())
 	t.Cleanup(wb.srv.Close)
 
-	// Gość: początek aplikacji i adres okna startowego prowadzą do logowania.
+	// Guest: the start of the application and the address of the start window lead to the sign-in.
 	_, at, page := wb.open("/")
 	if !strings.HasPrefix(at, "/SignIn/") || !strings.Contains(page, "Logowanie") {
 		t.Fatalf("a guest should get the sign-in window: %s", at)
@@ -105,7 +105,7 @@ func TestSignInWithOwnWindow(t *testing.T) {
 	if code, _, _ := wb.do("GET", at); code == http.StatusOK {
 		t.Error("the sign-in window should be closed")
 	}
-	// Osoba: początek to okno startowe, a logowanie prowadzi do niego.
+	// Person: the start is the start window, and the sign-in leads to it.
 	home, homeAt, _ := wb.open(resolve(at, resp.Go))
 	if !strings.HasPrefix(homeAt, "/Start/") {
 		t.Fatalf("a person should get the start window: %s", homeAt)
@@ -117,7 +117,7 @@ func TestSignInWithOwnWindow(t *testing.T) {
 	if rt.settingsOwner() != "person:anna" {
 		t.Errorf("settings belong to %q", rt.settingsOwner())
 	}
-	// Wylogowanie zamyka okna sesji; stara strona okna startowego prowadzi do logowania.
+	// Signing out closes the session's windows; the old page of the start window leads to the sign-in.
 	if resp := home.send("click", "Leave", nil); resp.Go != "../../" {
 		t.Fatalf("signing out: %+v", resp)
 	}
@@ -127,7 +127,7 @@ func TestSignInWithOwnWindow(t *testing.T) {
 	if _, at4, _ := wb.open("/"); !strings.HasPrefix(at4, "/SignIn/") {
 		t.Errorf("after signing out: %s", at4)
 	}
-	// Okno, którego właściciel już nie może używać, prowadzi zdarzenie dalej.
+	// A window its owner may no longer use passes the event on.
 	sessions["browser-1"].set("")
 	_, other, _ := wb.open("/SignIn/")
 	sessions["browser-1"].set("piotr")

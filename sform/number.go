@@ -21,7 +21,7 @@ type Number struct {
 	Empty bool
 	Control
 
-	// Tekst, którego nie dało się odczytać: zostaje w polu, dopóki program nie zmieni wartości.
+	// Text that could not be read: it stays in the field until the program changes the value.
 	raw     string
 	rawAt   Decimal
 	invalid bool
@@ -57,7 +57,7 @@ func init() {
 			{Test: `not(string(@as) = 'slider' and not(@min and @max))`, Code: CodeMissingAttribute, Message: `as="slider" needs "min" and "max"`},
 		},
 		attrs: attrs(valueControl, sliderAttrs, map[string]attrSpec{"value": num, "min": num, "max": num, "decimals": intUpTo(maxPlaces), "unit": textRef,
-			"format": enum("money", "quantity"), // czym jest liczba; zapis wynika z tego i z języka
+			"format": enum("money", "quantity"), // what the number is; the notation follows from this and from the language
 			"as":     enum("field", "spinner", "slider"), "step": {kind: kindNumber}, "ticks": {kind: kindNumber}}),
 		flow: true, control: true, leaf: true,
 		css: numberCSS, js: numberJS,
@@ -112,7 +112,7 @@ func init() {
 	})
 }
 
-// places zwraca liczbę miejsc po przecinku: z atrybutu decimals, a bez niego dwa miejsca dla kwoty.
+// places returns the number of decimal places: from the decimals attribute, and without it two places for an amount.
 func places(n *Node) (int, bool) {
 	v, ok := n.attrs["decimals"]
 	if !ok {
@@ -122,8 +122,8 @@ func places(n *Node) (int, bool) {
 	return min(p, maxPlaces), true
 }
 
-// showNumber zapisuje liczbę tak, jak widzi ją użytkownik: zaokrągloną według pliku i w zapisie, który wynika
-// z jej znaczenia.
+// showNumber writes a number the way the user sees it: rounded according to the file and in the notation that follows
+// from its meaning.
 func showNumber(d Decimal, n *Node, loc locale) string {
 	if p, ok := places(n); ok {
 		d = d.Round(p, HalfAway)
@@ -131,9 +131,9 @@ func showNumber(d Decimal, n *Node, loc locale) string {
 	return writeNumber(d.String(), n, loc)
 }
 
-// writeNumber zapisuje liczbę bez zaokrąglania (granica, warunek filtra). Kwota i ilość mają separator tysięcy,
-// a liczba bez znaczenia nie, bo może być rokiem albo numerem. Ilość nie ma zer na końcu: 12,000 kg wygląda jak
-// dwanaście tysięcy.
+// writeNumber writes a number without rounding (a limit, a filter condition). An amount and a quantity have a thousands
+// separator, and a number without a meaning does not, because it may be a year or a number. A quantity has no trailing
+// zeros: 12,000 kg looks like twelve thousand.
 func writeNumber(s string, n *Node, loc locale) string {
 	meaning := ""
 	if n != nil {
@@ -191,11 +191,11 @@ func bindNumber(field any) *binding {
 		p.Value, p.Empty = d, false
 		return changed, get(n, loc) != raw
 	}
-	// Wynik programu dłuższy niż miejsca pola zaokrągla się w polu, nie tylko na ekranie: program czyta potem
-	// to, co widzi użytkownik.
+	// A program result longer than the field's places is rounded in the field, not only on the screen: the program then
+	// reads what the user sees.
 	fit := func(n *Node) {
-		// Więcej miejsc niż w polu ma tylko wartość od programu (wpis użytkownika jest już zaokrąglony), więc
-		// zastępuje ona też tekst, którego nie dało się odczytać.
+		// Only a value from the program has more places than the field (the user's entry is already rounded), so
+		// it also replaces text that could not be read.
 		if d, ok := places(n); ok && p.Value.Scale() > d {
 			p.Value, p.invalid = p.Value.Round(d, HalfAway), false
 		}
@@ -230,7 +230,7 @@ func inputNumber(r *renderer, ct control) {
 		return
 	}
 	unit := r.text(n, "unit")
-	ct.unit = unit != "" // czytnik ekranu czyta jednostkę razem z polem
+	ct.unit = unit != "" // the screen reader reads the unit together with the field
 	spinner := r.lit(n, "as") == "spinner"
 	step, now, point, group := "", "", "", ""
 	if spinner {
@@ -249,14 +249,14 @@ func inputNumber(r *renderer, ct control) {
 		opt("data-sf-step", step), opt("data-sf-point", point), opt("data-sf-group", group), when(spinner, a("role", "spinbutton")),
 		opt("aria-valuenow", now), when(spinner, opt("aria-valuemin", r.text(n, "min"))), when(spinner, opt("aria-valuemax", r.text(n, "max"))))...)
 	if spinner {
-		// Strzałki są tylko dla myszy i palca; z klawiatury i czytnika ekranu działa samo pole.
+		// The arrows are only for the mouse and the finger; from the keyboard and the screen reader the field itself works.
 		if ct.enabled && !ct.readonly {
 			r.b.WriteString(`<span class="sf-spin-up" data-sf-spin="1" aria-hidden="true"></span><span class="sf-spin-down" data-sf-spin="-1" aria-hidden="true"></span>`)
 		}
 		r.end("span")
 	}
 	if ct.unit {
-		// Jednostka to stały napis za polem; użytkownik jej nie wybiera.
+		// The unit is a fixed caption after the field; the user does not choose it.
 		r.b.WriteString(" ")
 		r.tag("span", a("class", "sf-unit"), a("id", ct.id+"-unit"))
 		r.esc(unit)
@@ -265,7 +265,8 @@ func inputNumber(r *renderer, ct control) {
 	r.b.WriteString("\n")
 }
 
-// textNumber: liczba do prawej w polu szerokości z arkusza, jednostka za polem; suwak jako tor z gałką.
+// textNumber: the number to the right in a field of the stylesheet's width, the unit after the field; a slider as a
+// track with a knob.
 func textNumber(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
 	if isSlider(n) {
@@ -275,7 +276,7 @@ func textNumber(t *texter, ct control, w int, c textCtx) block {
 	unit := t.text(n, "unit")
 	room := w
 	if unit != "" {
-		// Jednostka nie może wypchnąć pola poza szerokość: zostawiamy miejsce na najwęższe pole i odstęp.
+		// The unit must not push the field beyond the width: we leave room for the narrowest field and a gap.
 		least := max(cells(t.g.open)+cells(t.g.shut), cells(t.g.offOpen)+cells(t.g.offShut)) + 1
 		unit = t.cut(unit, max(w-least-1, 0))
 	}
@@ -293,7 +294,7 @@ func textNumber(t *texter, ct control, w int, c textCtx) block {
 	return block{out}
 }
 
-// number czyta liczbę do rysunku; zła albo pusta to zero.
+// number reads a number for the drawing; a bad or empty one is zero.
 func number(s string) float64 {
 	d, err := ParseDecimal(s)
 	if err != nil {

@@ -1,15 +1,15 @@
-# Wymagania: bezpieczeństwo
+# Requirements: safety
 
 Status: przyjęte
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| SAFE-001 | Moduł zależy wyłącznie od biblioteki standardowej Go i od modułów rodziny go*go z wydanego tagu (ADR 0067), i buduje się z `CGO_ENABLED=0` (K8). |
-| SAFE-002 | Serwer zdarzeń odpowiada tylko na adres lokalny, a zdarzenie wymaga żetonu ze strony (K5). |
-| SAFE-004 | Podgląd z `Preview.Guarded` (dostępu pilnuje wywołujący, ADR 0062) odpowiada także pod nazwą publiczną, a zdarzenie nadal wymaga żetonu; bez tej opcji nazwa publiczna dostaje odmowę. |
+| SAFE-001 | The module depends only on the Go standard library and on modules of the go*go family from a released tag (ADR 0067), and builds with `CGO_ENABLED=0` (K8). |
+| SAFE-002 | The event server answers only on a local address, and an event requires a token from the page (K5). |
+| SAFE-004 | A preview with `Preview.Guarded` (the caller guards access, ADR 0062) also answers under a public name, and an event still requires a token; without this option a public name is refused. |
 
 Status: szkic
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| SAFE-003 | Wrogie wejście (plik sform, dokument danych `*.sdata.xml`, treść zdarzenia) kończy się kodem błędu bez paniki; są limity rozmiaru i zagnieżdżenia; każdy fuzzer biegł co najmniej 24 h rdzenia (K6). |
+| SAFE-003 | Hostile input (an sform file, a data document `*.sdata.xml`, the content of an event) ends with an error code without panic; there are limits of size and nesting; every fuzzer ran for at least 24 core hours (K6). |

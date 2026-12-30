@@ -11,7 +11,7 @@ import (
 //go:embed nonconformity.sform.xml
 var nonconformityForm []byte
 
-// Etapy karty według wzorca „kwarantanna → decyzja” z QMS: zgłoszona, wstrzymana, po decyzji, zamknięta.
+// Stages of the card after the QMS pattern "quarantine → decision": reported, on hold, decided, closed.
 type ncStage int
 
 const (
@@ -21,7 +21,7 @@ const (
 	ncClosed
 )
 
-// ncStages opisuje etap: nazwę, jej znaczenie, przycisk następnego kroku i instrukcję.
+// ncStages describes a stage: its name, its meaning, the button for the next step and the instruction.
 var ncStages = [...]struct{ value, name, tone, next, guide string }{
 	ncReported: {"reported", "Zgłoszona", "warning", "Wstrzymaj", `Opisz **fakty**, bez szukania winnych i przyczyny.
 
@@ -42,7 +42,7 @@ Przy wadze **dużej** potrzebne jest co najmniej jedno działanie korygujące.`}
 	ncClosed:  {"closed", "Zamknięta", "success", "", `Karta jest zamknięta. Można ją tylko przeglądać.`},
 }
 
-// NCBatch to partia wyrobu wskazywana w zgłoszeniu.
+// NCBatch is a product batch chosen in the report.
 type NCBatch struct {
 	Number, Product, Supplier string
 	Size                      int
@@ -57,14 +57,14 @@ var ncBatches = []NCBatch{
 	{"D-2612-02", "Etykiety UDI", "Helios Druk", 20000},
 }
 
-// NCAction to jedna korekcja albo działanie korygujące.
+// NCAction is one correction or corrective action.
 type NCAction struct {
 	What, Kind, Person string
 	Due                time.Time
 	Done               bool
 }
 
-// NonconformityForm is a nonconformity card modelled on the records of a quality system: one record that goes
+// NonconformityForm is a nonconformity report modelled on the records of a quality system: one record that goes
 // through four stages, each with its own required fields.
 type NonconformityForm struct {
 	Window       sform.Window
@@ -97,9 +97,9 @@ type NonconformityForm struct {
 	Approval     sform.Signature
 
 	stage      ncStage
-	entered    [len(ncStages)]time.Time // kiedy karta weszła na etap
+	entered    [len(ncStages)]time.Time // when the card entered the stage
 	statusTone string
-	saved      sform.Snapshot // wartości przy ostatnim wpisie historii
+	saved      sform.Snapshot // values at the last history entry
 }
 
 func (f *NonconformityForm) FormCreate() {
@@ -117,13 +117,13 @@ func (f *NonconformityForm) FormCreate() {
 	f.enter(ncReported, "Założenie karty", "")
 }
 
-// record dopisuje wpis historii razem z tym, co zmieniło się od poprzedniego.
+// record appends a history entry together with what changed since the previous one.
 func (f *NonconformityForm) record(what, note, tone string) {
 	f.History.Add(sform.Entry{Who: "Anna Wilk", What: what, Note: note, Tone: tone, Changes: f.Window.Changes(f.saved)})
 	f.saved = f.Window.Snapshot()
 }
 
-// enter przechodzi na etap i zapisuje to w historii.
+// enter moves to the stage and records this in the history.
 func (f *NonconformityForm) enter(stage ncStage, what, note string) {
 	f.stage, f.entered[stage] = stage, time.Now()
 	f.Stage.Value, f.Guide.Text = ncStages[stage].value, ncStages[stage].guide
@@ -136,7 +136,7 @@ func (f *NonconformityForm) Title() string {
 	return "Niezgodność NC-" + time.Now().Format("2006") + "-018"
 }
 
-// Stages to przebieg karty; pod etapem, który już był, stoi data wejścia.
+// Stages is the course of the card; under a stage already passed stands the date it was entered.
 func (f *NonconformityForm) Stages() []sform.Item {
 	var out []sform.Item
 	for i, s := range ncStages {
@@ -165,7 +165,7 @@ func (f *NonconformityForm) IsConcession() bool     { return f.Decision.Value ==
 func (f *NonconformityForm) Today() time.Time       { return time.Now() }
 func (f *NonconformityForm) DetectedDay() time.Time { return f.Detected.Value }
 
-// BatchSize ogranicza ilość niezgodną do wielkości partii.
+// BatchSize limits the nonconforming quantity to the batch size.
 func (f *NonconformityForm) BatchSize() sform.Decimal {
 	if !f.Batch.Chosen {
 		return sform.NewDecimal(1_000_000, 0)
@@ -178,7 +178,7 @@ func (f *NonconformityForm) People() []sform.Item {
 		{Value: "marek", Caption: "Marek Dąb"}, {Value: "ola", Caption: "Ola Brzoza"}}
 }
 
-// Decisions: przeróbka i złomowanie dotyczą wyrobu, a zwrot tylko dostawy.
+// Decisions: rework and scrapping apply to a product, and return only to a delivery.
 func (f *NonconformityForm) Decisions() []sform.Item {
 	if !f.ConcernsBatch() {
 		return []sform.Item{{Value: "correct", Caption: "Poprawa procesu"}, {Value: "accept", Caption: "Bez dalszych działań"}}
@@ -191,7 +191,7 @@ func (f *NonconformityForm) ActionKinds() []sform.Item {
 	return []sform.Item{{Value: "correction", Caption: "Korekcja"}, {Value: "corrective", Caption: "Korygujące"}}
 }
 
-// SourceChange: decyzja zależy od źródła, więc po jego zmianie trzeba ją podjąć od nowa.
+// SourceChange: the decision depends on the source, so after the source changes it must be made again.
 func (f *NonconformityForm) SourceChange() { f.Decision.Value = "" }
 
 func (f *NonconformityForm) ActionNew(row int) {
@@ -200,7 +200,7 @@ func (f *NonconformityForm) ActionNew(row int) {
 
 func (f *NonconformityForm) ActionDelete(row int) { f.Actions.Remove(row) }
 
-// missing to reguły między polami, których plik formularza nie opisuje; pusty tekst znaczy, że można iść dalej.
+// missing is the rules between fields that the form file does not describe; an empty text means one may go on.
 func (f *NonconformityForm) missing() string {
 	corrective, open := false, 0
 	for _, a := range f.Actions.Rows {
@@ -222,13 +222,13 @@ func (f *NonconformityForm) say(tone, text string) {
 	f.statusTone, f.Status.Text, f.Status.Visible = tone, text, true
 }
 
-// SaveClick zapisuje szkic: pola wymagane mogą być jeszcze puste.
+// SaveClick saves a draft: required fields may still be empty.
 func (f *NonconformityForm) SaveClick() {
 	f.record("Zapis szkicu", "", "")
 	f.say("success", "Zapisano szkic ("+time.Now().Format("15:04:05")+").")
 }
 
-// NextClick działa dopiero wtedy, gdy pola widoczne na tym etapie zgadzają się z plikiem formularza.
+// NextClick works only when the fields visible at this stage agree with the form file.
 func (f *NonconformityForm) NextClick() {
 	f.Status.Visible = false
 	if text := f.missing(); text != "" {
@@ -251,7 +251,7 @@ func (f *NonconformityForm) NextClick() {
 	}
 }
 
-// ApprovalSign: podpisuje osoba, która poda hasło.
+// ApprovalSign: the person who enters the password signs.
 func (f *NonconformityForm) ApprovalSign() {
 	sign := &ApprovalForm{title: "Zatwierdzenie decyzji", check: checkPassword}
 	if approve(&f.Window, sign, "Decyzja: "+f.decisionName()+".") {

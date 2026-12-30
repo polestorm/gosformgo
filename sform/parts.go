@@ -7,12 +7,12 @@ import (
 	"strings"
 )
 
-// Części wspólne elementów, które pokazują listę od programu i wołają własne zdarzenia (powiązania, wskaźniki,
-// uwagi): obudowa z tytułem, napis pustej listy, przycisk zdarzenia elementu (data-sf-act) i wywołanie
-// procedury z atrybutu. Każdy następny taki element składa się z tych samych części.
+// Common parts of elements that show a list from the program and call their own events (links, indicators,
+// remarks): a casing with a title, the empty-list caption, the element's event button (data-sf-act) and the call of
+// the procedure from the attribute. Every further such element is made of the same parts.
 
-// of to wartość kontrolki n w oknie, a w podglądzie bez programu pusta wartość tego typu (nigdy nil), więc
-// rysowanie i tekst nie muszą sprawdzać, czy okno ma program.
+// of is the value of control n in the window, and in a preview without a program an empty value of this type (never
+// nil), so drawing and text need not check whether the window has a program.
 func of[T any](st state, n *Node) *T {
 	if rt, ok := st.(*Runtime); ok {
 		return rt.bound[n.Key].ext.(*T)
@@ -20,8 +20,8 @@ func of[T any](st state, n *Node) *T {
 	return new(T)
 }
 
-// boundField daje pole programu jako B (wskaźnik na pole albo interfejs elementu z wierszami); pole, którego nie
-// ma albo którego nie da się wskazać, daje false.
+// boundField gives the program field as B (a pointer to the field or the interface of an element with rows); a field
+// that does not exist or cannot be pointed to gives false.
 func boundField[B any](field reflect.Value) (B, bool) {
 	var zero B
 	if !field.IsValid() || !field.CanAddr() {
@@ -31,31 +31,33 @@ func boundField[B any](field reflect.Value) (B, bool) {
 	return b, ok
 }
 
-// missingField to komunikat dla programisty o polu elementu z wierszami, którego brak albo ma zły typ wiersza:
-// jeden kształt dla tabeli, listy z wyszukiwaniem, kalendarza, drzewa i wykresu; has mówi, czego wymaga R.
+// missingField is the message for the programmer about a field of an element with rows that is missing or has a wrong
+// row type: one shape for the grid, the list with search, the calendar, the tree and the chart; has says what R requires.
 func missingField(name, goType, has string) string {
 	return "missing field: " + name + " sform." + goType + ", where the struct R has " + has
 }
 
-// clickable czyta widoczność i dostępność elementu i zapisuje w obrazie strony, czy wolno przyjąć jego zdarzenia:
-// tylko gdy był pokazany, widoczny i dostępny. Każdy element ze zdarzeniami rysuje się przez to miejsce (albo przez
-// partOpen), żeby to, co strona może kliknąć, zgadzało się z tym, co narysowano.
+// clickable reads the visibility and availability of an element and records in the page snapshot whether its events
+// may be accepted: only when it was shown, visible and available. Every element with events is drawn through this
+// place (or through partOpen), so that what the page can click agrees with what was drawn.
 func (r *renderer) clickable(n *Node, c ctx) (visible, enabled bool) {
 	visible, enabled = r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
 	r.snap.clickable[n.Key] = c.shown && visible && enabled
 	return visible, enabled
 }
 
-// partOpen otwiera obudowę elementu z tytułem z caption (albo nazwą dla czytnika z komunikatu aria) i mówi, czy
-// element jest dostępny. Zdarzenia elementu przyjmuje rdzeń tylko wtedy, gdy element był widoczny i dostępny.
+// partOpen opens the casing of an element with the title from caption (or a name for the reader from the aria
+// message) and tells whether the element is available. The core accepts the element's events only when the element
+// was visible and available.
 func (r *renderer) partOpen(n *Node, c ctx, class, aria string) bool {
 	_, enabled := r.clickable(n, c)
 	r.partBox(n, class, r.id(n), r.message(aria))
 	return enabled
 }
 
-// partBox otwiera obudowę elementu bez własnych zdarzeń (role="group") z tytułem z caption, a bez niego z nazwą
-// dla czytnika aria; id może być puste, gdy identyfikator nosi lista w środku. Mówi, czy jest tytuł.
+// partBox opens the casing of an element without its own events (role="group") with the title from caption, and
+// without it with an aria name for the reader; id may be empty when the list inside carries the identifier. It tells
+// whether there is a title.
 func (r *renderer) partBox(n *Node, class, id, aria string, extra ...attr) bool {
 	label, hasLabel := r.st.textProp(n, "caption")
 	attrs := append([]attr{a("class", class), opt("id", id), a("data-sf-node", n.Key), on("hidden", !r.st.boolProp(n, "visible", true)),
@@ -67,25 +69,26 @@ func (r *renderer) partBox(n *Node, class, id, aria string, extra ...attr) bool 
 	return hasLabel
 }
 
-// partLabel pisze tytuł elementu, na który wskazuje aria-labelledby obudowy albo listy.
+// partLabel writes the element title that aria-labelledby of the casing or of the list points to.
 func (r *renderer) partLabel(n *Node, label string) {
 	r.tag("div", a("class", "sf-part-label"), a("id", r.id(n)+"-label"))
 	r.esc(label)
 	r.end("div")
 }
 
-// partNone pisze napis pustej listy.
+// partNone writes the empty-list caption.
 func (r *renderer) partNone(class, msg string) {
 	r.tag("div", a("class", class))
 	r.esc(r.message(msg))
 	r.end("div")
 }
 
-// Protokół „collect”: element z kilku pól nosi w data-sf-text stan jako JSON, strona przysyła ten sam kształt
-// z wpisanymi zmianami (data-sf-collect składa go z pól data-sf-part; bez niego składa go skrypt elementu).
-// Obie strony kontraktu stoją tutaj: sentOpen przy rysowaniu, decodeSent przy odbiorze.
+// The "collect" protocol: an element made of several fields carries its state as JSON in data-sf-text, the page sends
+// back the same shape with the typed changes (data-sf-collect assembles it from the data-sf-part fields; without it the
+// element's script assembles it). Both sides of the contract stand here: sentOpen when drawing, decodeSent when
+// receiving.
 
-// sentOpen otwiera obudowę elementu z kilku pól ze stanem sent w data-sf-text.
+// sentOpen opens the casing of an element made of several fields with the sent state in data-sf-text.
 func (r *renderer) sentOpen(class string, ct control, sent any, collect bool) {
 	text, _ := json.Marshal(sent)
 	r.tag("div", a("class", class), a("id", ct.id), a("role", "group"), when(ct.aria == "", a("aria-labelledby", ct.id+"-label")),
@@ -93,8 +96,8 @@ func (r *renderer) sentOpen(class string, ct control, sent any, collect bool) {
 	r.b.WriteString("\n")
 }
 
-// decodeSent czyta stan przysłany przez stronę w kształcie z sentOpen; tylko od elementu, który narysowano jako
-// edytowalny. Inny kształt albo element tylko do odczytu daje false.
+// decodeSent reads the state sent by the page in the shape from sentOpen; only from an element drawn as
+// editable. Another shape or a read-only element gives false.
 func decodeSent[T any](values map[string]any, n *Node, seen *snapshot) (sent T, ok bool) {
 	raw, ok := values[n.Key].(string)
 	if !ok || !seen.editable[n.Key] || json.Unmarshal([]byte(raw), &sent) != nil {
@@ -103,8 +106,8 @@ func decodeSent[T any](values map[string]any, n *Node, seen *snapshot) (sent T, 
 	return sent, true
 }
 
-// messageRow to wiersz tabeli z jednym komunikatem na całą szerokość, zamiast wierszy danych: brak wierszy
-// (sf-empty) albo błąd źródła (sf-error, ogłaszany czytnikom ekranu jako alert).
+// messageRow is a table row with one message across the whole width, instead of data rows: no rows
+// (sf-empty) or a source error (sf-error, announced to screen readers as an alert).
 func (r *renderer) messageRow(class string, span int, text string) {
 	r.tag("tr")
 	if class == "sf-error" {
@@ -116,7 +119,7 @@ func (r *renderer) messageRow(class string, span int, text string) {
 	r.b.WriteString("</td></tr>\n")
 }
 
-// actButton to przycisk, który woła zdarzenie elementu n z treścią arg.
+// actButton is a button that calls the event of element n with the content arg.
 func (r *renderer) actButton(n *Node, class, arg, icon, text string, enabled bool) {
 	r.tag("button", a("type", "button"), a("class", class), a("data-sf-act", n.Key), a("data-sf-arg", arg), on("disabled", !enabled))
 	r.icon(icon)
@@ -124,7 +127,7 @@ func (r *renderer) actButton(n *Node, class, arg, icon, text string, enabled boo
 	r.end("button")
 }
 
-// callOn woła procedurę z atrybutu zdarzenia, gdy plik ją podaje.
+// callOn calls the procedure from the event attribute, when the file gives one.
 func callOn(rt *Runtime, n *Node, attr string) bool {
 	h, ok := n.attrs[attr]
 	if ok {
@@ -133,7 +136,7 @@ func callOn(rt *Runtime, n *Node, attr string) bool {
 	return ok
 }
 
-// actArg rozdziela treść zdarzenia elementu: "open:3" daje "open" i 3; indeks spoza [0, count) daje -1.
+// actArg splits the content of an element event: "open:3" gives "open" and 3; an index outside [0, count) gives -1.
 func actArg(arg string, count int) (string, int) {
 	verb, rest, _ := strings.Cut(arg, ":")
 	if i, ok := eventIndex(rest, count); ok {
@@ -142,9 +145,9 @@ func actArg(arg string, count int) (string, int) {
 	return verb, -1
 }
 
-// eventIndex czyta numer pozycji przysłany przez stronę: same cyfry (bez znaku, spacji i „+”, które przepuszcza
-// strconv.Atoi) i tylko z [0, count). Strona wybiera wyłącznie spośród pozycji, które program jej pokazał,
-// więc każde zdarzenie elementu z numerem wiersza, pliku albo zapisu czyta go tędy.
+// eventIndex reads the position index sent by the page: digits only (without a sign, a space and "+", which
+// strconv.Atoi lets through) and only from [0, count). The page chooses only among the positions the program showed
+// it, so every element event with a row, file or record index reads it this way.
 func eventIndex(s string, count int) (int, bool) {
 	if s == "" {
 		return 0, false

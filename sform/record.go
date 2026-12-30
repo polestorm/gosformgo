@@ -6,9 +6,9 @@ import (
 	"slices"
 )
 
-// Wspólne dla elementów, które pokazują zapisy programu według kolumn z pliku (drzewo, plan miesiąca).
+// Shared by elements that show the program's records by the columns from the file (tree, month plan).
 
-// columnNames to pola, których kolumny elementu o tej nazwie wymagają od zapisu.
+// columnNames are the fields that the columns of the element with this name require from a record.
 func columnNames(c Contract, name string) []string {
 	var out []string
 	for _, t := range c.Grids {
@@ -21,7 +21,7 @@ func columnNames(c Contract, name string) []string {
 	return out
 }
 
-// showsFields mówi, czy zapis jest strukturą i ma wszystkie te pola, a każde da się pokazać.
+// showsFields reports whether the record is a struct and has all these fields, and each of them can be shown.
 func showsFields(rec reflect.Type, want []string) bool {
 	if rec.Kind() != reflect.Struct {
 		return false
@@ -38,7 +38,7 @@ func showsFields(rec reflect.Type, want []string) bool {
 	return true
 }
 
-// taggedField to numer eksportowanego pola ze znacznikiem `sform:"tag"` albo -1.
+// taggedField is the index of the exported field with the tag `sform:"tag"`, or -1.
 func taggedField(rec reflect.Type, tag string) int {
 	for i := range rec.NumField() {
 		if f := rec.Field(i); f.IsExported() && f.Tag.Get("sform") == tag {
@@ -48,8 +48,8 @@ func taggedField(rec reflect.Type, tag string) int {
 	return -1
 }
 
-// recordFields to pola kolumn z pliku; bez kolumn pierwsze pole zapisu, które da się pokazać i nie jest
-// polem służbowym (klucz, data), a gdy takiego nie ma, pierwsze służbowe.
+// recordFields are the fields of the columns from the file; without columns, the first field of the record that can
+// be shown and is not a service field (key, date), and when there is none, the first service field.
 func recordFields(n *Node, rec reflect.Type, service ...int) []string {
 	var out []string
 	for _, col := range n.Children {
@@ -66,7 +66,7 @@ func recordFields(n *Node, rec reflect.Type, service ...int) []string {
 	return []string{rec.Field(service[0]).Name}
 }
 
-// recordText to tekst zapisu w komórce: metoda String() albo pole ze znacznikiem `sform:"text"`.
+// recordText is the text of a record in a cell: the String() method or the field with the tag `sform:"text"`.
 func recordText(v reflect.Value) (string, bool) {
 	if s, ok := v.Interface().(fmt.Stringer); ok {
 		return s.String(), true

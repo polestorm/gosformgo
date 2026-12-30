@@ -1,117 +1,134 @@
-# 0056 Kontrolki dla QMS.Studio: najpierw te, które wynikają wprost z normy (rozeznanie)
+# 0056 Controls for QMS.Studio: first those that follow directly from the standard (survey)
 
-Status: **rozeznanie, kroki 1–9 wdrożone do zatwierdzenia** · 2026-12-21 (prośba Michała w sesji SFORM). Wszystkie
-punkty to **[P]**, dopóki Michał nie zatwierdzi przykładów. Nazwy elementów są robocze i nazywają znaczenie, nie wygląd (ADR 0002).
+Status: **survey, steps 1–9 implemented for approval** · 2026-12-21 (Michał's request in the SFORM session). All
+points are **[P]** until Michał approves the examples. Element names are working names and name the meaning, not the
+look (ADR 0002).
 
-## Kontekst
+## Context
 
-Michał (2026-12-21): „Zaproponuj kontrolki, które przydałyby się, gdybyśmy projektowali QMS.Studio”, a potem:
-zapisać w ADR część „Najpierw: wynikają wprost z normy”. Źródła: `QMS.Studio/README.md` (QMS według ISO 13485
-i MDR), `docs/scope-modules.md` (moduły DOC, ORG, TRN, EQP, VAL, SUP, PRD, NC, CMP, CAPA, CHG, AUD, MRV, RSK, RPT,
-CFG) i `docs/building-blocks.md` (goauditgo, gosigngo, goworkflowgo, godiffgo, goformgo, gochartgo, gobarcodego).
+Michał (2026-12-21): „Zaproponuj kontrolki, które przydałyby się, gdybyśmy projektowali QMS.Studio” ("Propose
+controls that would be useful if we were designing QMS.Studio"), and then: write down in an ADR the part „Najpierw:
+wynikają wprost z normy” ("First: they follow directly from the standard"). Sources: `QMS.Studio/README.md` (QMS
+according to ISO 13485 and MDR), `docs/scope-modules.md` (modules DOC, ORG, TRN, EQP, VAL, SUP, PRD, NC, CMP, CAPA,
+CHG, AUD, MRV, RSK, RPT, CFG) and `docs/building-blocks.md` (goauditgo, gosigngo, goworkflowgo, godiffgo, goformgo,
+gochartgo, gobarcodego).
 
-sform ma już sporo pod jakość: `<history>` (zmiany z wartością przed i po) i `<signature>` (ADR 0030), `<matrix>`
-(ADR 0031), `<stages>` (ADR 0028), `<checklist>` (ADR 0029), `<viewer>` (ADR 0032), pytania z powodem (`Ask`,
-ADR 0011), `<calendar>` (ADR 0016) i `<grid>` z filtrami (ADR 0012). Poniżej to, czego brakuje i co pojawia się
-w prawie każdym module, a z obecnych kontrolek nie da się tego dobrze złożyć.
+sform already has quite a lot for quality: `<history>` (changes with the value before and after) and `<signature>`
+(ADR 0030), `<matrix>` (ADR 0031), `<stages>` (ADR 0028), `<checklist>` (ADR 0029), `<viewer>` (ADR 0032), questions
+with a reason (`Ask`, ADR 0011), `<calendar>` (ADR 0016) and `<grid>` with filters (ADR 0012). Below is what is
+missing and appears in almost every module, and cannot be put together well from the existing controls.
 
-## Najpierw: wynikają wprost z normy
+## First: they follow directly from the standard
 
-1. **`<links>` — powiązania zapisów.** Lista zapisów połączonych z bieżącym: rodzaj, numer, tytuł i stan, każdy
-   z odnośnikiem do otwarcia. Dodawanie z rodzajem powiązania („przyczyna”, „działanie”, „zmiana”); zapis
-   do dodania wybiera program (rozstrzygnięcie przy wdrożeniu, niżej). Moduły: NC→CAPA→CHG, CMP→NC, RSK↔CHG, DOC↔TRN; śledzenie według ISO 13485 pkt 4.1.4, 8.3 i 8.5.
-   Dziś każde okno składa to od nowa z tabeli i przycisków.
-2. **`<lifecycle>` — obieg zapisu.** Bieżący stan, dozwolone przejścia jako przyciski („Do zatwierdzenia”,
-   „Zamknij”) i pod spodem kto, kiedy i z jakim powodem zmienił stan. Przejścia podaje program (np. z goworkflowgo);
-   kontrolka nie zna reguł obiegu, tylko je pokazuje. Łączy w jedno to, co dziś rozkłada się na `<stages>`
-   (tylko pokazuje etap), `confirm` i `<history>`.
-3. **`<measurements>` — tabela pomiarów z granicami.** Wiersz to cecha, wartość nominalna, granice, jednostka
-   i wynik; ocena „w granicach” albo „poza” liczy się sama, z tonem i komunikatem przy komórce. Moduły: przyjęcie
-   dostawy (SUP, 7.4.3), kontrola w produkcji (PRD, 8.2.6), wzorcowanie (EQP, 7.6). goformgo w `building-blocks.md`
-   ma to jako osobny typ pola („tabela pomiarów”).
-4. **`<diff>` — różnice dwóch wersji.** Tekst (Markdown dokumentu) albo pola zapisu: wstawione i usunięte
-   fragmenty, w wierszu albo obok siebie. Moduły: DOC (4.2.4, identyfikacja zmian w dokumencie), CHG, przegląd przed
-   zatwierdzeniem. Różnice liczy program (godiffgo), kontrolka je pokazuje, jak `App.Markdown` przy notatce.
-5. **Termin na dacie.** Data z tym, ile zostało („za 3 dni”, „po terminie 12 dni”), i tonem: ostrzeżenie przed
-   terminem, błąd po nim. Moduły: przegląd okresowy dokumentu, wzorcowanie, ważność szkolenia, termin CAPA.
-   Pewnie wystarczy atrybut na `<date>` i na kolumnie tabeli (np. `due="14"`: ostrzeżenie na 14 dni przed) zamiast
-   nowego elementu.
+1. **`<links>` — links between records.** A list of records linked to the current one: kind, number, title and
+   state, each with a link to open it. Adding with a kind of link („przyczyna” – "cause", „działanie” – "action",
+   „zmiana” – "change"); the program chooses the record to add (resolved during implementation, below). Modules:
+   NC→CAPA→CHG, CMP→NC, RSK↔CHG, DOC↔TRN; traceability according to ISO 13485 clauses 4.1.4, 8.3 and 8.5.
+   Today every window builds this anew from a grid and buttons.
+2. **`<lifecycle>` — the record's workflow.** The current state, the allowed transitions as buttons („Do
+   zatwierdzenia” – "For approval", „Zamknij” – "Close") and below them who changed the state, when and for what
+   reason. The program gives the transitions (e.g. from goworkflowgo); the control does not know the workflow rules,
+   it only shows them. It joins into one what today is spread over `<stages>` (only shows the stage), `confirm` and
+   `<history>`.
+3. **`<measurements>` — a measurement table with limits.** A row is a characteristic, nominal value, limits, unit and
+   result; the assessment "within limits" or "outside" is computed by itself, with a tone and a message at the cell.
+   Modules: goods receipt (SUP, 7.4.3), in-production inspection (PRD, 8.2.6), calibration (EQP, 7.6). goformgo in
+   `building-blocks.md` has this as a separate field type („tabela pomiarów” – "measurement table").
+4. **`<diff>` — differences between two versions.** Text (a document's Markdown) or record fields: inserted and
+   deleted fragments, inline or side by side. Modules: DOC (4.2.4, identification of changes in a document), CHG,
+   review before approval. The program computes the differences (godiffgo), the control shows them, like
+   `App.Markdown` for a note.
+5. **Due date on a date.** A date with how much time is left („za 3 dni” – "in 3 days", „po terminie 12 dni” – "12
+   days overdue") and a tone: a warning before the due date, an error after it. Modules: periodic document review,
+   calibration, training validity, CAPA due date. An attribute on `<date>` and on a grid column (e.g. `due="14"`: a
+   warning 14 days before) will probably be enough instead of a new element.
 
-Te pięć warto zrobić pierwsze: pojawiają się w większości modułów QMS i wynikają z wymagań normy (śledzenie,
-nadzór nad zmianami, kryteria przyjęcia, identyfikacja zmian, terminy).
+These five are worth doing first: they appear in most QMS modules and follow from the requirements of the standard
+(traceability, change control, acceptance criteria, identification of changes, due dates).
 
-## Plan wdrożenia (2026-12-21)
+## Implementation plan (2026-12-21)
 
-Michał (2026-12-21): „opracuj plan wdrożenia kilku pierwszych, wdroż i daj mi do zatwierdzenia w przykładach”.
-Kolejność od najmniejszego do największego; każdy krok kończy się przykładem na `/play/` w grupie „QMS: do
-zatwierdzenia” (pliki `cmd/sformdemo/gallery/qms-*.sform.xml`), testem z wymaganiem i wzorcem tekstowym.
+Michał (2026-12-21): „opracuj plan wdrożenia kilku pierwszych, wdroż i daj mi do zatwierdzenia w przykładach”
+("work out an implementation plan for the first few, implement them and give them to me for approval in examples").
+Order from smallest to largest; each step ends with an example on `/play/` in the group „QMS: do zatwierdzenia”
+("QMS: for approval") (files `cmd/sformdemo/gallery/qms-*.sform.xml`), a test with a requirement and a text golden
+file.
 
-| Krok | Co | Stan | Wymaganie |
+| Step | What | State | Requirement |
 |---|---|---|---|
-| 1 | termin: atrybut `duedays="N"` na `<date>` (`due.go`) | zrobione, czeka na zatwierdzenie | CTL-060 |
-| 2 | `<links>` (`links.go`) | zrobione, czeka na zatwierdzenie | CTL-061 |
-| 3 | `<lifecycle>` (`lifecycle.go`, etapy wspólne z `<stages>`) | zrobione, czeka na zatwierdzenie | CTL-062 |
-| 4 | `<diff>` (`diff.go`) | zrobione, czeka na zatwierdzenie | CTL-063 |
-| 5 | `<measurements>` (`measurements.go`) | zrobione, czeka na zatwierdzenie | CTL-064 |
-| 6 | `duedays` na kolumnie `type="date"` w `<grid>` (`due.go`, `cellDue`) | zrobione, czeka na zatwierdzenie | CTL-060 |
-| 7 | `<tiles>`, wskaźniki (`tiles.go`) | zrobione, czeka na zatwierdzenie | CTL-065 |
-| 8 | `<comments>`, uwagi przeglądających (`comments.go`) | zrobione, czeka na zatwierdzenie | CTL-066 |
-| 9 | `<causes>`, 5 × dlaczego (`causes.go`) | zrobione, czeka na zatwierdzenie; Ishikawa później | CTL-067 |
+| 1 | due date: attribute `duedays="N"` on `<date>` (`due.go`) | done, awaiting approval | CTL-060 |
+| 2 | `<links>` (`links.go`) | done, awaiting approval | CTL-061 |
+| 3 | `<lifecycle>` (`lifecycle.go`, stages shared with `<stages>`) | done, awaiting approval | CTL-062 |
+| 4 | `<diff>` (`diff.go`) | done, awaiting approval | CTL-063 |
+| 5 | `<measurements>` (`measurements.go`) | done, awaiting approval | CTL-064 |
+| 6 | `duedays` on a `type="date"` column in `<grid>` (`due.go`, `cellDue`) | done, awaiting approval | CTL-060 |
+| 7 | `<tiles>`, indicators (`tiles.go`) | done, awaiting approval | CTL-065 |
+| 8 | `<comments>`, reviewers' remarks (`comments.go`) | done, awaiting approval | CTL-066 |
+| 9 | `<causes>`, 5 × why (`causes.go`) | done, awaiting approval; Ishikawa later | CTL-067 |
 
-Rozstrzygnięcia przyjęte przy wdrożeniu (**[P]**, do zatwierdzenia razem z przykładami):
+Resolutions adopted during implementation (**[P]**, for approval together with the examples):
 
-- **Termin** to atrybut, nie element: `duedays="N"` (dni ostrzeżenia, 0 = tylko po terminie; do 2026-12-21 `due="N"`, przemianowany decyzją Michała [U], bo z samego `due` nie widać, że jednostką są dni; `due="7d"` odrzucone: osobna mała składnia, a okna ostrzeżeń w QMS liczy się w dniach). Napis stoi za polem jak
-  jednostka i czytnik czyta go razem z polem; ton: zwykły, ostrzeżenie w oknie N dni (także „dziś”), błąd po
-  terminie. Nie idzie z `as="time"` ani z `precision`. Dzień liczy zegar biblioteki, więc podgląd w testach jest
-  stały, a w demo przykład „starzeje się” z dniami.
-- **`<links>`** dostaje listę od programu (`Links.Items`: rodzaj, numer, tytuł, stan, ton). Otwarcie zapisu woła
-  `onopen` z pozycją zapisu na liście w `Links.Chosen` (indeks w `Links.Items` od 0; numer zapisu to
-  `Items[Chosen].Number`; bez numeru wiersza w procedurze, żeby nie wiązać elementu z zasięgiem
-  wiersza tabeli); „Dodaj powiązanie” woła `onadd`, a wybór zapisu robi program (okno, lista wyboru).
-- **`<lifecycle>`**: etapy z pliku (`<item>`) albo od programu (`source`), bieżący w `Lifecycle.State`, przejścia
-  dozwolone teraz w `Lifecycle.Moves`. Kliknięcie przejścia, którego program nie dopuszcza, nic nie robi. Powód
-  zmiany i wpis do historii robi program (`Window.Ask`, `<history>`); w przykładzie historia stoi pod obiegiem.
-  Odpowiedź na pytanie otwarte nr 1: przejścia daje program, jak `Moves`, a nie usługa wołana przez bibliotekę.
-- **`<diff>`** liczy różnice w bibliotece (najdłuższy wspólny podciąg słów, przy iloczynie długości ponad
-  4 mln wiersz po wierszu, a dalej cały tekst jako zamiana), zamiast wołać godiffgo: biblioteka nie ma
-  zależności (K8). `as="inline"` albo `as="split"`.
-- **`<measurements>`** to osobny element, nie opcja `<grid>`: wiersze (cecha, nominał, granice, jednostka) daje
-  program, wynik wpisuje użytkownik, ocenę liczy biblioteka na serwerze po każdej zmianie (jedno miejsce reguły,
-  bez kopii w JavaScripcie). Wynik poza granicami nie jest błędem pola, tylko zapisem niezgodności
-  (`Measurements.Out`); błędem jest wpis, który nie jest liczbą, a przy `required` brak wyniku (wytyka przycisk
-  domyślny, jak `<checklist>`). Pola zbiera wspólne `data-sf-collect`/`data-sf-part` w `sform.js`.
-- **Termin w kolumnie** tabeli: `duedays` na kolumnie `type="date"`, napis w komórce za datą, ta sama funkcja co
-  w polu (`dueText`).
-- **`<tiles>`**: wartość przychodzi od programu już jako tekst (program wie, jak ją zaokrąglić i czy to procent),
-  ton i kierunek zmiany (`up`, `down`) też; kliknięcie woła `onopen` z pozycją kafelka w `Tiles.Chosen` (indeks w `Tiles.Items` od 0).
-- **`<comments>`**: szkic nowej uwagi w `Comments.Draft`; „Dodaj uwagę” woła `onadd` tylko z niepustym szkicem,
-  zapis uwagi (autor, czas) robi program. „Oznacz jako załatwioną” woła `onresolve` z pozycją uwagi w `Comments.Chosen` (indeks od 0).
-  Odpowiedzi na uwagi (wątki) na razie nie ma.
-- **`<causes>`** to tylko 5 × dlaczego: problem od programu, kolejne pytanie po odpowiedzi, `steps` od 2 do 20,
-  ostatnia odpowiedź to przyczyna źródłowa (`Causes.Root`). Diagram Ishikawy (przyczyny w kategoriach) to osobny
-  element, gdy będzie potrzebny. Znane: po odpowiedzi i Tab nowe pole pojawia się, ale kursor nie trafia do niego.
-- **DRY**: obudowa z tytułem, napis pustej listy, przycisk zdarzenia elementu i wywołanie procedury z atrybutu są
-  w `parts.go` (`partOpen`, `partNone`, `actButton`, `callOn`, `actArg`); `<links>`, `<tiles>` i `<comments>` się
-  na nich składają. Liczenie różnic zostaje w `diff.go`, dopóki nie pojawi się drugi użytkownik poza sform.
-- Przycisk w środku elementu woła zdarzenie elementu przez wspólne `data-sf-act` i `data-sf-arg` w `sform.js`
-  (zamiast osobnego skryptu na każdy element).
+- **Due date** is an attribute, not an element: `duedays="N"` (warning days, 0 = only after the due date; until
+  2026-12-21 `due="N"`, renamed by Michał's decision [U], because `due` alone does not show that the unit is days;
+  `due="7d"` rejected: a separate small syntax, and warning windows in QMS are counted in days). The text stands after
+  the field like a unit and a screen reader reads it together with the field; tone: normal, a warning within the
+  window of N days (also "today"), an error after the due date. It does not go with `as="time"` or with `precision`.
+  The day is counted by the library clock, so the preview in tests is fixed, and in the demo the example "ages" with
+  the days.
+- **`<links>`** gets a list from the program (`Links.Items`: kind, number, title, state, tone). Opening a record calls
+  `onopen` with the record's position in the list in `Links.Chosen` (index in `Links.Items` from 0; the record number
+  is `Items[Chosen].Number`; no row number in the procedure, so as not to tie the element to the scope of a grid
+  row); „Dodaj powiązanie” ("Add link") calls `onadd`, and the program chooses the record (a window, a choice list).
+- **`<lifecycle>`**: stages from the file (`<item>`) or from the program (`source`), the current one in
+  `Lifecycle.State`, transitions allowed now in `Lifecycle.Moves`. Clicking a transition the program does not allow
+  does nothing. The program handles the reason for the change and the history entry (`Window.Ask`, `<history>`); in
+  the example the history stands below the workflow. Answer to open question no. 1: the program gives the
+  transitions, as `Moves`, not a service called by the library.
+- **`<diff>`** computes the differences in the library (longest common subsequence of words; when the product of the
+  lengths exceeds 4 million, line by line, and beyond that the whole text as a replacement), instead of calling
+  godiffgo: the library has no dependencies (K8). `as="inline"` or `as="split"`.
+- **`<measurements>`** is a separate element, not a `<grid>` option: the program gives the rows (characteristic,
+  nominal, limits, unit), the user enters the result, the library computes the assessment on the server after every
+  change (one place for the rule, no copy in JavaScript). A result outside the limits is not a field error but a
+  record of nonconformity (`Measurements.Out`); an error is an entry that is not a number, and with `required` a
+  missing result (pointed out by the default button, like `<checklist>`). The fields are collected by the shared
+  `data-sf-collect`/`data-sf-part` in `sform.js`.
+- **Due date in a grid column**: `duedays` on a `type="date"` column, the text in the cell after the date, the same
+  function as in the field (`dueText`).
+- **`<tiles>`**: the value comes from the program already as text (the program knows how to round it and whether it
+  is a percentage), and so do the tone and the direction of change (`up`, `down`); a click calls `onopen` with the
+  tile's position in `Tiles.Chosen` (index in `Tiles.Items` from 0).
+- **`<comments>`**: the draft of a new remark in `Comments.Draft`; „Dodaj uwagę” ("Add remark") calls `onadd` only
+  with a non-empty draft, the program records the remark (author, time). „Oznacz jako załatwioną” ("Mark as
+  resolved") calls `onresolve` with the remark's position in `Comments.Chosen` (index from 0). There are no replies
+  to remarks (threads) for now.
+- **`<causes>`** is only 5 × why: the problem from the program, the next question after an answer, `steps` from 2 to
+  20, the last answer is the root cause (`Causes.Root`). An Ishikawa diagram (causes in categories) is a separate
+  element, when it is needed. Known: after an answer and Tab a new field appears, but the cursor does not move into
+  it.
+- **DRY**: the box with a title, the empty-list text, the element's event button and the call of the procedure from
+  an attribute are in `parts.go` (`partOpen`, `partNone`, `actButton`, `callOn`, `actArg`); `<links>`, `<tiles>` and
+  `<comments>` are built on them. Computing differences stays in `diff.go` until a second user outside sform appears.
+- A button inside an element calls the element's event through the shared `data-sf-act` and `data-sf-arg` in
+  `sform.js` (instead of a separate script for each element).
 
-## Dalej (z tego samego rozeznania, poza zakresem tego ADR)
+## Further (from the same survey, outside the scope of this ADR)
 
-- Duża wygoda w kilku modułach: macierz kompetencji (osoby × procedury; raczej `<grid>` z kolumnami z danych niż
-  `<matrix>`), plan roczny (`<plan>`: obiekty × miesiące), analiza przyczyn (`<causes>`: 5 × dlaczego, Ishikawa),
-  wskaźniki na pulpicie (`<tiles>`), wykresy i karty kontrolne (`<chart>`, rysunek od programu przez zaczep `App`,
-  gochartgo).
-- Pojedyncze moduły albo atrybut istniejącej kontrolki: uwagi przeglądających (`<comments>`), pole skanera
-  (`<scan>`, UDI i GS1 przez gobarcodego), oznaczenia kopii w `<viewer>` („kopia niekontrolowana”, wersja, data
-  wejścia w życie), potwierdzenie zapoznania się z dokumentem jako znaczenie podpisu w `<signature>`.
-- Macierz kompetencji, plan roczny i wskaźniki potrzebują kolumn albo elementów tworzonych z danych w czasie
-  działania; to ten sam brak w rdzeniu co ramki (ADR 0054, luka A).
+- A great convenience in several modules: a competence matrix (people × procedures; rather a `<grid>` with columns
+  from data than a `<matrix>`), an annual plan (`<plan>`: objects × months), cause analysis (`<causes>`: 5 × why,
+  Ishikawa), dashboard indicators (`<tiles>`), charts and control charts (`<chart>`, the drawing from the program
+  through an `App` hook, gochartgo).
+- Single modules or an attribute of an existing control: reviewers' remarks (`<comments>`), a scanner field
+  (`<scan>`, UDI and GS1 through gobarcodego), copy markings in `<viewer>` („kopia niekontrolowana” – "uncontrolled
+  copy", version, effective date), confirmation of having read a document as a meaning of the signature in
+  `<signature>`.
+- The competence matrix, the annual plan and the indicators need columns or elements created from data at run time;
+  this is the same gap in the core as frames (ADR 0054, gap A).
 
-## Pytania otwarte
+## Open questions
 
-- Czy `<lifecycle>` ma wołać goworkflowgo przez program (jak dziś `App.Markdown`), czy dostawać listę przejść
-  z wartością pola w klamrach?
-- Czy termin to atrybut (`due`) na `<date>` i kolumnie, czy osobny element?
-- Kolejność: zacząć od `<links>` i terminu (małe, w każdym module), czy od `<measurements>` (karta przyjęcia
-  dostawy jako próba, jak karta niezgodności w K9)?
+- Should `<lifecycle>` call goworkflowgo through the program (as `App.Markdown` today), or get the list of
+  transitions with a field value in braces?
+- Is the due date an attribute (`due`) on `<date>` and the column, or a separate element?
+- Order: start with `<links>` and the due date (small, in every module), or with `<measurements>` (a goods receipt
+  card as a trial, like the nonconformity report in K9)?

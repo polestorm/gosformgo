@@ -1,161 +1,181 @@
-# 0035 Odbiorca tekstowy: formularz w znakach ASCII albo Unicode
+# 0035 Text renderer: a form in ASCII or Unicode characters
 
-Status: kierunek przyjęty (Michał, 2026-12-17: „to samo źródło, inne wyjście; obie wersje, ASCII i Unicode”; „układ
-responsywny jak w HTML”), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-17: „to samo źródło, inne wyjście; obie wersje, ASCII i Unicode” – "the
+same source, a different output; both versions, ASCII and Unicode"; „układ responsywny jak w HTML” – "a responsive
+layout as in HTML"), details [P]
 
-## Kontekst
+## Context
 
-Użytkownik końcowy ma móc skopiować formularz albo jego część do schowka jako tekst (mail, zgłoszenie, terminal). Najpierw
-potrzebny jest odbiorca, który rysuje formularz znakami: na razie jako statyczny obraz, bez działania. Format zakłada wymienialnego
-odbiorcę (ADR 0002), więc to drugi odbiorca obok HTML, a nie eksport z HTML.
+The end user must be able to copy a form or a part of it to the clipboard as text (mail, ticket, terminal). First a
+renderer is needed that draws the form with characters: for now as a static picture, without behaviour. The format
+assumes an exchangeable renderer (ADR 0002), so this is a second renderer next to HTML, not an export from HTML.
 
-## Decyzja
+## Decision
 
-1. **[U] Drugi odbiorca z tego samego źródła.** Odbiorca tekstowy pyta o stan tym samym interfejsem co odbiorca HTML (`state`):
-   plik z wartościami od programu daje statyczny obraz, a działające okno (etap 4) obraz tego, co użytkownik wpisał. Wartość,
-   stan i błąd kontrolki zbiera jedna funkcja wspólna dla obu odbiorców.
-2. **[U] Dwa zestawy znaków, jedna tabela.** Kontrolka prosi o znak według znaczenia („pole zaznaczone”, „róg ramki”), a tabela
-   podaje go w ASCII albo w Unicode. Nie ma dwóch odbiorców ani równoległej logiki. „ASCII” dotyczy ramek i znaczników; tekst
-   z formularza i od użytkownika zostaje bez zmian (polskie litery też). Ikony: w ASCII pomijane, w Unicode tylko te, które mają
-   sensowny zamiennik (etap 2).
-3. **[U] Układ responsywny jak strona.** Szerokość to szerokość całego wyniku w znakach (`TextOptions.Width`; gdy jej nie podano,
-   80). Bloki rysuje się od najbardziej wewnętrznych: element dostaje dostępną szerokość i oddaje prostokąt wierszy, a kontener
-   składa prostokąty dzieci pod sobą albo obok siebie. Panele stoją obok siebie, gdy każdy dostanie co najmniej najmniejszą
-   szerokość kolumny (ta sama liczba co w arkuszu: 18rem), inaczej jeden pod drugim; siatka pól ma kolumnę etykiet szerokości
-   najdłuższej etykiety, a przy wąskim wyniku (poniżej 34rem, jak w arkuszu) etykiety idą nad pola. Wiersz (`row`) przenosi
-   komórki, które się nie mieszczą, do następnej linii.
-4. **[P] Przeliczenie rem na znaki:** 1rem to 2 znaki pisma o stałej szerokości (znak ma ok. 0,5–0,6 em). Liczby układu, które
-   zna arkusz, są zapisane raz w Go (`layout.go`), a test pilnuje, że arkusz ma te same.
-5. **[P] Rdzeń nie zna elementów** (`text.go`, jak `html.go`; `TestCoreNamesNoElement`). Element rysuje się sam przez zaczep
-   `text`; kontrolka z wartością daje tylko zaczep `textInput` (samo pole), a etykietę, podpowiedź i błąd dokłada rdzeń, jak
-   w HTML. Element bez zaczepu: kontener rysuje dzieci pod sobą, kontrolka pokazuje wartość jako tekst w ramce pola (etap 1);
-   od etapu 2 test wymaga zaczepu od każdego elementu.
-6. **[P] Znaki** (ASCII / Unicode):
+1. **[U] A second renderer from the same source.** The text renderer asks for state through the same interface as the
+   HTML renderer (`state`): a file with values from the program gives a static picture, and a working window (stage 4)
+   a picture of what the user typed. The value, state and error of a control are collected by one function shared by
+   both renderers.
+2. **[U] Two character sets, one table.** A control asks for a character by meaning ("checked box", "frame corner"),
+   and the table gives it in ASCII or in Unicode. There are no two renderers and no parallel logic. "ASCII" applies to
+   frames and markers; text from the form and from the user stays unchanged (Polish letters too). Icons: skipped in
+   ASCII, in Unicode only those that have a sensible substitute (stage 2).
+3. **[U] A responsive layout like the page.** The width is the width of the whole output in characters
+   (`TextOptions.Width`; when not given, 80). Blocks are drawn from the innermost: an element gets the available width
+   and returns a rectangle of lines, and a container composes the children's rectangles below or beside each other.
+   Panels stand side by side when each gets at least the minimum column width (the same number as in the stylesheet:
+   18rem), otherwise one under another; a field grid has a label column as wide as the longest label, and with a narrow
+   output (below 34rem, as in the stylesheet) labels go above the fields. A row (`row`) moves cells that do not fit to
+   the next line.
+4. **[P] Converting rem to characters:** 1rem is 2 characters of a monospaced font (a character is about 0.5–0.6 em).
+   The layout numbers that the stylesheet knows are written once in Go (`layout.go`), and a test checks that the
+   stylesheet has the same ones.
+5. **[P] The core does not know elements** (`text.go`, like `html.go`; `TestCoreNamesNoElement`). An element draws
+   itself through the hook `text`; a control with a value provides only the hook `textInput` (the field itself), and
+   the core adds the label, hint and error, as in HTML. An element without a hook: a container draws its children one
+   under another, a control shows its value as text in a field frame (stage 1); from stage 2 the test requires a hook
+   from every element.
+6. **[P] Characters** (ASCII / Unicode):
 
-   | Znaczenie | ASCII | Unicode |
+   | Meaning | ASCII | Unicode |
    |---|---|---|
-   | pole tekstowe | `[Kaniula 18G_______]`, puste `[__________]` | `▕Kaniula 18G       ▏` |
-   | liczba | `[_______120] szt.` (do prawej) | `▕       120▏ szt.` |
-   | lista rozwijana | `[Wyrób      v]` | `▕Wyrób      ▾▏` |
-   | wybór jednego | `(*) Mała  ( ) Duża` | `◉ Mała  ○ Duża` |
-   | pole wyboru | `[x] Pilne`, `[ ] Pilne` | `☑ Pilne`, `☐ Pilne` |
-   | suwak | `0 |----O-----| 10  4` | `0 ├────●─────┤ 10  4` |
-   | przycisk | `[ Zamknij ]`, domyślny `[[ Zapisz ]]` | `⟨ Zamknij ⟩`, domyślny `⟪ Zapisz ⟫` |
-   | ramka grupy | `+- Partia ----+` | `┌─ Partia ────┐` |
-   | błąd, wymagane | `! Wypełnij to pole`, `Nazwa *` | `⚠ Wypełnij to pole`, `Nazwa *` |
+   | text field | `[Kaniula 18G_______]`, empty `[__________]` | `▕Kaniula 18G       ▏` |
+   | number | `[_______120] szt.` (right-aligned) | `▕       120▏ szt.` |
+   | drop-down list | `[Wyrób      v]` | `▕Wyrób      ▾▏` |
+   | single choice | `(*) Mała  ( ) Duża` | `◉ Mała  ○ Duża` |
+   | checkbox | `[x] Pilne`, `[ ] Pilne` | `☑ Pilne`, `☐ Pilne` |
+   | slider | `0 |----O-----| 10  4` | `0 ├────●─────┤ 10  4` |
+   | button | `[ Zamknij ]`, default `[[ Zapisz ]]` | `⟨ Zamknij ⟩`, default `⟪ Zapisz ⟫` |
+   | group frame | `+- Partia ----+` | `┌─ Partia ────┐` |
+   | error, required | `! Wypełnij to pole`, `Nazwa *` | `⚠ Wypełnij to pole`, `Nazwa *` |
 
-7. **[P] Stany bez koloru.** Tylko do odczytu: sama wartość, bez ramki pola (stan jest po to, żeby czytać). Wyłączone: ramka
-   z kropek w ASCII (`[nieaktywne........]`, `[. Zapisz .]`) i przerywana w Unicode (`┆nieaktywne┆`,
-   `┆ Zapisz ┆`). Pola wyboru i wyboru jednego wyłączone: `{x}`, `{ }`, `{*}` w ASCII oraz `⊠`, `⬚`, `◎`, `◌` w Unicode;
-   „tylko do odczytu” wygląda przy nich jak wyłączone, tak jak na stronie. **[U] Kontener** wyłączony albo tylko do odczytu
-   (własnym atrybutem albo przez kontener wyżej) ma ramkę przerywaną (`┄ ┆`, w ASCII kropki `.` i `:`) i znacznik stanu po prawej
-   w górnej krawędzi, naprzeciw podpisu: `[off]` albo `[RO]`; wyłączenie wygrywa (Michał, 2026-12-17). Zwinięta grupa ma znacznik
-   za podpisem. Kolory ANSI tylko
-   jako opcja polecenia w terminalu (etap 3), nigdy w schowku ani w pliku: to sekwencje sterujące, które poza terminalem są
-   śmieciami w tekście.
-8. **[U] Jeden tryb: kształt jak przy pustym formularzu, przypisy pod nim** (Michał, 2026-12-17; zastępuje dwa tryby „kształt”
-   i „całość”). Wpisany tekst nie powiększa formularza. Wartość, która nie mieści się w polu (także w polu na kilka wierszy
-   i w polu tylko do odczytu), kończy się wielokropkiem z numerem (`...[1]`, w Unicode `…[1]`), a pełny tekst stoi pod formularzem:
-   `[1] Zamówienie > Dodatkowe > Uwagi:` i niżej wartość w cudzysłowie, z wcięciem i z podziałem wierszy z pola. Ścieżka to
-   podpisy widoczne dla użytkownika (tytuł formularza, podpisy kontenerów, etykieta pola; kontener bez podpisu pominięty, pole
-   bez etykiety nazwą), wersja „a” (Michał, 2026-12-17: „napisy zrozumiałe”). Przypis dostają tylko wartości (od użytkownika albo
-   programu), nie hasło; podpisy i etykiety z pliku są ucinane bez przypisu (ucięcie zbyt długich etykiet: odłożone).
-9. **[P] Statyczny obraz pokazuje otwartą zakładkę** i zwinięte grupy jako sam nagłówek; kopia całego formularza bierze wszystkie
-   zakładki po kolei (etap 2 i 4).
-10. **[P] Kopiowanie** (etap 4): atrybut `copyable="true"` na `form`, `group` i `tab`, niedziedziczony. Ikona stoi po prawej
-    w górnej ramce grupy (naprzeciw tytułu), a dla formularza w nagłówku okna. Tekst składa serwer z bieżącymi wartościami
-    strony; strona oddaje go do schowka jeszcze w kliknięciu (`ClipboardItem` z obietnicą), a bez dostępu do schowka (zwykłe
-    `http` spoza tego komputera) pokazuje tekst zaznaczony do skopiowania. Szerokość kopii to szerokość bloku na ekranie
-    przeliczona na znaki, najwyżej 120.
+7. **[P] States without colour.** Read-only: the value alone, without the field frame (the state exists for reading).
+   Disabled: a frame of dots in ASCII (`[nieaktywne........]`, `[. Zapisz .]`) and a dashed one in Unicode
+   (`┆nieaktywne┆`, `┆ Zapisz ┆`). Disabled checkboxes and single-choice fields: `{x}`, `{ }`, `{*}` in ASCII and `⊠`,
+   `⬚`, `◎`, `◌` in Unicode; "read-only" looks like disabled for them, as on the page. **[U] A container** that is
+   disabled or read-only (by its own attribute or through a container above) has a dashed frame (`┄ ┆`, in ASCII the
+   dots `.` and `:`) and a state marker on the right in the top edge, opposite the caption: `[off]` or `[RO]`; disabled
+   wins (Michał, 2026-12-17). A collapsed group has a marker after the caption. ANSI colours only
+   as an option of the terminal command (stage 3), never in the clipboard or in a file: they are control sequences,
+   which outside a terminal are garbage in the text.
+8. **[U] One mode: the shape as with an empty form, footnotes below it** (Michał, 2026-12-17; replaces the two modes
+   "shape" and "whole"). Typed text does not enlarge the form. A value that does not fit in the field (also in a
+   multi-line field and in a read-only field) ends with an ellipsis with a number (`...[1]`, in Unicode `…[1]`), and the
+   full text stands below the form:
+   `[1] Zamówienie > Dodatkowe > Uwagi:` and below it the value in quotation marks, indented and with the line breaks
+   from the field. The path is the captions visible to the user (form title, container captions, field label; a
+   container without a caption is skipped, a field without a label by its name), variant "a" (Michał, 2026-12-17:
+   „napisy zrozumiałe” – "understandable captions"). Only values (from the user or the program) get a footnote, not a
+   password; captions and labels from the file are cut without a footnote (cutting too long labels: postponed).
+9. **[P] The static picture shows the open tab** and collapsed groups as the header alone; a copy of the whole form
+   takes all tabs in turn (stages 2 and 4).
+10. **[P] Copying** (stage 4): the attribute `copyable="true"` on `form`, `group` and `tab`, not inherited. The icon
+    stands on the right in the top frame of the group (opposite the title), and for the form in the window header. The
+    server composes the text with the current page values; the page hands it to the clipboard still within the click
+    (`ClipboardItem` with a promise), and without clipboard access (plain `http` from outside this computer) it shows
+    the text selected for copying. The width of the copy is the width of the block on screen converted to characters,
+    at most 120.
 
-## Etapy
+## Stages
 
-| Etap | Zakres |
+| Stage | Scope |
 |---|---|
-| 1 | rdzeń (bloki, ramki, szerokość znaków), tabela znaków, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; wzorce w obu zestawach |
-| 2 | pozostałe elementy (tabela, zakładki, drzewo, lista kontrolna, macierz, pliki, kalendarz…); zaczep wymagany od każdego elementu; **wykonany 2026-12-17** (pkt 11) |
-| 3 | `/play/`: podgląd HTML, ASCII i Unicode z szerokością; `sform text`; kolory ANSI w terminalu; **wykonany 2026-12-17** (pkt 12) |
-| 4 | żywe okno i jego część, `copyable`, schowek; **wykonany 2026-12-17** (pkt 13) |
+| 1 | core (blocks, frames, character width), character table, `form`, `group`, `fields`, `panels`, `row`, `buttons`, `button`, `edit`, `number`, `check`, `choice`, `note`; `Form.Text`; golden files in both sets |
+| 2 | remaining elements (grid, tabs, tree, checklist, matrix, files, calendar…); hook required from every element; **done 2026-12-17** (point 11) |
+| 3 | `/play/`: HTML, ASCII and Unicode preview with width; `sform text`; ANSI colours in the terminal; **done 2026-12-17** (point 12) |
+| 4 | live window and a part of it, `copyable`, clipboard; **done 2026-12-17** (point 13) |
 
-## Konsekwencje
+## Consequences
 
-- Każdy nowy element dostaje zaczep tekstowy i przykład we wzorcach tekstowych.
-- Szerokość znaków liczy własna krótka lista zakresów (znaki łączące 0, szerokie znaki wschodnioazjatyckie i emoji 2), bez
-  tabel Unicode w repozytorium; to przybliżenie, wystarczające dla tekstu formularzy.
-- Wzorce tekstowe (`sform/testdata/text/`) zmienia `go test ./sform -update`, jak wzorce HTML.
+- Every new element gets a text hook and an example in the text golden files.
+- Character width is computed by our own short list of ranges (combining characters 0, wide East Asian characters and
+  emoji 2), without Unicode tables in the repository; it is an approximation, sufficient for form text.
+- Text golden files (`sform/testdata/text/`) are changed by `go test ./sform -update`, like the HTML golden files.
 
-## 11. Etap 2: rysunki pozostałych elementów [P] (2026-12-17)
+## 11. Stage 2: drawings of the remaining elements [P] (2026-12-17)
 
-Każdy element z treści formularza albo kontrolka ma zaczep (`TestTextDrawsEveryElement`, TXT-007). Rysunek bierze ten sam
-stan co strona; gdzie oba odbiorcy potrzebowali tego samego wyliczenia, jest ono jedną funkcją (`lookupShown`, `readControl`,
-`groupOpen`). Ustalenia rysunku:
+Every element of form content or control has a hook (`TestTextDrawsEveryElement`, TXT-007). The drawing takes the same
+state as the page; where both renderers needed the same computation, it is one function (`lookupShown`, `readControl`,
+`groupOpen`). Drawing decisions:
 
-- **siatka** (`grid`, rdzeń): tabela, drzewo, macierz i kalendarz. Kolumna ma szerokość treści; gdy całość się nie mieści,
-  zwęża się najszersza. Liczby do prawej. W tabeli wartość ucięta ma przypis ze ścieżką „podpis tabeli › numer wiersza ›
-  kolumna”; pod tabelą zakres wierszy strony („1–6 z 16”), gdy stron jest więcej;
-- **tabela**: kolumny w kolejności użytkownika, bez ukrytych; tak/nie jako znacznik pola zaznaczenia;
-- **drzewo**: gałęzie `├─ └─ │` (ASCII `+- `` `- `` |`), znacznik zwinięcia jak w zwijanej grupie, dzieci zwiniętego węzła
-  nie ma;
-- **kalendarz**: tytuł z miesiącem, siedem równych kolumn; w dniu numer i pierwszy zapis, „+n” przy kolejnych, a gdy zapis
-  się nie mieści, gwiazdka po numerze;
-- **zakładki**: pasek nazw, otwarta w nawiasach `⟦ ⟧` (ASCII `[ ]`), pod nim ramka z treścią tylko otwartej zakładki;
-  zakładka wyłączona albo tylko do odczytu ma ramkę przerywaną i znacznik jak grupa (pkt 7);
-- **etapy**: w wierszu, oddzielone znakiem ścieżki; bieżący w nawiasach, zakończony z ptaszkiem (Unicode), pominięty
-  w tyldach;
-- **lista kontrolna**: pytanie, pod nim odpowiedzi jako przełączniki w wierszu, komentarz z przypisem, licznik odpowiedzi;
-- **macierz**: siatka z nazwami obu skal, w polu przełącznik i poziom, pod siatką słowny opis wyboru;
-- **lista do ułożenia** i **dwa panele**: ramki z pozycjami, wybrane ponumerowane, gdy kolejność ma znaczenie; dwa panele
-  obok siebie, gdy się mieszczą, o równej wysokości;
-- **pliki**, **podgląd pliku**, **podpis**, **historia**, **postęp**, **data**, **wyszukiwanie**: nazwy i rozmiary plików,
-  ramka z nazwą pliku zamiast treści, znaczenie podpisu z osobą i datą albo przycisk, wpisy od najnowszego w dniach, pasek
-  z procentem, pole ze znacznikiem kalendarza (zegara) albo listy.
+- **cell grid** (`grid`, core): table, tree, matrix and calendar. A column has the width of its content; when the whole
+  does not fit, the widest one narrows. Numbers right-aligned. In a table a truncated value has a footnote with the
+  path "table caption › row number › column"; below the table the row range of the page ("1–6 z 16" – "1–6 of 16"),
+  when there are more pages;
+- **table**: columns in the user's order, without hidden ones; yes/no as a checkbox marker;
+- **tree**: branches `├─ └─ │` (ASCII `+- `` `- `` |`), a collapse marker as in a collapsible group, the children of a
+  collapsed node are absent;
+- **calendar**: a title with the month, seven equal columns; in a day the number and the first entry, "+n" for further
+  ones, and when an entry does not fit, an asterisk after the number;
+- **tabs**: a bar of names, the open one in brackets `⟦ ⟧` (ASCII `[ ]`), below it a frame with the content of the open
+  tab only; a disabled or read-only tab has a dashed frame and a marker like a group (point 7);
+- **stages**: in a line, separated by a path character; the current one in brackets, a finished one with a check mark
+  (Unicode), a skipped one in tildes;
+- **checklist**: the question, below it the answers as switches in a line, a comment with a footnote, an answer
+  counter;
+- **matrix**: a grid with the names of both scales, in a cell the switch and the level, below the grid a verbal
+  description of the choice;
+- **sort list** and **two panels**: frames with items, the selected ones numbered when the order matters; two panels
+  side by side, when they fit, of equal height;
+- **files**, **file viewer**, **signature**, **history**, **progress**, **date**, **lookup**: file names and sizes, a
+  frame with the file name instead of the content, the meaning of the signature with the person and date or a button,
+  entries from the newest by day, a bar with a percentage, a field with a calendar (clock) or list marker.
 
-Napisy biblioteki („Brak plików”, „Podpisz”) są w języku okna; `TextOptions.Lang` daje go obrazowi z pliku. Zegar biblioteki
-(`clock`) jest jeden dla podglądu, kalendarza, historii i podpisu, żeby wzorce tekstowe mogły użyć stałej chwili. Wzorce
-obejmują całą galerię z danymi podglądu (`/play/`): 31 przykładów × 80 i 48 znaków × ASCII i Unicode.
+Library captions ("Brak plików" – "No files", "Podpisz" – "Sign") are in the window language; `TextOptions.Lang` gives
+it to a picture from a file. The library clock (`clock`) is one for the preview, the calendar, the history and the
+signature, so that text golden files can use a fixed instant. The golden files cover the whole gallery with preview
+data (`/play/`): 31 examples × 80 and 48 characters × ASCII and Unicode.
 
-## 12. Etap 3: podgląd, polecenie i kolory [P] (2026-12-17)
+## 12. Stage 3: preview, command and colours [P] (2026-12-17)
 
-- **Okno jako tekst**: `Runtime.Text` (z procedury albo poza zdarzeniem) i adres `text?width=N&unicode=1` w obsłudze okna.
-  Adres działa jak strona formularza: tylko dla tej maszyny, bez żetonu (niczego nie zmienia, a cudza strona nie odczyta
-  odpowiedzi), w kolejce zdarzeń okna; szerokość z adresu najwyżej 400 znaków. Kolorów tu nie ma.
-- **`/play/`**: wybór „Widok”: HTML, Tekst ASCII, Tekst Unicode. Widok tekstowy pokazuje ten sam działający formularz (z galerii
-  albo z programu) w ramce w tle, więc to, co wpisano w HTML, widać po przełączeniu. Szerokość domyślnie idzie za szerokością
-  podglądu (zmierzona szerokość znaku pisma o stałej szerokości), także przy przeciąganiu rozdzielacza; pole „Znaków” ją ustala.
-- **`sform text`** rysuje plik z wartościami z JSON (jak `render`): `-width` (domyślnie `$COLUMNS`, inaczej 80), `-unicode`,
-  `-lang`, `-color`.
-- **Kolory ANSI** (`TextOptions.Color`): tytuł formularza, podpisy kontenerów, nagłówki przypisów i przycisk domyślny pogrubione;
-  błędy czerwone; wyłączone pola, przyciski i znaczniki `[off]`/`[RO]` przygaszone. Wyróżnienie to niewidoczny znacznik
-  (znaki U+FDD0–FDD3, zarezerwowane przez Unicode do użytku wewnętrznego) o zerowej szerokości, więc nie zmienia układu; na
-  końcu staje się kodem ANSI albo znika. Wiersz z otwartym wyróżnieniem (ucięty napis) kończy się powrotem do zwykłego pisma.
+- **Window as text**: `Runtime.Text` (from a procedure or outside an event) and the address `text?width=N&unicode=1` in
+  the window handler. The address works like the form page: only for this machine, without a token (it changes
+  nothing, and a foreign page will not read the response), in the window's event queue; the width from the address is
+  at most 400 characters. There are no colours here.
+- **`/play/`**: the "Widok" (View) choice: HTML, ASCII text, Unicode text. The text view shows the same working form
+  (from the gallery or from the program) in a frame in the background, so what was typed in HTML is visible after
+  switching. By default the width follows the width of the preview (the measured width of a monospaced character), also
+  while dragging the splitter; the "Znaków" (Characters) field fixes it.
+- **`sform text`** draws a file with values from JSON (like `render`): `-width` (default `$COLUMNS`, otherwise 80),
+  `-unicode`, `-lang`, `-color`.
+- **ANSI colours** (`TextOptions.Color`): form title, container captions, footnote headers and the default button in
+  bold; errors red; disabled fields, buttons and the `[off]`/`[RO]` markers dimmed. The highlight is an invisible
+  marker (characters U+FDD0–FDD3, reserved by Unicode for internal use) of zero width, so it does not change the
+  layout; at the end it becomes an ANSI code or disappears. A line with an open highlight (a truncated caption) ends
+  with a return to normal type.
 
-## 13. Etap 4: kopiowanie do schowka [P] (2026-12-17)
+## 13. Stage 4: copying to the clipboard [P] (2026-12-17)
 
-- **`copyable="true"`** na `form`, `group` i `tab` (niedziedziczony, jak w pkt 10). Przycisk z ikoną `copy` (jest w zestawie
-  ikon) stoi po prawej w górnej krawędzi kontenera; przy formularzu w prawym górnym rogu, obok tytułu; w zwijanej grupie
-  w jej nagłówku, a kliknięcie go nie zwija grupy. Podpis dla czytnika ekranu: „Kopiuj jako tekst: <podpis kontenera>”.
-  Przycisk jest tylko w żywym oknie (`Form.Page` bez programu go nie ma).
-- **Zdarzenie `copy`** idzie zwykłą kolejką zdarzeń, z wartościami strony: program przyjmuje je jak przy każdym zdarzeniu
-  (także procedury zmian), a odpowiedź ma pole `text` z tekstem kontenera, złożonym jeszcze pod blokadą okna. Kontener bez
-  `copyable` albo niewidoczny daje pusty tekst.
-- **Tekst**: sam kontener tak, jak stoi w formularzu (grupa z ramką i podpisem, zakładka jako ramka z jej podpisem), pod nim
-  przypisy; cały formularz z tytułem i wszystkimi zakładkami po kolei (pkt 9). **[U] Unicode** zawsze, bez kolorów (Michał,
-  2026-12-17: „kopia w Unicode zostaje, potwierdzam”): kopia
-  trafia do poczty, zgłoszeń i edytorów, które znaki ramek pokazują, a ASCII byłoby gorsze dla wszystkich. Szerokość to
-  szerokość kontenera na ekranie w znakach (1rem = 2 znaki, pkt 4), najwyżej 120.
-- **Schowek**: strona woła `navigator.clipboard.write` z `ClipboardItem`, którego treść jest obietnicą odpowiedzi, jeszcze
-  w kliknięciu (przeglądarka pozwala pisać do schowka tylko w odpowiedzi na gest użytkownika); bez `ClipboardItem`
-  `writeText` po odpowiedzi. Udana kopia: przycisk na chwilę w kolorze akcentu i komunikat „Skopiowano” w pasku stanu. Bez
-  dostępu do schowka (np. zwykłe `http` z innej maszyny) okienko z zaznaczonym tekstem i podpowiedzią skrótu.
+- **`copyable="true"`** on `form`, `group` and `tab` (not inherited, as in point 10). A button with the icon `copy` (it
+  is in the icon set) stands on the right in the top edge of the container; for the form in the top right corner, next
+  to the title; in a collapsible group in its header, and clicking it does not collapse the group. The caption for a
+  screen reader: "Kopiuj jako tekst: <container caption>" ("Copy as text: …"). The button is only in a live window
+  (`Form.Page` without a program does not have it).
+- **The `copy` event** goes through the ordinary event queue, with the page values: the program accepts them as with
+  any event (also change procedures), and the response has a `text` field with the container's text, composed while
+  the window lock is still held. A container without `copyable` or an invisible one gives empty text.
+- **Text**: the container alone as it stands in the form (a group with a frame and caption, a tab as a frame with its
+  caption), below it the footnotes; the whole form with the title and all tabs in turn (point 9). **[U] Unicode**
+  always, without colours (Michał, 2026-12-17: „kopia w Unicode zostaje, potwierdzam” – "the copy stays in Unicode, I
+  confirm"): the copy
+  goes into mail, tickets and editors, which show frame characters, and ASCII would be worse for everybody. The width
+  is the width of the container on screen in characters (1rem = 2 characters, point 4), at most 120.
+- **Clipboard**: the page calls `navigator.clipboard.write` with a `ClipboardItem` whose content is a promise of the
+  response, still within the click (the browser allows writing to the clipboard only in response to a user gesture);
+  without `ClipboardItem`, `writeText` after the response. A successful copy: the button briefly in the accent colour
+  and the message "Skopiowano" (Copied) in the status bar. Without clipboard access (e.g. plain `http` from another
+  machine) a small window with the selected text and a hint of the shortcut.
 
-## 14. Zakładki w kopii i wyłączony kontener (2026-12-17)
+## 14. Tabs in the copy and a disabled container (2026-12-17)
 
-- **[U] Która zakładka była otwarta** (Michał, 2026-12-17: „na samym początku wypisać w poziomie te zakładki i jedną
-  otoczyć”): kopia całego formularza ma najpierw jeden pasek zakładek, otwarta w nawiasach `⟦ ⟧` jak w zwykłym obrazie, a pod
-  nim każdą zakładkę we własnej ramce z jej nazwą w górnej krawędzi.
-- **[P] Wyłączona zakładka w tekście**: w pasku za nazwą ten sam znacznik co przy ramce kontenera, `Kontakt [off]` (albo
-  `[RO]`). Tylda odpada, bo znaczy już pominięty etap (`<stages>`).
-- **[P] Wyłączony kontener w HTML**: podpis grupy i nazwa zakładki przygaszone (`data-sf-off`, kolor `--sf-off`), jak podpis
-  `TGroupBox` w Delphi; wyłączoną zakładkę dalej da się otworzyć, bo zawartość wolno oglądać (w VCL `TTabSheet.Enabled`
-  wyłącza kontrolki, a zakładkę da się wybrać; przygaszenie nazwy zależy tam od stylu). Stan przychodzi razem z łatką ukrycia
-  kontenera, więc zmienia się od razu, gdy program przełączy `enabled`, także przez kontener wyżej.
+- **[U] Which tab was open** (Michał, 2026-12-17: „na samym początku wypisać w poziomie te zakładki i jedną otoczyć” –
+  "at the very beginning write out these tabs horizontally and surround one"): a copy of the whole form first has one
+  tab bar, the open one in brackets `⟦ ⟧` as in the ordinary picture, and below it each tab in its own frame with its
+  name in the top edge.
+- **[P] A disabled tab in text**: in the bar after the name the same marker as at a container frame, `Kontakt [off]`
+  (or `[RO]`). The tilde is dropped, because it already means a skipped stage (`<stages>`).
+- **[P] A disabled container in HTML**: the group caption and the tab name dimmed (`data-sf-off`, colour `--sf-off`),
+  like the caption of `TGroupBox` in Delphi; a disabled tab can still be opened, because the content may be viewed (in
+  the VCL `TTabSheet.Enabled` disables the controls, and the tab can be selected; dimming the name depends on the style
+  there). The state arrives together with the container's hide patch, so it changes at once when the program switches
+  `enabled`, also through a container above.

@@ -1,4 +1,4 @@
-// Lista kontrolna: odpowiedzi i komentarze składa w jedną wartość (data-sf-text), zanim rdzeń ją wyśle.
+// Checklist: puts the answers and comments together into one value (data-sf-text) before the core sends it.
 (function () {
   "use strict";
   function collect(list) {
@@ -19,7 +19,7 @@
     chosen.focus();
     chosen.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  // Faza przechwytywania: rdzeń zbiera wartości dopiero potem.
+  // Capture phase: the core collects the values only afterwards.
   ["input", "change"].forEach(function (type) {
     document.addEventListener(type, function (e) {
       var list = e.target.closest && e.target.closest(".sf-checklist");

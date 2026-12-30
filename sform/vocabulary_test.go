@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// Każdy element, który stoi sam w formularzu (w treści, na górze, na dole albo jako całe okno), ma grupę palety
-// z listy; części innych elementów i sam formularz jej nie mają.
+// Every element that stands alone in a form (in the content, at the top, at the bottom or as the whole window) has
+// a palette group from the list; parts of other elements and the form itself have none.
 // REQ: API-009
 func TestElementCategories(t *testing.T) {
 	for name, e := range vocabulary {

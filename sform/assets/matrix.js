@@ -1,4 +1,4 @@
-// Macierz: wybrane pole jest wartością całej kontrolki (data-sf-text); strzałki chodzą po siatce w obu kierunkach.
+// Matrix: the chosen cell is the value of the whole control (data-sf-text); the arrows move over the grid in both directions.
 (function () {
   "use strict";
   function changed(input) { input.dispatchEvent(new Event("change", { bubbles: true })); }
@@ -9,7 +9,7 @@
     chosen.focus();
     changed(chosen);
   }
-  // Faza przechwytywania: rdzeń zbiera wartości dopiero potem.
+  // Capture phase: the core collects the values only afterwards.
   document.addEventListener("change", function (e) {
     var matrix = e.target.closest && e.target.closest(".sf-matrix");
     if (!matrix) return;

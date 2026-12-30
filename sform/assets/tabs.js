@@ -1,5 +1,5 @@
-// Zakładki przełącza arkusz; skrypt mówi programowi, która jest otwarta, i pilnuje, żeby nie została otwarta
-// zakładka, którą program właśnie ukrył.
+// The stylesheet switches the tabs; the script tells the program which one is open, and makes sure that a tab the
+// program has just hidden does not stay open.
 (function () {
   document.addEventListener("change", function (e) {
     if (!e.target.matches || !e.target.matches(".sf-tab-radio")) return;

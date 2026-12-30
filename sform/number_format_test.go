@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Zapis liczby wynika z jej znaczenia i z języka okna.
+// The notation of a number follows from its meaning and from the window's language.
 // REQ: CTL-025
 func TestNumberMeaning(t *testing.T) {
 	for _, tc := range []struct{ attrs, lang, value, want string }{
@@ -60,7 +60,7 @@ type moneyTarget struct {
 	Rows  Grid[moneyRow]
 }
 
-// Ten sam zapis w polu, komórce, sumie, średniej, filtrze i komunikacie.
+// The same notation in a field, a cell, a sum, an average, a filter and a message.
 // REQ: CTL-025
 func TestMoneyLooksTheSameEverywhere(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total" format="money" max="5000"/>
@@ -96,7 +96,7 @@ func TestMoneyLooksTheSameEverywhere(t *testing.T) {
 	}
 }
 
-// Zapamiętany filtr nie zależy od języka, w którym go wpisano.
+// A remembered filter does not depend on the language it was typed in.
 // REQ: CTL-025
 func TestStoredFilterSurvivesALanguageChange(t *testing.T) {
 	form, _ := Parse(strings.NewReader(`<form name="F"><number name="Total"/><grid name="Rows" filterable="true"><column field="Net" type="number" format="money"/></grid></form>`))
@@ -120,7 +120,7 @@ func TestStoredFilterSurvivesALanguageChange(t *testing.T) {
 	}
 }
 
-// Kolumna liczbowa mieści całą kwotę także wtedy, gdy pola są widoczne stale.
+// A numeric column holds the whole amount also when the fields are visible all the time.
 // REQ: CTL-025
 func TestAmountIsNotCutInAnAlwaysEditedGrid(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/><grid name="Rows" editable="true" editing="always"><column field="Net" type="number" format="money"/></grid></form>`))
@@ -140,8 +140,8 @@ func TestAmountIsNotCutInAnAlwaysEditedGrid(t *testing.T) {
 	}
 }
 
-// Wynik programu dłuższy niż miejsca pola zaokrągla się w samym polu przed rysowaniem; pole bez miejsc
-// zostawia wszystkie cyfry.
+// A program result longer than the field's places is rounded in the field itself before drawing; a field without
+// places keeps all digits.
 // REQ: CTL-077
 func TestProgramResultIsRoundedToTheFieldPlaces(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Amount" format="money"/><number name="Rate" decimals="4"/><number name="Exact"/></form>`))

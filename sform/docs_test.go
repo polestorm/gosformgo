@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-// TestVocabularyDocs: każdy element słownika ma opis swój i każdego atrybutu; nowy element też go dostaje.
+// TestVocabularyDocs: every vocabulary element has a description of itself and of every attribute; a new element
+// gets one too.
 func TestVocabularyDocs(t *testing.T) { // REQ: API-008
 	style := func(where, doc string) {
 		if strings.ContainsAny(doc, "<>`\n") || !strings.HasSuffix(doc, ".") || doc != strings.TrimSpace(doc) {
@@ -36,7 +37,7 @@ func TestVocabularyDocs(t *testing.T) { // REQ: API-008
 				style(e.Name+"@"+a.Name+"="+v, d)
 			}
 		}
-		// Opis własny elementu nazywa jego atrybut albo wartość, a nie literówkę.
+		// An element's own description names its attribute or value, not a typo.
 		own := map[string]bool{}
 		for _, a := range e.Attributes {
 			own[a.Name] = true

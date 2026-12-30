@@ -80,7 +80,7 @@ var (
 	calendarEntryRe = regexp.MustCompile(`<button [^>]*data-sf-entry="(\d+)"[^>]*>([^<]*)</button>`)
 )
 
-// calendarDays oddaje dni siatki i wpisy każdego z nich.
+// calendarDays returns the days of the grid and the entries of each of them.
 func calendarDays(page string) (days []string, entries map[string][]string) {
 	entries = map[string][]string{}
 	for _, m := range calendarDayRe.FindAllStringSubmatch(page, -1) {
@@ -97,7 +97,7 @@ func TestCalendarShowsMonth(t *testing.T) {
 	c, target := newCalendar(t)
 	page := c.get("/")
 	days, entries := calendarDays(page)
-	// Marzec 2026 zaczyna się w niedzielę: sześć pełnych tygodni od poniedziałku.
+	// March 2026 starts on a Sunday: six full weeks from Monday.
 	if len(days) != 42 || days[0] != "2026-02-23" || days[41] != "2026-04-05" {
 		t.Fatalf("%d days, %v", len(days), days)
 	}
@@ -117,7 +117,7 @@ func TestCalendarShowsMonth(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	target.Plan.GoTo(at("2027-02-01", "12:00")) // luty od poniedziałku do niedzieli: cztery tygodnie
+	target.Plan.GoTo(at("2027-02-01", "12:00")) // February from Monday to Sunday: four weeks
 	if days, _ = calendarDays(c.get("/")); len(days) != 28 || days[0] != "2027-02-01" {
 		t.Errorf("February 2027: %d days from %s", len(days), days[0])
 	}
@@ -128,7 +128,7 @@ func TestCalendarShowsMonth(t *testing.T) {
 	if got := target.Plan.OnDay(at("2026-03-10", "23:59")); !slices.Equal(got, []int{0, 3}) {
 		t.Errorf("OnDay = %v", got)
 	}
-	// Zakres na tysiące lat nie może kosztować więcej niż widoczny miesiąc.
+	// A range of thousands of years must not cost more than the visible month.
 	target.Plan.Rows[1].To = at("9999-12-31", "00:00")
 	if _, entries = calendarDays(c.get("/")); len(entries["2026-04-05"]) != 1 {
 		t.Error("a very long entry should reach the end of the grid")
@@ -139,7 +139,7 @@ func TestCalendarShowsMonth(t *testing.T) {
 func TestCalendarEvents(t *testing.T) {
 	c, target := newCalendar(t)
 	for _, arg := range []string{
-		"month:1", "month:-1", "month:-1", "month:0", // kwiecień, marzec, luty, dziś
+		"month:1", "month:-1", "month:-1", "month:0", // April, March, February, today
 		"day:2026-03-10", "day:2026-03-10", "day:2026-04-01", "dayopen:2026-04-01", "select:0", "select:0", "open:1",
 		"month:5", "month:x", "day:2026-02-30", "day:", "select:9", "open:-1", "zzz:1", "",
 	} {

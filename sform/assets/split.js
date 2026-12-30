@@ -1,5 +1,5 @@
-// Podział okna (ADR 0039): granicę przesuwa mysz albo klawiatura (strzałki o krok, Home i End do końca),
-// strona zmienia tylko data-sf-size, a po puszczeniu mówi programowi, gdzie granica stanęła (zdarzenie open).
+// Window split (ADR 0039): the mouse or the keyboard moves the border (arrows by a step, Home and End to the end),
+// the page changes only data-sf-size, and after release tells the program where the border stopped (event open).
 (function () {
   "use strict";
   var sform = window.sform;

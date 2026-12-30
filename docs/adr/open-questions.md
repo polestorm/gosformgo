@@ -1,111 +1,111 @@
-# Pytania otwarte
+# Open questions
 
-Stan na 2026-12-15. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
+State on 2026-12-15. A resolution goes to an ADR, and the entry disappears from here.
 
-## Z ustaleń
+## From the agreed decisions
 
-- Typy wartości w Go dla `number` (zmiennoprzecinkowy czy dziesiętny) i `date`.
-- Czy `value="{…}"` na polu edytowalnym zapisuje zmianę z powrotem.
-- Reguła odbiorcy: odświeżenie widoku nie może nadpisać pola, w którym użytkownik właśnie pisze.
-- Furtka dla kontrolek spoza słownika (wstawka albo mechanizm własnych kontrolek).
-- Nieprzećwiczone w przykładach: wybór pliku, pasek postępu, drzewo, komunikaty i okna modalne, otwieranie
-  formularza z formularza, kolejność tabulatora, element wyboru wielu pozycji (nazwa).
-- Konwencja nazw atrybutów złożonych (`maxlength` czy `max-length`).
-- Wczytywanie sform w czasie działania czy pełne generowanie kodu.
-- **Przebudowa prototypu na kontrolki w osobnych obszarach** (pkt 19a) i lista nazwanych wartości zamiaru
-  (`tone` itp.).
-- **Komponent tabeli** (pkt 19): osobny projekt; zakres (edycja, przeglądanie, oba),
-  los tabeli tymczasowej z prototypu.
-- **Więcej kontrolek** (życzenie właściciela z 2026-12-14, bez terminu: „może przyjść z czasem”). Słownik
-  prototypu obejmuje proste formularze; kandydaci z przykładów 9.2 i 9.3 to tabela, akcje, menu, pasek narzędzi,
-  pasek stanu i rozdzielacz, a dalej wybór wielu pozycji, wybór pliku, pasek postępu, drzewo i okna modalne.
-- **Wiele formularzy na stronie.** Skrypt prototypu zakłada jeden formularz na stronie i jeden program na okno;
-  osadzenie formularza jako fragmentu większej strony wymaga obsługi wielu formularzy i adresu zdarzeń
-  zależnego od formularza.
-- Nazwa repozytorium i biblioteki w Go (implementacji formatu); czy to projekt rodziny go*go.
-- Adres przestrzeni nazw XML formatu.
-- **Stosunek do `gosettingsgo/form` i planowanego `golocalguigo`.** `gosettingsgo` ma własny formularz HTML
-  budowany ze schematu ustawień (prefiks `gs-`), a ksefbridge własną warstwę okna lokalnego. Do rozstrzygnięcia:
-  czy sform ma je kiedyś zastąpić, współistnieć, czy dzielić z nimi arkusz stylów. Zauważone 2026-12-15 przy
-  zakładaniu repozytorium; nie omawiane z właścicielem.
-- **Publikacja.** Repozytorium jest przeznaczone do publikacji (Apache 2.0); kiedy staje się publiczne, nie
-  ustalono.
+- Value types in Go for `number` (floating point or decimal) and `date`.
+- Whether `value="{…}"` on an editable field writes the change back.
+- A renderer rule: refreshing the view must not overwrite the field in which the user is typing.
+- A way in for controls outside the vocabulary (an insert or a mechanism for own controls).
+- Not yet exercised in the examples: file choice, progress bar, tree, messages and modal windows, opening
+  a form from a form, tab order, an element for choosing many items (name).
+- Naming convention of compound attributes (`maxlength` or `max-length`).
+- Loading sform at run time or full code generation.
+- **Rebuilding the prototype into controls in separate areas** (point 19a) and a list of named intent values
+  (`tone` etc.).
+- **Grid component** (point 19): a separate project; scope (editing, browsing, both),
+  the fate of the temporary table from the prototype.
+- **More controls** (the owner's wish of 2026-12-14, with no deadline: „może przyjść z czasem” – "it may come in time"). The
+  prototype's vocabulary covers simple forms; candidates from examples 9.2 and 9.3 are the grid, actions, menu, toolbar,
+  status bar and splitter, and further a choice of many items, file choice, progress bar, tree and modal windows.
+- **Many forms on a page.** The prototype's script assumes one form on a page and one program per window;
+  embedding a form as a fragment of a larger page requires handling many forms and an event address
+  that depends on the form.
+- The name of the repository and of the library in Go (the implementation of the format); whether it is a project of the go*go family.
+- The address of the format's XML namespace.
+- **Relation to `gosettingsgo/form` and the planned `golocalguigo`.** `gosettingsgo` has its own HTML form
+  built from the settings schema (prefix `gs-`), and ksefbridge its own local window layer. To be decided:
+  whether sform should replace them one day, coexist, or share a stylesheet with them. Noticed 2026-12-15 when
+  creating the repository; not discussed with the owner.
+- **Publication.** The repository is meant for publication (Apache 2.0); when it becomes public has not
+  been decided.
 
-- **Pakiet na kontrolkę czy plik na kontrolkę.** Od 2026-12-15 każdy element ma własny plik w pakiecie `sform`
-  i wpis w rejestrze; izolacji pilnuje test, nie kompilator. Osobny pakiet na kontrolkę (`sform/edit`) dałby
-  izolację wymuszoną przez kompilator, ale program pisałby `edit.Edit` zamiast `sform.Edit` i importował każdą
-  kontrolkę osobno. Propozycja Claude'a: zostać przy plikach, a publiczny interfejs rejestracji zrobić dopiero
-  dla komponentu tabeli, który ma być osobnym pakietem.
+- **A package per control or a file per control.** Since 2026-12-15 every element has its own file in the package `sform`
+  and an entry in the registry; a test guards the isolation, not the compiler. A separate package per control (`sform/edit`) would give
+  isolation enforced by the compiler, but the program would write `edit.Edit` instead of `sform.Edit` and import every
+  control separately. Claude's proposal: stay with files, and make a public registration interface only
+  for the grid component, which is to be a separate package.
 
-- **Formatowanie warunkowe w tabeli**: odłożone do jednej z kolejnych wersji (decyzja Michała z 2026-12-15).
-  To cecha tabel wynikowych, a tabela sform jest częściej edytowalna. Kierunek zanotowany na później: program
-  nadaje wierszowi albo komórce znaczenie z nazwanej listy (jak `tone="warning"`), a wygląd wybiera motyw;
-  warunku w pliku nie zapisujemy.
-- **Procedura rysowania komórki tabeli** (pomysł Michała z 2026-12-15, jak `OnCustomDrawCell` w Delphi):
-  program zamienia wartość komórki na coś innego niż tekst, np. znaczek stanu albo obrazek SVG z liczby. Do
-  rozstrzygnięcia razem z formatowaniem warunkowym: co procedura zwraca (znaczenie z listy, gotowy HTML, SVG),
-  jak to się ma do zasady, że wygląd wybiera motyw, i jak rysuje to odbiorca inny niż HTML (wydruk).
-- **Tekst, który nie wskazuje jednego zapisu.** Po wyjściu z `<lookup>` wraca poprzedni wybór, bez komunikatu. Czy
-  mówić wtedy „Wybierz pozycję z listy”? Trzeba by rozstrzygnąć, kiedy taki komunikat znika.
-- **Lista, której pozycje użytkownik układa** (Michał, 2026-12-15, wkrótce). Propozycja Claude'a: `<sortlist>`
-  z nazwanym źródłem pozycji; wartością jest kolejność, program dostaje `onchange`. Przeciąganie i odpowiednik
-  z klawiatury (Alt+strzałki).
-- **Przenoszenie pozycji między dwoma panelami** (Michał, 2026-12-15, wkrótce). Propozycja: `<transfer>` z dwoma
-  podpisami, „dostępne” i „wybrane”; wartością są wybrane pozycje w kolejności. Ten sam kod przeciągania, do tego
-  dwuklik i przyciski między panelami.
-- **Wyróżnienie aktywnego pola kolorem** (Michał, 2026-12-15, na później). Kierunek: zmienna motywu, np.
-  `--sf-active`, i jedna reguła `:focus`, bez atrybutu w pliku.
-- **Data z godziną w kolumnie tabeli** (karta niezgodności, 2026-12-15). Edytor kolumny zna tylko dzień, bo `as`
-  na kolumnie dopuszcza tylko `type="number"`. Kolumna bez `type` pokazuje godzinę, ale jej nie edytuje.
-- **Reguły między polami** (karta niezgodności, 2026-12-15). Komunikat o całej tabeli („dodaj co najmniej jedno
-  działanie”) trafia do notatki nad przyciskami, bo tabela nie ma własnego miejsca na błąd.
-- **Domyślne nazwy dla innych zdarzeń** w `events="by-name"` (ADR 0004 pkt 18): dziś tylko kliknięcie; czy też
-  `onchange` → `{Name}Change`, `onselect` → `{Name}Select` i podobne.
-- **Odbiorca wydruku.** Drugi odbiorca tego samego pliku (HTML do druku albo PDF) jest założony w ADR 0002,
-  ale nikt go jeszcze nie pisał.
-- **Przyciski z samą ikoną** (Michał, 2026-12-23, „dodatek ani ważny, ani pilny”, na później). Przyciski, które
-  mają ikonę z automatu (czynność standardowa `type`, ADR 0041 pkt 7, i przyciski rysowane przez kontrolki, pkt 8),
-  mogłyby pokazywać samą ikonę, np. trybem `icononly` ustawianym w pliku sform. Do ustalenia: gdzie stoi
-  przełącznik (przycisk, grupa przycisków, formularz, aplikacja), podpis zostaje jako `title` i `aria-label`
-  dla czytnika ekranu, jak na pasku narzędzi, oraz co pokazuje odbiorca tekstowy (dziś podpis w nawiasach).
-- **Diagram reagujący** (Michał, 2026-12-24, zamiast kontrolek w blokach diagramu, ADR 0021 pkt 9). Kliknięcie
-  bloku diagramu woła zdarzenie programu z nazwą bloku (np. `StepClick("Ocena")`), a program nadaje blokom
-  znaczenie (zrobione, bieżący, zaległy), od którego motyw bierze kolor; edycja zostaje w polach obok albo
-  w oknie. Wymaga nazw bloków w SVG z gomermaidgo; bliskie `<lifecycle>` i `<stages>`, ale dla dowolnego grafu.
+- **Conditional formatting in the grid**: postponed to one of the next versions (Michał's decision of 2026-12-15).
+  It is a feature of result tables, and the sform grid is more often editable. Direction noted for later: the program
+  gives a row or a cell a meaning from a named list (like `tone="warning"`), and the theme chooses the look;
+  we do not write the condition in the file.
+- **Procedure drawing a grid cell** (Michał's idea of 2026-12-15, like `OnCustomDrawCell` in Delphi):
+  the program turns the value of a cell into something other than text, e.g. a status badge or an SVG image from a number. To be
+  decided together with conditional formatting: what the procedure returns (a meaning from a list, ready HTML, SVG),
+  how this fits the principle that the theme chooses the look, and how a renderer other than HTML draws it (print).
+- **Text that does not point to one record.** After leaving `<lookup>` the previous choice comes back, without a message. Should
+  it then say „Wybierz pozycję z listy” ("Choose an item from the list")? One would have to decide when such a message disappears.
+- **A list whose items the user arranges** (Michał, 2026-12-15, soon). Claude's proposal: `<sortlist>`
+  with a named source of items; the value is the order, the program gets `onchange`. Dragging and a keyboard
+  equivalent (Alt+arrows).
+- **Moving items between two panels** (Michał, 2026-12-15, soon). Proposal: `<transfer>` with two
+  captions, "available" and "selected"; the value is the selected items in order. The same dragging code, plus
+  double click and buttons between the panels.
+- **Highlighting the active field with a colour** (Michał, 2026-12-15, for later). Direction: a theme variable, e.g.
+  `--sf-active`, and one `:focus` rule, without an attribute in the file.
+- **Date with time in a grid column** (nonconformity report, 2026-12-15). The column editor knows only the day, because `as`
+  on a column allows only `type="number"`. A column without `type` shows the time but does not edit it.
+- **Rules between fields** (nonconformity report, 2026-12-15). A message about the whole grid („dodaj co najmniej jedno
+  działanie” – "add at least one action") goes to a note above the buttons, because the grid has no place of its own for an error.
+- **Default names for other events** in `events="by-name"` (ADR 0004 point 18): today only the click; whether also
+  `onchange` → `{Name}Change`, `onselect` → `{Name}Select` and similar.
+- **Print renderer.** A second renderer of the same file (HTML for printing or PDF) is assumed in ADR 0002,
+  but nobody has written it yet.
+- **Buttons with only an icon** (Michał, 2026-12-23, „dodatek ani ważny, ani pilny” – "an addition neither important nor urgent", for later). Buttons that
+  have an icon automatically (standard action `type`, ADR 0041 point 7, and buttons drawn by controls, point 8)
+  could show the icon alone, e.g. with a mode `icononly` set in the sform file. To be settled: where the
+  switch stands (button, button group, form, application), the caption stays as `title` and `aria-label`
+  for a screen reader, as on the toolbar, and what the text renderer shows (today the caption in brackets).
+- **Reactive diagram** (Michał, 2026-12-24, instead of controls in diagram blocks, ADR 0021 point 9). A click on
+  a diagram block calls a program event with the block's name (e.g. `StepClick("Ocena")`), and the program gives the blocks
+  a meaning (done, current, overdue), from which the theme takes the colour; editing stays in the fields beside it or
+  in a window. Requires block names in the SVG from gomermaidgo; close to `<lifecycle>` and `<stages>`, but for any graph.
 
-## Z budowy prototypu (2026-12-14, 2026-12-15)
+## From building the prototype (2026-12-14, 2026-12-15)
 
-- **Pola w wierszu bez etykiety** (kod pocztowy i miejscowość) dostają dla czytników ekranu etykietę wiersza,
-  obie tę samą. Potrzebna własna, niewidoczna nazwa kontrolki.
-- **Tekst zaczynający się od klamry** nie da się zapisać jako literał; potrzebny zapis ucieczki.
-- **Zakładki bez skryptu** działają myszą i klawiaturą, ale dla czytników są grupą pól radiowych, a nie zakładkami.
-- **`value` przy `source`** (np. `value="PL"`) nie da się sprawdzić statycznie; przy braku wartości lista rozwijana
-  zaczyna od pustej pozycji.
-- **Przestrzeń nazw XML** nie jest jeszcze przyjmowana (`xmlns` jest zgłaszany jako nieznany atrybut).
-- **Numer wiersza w błędzie** wskazuje koniec znacznika otwierającego, nie jego początek.
-- **Przywracanie stanu początkowego.** „Anuluj” w demonstracji musi ręcznie odtworzyć wartości i stan kontrolek;
-  biblioteka powinna dać gotowe „przywróć stan z pliku formularza”.
-- **Pole stanu a atrybut w klamrach.** Gdy `visible` jest w pliku nazwą w klamrach, przypisanie
-  `f.X.Visible = …` w Go jest po cichu ignorowane. Powinno to być błędem albo ostrzeżeniem.
-- **Tabela jest odsyłana w całości** po zmianie w dowolnej komórce. Przy kilku wierszach to bez znaczenia;
-  przy setkach trzeba będzie odsyłać pojedyncze wiersze.
-- **Błąd w komórce wskazuje się nazwą kolumny jako tekstem** (`SetError(i, "Name", …)`), czego kompilator nie
-  sprawdzi; błędy są przypięte do numeru wiersza i giną przy usunięciu wiersza.
-- **Wartości z kropką** (`{Selected.Address}`) działają tylko w renderowaniu statycznym, nie w wiązaniu z programem.
-- **Własny podgląd PDF** (ADR 0032): jednolity wygląd w każdej przeglądarce, numer czytanej strony i notatki wymagałyby własnego
-  rysowania. Do rozważenia tylko jako osobny moduł: strona jako SVG albo obraz z niewidoczną warstwą tekstu do zaznaczania.
-- **Pisownia w edytorze gotowego tekstu** (ADR 0027 i 0033; odłożone przez Michała 2026-12-17: „zostaw jak jest, na kiedyś”).
-  Edytor przechwytuje każde naciśnięcie klawisza i po każdej zmianie rysuje akapit od nowa, więc Chrome niczego w nim nie
-  podkreśla; przycisk pisowni przełącza tylko atrybut. Rozwiązanie: zwykłe litery wstawia przeglądarka, a edytor odczytuje je
-  potem do modelu (jak przy metodach wprowadzania, `reread`) i zostawia akapit, którego tekst już się zgadza. Pół dnia do dnia
-  pracy i przebieg testów losowych; ryzyko: kursor, Cofnij, pisanie w pogrubieniu i w odnośniku.
-  Druga droga (Michał, 2026-12-17, „kiedyś, nie pilne”): własne sprawdzanie słownikiem Hunspell poza przeglądarką
-  i własne podkreślanie. Edytor gotowego tekstu sam rysuje akapity, więc podkreślenie byłoby po prostu kolejnym
-  oznaczeniem w modelu; ten sam wynik w każdej przeglądarce. Warunki: czytnik plików `.aff`/`.dic` pisany z opisu
-  formatu, bez czytania cudzych implementacji; licencja słownika polskiego w `NOTICE`; sprawdzanie po stronie
-  serwera (Go) albo słownik wysyłany do strony. Ocena z 2026-12-17: 1–2 tygodnie i więcej.
-  Także w zwykłym polu Chrome podkreśla dopiero po edycji albo po wejściu użytkownika do pola, nie od razu po
-  włączeniu (2026-12-17). Sprawdzone bez skutku: fokus ze skryptu, powrót fokusu do pola po kliknięciu przycisku
-  (u Michała gorzej), pusta edycja `execCommand`. Własne sprawdzanie usunęłoby i tę różnicę.
-- ~~**Podgląd pod nazwą publiczną (zgłoszenie STUDIO, 2026-12-22).**~~ Rozstrzygnięte: `Preview.Guarded`, tylko podgląd
+- **Fields in a row without a label** (postal code and town) get the row's label for screen readers,
+  both the same one. An own, invisible name of the control is needed.
+- **Text starting with a brace** cannot be written as a literal; an escape notation is needed.
+- **Tabs without a script** work with the mouse and the keyboard, but for screen readers they are a group of radio buttons, not tabs.
+- **`value` with `source`** (e.g. `value="PL"`) cannot be checked statically; without a value the drop-down list
+  starts with an empty item.
+- **XML namespace** is not accepted yet (`xmlns` is reported as an unknown attribute).
+- **The line number in an error** points to the end of the opening tag, not its beginning.
+- **Restoring the initial state.** „Anuluj” (Cancel) in the demonstration has to restore the values and state of the controls by hand;
+  the library should provide a ready "restore the state from the form file".
+- **State field and an attribute in braces.** When `visible` is a name in braces in the file, the assignment
+  `f.X.Visible = …` in Go is silently ignored. It should be an error or a warning.
+- **The grid is sent back whole** after a change in any cell. With a few rows it does not matter;
+  with hundreds single rows will have to be sent back.
+- **An error in a cell is pointed to by the column name as text** (`SetError(i, "Name", …)`), which the compiler does not
+  check; errors are pinned to the row number and are lost when a row is removed.
+- **Values with a dot** (`{Selected.Address}`) work only in static rendering, not in binding to the program.
+- **Own PDF preview** (ADR 0032): a uniform look in every browser, the number of the page being read and notes would require own
+  drawing. To be considered only as a separate module: the page as SVG or an image with an invisible text layer for selecting.
+- **Spelling in the formatted-text editor** (ADR 0027 and 0033; postponed by Michał 2026-12-17: „zostaw jak jest, na kiedyś” – "leave it as it is, for some day").
+  The editor intercepts every key press and after every change draws the paragraph anew, so Chrome underlines nothing
+  in it; the spelling button only toggles the attribute. Solution: the browser inserts ordinary letters, and the editor reads them
+  into the model afterwards (as with input methods, `reread`) and leaves a paragraph whose text already matches. Half a day to a day
+  of work and a run of the random tests; risk: the cursor, Undo, typing in bold and in a link.
+  The second way (Michał, 2026-12-17, „kiedyś, nie pilne” – "some day, not urgent"): own checking with a Hunspell dictionary outside the browser
+  and own underlining. The formatted-text editor draws the paragraphs itself, so an underline would simply be another
+  mark in the model; the same result in every browser. Conditions: a reader of `.aff`/`.dic` files written from the description
+  of the format, without reading other implementations; the licence of the Polish dictionary in `NOTICE`; checking on the
+  server side (Go) or a dictionary sent to the page. Estimate of 2026-12-17: 1–2 weeks and more.
+  Also in an ordinary field Chrome underlines only after an edit or after the user enters the field, not right after
+  switching on (2026-12-17). Tried without effect: focus from the script, returning the focus to the field after a button click
+  (worse for Michał), an empty `execCommand` edit. Own checking would remove this difference too.
+- ~~**Preview under a public name (STUDIO's report, 2026-12-22).**~~ Resolved: `Preview.Guarded`, preview only
   (Michał, 2026-12-22; ADR 0062).

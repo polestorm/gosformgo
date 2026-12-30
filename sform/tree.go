@@ -9,10 +9,10 @@ import (
 	"strings"
 )
 
-// Element <tree>: zapisy ułożone w drzewo. Program daje płaską listę, w której każdy zapis ma swój klucz
-// i klucz rodzica (jak KeyField i ParentField w drzewach Delphi), a kolumny opisuje plik. Drzewo stałe
-// (jak TTreeView wypełniony w projektancie) wymienia węzły w pliku elementami <node>; wtedy zapisem jest
-// TreeNode, a listę układa biblioteka z pliku.
+// The <tree> element: records arranged in a tree. The program gives a flat list in which every record has its key
+// and the key of its parent (like KeyField and ParentField in Delphi trees), and the file describes the columns. A
+// fixed tree (like a TTreeView filled in the designer) lists the nodes in the file as <node> elements; then the
+// record is TreeNode, and the library builds the list from the file.
 
 //go:embed assets/tree.css
 var treeCSS string
@@ -42,11 +42,11 @@ type TreeNode struct {
 	Caption string
 }
 
-// treeState to stan widoku: co jest zwinięte. Klucze, nie numery, więc przetrwa podmianę Rows.
+// treeState is the view state: what is collapsed. Keys, not indexes, so it survives replacing Rows.
 type treeState struct {
-	key, parent int          // numery pól zapisu
-	collapsed   bool         // od czego zaczyna węzeł, którego nikt nie ruszał
-	flipped     map[any]bool // węzły w stanie odwrotnym niż początkowy
+	key, parent int          // indexes of the record's fields
+	collapsed   bool         // what a node nobody has touched starts from
+	flipped     map[any]bool // nodes in the state opposite to the initial one
 }
 
 func (s *treeState) isOpen(key any) bool { return s.flipped[key] == s.collapsed }
@@ -115,7 +115,7 @@ func (t *Tree[R]) selected() *int           { return &t.Selected }
 func (t *Tree[R]) control() *Control        { return &t.Control }
 func (t *Tree[R]) state() *treeState        { return &t.st }
 
-// treeBinding to to, co wiązanie musi wiedzieć o Tree[R] bez znajomości R.
+// treeBinding is what the binding has to know about Tree[R] without knowing R.
 type treeBinding interface {
 	rowsValue() reflect.Value
 	selected() *int
@@ -123,15 +123,15 @@ type treeBinding interface {
 	state() *treeState
 }
 
-// treeItem to miejsce zapisu w drzewie; parent to numer w Rows albo -1 dla korzenia.
+// treeItem is the place of a record in the tree; parent is the index in Rows or -1 for a root.
 type treeItem struct {
 	key    any
 	parent int
 	kids   []int
 }
 
-// treeItems układa płaską listę w drzewo. Zapis z rodzicem, którego nie ma, zostaje korzeniem, a pętla
-// (A pod B, B pod A) jest rozcinana na pierwszym zapisie, który do niej należy: żaden zapis nie ginie.
+// treeItems arranges a flat list into a tree. A record with a parent that does not exist stays a root, and a loop
+// (A under B, B under A) is cut at the first record that belongs to it: no record is lost.
 func treeItems(t treeBinding) []treeItem {
 	rows, st := t.rowsValue(), t.state()
 	items := make([]treeItem, rows.Len())
@@ -213,7 +213,7 @@ func init() {
 	})
 }
 
-// node: węzeł drzewa stałego. Węzły zagnieżdżają się w sobie; value jest kluczem, label tekstem.
+// node: a node of a fixed tree. Nodes nest in one another; value is the key, label the text.
 func init() {
 	register("node", &element{attrs: map[string]attrSpec{"value": required(textLit), "caption": textLit, "collapsed": boolLit}, children: []string{"node"},
 		doc: "A node of a tree written in the file; nodes inside it are its children.",
@@ -224,8 +224,8 @@ func init() {
 		}})
 }
 
-// checkTree: kolumny opisują zapisy programu, węzły są zapisami z pliku; jedno albo drugie. Wartości węzłów
-// są kluczami, więc nie mogą się powtarzać w całym drzewie. Drzewo z węzłami nie ma struktury wiersza.
+// checkTree: columns describe the program's records, nodes are records from the file; one or the other. The node
+// values are keys, so they may not repeat in the whole tree. A tree with nodes has no row struct.
 func checkTree(p *parser, n *Node) {
 	cols, nodes := treeColumns(n), treeNodes(n)
 	if len(cols) > 0 && len(nodes) > 0 {
@@ -255,12 +255,13 @@ func checkTree(p *parser, n *Node) {
 func treeColumns(n *Node) []*Node { return childrenOf(n, "column") }
 func treeNodes(n *Node) []*Node   { return childrenOf(n, "node") }
 
-// hasGrid mówi, czy kontrakt ma strukturę wiersza elementu; drzewo z węzłami w pliku jej nie ma.
+// hasGrid reports whether the contract has a row struct for the element; a tree with nodes in the file has none.
 func hasGrid(c Contract, name string) bool {
 	return slices.ContainsFunc(c.Grids, func(t GridContract) bool { return t.Name == name })
 }
 
-// fillTree wpisuje węzły z pliku jako zapisy, w kolejności pliku, i zwija albo rozwija te, które to mówią.
+// fillTree writes the nodes from the file as records, in the file's order, and collapses or expands those that
+// say so.
 func fillTree(t treeBinding, nodes []*Node) {
 	rows, st := t.rowsValue(), t.state()
 	var walk func(list []*Node, parent string)
@@ -283,7 +284,7 @@ func fillTree(t treeBinding, nodes []*Node) {
 }
 
 func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
-	if !hasGrid(c, name) { // węzły w pliku: zapisem jest TreeNode
+	if !hasGrid(c, name) { // nodes in the file: the record is TreeNode
 		missing := "missing field: " + name + " sform.Tree[sform.TreeNode], for the nodes the form file lists"
 		t, ok := boundField[*Tree[TreeNode]](field)
 		if !ok {
@@ -310,7 +311,7 @@ func bindTree(field reflect.Value, name string, c Contract) (*binding, string) {
 	return &binding{ctl: t.control(), ext: t}, ""
 }
 
-// plainKey: kluczem jest tekst albo liczba całkowita.
+// plainKey: the key is a text or an integer.
 func plainKey(t reflect.Type) bool {
 	switch t.Kind() {
 	case reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
@@ -320,7 +321,7 @@ func plainKey(t reflect.Type) bool {
 	return false
 }
 
-// treeEvent: toggle:<numer> zwija albo rozwija, select:<numer> wskazuje, open:<numer> otwiera.
+// treeEvent: toggle:<number> collapses or expands, select:<number> selects, open:<number> opens.
 func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	t := b.ext.(treeBinding)
 	verb, rest, _ := strings.Cut(arg, ":")
@@ -349,7 +350,7 @@ func treeEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		choose()
 	case "open":
 		choose()
-		if i < t.rowsValue().Len() { // onselect mogło podmienić listę
+		if i < t.rowsValue().Len() { // onselect may have replaced the list
 			call("onopen")
 		}
 	}
@@ -400,8 +401,8 @@ func renderTree(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// drawTree wypisuje widoczne węzły: korzenie i dzieci rozwiniętych węzłów. Stos zamiast rekurencji, bo
-// głębokość drzewa zależy od danych.
+// drawTree writes the visible nodes: the roots and the children of expanded nodes. A stack instead of recursion,
+// because the depth of the tree depends on the data.
 func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[string]bool) {
 	type step struct{ row, level int }
 	loc, rows, items, st := r.st.loc(), t.rowsValue(), treeItems(t), t.state()
@@ -411,7 +412,7 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 			stack = append(stack, step{i, 1})
 		}
 	}
-	// Klawiaturą wchodzi się na wskazany węzeł, a gdy go nie widać, na pierwszy.
+	// The keyboard enters at the selected node, and when it is not visible, at the first one.
 	focus, seen := *t.selected(), false
 	for up := focus; up >= 0 && up < len(items); up = items[up].parent {
 		if p := items[up].parent; p >= 0 && !st.isOpen(items[p].key) {
@@ -440,10 +441,11 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 			when(len(it.kids) > 0, a("aria-expanded", strconv.FormatBool(open))), when(chosen, a("class", "sf-selected")))
 		for c, f := range fields {
 			r.tag("td", when(c > 0 && num[f], a("class", "sf-num")))
-			// Treść w bloku: przy zwijaniu i rozwijaniu skrypt animuje jego wysokość, a wiersz idzie za nią.
+			// The content in a block: when collapsing and expanding, the script animates its height, and the row follows it.
 			r.b.WriteString(`<div class="sf-tree-cell">`)
 			if c == 0 {
-				// Wcięcie to puste elementy, bo strona nie ma stylów w atrybutach; głębsze niż 12 już nie rośnie.
+				// The indentation is empty elements, because the page has no styles in attributes; deeper than 12 it no longer
+				// grows.
 				r.b.WriteString(strings.Repeat(`<span class="sf-indent"></span>`, min(at.level-1, 12)))
 				r.b.WriteString(`<span class="sf-twist" aria-hidden="true"></span>`)
 			}
@@ -454,7 +456,8 @@ func drawTree(r *renderer, n *Node, t treeBinding, fields []string, num map[stri
 	}
 }
 
-// treeFields to pola kolumn; bez kolumn w pliku pierwsze pole zapisu, które nie jest kluczem ani rodzicem.
+// treeFields are the fields of the columns; without columns in the file, the first field of the record that is
+// neither the key nor the parent.
 func treeFields(n *Node, t treeBinding) []string {
 	cols := &Node{Kind: n.Kind, Children: treeColumns(n)}
 	if t == nil {
@@ -463,7 +466,8 @@ func treeFields(n *Node, t treeBinding) []string {
 	return recordFields(cols, t.rowsValue().Type().Elem(), t.state().key, t.state().parent)
 }
 
-// boundTree to drzewo programu; bez programu (plik z wartościami) drzewo z węzłami w pliku i tak je pokazuje.
+// boundTree is the program's tree; without a program (a file with values) a tree with nodes in the file shows them
+// anyway.
 func boundTree(st state, n *Node) treeBinding {
 	if rt, ok := st.(*Runtime); ok {
 		return rt.bound[n.Key].ext.(treeBinding)
@@ -478,7 +482,8 @@ func boundTree(st state, n *Node) treeBinding {
 	return nil
 }
 
-// textTree: tabela, której pierwsza kolumna ma gałęzie drzewa; zwinięty węzeł ma znacznik i nie pokazuje dzieci.
+// textTree: a table whose first column has the tree branches; a collapsed node has a mark and does not show its
+// children.
 func textTree(t *texter, n *Node, w int, c textCtx) block {
 	tb := boundTree(t.st, n)
 	fields := treeFields(n, tb)

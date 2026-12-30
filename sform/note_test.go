@@ -40,7 +40,8 @@ func TestMarkdownNote(t *testing.T) {
 		t.Fatal("Register accepted the form without a converter")
 	}
 
-	// Biblioteka oddaje tekst bez wcięcia pliku i wstawia wynik bez zmian; tu konwerter tylko go obudowuje.
+	// The library gives the text without the file's indentation and inserts the result unchanged; here the converter
+	// only wraps it.
 	var seen []string
 	app.Markdown = func(src []byte) []byte {
 		seen = append(seen, string(src))
@@ -67,7 +68,7 @@ func TestMarkdownNote(t *testing.T) {
 		t.Errorf("the text set by the program: %q", h)
 	}
 
-	// Sam plik, bez programu: źródło jako zwykły tekst.
+	// The file alone, without a program: the source as plain text.
 	var b bytes.Buffer
 	if err := form.HTML(&b, nil); err != nil || !strings.Contains(b.String(), "sf-plain") || !strings.Contains(b.String(), "**datę** &lt;b&gt;") {
 		t.Errorf("static HTML: %v %s", err, b.String())
@@ -88,7 +89,8 @@ func TestMermaidNote(t *testing.T) {
 	if _, err := app.Add(form, &struct{ Flow Note }{}); err == nil || !strings.Contains(err.Error(), "App.Markdown") {
 		t.Fatalf("a form with a diagram was accepted without a converter: %v", err)
 	}
-	// Diagram trafia do konwertera markdown jako blok mermaid, bez wcięcia pliku; płot dłuższy niż ``` w tekście.
+	// The diagram reaches the markdown converter as a mermaid block, without the file's indentation; the fence is
+	// longer than ``` in the text.
 	var seen string
 	app.Markdown = func(b []byte) []byte { seen = string(b); return []byte("<svg></svg>") }
 	rt, err := app.Add(form, &struct{ Flow Note }{})
@@ -105,7 +107,7 @@ func TestMermaidNote(t *testing.T) {
 	if !strings.Contains(page, `<div class="sf-note sf-markdown" data-sf-node="Flow"><svg></svg></div>`) {
 		t.Errorf("the page lacks the diagram:\n%s", page)
 	}
-	// Sam plik, bez programu: źródło diagramu jako zwykły tekst.
+	// The file alone, without a program: the diagram source as plain text.
 	var b bytes.Buffer
 	if err := form.HTML(&b, nil); err != nil || !strings.Contains(b.String(), "sf-plain") || !strings.Contains(b.String(), "A --&gt; B") {
 		t.Errorf("static HTML: %v %s", err, b.String())

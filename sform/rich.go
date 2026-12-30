@@ -8,8 +8,9 @@ import (
 	"github.com/polestorm/gosformgo/internal/mdedit"
 )
 
-// Drugi edytor pola z formatowaniem (ADR 0027): użytkownik pisze od razu w gotowym tekście, a źródło widzi na życzenie.
-// Włącza go program przez App.RichText. Strona dostaje i odsyła dokument, zamiana na markdown jest tylko tutaj.
+// The second editor of a formatted field (ADR 0027): the user writes directly in the finished text, and sees the
+// source on request. The program turns it on with App.RichText. The page receives and sends back a document; the
+// conversion to markdown happens only here.
 
 //go:embed assets/rich.css
 var richCSS string
@@ -20,7 +21,7 @@ var richJS string
 //go:embed assets/richpaste.js
 var richPasteJS string
 
-// richMark poprzedza dokument przysłany ze strony; w polu ze źródłem taki znak nie występuje.
+// richMark precedes a document sent from the page; such a character does not occur in a field with the source.
 const richMark = "\x01"
 
 func writesRich(r *renderer, n *Node) bool {
@@ -28,7 +29,8 @@ func writesRich(r *renderer, n *Node) bool {
 	return ok && rt.RichText && rt.Markdown != nil && rt.opened(n) != "source"
 }
 
-// readRich zamienia przysłany dokument na markdown. Gdy nic się w nim nie zmieniło, oddaje tekst programu bez zmian.
+// readRich converts a sent document to markdown. When nothing in it has changed, it returns the program's text
+// unchanged.
 func readRich(raw, was string) string {
 	data, ok := strings.CutPrefix(raw, richMark)
 	if !ok {
@@ -55,7 +57,7 @@ func inputRich(r *renderer, ct control) {
 	r.tag("div", with(r.common(ct), a("class", "sf-input sf-markdown sf-rich"), a("data-sf-rich", r.lit(n, "lines")), a("data-doc", string(data)),
 		a("role", "textbox"), a("aria-multiline", "true"), a("tabindex", "0"), on("data-sf-kept", true),
 		when(ct.aria == "", a("aria-labelledby", ct.id+"-label")), opt("data-placeholder", r.text(n, "placeholder")))...)
-	// Fragmenty, których edytor nie zmienia, pokazuje konwerter programu. Definicje odnośników stoją zwykle osobno.
+	// Fragments the editor does not change are shown by the program's converter. Link definitions usually stand apart.
 	for _, b := range doc {
 		if b.Kind != mdedit.Raw {
 			continue

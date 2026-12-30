@@ -71,7 +71,7 @@ func TestChartShowsTable(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	// Granica od programu zmienia ocenę punktów.
+	// A limit from the program changes the assessment of the points.
 	target.upper = chartDec("25.10")
 	if page = rt.render().html; strings.Contains(page, "25,063<span") {
 		t.Error("a point inside the new limit is still marked")
@@ -147,7 +147,7 @@ func TestChartChecks(t *testing.T) {
 			t.Errorf("%s: want %s, got %v", c.xml, c.code, err)
 		}
 	}
-	// Seria, która nie jest liczbą, nie wiąże się z programem.
+	// A series that is not a number does not bind to the program.
 	form, err := Parse(strings.NewReader(`<form name="F"><chart name="C"><column field="A"/><column field="B"/></chart></form>`))
 	if err != nil {
 		t.Fatal(err)

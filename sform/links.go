@@ -8,9 +8,10 @@ import (
 	"strings"
 )
 
-// Element <links>: zapisy powiązane z bieżącym (ADR 0056 pkt 1). Listę daje program; kliknięcie zapisu woła
-// onopen z jego pozycją na liście (indeksem w Items) w Links.Chosen, a przycisk „Dodaj powiązanie” (gdy jest onadd) woła onadd. Wyboru
-// zapisu do dodania kontrolka nie robi: program otwiera do tego własne okno albo listę wyboru.
+// The <links> element: records related to the current one (ADR 0056 point 1). The program gives the list; a click
+// on a record calls onopen with its position in the list (the index in Items) in Links.Chosen, and the "Dodaj
+// powiązanie" (add link) button (when there is onadd) calls onadd. The control does not choose the record to add:
+// the program opens its own window or a picker list for that.
 
 //go:embed assets/links.css
 var linksCSS string
@@ -56,7 +57,7 @@ func init() {
 	})
 }
 
-// linksEvent: open:<pozycja> otwiera zapis, add prosi o nowe powiązanie.
+// linksEvent: open:<position> opens a record, add asks for a new link.
 func linksEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	l := b.ext.(*Links)
 	switch verb, i := actArg(arg, len(l.Items)); verb {
@@ -124,7 +125,7 @@ func (r *renderer) linkParts(l Link) {
 	}
 }
 
-// textLinks: zapis w wierszu, rodzaj powiązania przed nim, stan w nawiasach kwadratowych.
+// textLinks: a record in a line, the kind of link before it, the state in square brackets.
 func textLinks(t *texter, n *Node, w int, c textCtx) block {
 	items := of[Links](t.st, n).Items
 	var out block

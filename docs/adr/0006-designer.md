@@ -1,16 +1,16 @@
-# 0006 Kreator graficzny
+# 0006 Graphical designer
 
-Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+Status: **accepted** · 2026-12-14, extended until 2026-12-15 (conversation between the owner and Claude, session "GUI")
 
-Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
-**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
-(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+Markers: **[U]** agreed with the owner, **[P]** Claude's proposal without explicit confirmation,
+**[O]** open. Point numbers are shared by ADR 0002–0006 and come from the original record of the agreements
+(`docs/adr/README.md`); a reference to "point 19" means the same in every file.
 
-## Decyzje
+## Decisions
 
-28. **[U] Własny kreator webowy zamiast Lazarusa** (kierunek): pokazuje to samo, co odbiorca HTML, układ
-    kontenerowy zamiast pikseli, paleta ograniczona do obsługiwanych kontrolek.
-29. **[U] Kolejność prac** (decyzja Michała z 2026-12-17): najpierw format, odbiorca HTML i wiązanie zdarzeń
-    z formularzami pisanymi ręcznie; potem kilka prawdziwych formularzy (oba kroki wykonane); kreator po v0.1.0,
-    jako tryb projektowania z tym samym odbiorcą HTML. Kreator jest edytorem pliku sform i zachowuje komentarze
-    oraz formatowanie, więc ręczna praca i kreator mogą się przeplatać.
+28. **[U] Own web designer instead of Lazarus** (direction): it shows the same as the HTML renderer, a container
+    layout instead of pixels, a palette limited to the supported controls.
+29. **[U] Order of work** (Michał's decision of 2026-12-17): first the format, the HTML renderer and event binding
+    with hand-written forms; then a few real forms (both steps done); the designer after v0.1.0,
+    as a design mode with the same HTML renderer. The designer is an editor of the sform file and keeps comments
+    and formatting, so manual work and the designer can be interleaved.

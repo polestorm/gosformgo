@@ -1,4 +1,4 @@
-// Wybór pliku: plik idzie do programu od razu po wybraniu, razem ze zdarzeniem zmiany.
+// File choice: the file goes to the program right after it is chosen, together with the change event.
 (function () {
   "use strict";
   var sform = window.sform;

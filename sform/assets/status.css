@@ -1,4 +1,4 @@
-/* Pasek stanu (ADR 0039): ostatni w formularzu, trzyma się dołu okna; pierwsze pole bierze resztę miejsca. */
+/* Status bar (ADR 0039): last in the form, it sticks to the bottom of the window; the first field takes the remaining space. */
 .sf-status-bar {
   position: sticky; bottom: 0; z-index: 5; display: flex; gap: 0; margin: var(--sf-gap) 0 0; padding: 0.3rem 0;
   color: var(--sf-muted); background: var(--sf-bg); border-top: 1px solid var(--sf-line); font-size: 0.85rem;
@@ -8,7 +8,7 @@
 .sf-status-cell + .sf-status-cell { border-left: 1px solid var(--sf-line); }
 .sf-status-cell:last-child { padding-right: 0; }
 .sf-status-cell[class*="sf-tone-"] { color: var(--tone-text, var(--tone)); }
-/* anchor="window": formularz zajmuje co najmniej wysokość okna, a pasek stoi na jego dole także pod krótką treścią. */
+/* anchor="window": the form takes at least the window height, and the bar stands at its bottom also under short content. */
 .sf-form:has(> .sf-status-bar[data-sf-anchor="window"]) {
   display: flex; flex-direction: column; min-height: calc(100dvh - 2rem); margin-bottom: 0;
 }

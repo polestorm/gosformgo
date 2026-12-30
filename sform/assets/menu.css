@@ -1,4 +1,4 @@
-/* Menu okna (ADR 0037): pasek pod tytułem, listy rozwijane nad treścią formularza. */
+/* Window menu (ADR 0037): a bar under the title, drop-down lists over the form content. */
 .sf-menu { margin: -0.5rem 0 1rem; border-bottom: 1px solid var(--sf-line); }
 .sf-menu-bar { display: flex; flex-wrap: wrap; gap: 0.1rem; }
 .sf-menu-group { position: relative; }
@@ -20,4 +20,4 @@
 }
 .sf-menu-list .sf-menu-list { top: -0.3rem; left: 100%; margin: 0 0 0 2px; }
 .sf-menu-separator { margin: 0.25rem 0.4rem; border: 0; border-top: 1px solid var(--sf-line); }
-.sf-menu-bar > .sf-menu-item .sf-shortcut { display: none; } /* skrót pozycji na pasku widać w podpowiedzi czytnika, nie na pasku */
+.sf-menu-bar > .sf-menu-item .sf-shortcut { display: none; } /* the shortcut of an item on the bar shows in the screen reader hint, not on the bar */

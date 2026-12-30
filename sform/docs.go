@@ -1,9 +1,10 @@
 package sform
 
-// Opisy słownika dla edytorów i schematu XSD (ADR 0042 pkt 7): po angielsku, jedno–dwa zdania, bez znaczników.
-// Atrybut wspólny wielu elementom ma opis raz, tutaj; element doprecyzowuje go albo opisuje własne atrybuty polem
-// docs w swoim register, a sam siebie polem doc. Klucz "atrybut=wartość" opisuje wartość z listy. Opis mówi, co
-// atrybut znaczy, nie jak wygląda (ADR 0002).
+// Vocabulary descriptions for editors and the XSD schema (ADR 0042 point 7): in English, one or two sentences,
+// without markup. An attribute shared by many elements has its description once, here; an element refines it or
+// describes its own attributes with the docs field in its register, and itself with the doc field. The key
+// "attribute=value" describes a value from the list. A description says what the attribute means, not how it looks
+// (ADR 0002).
 
 var attrDocs = map[string]string{
 	"name":    "The name of the element: the program finds the control by it, and the form's procedures are named after it. Unique in the form.",
@@ -93,4 +94,5 @@ var attrDocs = map[string]string{
 	"browse=dialog":           "In a window with a searchable table, opened by a button beside the field.",
 }
 
-// Opisy elementów i ich własnych atrybutów stoją przy register każdego elementu (pole doc i docs).
+// The descriptions of elements and their own attributes stand at the register of each element (the doc and docs
+// fields).

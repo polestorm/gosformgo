@@ -1,71 +1,76 @@
-# 0065 Wykres `<chart>`: opis w formularzu, wartości jak w tabeli, rysunek od programu
+# 0065 Chart `<chart>`: description in the form, values as in a grid, drawing from the program
 
-Status: **[U] `<chart>` przyjęty** (Michał, 2026-12-23: „`<chart>` zgoda, chciałbym, żeby też przyjmowało dane
-z `*.sdata.xml` (jak pozostałe kontrolki w Studio) i żeby potrafiło to też grid”); szczegóły niżej **[P]**.
-Krok 1 wdrożony 2026-12-23 (Michał: „tak” na krok 1, `source` później).
+Status: **[U] `<chart>` accepted** (Michał, 2026-12-23: „`<chart>` zgoda, chciałbym, żeby też przyjmowało dane
+z `*.sdata.xml` (jak pozostałe kontrolki w Studio) i żeby potrafiło to też grid” – "`<chart>` agreed, I would like it
+also to accept data from `*.sdata.xml` (like the other controls in Studio) and the grid to be able to do that too");
+details below **[P]**. Step 1 implemented 2026-12-23 (Michał: „tak” – "yes" to step 1, `source` later).
 
-## Kontekst
+## Context
 
-QMS.Studio potrzebuje wykresów w raportach i na pulpitach: trend wskaźnika, słupki z podziałem na okresy, karta
-kontrolna z granicami (ADR 0056, „Dalej”; ADR 0064, „Potem: kontrolki raportowe”). Wykres tylko pokazuje dane, nie
-służy do wpisywania. W rodzinie jest `controls/gochartgo` (Trend, BarsLine, Benford dla xml.pro, wynik SVG), ale
-bez tagu i na zależności spoza rodziny (`go-analyze/charts`, `freetype`, `x/image`), więc rdzeń sform nie może od
-niego zależeć (zasada „I”, ADR 0001 K8).
+QMS.Studio needs charts in reports and on dashboards: an indicator trend, bars split by period, a control chart with
+limits (ADR 0056, "Further"; ADR 0064, "Later: report controls"). A chart only shows data; it is not for entry. The
+family has `controls/gochartgo` (Trend, BarsLine, Benford for xml.pro, SVG output), but without a tag and with
+dependencies outside the family (`go-analyze/charts`, `freetype`, `x/image`), so the sform core cannot depend on it
+(rule "I", ADR 0001 K8).
 
-## Decyzje
+## Decisions
 
-1. **[U] Element `<chart>`** opisuje wykres: co pokazać i z jakich pól, bez wyglądu (kolory, rozmiar czcionek,
-   położenie legendy daje rysujący). **[P]** Atrybuty:
-   - `name`, `caption` jak w innych kontrolkach;
-   - `kind` z nazwanej listy: `bars` (słupki), `line` (linia), `trend` (słupki z linią trendu), `control` (karta
-     kontrolna: punkty, linia środkowa i granice);
-   - dzieci `<column field caption format decimals>`: pierwsza kolumna daje etykiety osi poziomej (okres, data,
-     nazwa), każda następna to jedna seria liczb; `format` i `decimals` jak w kolumnie tabeli (ADR 0024);
-   - dla `kind="control"`: jedna seria oraz `center`, `lower`, `upper` (stałe albo w klamrach od programu, ADR 0043);
-     punkt poza granicami wyróżnia się sam, z porównania z nimi.
+1. **[U] The `<chart>` element** describes a chart: what to show and from which fields, without the look (colours,
+   font size, legend position are given by whoever draws it). **[P]** Attributes:
+   - `name`, `caption` as in other controls;
+   - `kind` from a named list: `bars` (bars), `line` (line), `trend` (bars with a trend line), `control` (control
+     chart: points, centre line and limits);
+   - children `<column field caption format decimals>`: the first column gives the labels of the horizontal axis
+     (period, date, name), each next one is one series of numbers; `format` and `decimals` as in a grid column
+     (ADR 0024);
+   - for `kind="control"`: one series and `center`, `lower`, `upper` (fixed or in braces from the program, ADR 0043);
+     a point outside the limits is highlighted by itself, from the comparison with them.
 
-   Przy wdrożeniu (krok 1) zamiast atrybutu `category` i dzieci `<series>` są kolumny jak w `<calendar>`: nazwa pola
-   w kolumnie należy do wiersza (to samo, co robi parser dla tabeli), a atrybut `category` na `<chart>` byłby nazwą
-   pola formularza. Z tego samego powodu odpadł atrybut `flag`: granice wystarczą, żeby wskazać punkt.
-2. **[U] Wartości z `*.sdata.xml`, jak w pozostałych kontrolkach.** **[P]** Wartość wykresu ma ten sam kształt co
-   wartość `<grid>`: wiersze `<row>` z polami `<field name>` (ADR 0061). Nie powstaje nowy zapis w schemacie danych,
-   `DataSchema` opisuje wykres tak jak tabelę, a STUDIO wypełnia go tym samym edytorem wierszy. W programie pole Go
-   to wycinek struktur (`[]R`), tak jak dane tabeli; nazwy pól wiersza wskazują kolumny wykresu (`sform.Chart[R]`).
-3. **[U] Tabela też to potrafi**: Michał miał na myśli, że `<grid>` przyjmuje wartości z `*.sdata.xml` (2026-12-23).
-   To już działa od kroku 1 ADR 0061: wartość tabeli to wiersze `<row>` z polami, w tym pola złożone (wybór zapisu
-   w kolumnie), a dane wracają co do bajta (`TestGalleryDataRoundTrip`, przykłady `40-grid-browse`
-   i `41-grid-edit`). Wykres dostaje ten sam zapis, więc nic tu nie dochodzi.
-   **[P] Do oceny (Michał: „wart oceny”): wykres z wierszy tabeli.** `<chart source="Invoices">` wskazuje tabelę
-   mechanizmem `refs`/`refTo` (jak `<viewer>`, ADR 0032). Wtedy wykres nie ma własnej wartości w danych: jedna
-   wartość w `*.sdata.xml` zasila tabelę i wykres, więc obraz nie rozjedzie się z liczbami. Wykres bierze wiersze,
-   które tabela pokazuje: po filtrze, w jej kolejności, a zmiana w tabeli przerysowuje wykres po stronie programu.
-   Koszt: zależność między dwiema kontrolkami (kolejność odświeżania, tabela stronicowana pokazuje tylko stronę, więc
-   wykres musiałby brać wszystkie wiersze po filtrze, a to przy `Source` z bazy znaczy osobne zapytanie). Bez `source`
-   to samo osiąga program, który podaje te same wiersze obu polom.
-4. **[P] Rysunek daje program przez zaczep `App.Chart`** (`func(ChartSpec) ([]byte, error)`, wynik SVG), tak jak
-   konwerter Markdown (ADR 0021). `ChartSpec` niesie rodzaj, tytuł, kategorie, serie z wartościami i granice;
-   wywołujący nie widzi drzewa formularza. Adapter do gochartgo to osobny moduł opt-in (`gosformgo/chart`), gdy
-   gochartgo dostanie podpisany tag; karta kontrolna to nowy wykres po stronie gochartgo.
-5. **[P] Bez zaczepu wykres pokazuje tabelę** z tymi samymi danymi (kategoria i serie jako kolumny, tylko do odczytu).
-   Tak samo rysuje go odbiorca tekstowy (ADR 0035). Formularz działa więc w każdym programie i w podglądzie STUDIO,
-   także bez modułu wykresów.
-6. **[P] Wydruk** (ADR 0064): ten sam SVG co na ekranie, bez osobnej ścieżki.
-7. **[P] Podgląd** (`Preview`, ADR 0017, pkt 17 ADR 0061): zaczep `preview` wymyśla kilka wierszy, więc
-   `Preview.SampleData` daje od razu wykres z danymi, a w galerii powstaje przykład z plikiem `.sdata.xml`.
+   At implementation (step 1), instead of a `category` attribute and `<series>` children there are columns as in
+   `<calendar>`: the field name in a column belongs to the row (the same as the parser does for a grid), whereas a
+   `category` attribute on `<chart>` would be the name of a form field. For the same reason the `flag` attribute was
+   dropped: the limits are enough to mark a point.
+2. **[U] Values from `*.sdata.xml`, as in the other controls.** **[P]** The chart value has the same shape as the value
+   of `<grid>`: rows `<row>` with fields `<field name>` (ADR 0061). No new notation appears in the data schema,
+   `DataSchema` describes the chart as it does a grid, and STUDIO fills it with the same row editor. In the program
+   the Go field is a slice of structs (`[]R`), like grid data; the names of the row fields point to the chart columns
+   (`sform.Chart[R]`).
+3. **[U] The grid can do it too**: Michał meant that `<grid>` accepts values from `*.sdata.xml` (2026-12-23). This has
+   worked since step 1 of ADR 0061: the grid value is rows `<row>` with fields, including compound fields (a record
+   choice in a column), and the data comes back to the byte (`TestGalleryDataRoundTrip`, examples `40-grid-browse` and
+   `41-grid-edit`). The chart gets the same notation, so nothing is added here.
+   **[P] To be assessed (Michał: „wart oceny” – "worth assessing"): a chart from grid rows.** `<chart
+   source="Invoices">` points to a grid with the `refs`/`refTo` mechanism (like `<viewer>`, ADR 0032). Then the chart
+   has no value of its own in the data: one value in `*.sdata.xml` feeds the grid and the chart, so the picture will
+   not drift apart from the numbers. The chart takes the rows the grid shows: after the filter, in its order, and a
+   change in the grid redraws the chart on the program side. Cost: a dependency between two controls (refresh order;
+   a paged grid shows only a page, so the chart would have to take all rows after the filter, and with `Source` from
+   a database that means a separate query). Without `source` the program achieves the same by giving the same rows to
+   both fields.
+4. **[P] The program gives the drawing through the `App.Chart` hook** (`func(ChartSpec) ([]byte, error)`, SVG output),
+   like the Markdown converter (ADR 0021). `ChartSpec` carries the kind, title, categories, series with values and
+   limits; the caller does not see the form tree. The adapter to gochartgo is a separate opt-in module
+   (`gosformgo/chart`), once gochartgo gets a signed tag; the control chart is a new chart on the gochartgo side.
+5. **[P] Without the hook the chart shows a table** with the same data (category and series as columns, read-only).
+   The text renderer draws it the same way (ADR 0035). So the form works in every program and in the STUDIO preview,
+   also without the chart module.
+6. **[P] Print** (ADR 0064): the same SVG as on screen, without a separate path.
+7. **[P] Preview** (`Preview`, ADR 0017, point 17 of ADR 0061): the `preview` hook makes up a few rows, so
+   `Preview.SampleData` gives a chart with data at once, and the gallery gets an example with a `.sdata.xml` file.
 
-## Kroki
+## Steps
 
-1. `<chart>` w rdzeniu: rejestr, opis po angielsku, schemat, wartość jak w tabeli, tabela zastępcza, odbiorca
-   tekstowy, przykład w galerii, wymagania i testy. **Wykonany 2026-12-23**: `sform/chart.go`, `Chart[R]`,
-   przykład `44-chart`, CTL-069 (`TestChartShowsTable`, `TestChartData`, `TestChartChecks`), reguły w schemacie
-   XSD 1.1 z przypadkami w `xsdcheck`.
-2. `source` wskazujący `<grid>`, jeśli Michał go przyjmie (pkt 3).
-3. Zaczep `App.Chart` i prosty rysunek w `cmd/sformdemo`, żeby wykres było widać na `/play/`.
-4. Moduł `gosformgo/chart` na gochartgo (po podpisanym tagu gochartgo).
+1. `<chart>` in the core: registry, English description, schema, value as in a grid, fallback table, text renderer,
+   gallery example, requirements and tests. **Done 2026-12-23**: `sform/chart.go`, `Chart[R]`, example `44-chart`,
+   CTL-069 (`TestChartShowsTable`, `TestChartData`, `TestChartChecks`), rules in the XSD 1.1 schema with cases in
+   `xsdcheck`.
+2. `source` pointing to a `<grid>`, if Michał accepts it (point 3).
+3. The `App.Chart` hook and a simple drawing in `cmd/sformdemo`, so that the chart can be seen on `/play/`.
+4. The module `gosformgo/chart` on gochartgo (after a signed gochartgo tag).
 
-## Do ustalenia
+## To be decided
 
-1. Czy przyjąć `source` (pkt 3, wykres z wierszy tabeli).
-2. Czy zamiast tabeli zastępczej (pkt 5) rdzeń ma mieć własny prosty rysunek SVG (słupki i linia, tylko biblioteka
-   standardowa). To więcej kodu w rdzeniu, ale wykres widać wszędzie bez modułu.
-3. Lista `kind`: czy na start wystarczą `bars`, `line`, `trend`, `control`.
+1. Whether to accept `source` (point 3, a chart from grid rows).
+2. Whether, instead of the fallback table (point 5), the core should have its own simple SVG drawing (bars and line,
+   standard library only). That is more code in the core, but the chart is visible everywhere without a module.
+3. The `kind` list: whether `bars`, `line`, `trend`, `control` are enough to start.

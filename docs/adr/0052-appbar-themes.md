@@ -1,69 +1,73 @@
-# 0052 Pasek aplikacji `<appbar>` i style do wyboru
+# 0052 App bar `<appbar>` and selectable styles
 
-Status: przyjęta [U] · 2026-12-20
+Status: accepted [U] · 2026-12-20
 
-## Kontekst
+## Context
 
-Aplikacje na sform (demo, programy slogic) mają wyglądać jednakowo: nazwa i wersja aplikacji, zalogowana osoba,
-wybór stylu i zamknięcie aplikacji zawsze w tym samym miejscu. Style istniały dotąd tylko w demo
-(`cmd/sformdemo/themes.css`), a wybierało się je listą na stronie `/play`. SLOGIC prosiła o przełącznik stylów.
+Applications on sform (the demo, slogic programs) should look the same: application name and version, the signed-in
+person, style selection and closing the application always in the same place. Until now styles existed only in the
+demo (`cmd/sformdemo/themes.css`), and they were chosen from a list on the `/play` page. SLOGIC asked for a style
+switch.
 
-## Decyzja
+## Decision
 
-1. **[U] Element `<appbar>`** (Michał, 2026-12-20; odrzucone `titlebar`, który opisuje wygląd i myli się z paskiem
-   okna systemu, oraz `systembar`, który myli się z paskiem systemu operacyjnego). Stoi na samej górze formularza
-   (grupa `@top`, jak `<menu>` i `<toolbar>`), najwyżej raz, zwykle w oknie głównym.
-2. **[U] Nazwa i wersja zawsze, po lewej, bez zapisu w pliku:** `App.Name`, `App.Version` i skrót commitu, który
-   `go build` zapisuje w binarce (z `+`, gdy drzewo miało zmiany poza commitem; `go run` go nie zapisuje).
-   Zapis „Faktury 1.0 [af35]”: commit w nawiasie kwadratowym, 4 znaki, `+` wewnątrz nawiasu (Michał przez SLOGIC,
-   2026-12-20; wcześniej 7 znaków po kropce). Commity wychodzą częściej niż wersje, stąd skrót przy wersji.
-   Odrzucone: osobne elementy `<appname/>`, `<appversion/>` (pasek bez nazwy nie ma sensu).
-3. **[U] Po prawej elementy wpisane przez autora**, w jego kolejności, każdy najwyżej raz:
-   - `<user/>`: osoba według `App.User(owner)`; bez niej element niczego nie pokazuje;
-   - `<themes/>`: wybór stylu;
-   - `<close/>`: zamknięcie aplikacji.
-4. **[U] Style w bibliotece** (`assets/themes.css`, część `Stylesheet`): jasny, ciemny, kawowy, deszczowy, burza,
-   grafit, laboratorium, a pusta nazwa to wygląd domyślny za ustawieniem systemu. `Themes(lang)` podaje nazwy
-   z podpisami. Kroje, których nie ma w systemie, program dołącza przez `App.CSS` (demo ma je w `fonts/`).
-5. **[U] Wybór stylu jest w `<themes/>`**, a nie w nagłówku każdego okna. To zmienia wcześniej ustalony wariant A:
-   jedno miejsce we wszystkich aplikacjach. `App.Themes` ogranicza listę (pusta: wszystkie wbudowane i style
-   programu z `App.CSS` po nazwie), `App.Theme` jest domyślny i zawsze na liście.
-6. **[P] Wybór obowiązuje we wszystkich oknach użytkownika:** strona przełącza się od razu, program tylko go
-   zapamiętuje (`App` w pamięci, a przy `App.Settings` pod kluczem `~app`, więc także po ponownym uruchomieniu).
-   Styl spoza listy jest pomijany.
-6a. **[U] Cyfry równej szerokości w tabelach w każdym stylu** (Michał, 2026-12-20): komórki liczb i dat mają
-   `tabular-nums` i krój z `--sf-figures` (domyślnie krój stylu). Pomiar w Chrome na macOS (szerokość
-   „1111111111” i „8888888888” przy 16 px): równe w stylach systemowym, jasnym, ciemnym, burzy, grafit,
-   laboratorium i deszczowym (Optima); nierówne w kawowym (Georgia: 68,8 i 95,4 px, cyfry nautyczne). Kawowy
-   dostaje więc cyfry kroju systemu, a deszczowy po Optimie Segoe UI zamiast Candary, której cyfr nie da się
-   sprawdzić na Macu. Tekst w tabelach zostaje w kroju stylu.
-6b. **[U] Pasek przyklejony do samej góry strony, na całą jej szerokość** (Michał przez SLOGIC, 2026-12-20),
-   także w oknie modalnym: tam stoi nad szarym tłem, a nie w okienku. Strona robi mu miejsce u góry
-   (`position: fixed`, `--sf-appbar-height`).
-7. **[P] Zamknięcie** zamyka wszystkie okna użytkownika (`CloseOwner`), woła `App.Quit(owner)` we własnej
-   gorutynie (program na maszynie użytkownika może np. zatrzymać serwer) i prowadzi na stronę `~closed/`
-   z komunikatem i przyciskiem, który otwiera aplikację od nowa. Bez pytania o niezapisane dane (na później).
-8. **[P] Zamknięcie razem z oknem: `App.QuitCloses`** (zlecenie SLOGIC po próbie Michała w trybie okna, 2026-12-21).
-   W programie biurkowym (okno `--app`, proces kończy się po zamknięciu) strona `~closed/` z przyciskiem powrotu
-   prowadzi do programu, którego za chwilę nie będzie. Z opcją odpowiedź na `quit` nie wskazuje adresu, tylko każe
-   stronie zamknąć okno (`window.close()`); gdy po 300 ms okno dalej jest, strona pokazuje zamiast formularza
-   nazwę aplikacji i tekst „Aplikacja została zamknięta. Możesz zamknąć to okno.”, bez przycisku i bez dalszych
-   żądań (arkusz już ma), więc program może skończyć zaraz po odpowiedzi. Przeglądarka pozwala skryptowi zamknąć
-   tylko okno z jednym wpisem w historii (Chrome `--app`: po trzech przejściach `window.close()` nie zadziałało),
-   dlatego przy tej opcji strona przechodzi między formularzami przez `location.replace` (`data-sf-replace`).
-   Bez opcji nic się nie zmienia. Odrzucone: osobna strona zamknięcia ze skryptem (drugie żądanie do kończącego
-   się programu).
-9. **[P] Pytanie przed zamknięciem** (zlecenie Michała przez SLOGIC, 2026-12-21; zamyka „bez pytania o niezapisane
-   dane” z pkt 7 tylko w tym sensie, że autor może zapytać): `<close>` przyjmuje `confirm`, `confirmskip`,
-   `confirmanswers`, `confirmyes`, `confirmno` jak przycisk (ADR 0040), z tym samym oknem i domyślną odmową.
-   Zgoda zamyka aplikację jeszcze w zdarzeniu odpowiedzi okna pytania (zaczep `answered` okna biblioteki), więc
-   odpowiedź z przejściem na `~closed/` albo z zamknięciem okna (`QuitCloses`) dostaje strona okna pytania,
-   a formularz, który pytał, już się nie ładuje (inaczej jego strona ścigałaby się z zamknięciem okien). Zgodę
-   na stałe zapisujemy przed `App.Quit`. Klucz zgody nie zawiera nazwy formularza (`~appbar…`): pasek stoi
-   w wielu formularzach, a zamyka się jedna aplikacja.
+1. **[U] Element `<appbar>`** (Michał, 2026-12-20; rejected `titlebar`, which describes the look and is confused with
+   the system window bar, and `systembar`, which is confused with the operating system bar). It stands at the very
+   top of the form (group `@top`, like `<menu>` and `<toolbar>`), at most once, usually in the main window.
+2. **[U] Name and version always, on the left, with nothing written in the file:** `App.Name`, `App.Version` and
+   the short commit hash that `go build` records in the binary (with `+` when the tree had changes outside the
+   commit; `go run` does not record it). Written as „Faktury 1.0 [af35]”: the commit in square brackets, 4
+   characters, `+` inside the brackets (Michał via SLOGIC, 2026-12-20; earlier 7 characters after a dot). Commits
+   come out more often than versions, hence the short hash next to the version. Rejected: separate elements
+   `<appname/>`, `<appversion/>` (a bar without a name makes no sense).
+3. **[U] On the right, the elements written by the author**, in the author's order, each at most once:
+   - `<user/>`: the person according to `App.User(owner)`; without it the element shows nothing;
+   - `<themes/>`: style selection;
+   - `<close/>`: closing the application.
+4. **[U] Styles in the library** (`assets/themes.css`, part of `Stylesheet`): light, dark, coffee, rainy, storm,
+   graphite, laboratory, and an empty name is the default look following the system setting. `Themes(lang)` gives
+   the names with captions. Fonts not present in the system are added by the program through `App.CSS` (the demo
+   has them in `fonts/`).
+5. **[U] Style selection is in `<themes/>`**, not in the header of every window. This changes the earlier agreed
+   variant A: one place in all applications. `App.Themes` limits the list (empty: all built-in ones and the
+   program's styles from `App.CSS` by name), `App.Theme` is the default and is always on the list.
+6. **[P] The choice applies to all of the user's windows:** the page switches at once, the program only remembers it
+   (`App` in memory, and with `App.Settings` under the key `~app`, so also after a restart). A style not on the list
+   is ignored.
+6a. **[U] Equal-width digits in tables in every style** (Michał, 2026-12-20): number and date cells have
+   `tabular-nums` and the font from `--sf-figures` (by default the style's font). Measurement in Chrome on macOS
+   (width of „1111111111” and „8888888888” at 16 px): equal in the system, light, dark, storm, graphite, laboratory
+   and rainy (Optima) styles; unequal in coffee (Georgia: 68.8 and 95.4 px, old-style figures). Coffee therefore
+   gets the system font's digits, and rainy gets Segoe UI after Optima instead of Candara, whose digits cannot be
+   checked on a Mac. Text in tables stays in the style's font.
+6b. **[U] The bar is stuck to the very top of the page, across its full width** (Michał via SLOGIC, 2026-12-20),
+   also in a modal window: there it stands above the grey background, not in the small window. The page makes room
+   for it at the top (`position: fixed`, `--sf-appbar-height`).
+7. **[P] Closing** closes all of the user's windows (`CloseOwner`), calls `App.Quit(owner)` in its own goroutine
+   (a program on the user's machine can e.g. stop the server) and leads to the page `~closed/` with a message and a
+   button that opens the application again. No question about unsaved data (for later).
+8. **[P] Closing together with the window: `App.QuitCloses`** (SLOGIC request after Michał's test in window mode,
+   2026-12-21). In a desktop program (an `--app` window, the process ends after closing) the page `~closed/` with a
+   return button leads to a program that will soon be gone. With the option, the response to `quit` gives no
+   address but tells the page to close the window (`window.close()`); when the window is still there after 300 ms,
+   the page shows, instead of the form, the application name and the text „Aplikacja została zamknięta. Możesz
+   zamknąć to okno.” ("The application has been closed. You can close this window."), with no button and no further
+   requests (it already has the stylesheet), so the program can end right after the response. The browser lets a
+   script close only a window with one history entry (Chrome `--app`: after three navigations `window.close()` did
+   not work), so with this option the page moves between forms through `location.replace` (`data-sf-replace`).
+   Without the option nothing changes. Rejected: a separate closing page with a script (a second request to a
+   program that is ending).
+9. **[P] Confirmation question before closing** (Michał's request via SLOGIC, 2026-12-21; it closes "no question
+   about unsaved data" from point 7 only in the sense that the author can ask): `<close>` accepts `confirm`,
+   `confirmskip`, `confirmanswers`, `confirmyes`, `confirmno` like a button (ADR 0040), with the same window and the
+   same default refusal. Consent closes the application already in the response event of the question window (the
+   `answered` hook of the library window), so the response with the move to `~closed/` or with closing the window
+   (`QuitCloses`) goes to the page of the question window, and the form that asked is no longer loaded (otherwise
+   its page would race with closing the windows). Permanent consent is saved before `App.Quit`. The consent key does
+   not contain the form name (`~appbar…`): the bar stands in many forms, and one application closes.
 
-## Skutki
+## Consequences
 
-`sform/appbar.go`, `sform/theme.go`, `assets/appbar.*`, `assets/themes.css`; pola `App.Name`, `Version`, `User`,
-`Quit`, `QuitCloses`, `Themes`; `Themes(lang)`; wymaganie CTL-055; galeria `21-menu` i okno główne demo. Demo bierze listę stylów
-z biblioteki.
+`sform/appbar.go`, `sform/theme.go`, `assets/appbar.*`, `assets/themes.css`; fields `App.Name`, `Version`, `User`,
+`Quit`, `QuitCloses`, `Themes`; `Themes(lang)`; requirement CTL-055; gallery `21-menu` and the demo main window. The
+demo takes the list of styles from the library.

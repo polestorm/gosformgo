@@ -1,4 +1,4 @@
-/* Strona kontrolek: spis, plik formularza i działający podgląd. Kolory bierze z motywu sform. */
+/* Controls page: the list, the form file and the running preview. Colours come from the sform theme. */
 body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 0.95rem/1.4 system-ui, sans-serif; color: var(--sf-text); background: var(--sf-bg); }
 .play *, .play *::before { box-sizing: border-box; }
 .play-bar { display: flex; gap: 1.25rem; align-items: center; padding: 0.5rem 1rem; border-bottom: 1px solid var(--sf-line); background: var(--sf-surface); }
@@ -14,13 +14,13 @@ body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; fon
 .play-list button:hover { background: color-mix(in srgb, var(--sf-accent) 9%, transparent); }
 .play-list button[aria-current] { color: var(--sf-accent-text); background: var(--sf-accent); }
 .play-source { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--sf-line); }
-/* Edytor to dwie warstwy z tym samym pismem: pod spodem tekst w kolorach, na wierzchu pole z przezroczystymi
-   literami, w którym stoi kursor. */
+/* The editor is two layers with the same type: underneath the coloured text, on top a field with transparent
+   letters, in which the cursor stands. */
 .play-editor { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--sf-surface); }
 .play-editor pre, .play-editor textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; padding: 0.75rem; font: 0.85rem/1.5 ui-monospace, Menlo, monospace; letter-spacing: 0; tab-size: 2; white-space: pre; }
 .play .play-editor pre.hl { overflow: hidden; color: var(--sf-text); background: none; }
 .play-editor code { display: block; width: max-content; font: inherit; }
-.play-editor .hl-com { font-style: normal !important; } /* kursywa może mieć inną szerokość znaku */
+.play-editor .hl-com { font-style: normal !important; } /* italics may have a different character width */
 .play-editor textarea { resize: none; overflow: auto; color: transparent; caret-color: var(--sf-text); background: transparent; }
 .play-editor textarea::selection { color: transparent; background: color-mix(in srgb, var(--sf-accent) 30%, transparent); }
 .play-tabs { display: flex; border-bottom: 1px solid var(--sf-line); background: var(--sf-bg); }
@@ -30,7 +30,7 @@ body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; fon
 .play-problems { margin: 0; padding: 0; list-style: none; max-height: 30%; overflow: auto; }
 .play-problems button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--sf-line); padding: 0.4rem 0.75rem; font: inherit; color: var(--sf-err); background: var(--sf-surface); cursor: pointer; }
 .play-view { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-/* Rozdzielacz między źródłem a podglądem: szerokość podglądu do oceny układu na węższym i szerszym ekranie. */
+/* Splitter between the source and the preview: the preview width, to judge the layout on a narrower and a wider screen. */
 .play-split { width: 7px; margin: 0 -3px; z-index: 2; cursor: col-resize; touch-action: none; }
 .play-split:hover, .play-split:focus-visible, .play-split.play-dragging { background: color-mix(in srgb, var(--sf-accent) 35%, transparent); outline: none; }
 .play-width { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 1; padding: 0.15rem 0.5rem; font-size: 0.85rem; color: var(--sf-accent-text); background: var(--sf-accent); border-radius: var(--sf-radius); pointer-events: none; }
@@ -42,7 +42,7 @@ body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; fon
 .play-live button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
 .play-view iframe { flex: 1; min-height: 12rem; width: 100%; border: 0; background: var(--sf-bg); }
 .play-view iframe.play-stale, .play-text.play-stale { opacity: 0.45; }
-/* Widok tekstowy: ten sam formularz narysowany znakami; wysokość wiersza 1.2, żeby linie ramek się stykały. */
+/* Text view: the same form drawn with characters; line height 1.2 so that the frame lines touch. */
 .play-view iframe[hidden], .play-text[hidden] { display: none; }
 .play-text { flex: 1; min-height: 12rem; margin: 0; padding: 0.75rem; overflow: auto; font: 0.85rem/1.2 ui-monospace, Menlo, Consolas, monospace; white-space: pre; color: var(--sf-text); background: var(--sf-bg); }
 .play-bar input[type="number"] { width: 5rem; font: inherit; color: inherit; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); padding: 0.2rem 0.4rem; }
@@ -73,7 +73,7 @@ body.play { margin: 0; height: 100vh; display: flex; flex-direction: column; fon
   .play-panels { max-height: none; }
 }
 
-/* Zestawienie czcionek. */
+/* Font comparison. */
 body.play-fonts { height: auto; min-height: 100vh; }
 .play-fonts .play-bar { position: sticky; top: 0; }
 .play-fonts .play-bar label { margin-left: auto; }
@@ -90,5 +90,5 @@ body.play-fonts { height: auto; min-height: 100vh; }
 .play-font td { padding: 0.25rem 0; border-top: 1px solid var(--sf-line); }
 .play-font td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Commit, z którego zbudowano demo (jak w pasku aplikacji); przy go run pusty. */
+/* The commit the demo was built from (as in the application bar); empty with go run. */
 .play-version { color: var(--sf-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }

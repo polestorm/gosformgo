@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// Program bez struktury Go (ADR 0047): interpreter, np. slogic, który nie ma typu na każdy formularz. Okno
-// dostaje strukturę złożoną z kontraktu (jak podgląd), a procedury, które wiązanie znajduje po nazwie, prowadzą
-// do jednego wejścia Program.Handle. Zdarzenie, którego program słucha, dostaje w kopii drzewa klasy własną
-// nazwę procedury „~klucz~zdarzenie”, więc dalej działa ta sama droga co w Go, a wywołanie wie, skąd przyszło.
+// A program without a Go struct (ADR 0047): an interpreter, e.g. slogic, which has no type for each form. The window
+// gets a struct assembled from the contract (like the preview), and the procedures the binding finds by name lead to
+// one entry, Program.Handle. An event the program listens to gets, in a copy of the class tree, its own procedure
+// name "~key~event", so the same path as in Go keeps working, and the call knows where it came from.
 
 // Program is a program without a Go struct for each form, such as an interpreter (ADR 0047). sform keeps the
 // state of every window, as the fields of a struct do in a Go program; the program reads and changes it with
@@ -51,7 +51,7 @@ type UserError struct {
 
 func (e *UserError) Error() string { return e.Text }
 
-// called: nazwa procedury zdarzenia, którego słucha program bez struktury.
+// called: the name of the event procedure that a program without a struct listens to.
 const called = "~"
 
 // AddProgram makes forms the forms of the application, all handled by p. Every opening of a form gets an
@@ -78,8 +78,8 @@ func (a *App) AddProgram(p Program, forms ...*Form) error {
 	return nil
 }
 
-// programClass sprawdza formularz wobec programu i składa klasę: kopię drzewa z procedurami słuchanych zdarzeń,
-// konstruktor struktury i wiązanie, które prowadzi procedury do Handle.
+// programClass checks the form against the program and assembles the class: a copy of the tree with procedures of the
+// listened events, the struct constructor and the binding that leads the procedures to Handle.
 func programClass(p Program, form *Form) (*formClass, error) {
 	name, c := form.Contract.FormName, form.Contract
 	var problems []string
@@ -199,13 +199,13 @@ func programClass(p Program, form *Form) (*formClass, error) {
 	return cl, nil
 }
 
-// elementName to nazwa elementu dla programu: atrybut name, a dla korzenia nazwa formularza.
+// elementName is the element name for the program: the name attribute, and for the root the form name.
 func elementName(f *Form, n *Node) string {
 	if n == f.Root {
 		return f.Contract.FormName
 	}
 	if inRow(f, n) {
-		return n.Key // kontrolka w kolumnie: nazwa należy do wiersza siatki, np. Lines.Product
+		return n.Key // a control in a column: the name belongs to the grid row, e.g. Lines.Product
 	}
 	if v, ok := n.attrs["name"]; ok {
 		return v.Raw
@@ -213,17 +213,17 @@ func elementName(f *Form, n *Node) string {
 	return fmt.Sprintf("<%s> in line %d (give it a name)", n.Kind, n.Line)
 }
 
-// programWindow to jedno okno programu bez struktury.
+// programWindow is one window of a program without a struct.
 type programWindow struct {
 	p        Program
 	form     *Form
 	rt       *Runtime
 	w        *Window
-	target   reflect.Value     // struktura okna (wskaźnik)
-	attached map[string]string // komunikaty UserError przy polach: znikają, gdy użytkownik zmieni pole
+	target   reflect.Value     // window struct (pointer)
+	attached map[string]string // UserError messages at fields: they disappear when the user changes the field
 }
 
-// changed zdejmuje komunikat UserError z pola, które użytkownik właśnie zmienił.
+// changed removes the UserError message from the field the user has just changed.
 func (d *programWindow) changed(n *Node) {
 	if text, ok := d.attached[n.Key]; ok {
 		if b := d.rt.bound[n.Key]; b != nil && b.ctl.Error == text {
@@ -233,8 +233,8 @@ func (d *programWindow) changed(n *Node) {
 	}
 }
 
-// find podaje wiązaniu procedurę o danej nazwie: zdarzenie, którego program słucha, albo czynności standardowe.
-// Inne nazwy z pliku program musiał wymienić w Listens, więc ich procedury nikt nie woła.
+// find gives the binding the procedure with the given name: an event the program listens to, or standard actions.
+// Other names from the file the program had to list in Listens, so nobody calls their procedures.
 func (d *programWindow) find(name string) reflect.Value {
 	if rest, ok := strings.CutPrefix(name, called); ok {
 		key, event, _ := strings.Cut(rest, called)
@@ -250,7 +250,7 @@ func (d *programWindow) find(name string) reflect.Value {
 				if b := d.rt.bound[n.Key]; b != nil && event == "delete" && err == nil {
 					t, _ := b.ext.(*programGrid)
 					if t != nil {
-						t.removeRow(row) // program przyjął usunięcie; odmowa to błąd z Handle
+						t.removeRow(row) // the program accepted the deletion; a refusal is an error from Handle
 					}
 				}
 			})
@@ -286,10 +286,10 @@ func (d *programWindow) find(name string) reflect.Value {
 	return reflect.Value{}
 }
 
-// handle woła program. Błąd w trakcie zdarzenia przerywa je jak błąd procedury w Go: strona dostaje komunikat,
-// okno zostaje. UserError z elementem staje przy kontrolce albo komórce i niczego nie przerywa (zapis wiersza
-// z błędem zostaje w edycji). Poza zdarzeniem (oncreate przy otwarciu) błąd zapamiętuje okno, a otwarcie go
-// zgłasza. Zwraca błąd programu albo nil.
+// handle calls the program. An error during an event breaks it off like a procedure error in Go: the page gets a
+// message, the window stays. A UserError with an element stands at the control or the cell and breaks off nothing
+// (saving a row with an error stays in editing). Outside an event (oncreate at opening) the window remembers the
+// error, and the opening reports it. It returns the program's error or nil.
 func (d *programWindow) handle(element, event string, args Args, row int) error {
 	err := d.p.Handle(d.w, element, event, args)
 	if err == nil {
@@ -305,10 +305,10 @@ func (d *programWindow) handle(element, event string, args Args, row int) error 
 	panic(userError(err.Error()))
 }
 
-// attach stawia komunikat przy kontrolce albo komórce siatki; false, gdy takiej nie ma.
+// attach puts a message at a control or a grid cell; false when there is no such one.
 func (d *programWindow) attach(u *UserError, row int) bool {
 	if b := d.rt.bound[u.Element]; b != nil {
-		// Komunikat programu (sprawdzanie biblioteki go nie zdejmie) aż do zmiany pola przez użytkownika.
+		// A program message (the library's checking will not remove it) until the user changes the field.
 		b.ctl.Error = u.Text
 		if d.attached == nil {
 			d.attached = map[string]string{}
@@ -335,7 +335,7 @@ func (d *programWindow) attach(u *UserError, row int) bool {
 	if row < 0 || row >= t.all.Len() {
 		return false
 	}
-	// Jak komunikat biblioteki: następne sprawdzenie komórki go zdejmuje.
+	// Like a library message: the next check of the cell removes it.
 	key := fmt.Sprintf("%d.%s", row, column)
 	if t.b.own == nil {
 		t.b.own = map[string]string{}
@@ -425,16 +425,16 @@ func (w *Window) Set(element, attr string, value any) error {
 	if empty.IsValid() {
 		empty.SetBool(value == nil)
 	}
-	// Wartość wchodzi do pola od razu w postaci pola (liczba w jego miejscach): Get, reguły i zapis w tym samym
-	// zdarzeniu widzą to, co zobaczy użytkownik (ADR 0067 pkt 6).
+	// The value enters the field at once in the field's form (a number in its places): Get, rules and saving in the same
+	// event see what the user will see (ADR 0067 point 6).
 	if b := w.rt.bound[n.Key]; b != nil && b.fit != nil {
 		b.fit(n)
 	}
 	return nil
 }
 
-// assign wpisuje wartość od programu do pola Go: nil zeruje pole, int i int64 pasują do liczby całkowitej
-// i do Decimal; inne typy muszą się zgadzać.
+// assign writes a value from the program into a Go field: nil zeroes the field, int and int64 fit an integer
+// and Decimal; other types must agree.
 func assign(f reflect.Value, value any, what string) error {
 	if value == nil {
 		f.SetZero()
@@ -469,7 +469,7 @@ func assign(f reflect.Value, value any, what string) error {
 	return nil
 }
 
-// control znajduje kontrolkę okna po nazwie: pole struktury i element drzewa.
+// control finds a window control by name: the struct field and the tree element.
 func (w *Window) control(element string) (reflect.Value, *Node, error) {
 	if w.rt == nil {
 		return reflect.Value{}, nil, &Error{Code: CodeNotVariable, Message: "the window is not open"}
@@ -481,7 +481,7 @@ func (w *Window) control(element string) (reflect.Value, *Node, error) {
 	return w.rt.value.Elem().FieldByName(element), n, nil
 }
 
-// valueField to pole z wartością kontrolki: Values listy z wieloma wyborami, Value albo tekst notatki.
+// valueField is the field with the control's value: Values of a list with several choices, Value or the note text.
 func valueField(ctl reflect.Value, n *Node) (reflect.Value, error) {
 	for _, name := range []string{"Values", "Value", "Text"} {
 		if name == "Values" && n.attrs["multiple"].Raw != "true" {

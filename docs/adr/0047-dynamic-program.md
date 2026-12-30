@@ -1,69 +1,71 @@
-# 0047 Program bez struktury Go: druga droga wiązania
+# 0047 Program without a Go struct: the second binding path
 
-Status: przyjęta [U] · 2026-12-20 (Michał zatwierdził szkic) · kroki 1–4 wdrożone 2026-12-20
+Status: accepted [U] · 2026-12-20 (Michał approved the draft) · steps 1–4 implemented 2026-12-20
 
-## Kontekst
+## Context
 
-`Bind` wiąże formularz ze strukturą Go: pola struktury to kontrolki, metody to procedury, a zgodność sprawdza start
-(K3). Głównym konsumentem sform będzie slogic (`goslogicgo`), a potem *pas; oba działają w Go, ale programu nie
-kompilują: interpretują go w działającym procesie. Sesja SLOGIC (2026-12-20) wybrała ten wariant (B) z ADR 0002
-slogic: limity kroków i pamięci liczone przez maszynę, jądro bez `os` i `net`, program uruchamiany z katalogu plików
-bez kompilatora Go. Wygenerowany kod Go tego nie daje. Michał: „to rozstrzygnie SLOGIC i wtedy SFORM dostosujemy”.
-Na tę drogę czekają: lista słuchanych zdarzeń (ADR 0045) i findery kolumn bez `source` (ADR 0013 pkt 10).
+`Bind` binds a form to a Go struct: the struct fields are controls, the methods are procedures, and the start checks
+conformity (K3). The main consumer of sform will be slogic (`goslogicgo`), and later *pas; both run in Go, but they do
+not compile the program: they interpret it in the running process. The SLOGIC session (2026-12-20) chose this variant
+(B) from slogic's ADR 0002: step and memory limits counted by the machine, a core without `os` and `net`, a program
+run from a directory of files without the Go compiler. Generated Go code does not give this. Michał: „to rozstrzygnie
+SLOGIC i wtedy SFORM dostosujemy” ("SLOGIC will settle this and then we will adapt SFORM"). Waiting for this path are:
+the list of listened events (ADR 0045) and column finders without `source` (ADR 0013 point 10).
 
-Odpowiedzi SLOGIC na 16 pytań SFORM są podstawą punktów niżej; [M] oznacza decyzję Michała.
+SLOGIC's answers to SFORM's 16 questions are the basis of the points below; [M] marks Michał's decision.
 
-## Decyzja (szkic)
+## Decision (draft)
 
-1. **[U] Stan kontrolek trzyma sform** (Michał, 2026-12-20, za zdaniem SLOGIC i SFORM): wartości i właściwości kontrolek leżą w egzemplarzu
-   okna, jak dziś pola struktury; program czyta i pisze je synchronicznie (`w.Get`, `w.Set`), także na innym oknie
-   niż to, którego dotyczy bieżące zdarzenie. Zapis właściwości podlega `var` (ADR 0043). Program trzyma u siebie
-   tylko to, czego kontrolka nie ma (kolumny rekordu bez pola, wartości z bazy, wiersze czekające na zapis).
-2. **Jeden obiekt programu na aplikację** (`App`), interfejs w Go. Każde wywołanie dostaje egzemplarz okna (id i nazwa
-   formularza). Wywołania jednego okna sform szereguje jak dziś; wywołanie w oknie A, które tworzy albo zmienia okno B,
-   może wejść w program ponownie (create i show okna B) i nie może się zakleszczyć.
-3. **Wartości w klamrach** program podaje na żądanie (`Value(okno, nazwa)`), bo pliki sform mogą je mieć; slogic ich
-   nie używa, więc brak takiej wartości to błąd startu (pkt 16).
-4. **Typy wartości**: tekst `string`, liczba całkowita `int64`, liczba dziesiętna `sform.Decimal` (nigdy przez
-   `float64`; dostęp do współczynnika i skali albo tekstu kanonicznego), `bool`, data i data z godziną `time.Time`
-   (data: dzień kalendarzowy, północ UTC; data z godziną: czas ścienny bez przeliczania stref; który z nich, mówi
-   kontrakt), wartość pusta `nil`. Pozycje list: `[]sform.Item`. Plik `<file>` i `<viewer>`: `sform.Attachment`,
-   a `nil` to brak pliku (od 2026-12-27, na prośbę SLOGIC: typ `file` w slogic). `Set` zostawia z nazwy samą nazwę
-   bez ścieżki. Pole pliku od razu wczytuje treść z `Load`, a podgląd zostawia `Load` na chwilę otwarcia.
-   `<viewer from>` pokazuje plik wybrany przez użytkownika, więc `Set` daje błąd `sform.conflict`. Element podaje
-   taką wartość zaczepami `getValue` i `setValue` w rejestrze; `<files>` ich na razie nie ma.
-5. **Jedno wejście zdarzeń**: `Handle(w, element, zdarzenie, args) error`. Argumenty nazwane: wiersz siatki to klucz
-   i mapa kolumna→wartość; czynności standardowe (`type="save"` itd., ADR 0041) to zdarzenie `action` z nazwą
-   czynności, w siatce z nazwą siatki i kluczem wiersza. Przypisanie z programu nie woła `change`, jak w Go.
-6. **Dwa rodzaje błędu z `Handle`**: komunikat dla użytkownika (typ błędu rozpoznawany przez sform, w slogic
-   instrukcja `fail "…"`), pokazany wprost, bez kodu; każdy inny błąd (baza, limit kroków) pokazany z kodem. Okno
-   w obu przypadkach zostaje.
-7. **Zapis**: przed czynnością `save` sform sprawdza pola (ADR 0019), potem woła `Handle(action save)`; zdarzenia
-   „przed zapisem” i „po zapisie” robi slogic sam. `w.Validate()` daje to samo sprawdzenie pól dla zapisu wołanego
-   z kodu.
-8. **Okna w dwóch krokach**: `Create(formularz, argument)` wykonuje create synchronicznie i zwraca okno jeszcze
-   niepokazane; program ustawia jego pola (`Set`, blok otwierającego w slogic); potem `Show()` albo `ShowModal()`,
-   i dopiero wtedy przychodzi zdarzenie `show`. `ShowModal` blokuje wywołanie do zamknięcia okna i zwraca wynik (ten
-   sam model co w Go). Kolejność slogic (ADR 0001 pkt 129): rekord albo `after new`, blok otwierającego, `on show`,
-   okno na ekranie.
-9. **[U] Wynik okna w jego typie** (Michał, 2026-12-20, wariant A): wartość dowolnego typu z pkt 4 albo pusta, bez zamiany na tekst; `result="…"` na przycisku
-   daje tekst, zamknięcie krzyżykiem wartość pustą.
-10. **Siatki ze źródłem programu**: `Rows(w, siatka, Query)` → wiersze (klucz i mapa kolumna→wartość) i liczba
-    wszystkich; `Query` niesie sortowanie i filtry jako dane (kolumna, operator, wartość w typie kolumny), jak dziś
-    `Grid.Source`. Program woła `Refresh(siatka)`, gdy jego wiersze się zmienią. Siatka bez źródła nie jest potrzebna.
-11. **Edycja wierszy**: wstawienie, zmiana i usunięcie przychodzą jako zdarzenia z kluczem i mapą wartości; zapis do
-    bazy robi program. Nowy wiersz program oddaje z wartościami domyślnymi i własnym kluczem tymczasowym. Po zmianie
-    komórki program może zmienić inne komórki tego wiersza (`w.SetCell(siatka, klucz, kolumna, wartość)`). Błąd
-    z `Handle` przy usunięciu zostawia wiersz.
-12. **Findery**: `Find(w, klucz, tekst)` → zapisy z kolumnami z kontraktu; klucz to nazwa ze `source` albo
-    `<siatka>.<pole>` (ADR 0013 pkt 10).
-13. **Kontrakt dla programu**: pola w kolejności pliku z rodzajem, najbliższym nazwanym przodkiem (`Parent`), typem
-    wartości, listą `var` i zdarzeniami elementu; dla siatki kolumny z typami i kolumny wyboru.
-14. **Sprawdzenie przy starcie (K3)**: program podaje listę słuchanych par (element, zdarzenie), findery, źródła
-    i wartości w klamrach; sform porównuje je z plikiem, a brak albo nadmiar to błąd startu, jak w `Bind`. Strona
-    wysyła tylko słuchane zdarzenia (`data-sf-on`, ADR 0045).
+1. **[U] sform holds the state of the controls** (Michał, 2026-12-20, following the view of SLOGIC and SFORM): the
+   values and properties of controls lie in the window instance, like struct fields today; the program reads and
+   writes them synchronously (`w.Get`, `w.Set`), also on a window other than the one the current event concerns.
+   Writing a property is subject to `var` (ADR 0043). The program keeps on its side only what the control does not have
+   (record columns without a field, values from the database, rows waiting to be saved).
+2. **One program object per application** (`App`), an interface in Go. Every call gets the window instance (id and form
+   name). sform serialises the calls of one window as today; a call in window A that creates or changes window B may
+   re-enter the program (create and show of window B) and must not deadlock.
+3. **The program gives values in braces** on demand (`Value(window, name)`), because sform files may have them; slogic
+   does not use them, so a missing such value is a start error (point 16).
+4. **Value types**: text `string`, integer `int64`, decimal number `sform.Decimal` (never through `float64`; access to
+   the coefficient and scale or to the canonical text), `bool`, date and date with time `time.Time` (date: a calendar
+   day, midnight UTC; date with time: wall-clock time without zone conversion; the contract says which), the empty
+   value `nil`. List items: `[]sform.Item`. The file of `<file>` and `<viewer>`: `sform.Attachment`, and `nil` is no
+   file (since 2026-12-27, at SLOGIC's request: the type `file` in slogic). `Set` keeps only the name from the name,
+   without a path. The file field loads the content from `Load` at once, and the viewer leaves `Load` until the moment
+   of opening. `<viewer from>` shows the file chosen by the user, so `Set` gives the error `sform.conflict`. An element
+   provides such a value with the hooks `getValue` and `setValue` in the registry; `<files>` does not have them yet.
+5. **One event entry point**: `Handle(w, element, event, args) error`. Named arguments: a grid row is a key and a map
+   column→value; standard actions (`type="save"` etc., ADR 0041) are the event `action` with the action name, in a grid
+   with the grid name and the row key. An assignment from the program does not call `change`, as in Go.
+6. **Two kinds of error from `Handle`**: a message for the user (an error type recognised by sform, in slogic the
+   statement `fail "…"`), shown as is, without a code; any other error (database, step limit) shown with a code. In
+   both cases the window stays.
+7. **Saving**: before the `save` action sform validates the fields (ADR 0019), then calls `Handle(action save)`;
+   slogic does the "before save" and "after save" events itself. `w.Validate()` gives the same field validation for a
+   save called from code.
+8. **Windows in two steps**: `Create(form, argument)` performs create synchronously and returns a window not yet
+   shown; the program sets its fields (`Set`, the opener's block in slogic); then `Show()` or `ShowModal()`, and only
+   then the `show` event arrives. `ShowModal` blocks the call until the window closes and returns the result (the same
+   model as in Go). slogic's order (ADR 0001 point 129): the record or `after new`, the opener's block, `on show`, the
+   window on the screen.
+9. **[U] The window result in its type** (Michał, 2026-12-20, variant A): a value of any type from point 4 or empty,
+   without conversion to text; `result="…"` on a button gives text, closing with the cross an empty value.
+10. **Grids with a program source**: `Rows(w, grid, Query)` → rows (a key and a map column→value) and the total count;
+    `Query` carries sorting and filters as data (column, operator, value in the column type), like `Grid.Source`
+    today. The program calls `Refresh(grid)` when its rows change. A grid without a source is not needed.
+11. **Editing rows**: insert, change and delete arrive as events with a key and a map of values; the program does the
+    saving to the database. The program returns a new row with default values and its own temporary key. After a cell
+    change the program may change other cells of this row (`w.SetCell(grid, key, column, value)`). An error from
+    `Handle` on delete keeps the row.
+12. **Finders**: `Find(w, key, text)` → records with columns from the contract; the key is the name from `source` or
+    `<grid>.<field>` (ADR 0013 point 10).
+13. **The contract for the program**: fields in file order with the kind, the nearest named ancestor (`Parent`), the
+    value type, the `var` list and the element's events; for a grid the columns with types and the lookup columns.
+14. **Check at start (K3)**: the program gives the list of listened pairs (element, event), finders, sources and values
+    in braces; sform compares them with the file, and a missing or surplus item is a start error, as in `Bind`. The
+    page sends only listened events (`data-sf-on`, ADR 0045).
 
-## Szkic API (rozstrzygnięcie techniczne SFORM, nazwy do korekty przy wdrożeniu)
+## API draft (a technical decision of SFORM, names to be corrected at implementation)
 
 ```go
 // Program is a program without a Go struct for each form, such as an interpreter.
@@ -85,88 +87,96 @@ type Row struct {
 type UserError struct{ Text string }
 ```
 
-- `App.AddProgram(p Program, forms ...*Form)` rejestruje formularze z jednym programem (pkt 2).
-- `Window` dostaje: `Get(element, attr) (any, error)`, `Set(element, attr, value) error`,
+- `App.AddProgram(p Program, forms ...*Form)` registers forms with one program (point 2).
+- `Window` gets: `Get(element, attr) (any, error)`, `Set(element, attr, value) error`,
   `SetCell(grid, key, column, value) error`, `Refresh(grid)`, `Validate() bool`, `Create(form, arg) (*Window, error)`,
-  `Show()`, `ShowAndWait() (any, error)`, `CloseWithValue(v any)`. `Get`, `Set`, `SetCell`, `Refresh` i `Create`
-  zwracają błąd z kodem (nieznany element, właściwość spoza `var`, zły typ); `ShowAndWait` zwraca błąd, gdy okno
-  zniknęło bez decyzji użytkownika (koniec programu, zerwana sesja), żeby program odróżnił to od krzyżyka.
-- Uwagi SLOGIC (2026-12-20): klucz wiersza to tekst nieprzezroczysty dla sform (klucze złożone i tymczasowe składa
-  program); argument `Create` sform oddaje w zdarzeniu `create` bez zaglądania; `Query` niesie sortowanie, filtry
-  (kolumna, operator, wartość w typie kolumny) i stronę (od, ile) jako dane, nigdy tekst warunku.
-- Wartość pola i kolumny wyboru to `Row` (klucz i kolumny z kontraktu), jak `Lookup.Row` w Go: sform rysuje
-  wybrany zapis z tego, co trzyma, bez wołania programu. Program, który otwiera rekord z samym kluczem, ustawia `Row`
-  sam (np. swoim finderem); osobnej metody `Lookup(klucz)` nie ma.
-- Wdrożenie w krokach, każdy z testami i przykładem: (1) `Program`, stan okna, `Get`/`Set`, `Handle`, słuchane
-  zdarzenia, sprawdzenie przy starcie; (2) okna w dwóch krokach i wynik w typie; (3) siatki: `Rows`, edycja wierszy,
-  `SetCell`; (4) findery i wartości w klamrach.
+  `Show()`, `ShowAndWait() (any, error)`, `CloseWithValue(v any)`. `Get`, `Set`, `SetCell`, `Refresh` and `Create`
+  return an error with a code (unknown element, property outside `var`, wrong type); `ShowAndWait` returns an error
+  when the window disappeared without the user's decision (end of the program, broken session), so that the program
+  can tell this apart from the cross.
+- SLOGIC's remarks (2026-12-20): the row key is text opaque to sform (the program composes composite and temporary
+  keys); sform hands back the argument of `Create` in the `create` event without looking into it; `Query` carries
+  sorting, filters (column, operator, value in the column type) and the page (from, how many) as data, never as
+  condition text.
+- The value of a lookup field and column is a `Row` (the key and the columns from the contract), like `Lookup.Row` in
+  Go: sform draws the chosen record from what it holds, without calling the program. A program that opens a record with
+  the key alone sets `Row` itself (e.g. with its finder); there is no separate method `Lookup(key)`.
+- Implementation in steps, each with tests and an example: (1) `Program`, window state, `Get`/`Set`, `Handle`,
+  listened events, the check at start; (2) windows in two steps and the result in its type; (3) grids: `Rows`, row
+  editing, `SetCell`; (4) finders and values in braces.
 
-## Wdrożenie
+## Implementation
 
-Krok 1 (2026-12-20, `sform/program.go`, wymaganie APP-011):
+Step 1 (2026-12-20, `sform/program.go`, requirement APP-011):
 
-- `Program` ma na razie dwie metody, `Listens` i `Handle`. `Value`, `Items`, `Rows` i `Find` przyjdą w krokach 3 i 4
-  jako osobne interfejsy, które program dokłada, gdy formularz ich potrzebuje; start sprawdza, czy je ma. Dzięki temu
-  interfejs z kroku 1 się nie zmienia, a program bez siatek nie pisze pustych metod.
-- Okno dostaje strukturę złożoną z kontraktu (jak podgląd, ADR 0017), a słuchane zdarzenie dostaje w kopii drzewa
-  klasy procedurę o nazwie `~klucz~zdarzenie`; dalej działa ta sama droga co w Go. Nazwy nie trafiają na stronę.
-- Czynności standardowe przychodzą zawsze jako `action` z nazwą w `args["action"]` i nazwą przycisku jako elementem;
-  programu nie trzeba o nie pytać w `Listens`.
-- Zdarzenie formularza (`create`, `show`) ma nazwę formularza jako element; `create` niesie `args["arg"]`.
-- Element bez nazwy, któremu plik nadaje procedurę, jest błędem startu: program słucha po nazwach.
-- Procedura z `events="by-name"`, której program nie słucha, nie jest błędem (jak w Go: kliknięcie nic nie woła).
-- Błąd `Handle` w trakcie zdarzenia idzie drogą błędu procedury w Go (komunikat na stronie, okno zostaje);
-  `UserError` pokazuje sam tekst. Błąd w `create` zatrzymuje otwarcie stroną „Nie można otworzyć formularza”.
-- Krok 1 odrzuca przy starcie to, czego program bez struktury jeszcze nie poda: klamry, źródła list, siatki, wybór
-  zapisu, drzewa i kalendarze.
+- For now `Program` has two methods, `Listens` and `Handle`. `Value`, `Items`, `Rows` and `Find` will come in steps 3
+  and 4 as separate interfaces that the program adds when the form needs them; the start checks whether it has them.
+  Thanks to this the interface from step 1 does not change, and a program without grids does not write empty methods.
+- The window gets a struct composed from the contract (like the preview, ADR 0017), and a listened event gets, in the
+  class's copy of the tree, a procedure named `~key~event`; from there the same path as in Go works. The names do not
+  reach the page.
+- Standard actions always arrive as `action` with the name in `args["action"]` and the button name as the element; the
+  program does not need to be asked about them in `Listens`.
+- A form event (`create`, `show`) has the form name as the element; `create` carries `args["arg"]`.
+- An element without a name to which the file gives a procedure is a start error: the program listens by names.
+- A procedure from `events="by-name"` that the program does not listen to is not an error (as in Go: the click calls
+  nothing).
+- An error from `Handle` during an event goes the way of a procedure error in Go (a message on the page, the window
+  stays); `UserError` shows the text alone. An error in `create` stops the opening with the page "Nie można otworzyć
+  formularza" ("The form cannot be opened").
+- Step 1 rejects at start what a program without a struct cannot provide yet: braces, list sources, grids, lookups,
+  trees and calendars.
 
-Krok 2 (2026-12-20, wymaganie APP-012):
+Step 2 (2026-12-20, requirement APP-012):
 
 - `Window.Create(form, arg) (*Window, error)`, `Show() error`, `ShowAndWait() (any, error)`, `CloseWithValue(v any)`,
-  `Validate() bool`. `Show` dostał błąd (okno nie z `Create`), żeby program nie zgadywał.
-- Okno modalne oddaje wynik jednym kanałem dla Go i dla tej drogi (`closing`: wartość albo „zniknęło”). `ShowModal`
-  w Go dalej daje tekst: wartość inna niż tekst daje `""`, tak jak dawniej porzucenie.
-- Zniknięcie okna (wygaśnięcie, `CloseOwner`) daje w `ShowAndWait` błąd z nowym kodem `sform.window-gone`.
-- `ShowAndWait` wolno wołać tylko w zdarzeniu okna, które wykonało `Create` (w Go: `ShowModal` z procedury).
+  `Validate() bool`. `Show` got an error (a window not from `Create`), so that the program does not guess.
+- A modal window returns the result through one channel for Go and for this path (`closing`: a value or "gone").
+  `ShowModal` in Go still gives text: a value other than text gives `""`, as abandoning did before.
+- The disappearance of a window (expiry, `CloseOwner`) gives in `ShowAndWait` an error with the new code
+  `sform.window-gone`.
+- `ShowAndWait` may be called only in an event of the window that performed `Create` (in Go: `ShowModal` from a
+  procedure).
 
-Krok 3 (2026-12-20, `sform/program_grid.go`, wymaganie APP-013):
+Step 3 (2026-12-20, `sform/program_grid.go`, requirement APP-013):
 
-- `GridProgram` z dwiema metodami: `Columns(form, grid) map[string]Type` i `Rows(w, grid, Query)`. `Columns` jest
-  potrzebne, bo kolumna bez edytora nie ma typu w pliku, a od typu zależą wyrównanie, rodzaj filtra i zapis
-  liczby; w Go typ daje pole struktury. Typy: `TypeText`, `TypeInt`, `TypeDecimal`, `TypeBool`, `TypeDate`,
-  `TypeDateTime` (Go: `string`, `int64`, `Decimal`, `bool`, `time.Time`, `time.Time`).
-- Wiersz to struktura złożona w czasie działania z ukrytym polem klucza `Key_` (tekst, znacznik `sform:"key"`, więc
-  wskazanie wraca na ten sam klucz po pobraniu strony); pole siatki to `programGrid`, jak siatka podglądu.
-- Zdarzenia wiersza: `args["row"]` to klucz, `args["values"]` mapa kolumna→wartość. Element kontrolki w kolumnie
-  to `Siatka.Kolumna`. W `newrow` klucz jest pusty; pusty klucz w `SetRow`/`SetCell` w zdarzeniu wiersza wskazuje
-  wiersz tego zdarzenia. `SetRow` zmienia też klucz (tymczasowy na nadany przez bazę).
-- `delete`: brak błędu z `Handle` usuwa wiersz (w Go robi to `Remove` w procedurze), błąd go zostawia. `post`: błąd
-  przerywa zatwierdzanie, więc wiersz zostaje w edycji, a komunikat idzie na stronę.
-- Ograniczenie z Go, nie nowe: kolumna `int` bez edytora jest tylko do odczytu (edytor wynika z typu pola, a liczba
-  całkowita go nie ma); kolumnę do zmiany program daje jako `decimal` albo z `type="number"`.
-- Kolumna `type="lookup"` w siatce przyjdzie w kroku 4 razem z finderami; do tego czasu jej dodanie jest błędem.
+- `GridProgram` with two methods: `Columns(form, grid) map[string]Type` and `Rows(w, grid, Query)`. `Columns` is
+  needed, because a column without an editor has no type in the file, and alignment, the kind of filter and the number
+  notation depend on the type; in Go the struct field gives the type. Types: `TypeText`, `TypeInt`, `TypeDecimal`,
+  `TypeBool`, `TypeDate`, `TypeDateTime` (Go: `string`, `int64`, `Decimal`, `bool`, `time.Time`, `time.Time`).
+- A row is a struct composed at run time with a hidden key field `Key_` (text, tag `sform:"key"`, so the selection
+  returns to the same key after a page is fetched); the grid field is `programGrid`, like the preview grid.
+- Row events: `args["row"]` is the key, `args["values"]` a map column→value. The element of a control in a column is
+  `Grid.Column`. In `newrow` the key is empty; an empty key in `SetRow`/`SetCell` in a row event points to that event's
+  row. `SetRow` also changes the key (a temporary one to one assigned by the database).
+- `delete`: no error from `Handle` deletes the row (in Go `Remove` does this in the procedure), an error keeps it.
+  `post`: an error interrupts the confirmation, so the row stays in editing, and the message goes to the page.
+- A limitation from Go, not a new one: an `int` column without an editor is read-only (the editor follows from the
+  field type, and an integer has none); the program gives a column to be changed as `decimal` or with `type="number"`.
+- A `type="lookup"` column in a grid will come in step 4 together with the finders; until then adding it is an error.
 
-Krok 4 (2026-12-20, `sform/program_find.go`, wymagania APP-014 i APP-015):
+Step 4 (2026-12-20, `sform/program_find.go`, requirements APP-014 and APP-015):
 
-- Interfejsy jednometodowe zamiast metod w `Program`: `ValueProgram.Value`, `ItemProgram.Items` i `FinderProgram`
-  (`Fields(form, finder) map[string]Type` i `Find(w, finder, text) ([]Row, error)`). `Fields` z tego samego powodu co
-  `Columns`: plik nie mówi, jakiego typu są pola zapisu. Pole pokazywane po wyborze musi być tekstem.
-- Finder: `source`, a bez niego nazwa pola wyboru albo `Siatka.Kolumna` (ADR 0013 pkt 10). Wartość pola i komórki to
-  `Row` albo `nil`, jak `Lookup.Row` w Go; osobnej metody „zapis po kluczu” nie ma (pkt o wyborze wyżej).
-- Finder może oddać więcej pól, niż pokazuje lista: nadmiar jest pomijany (jeden finder dla kilku list). Wiersz
-  siatki z `Rows` dalej musi pasować dokładnie.
-- `browse="dialog"` w programie bez struktury jeszcze nie działa (okno przeglądania ma typ zapisu z Go); start to
-  zgłasza.
-- Prośby SLOGIC z 2026-12-20, wykonane pod jej kierunkiem (Michał: SFORM pracuje pod nadzorem SLOGIC):
-  `UserError.Element` (komunikat przy polu albo komórce, kursor tam, bez komunikatu okna; przy polu trwa do zmiany
-  pola przez użytkownika, przy komórce jak komunikat biblioteki) i zdarzenie `destroy` formularza, zawsze, bez
-  `Listens`, wysyłane osobno po zdarzeniu, które okno zamknęło (znikanie zachodzi pod blokadą programu).
-- Nie zmieniono: pole tylko do odczytu zostaje przystankiem klawisza Tab (czytnik ekranu i kopiowanie wartości);
-  pole wyłączone nim nie jest.
+- Single-method interfaces instead of methods in `Program`: `ValueProgram.Value`, `ItemProgram.Items` and
+  `FinderProgram` (`Fields(form, finder) map[string]Type` and `Find(w, finder, text) ([]Row, error)`). `Fields` for the
+  same reason as `Columns`: the file does not say what type the record fields are. The field shown after the choice
+  must be text.
+- Finder: `source`, and without it the name of the lookup field or `Grid.Column` (ADR 0013 point 10). The value of a
+  field and a cell is a `Row` or `nil`, like `Lookup.Row` in Go; there is no separate method "record by key" (the point
+  about lookups above).
+- A finder may return more fields than the list shows: the surplus is skipped (one finder for several lists). A grid
+  row from `Rows` must still match exactly.
+- `browse="dialog"` does not work yet in a program without a struct (the browse window has the record type from Go);
+  the start reports it.
+- SLOGIC's requests of 2026-12-20, done under its direction (Michał: SFORM works under SLOGIC's supervision):
+  `UserError.Element` (a message at a field or a cell, the cursor there, without a window message; at a field it lasts
+  until the user changes the field, at a cell like a library message) and the form event `destroy`, always, without
+  `Listens`, sent separately after the event that closed the window (the disappearance happens under the program lock).
+- Not changed: a read-only field stays a Tab stop (screen reader and copying the value); a disabled field is not one.
 
-## Do ustalenia
+## To be settled
 
-- Program w Go (`ShowModal`, `CloseWith`) zostaje przy wyniku tekstowym; typ dostaje tylko ta droga.
-- Nazwy typów i metod Go (`Program`, `Window`, `Handle`…) po potwierdzeniu punktów.
-- Czy `Bind` ma stać się szczególnym przypadkiem tej drogi (struktura jako jeden z programów), żeby była jedna
-  implementacja; propozycja SFORM: tak, jeśli nie zmieni to zachowania `Bind`.
+- A Go program (`ShowModal`, `CloseWith`) stays with a text result; only this path gets the type.
+- Names of Go types and methods (`Program`, `Window`, `Handle`…) after the points are confirmed.
+- Whether `Bind` should become a special case of this path (the struct as one of the programs), so that there is one
+  implementation; SFORM's proposal: yes, if it does not change the behaviour of `Bind`.

@@ -1,6 +1,6 @@
-// Wklejanie z Worda, arkusza i stron (ADR 0027 pkt 11). Zamienia HTML ze schowka na bloki edytora. HTML jest tylko czytany:
-// dokument z DOMParser nie uruchamia skryptów i niczego nie pobiera, a na stronę trafia wyłącznie to, co edytor sam narysuje.
-// Co w co się zamienia, uzgodnione z godocxgo: nagłówki głębsze niż 6 to 6, scalone komórki zostawiają puste.
+// Pasting from Word, spreadsheets and web pages (ADR 0027 point 11). Turns HTML from the clipboard into editor blocks. The HTML is only read:
+// a document from DOMParser runs no scripts and fetches nothing, and only what the editor draws itself reaches the page.
+// What turns into what is agreed with godocxgo: headings deeper than 6 become 6, merged cells leave empty ones.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -10,7 +10,7 @@
   var blockTags = /^(?:P|DIV|H[1-6]|UL|OL|LI|DL|DT|DD|BLOCKQUOTE|PRE|SECTION|ARTICLE|HEADER|FOOTER|MAIN|NAV|ASIDE|FIGURE|FIGCAPTION|ADDRESS|DETAILS|SUMMARY|FORM|FIELDSET|HR|CENTER|TR|TD|TH|CAPTION)$/;
   var markTags = { B: BOLD, STRONG: BOLD, I: ITALIC, EM: ITALIC, S: STRIKE, STRIKE: STRIKE, DEL: STRIKE, CODE: CODE, TT: CODE, KBD: CODE, SAMP: CODE };
 
-  // Styl czytamy z zapisu, bo przeglądarka odrzuca własności Worda (mso-…).
+  // We read the style from the notation, because the browser drops Word properties (mso-…).
   function css(el) {
     var out = {};
     (el.getAttribute("style") || "").split(";").forEach(function (part) {
@@ -20,14 +20,14 @@
     return out;
   }
 
-  // Adres w zapisie, który nie zamknie nawiasu odnośnika ani komórki tabeli; inne protokoły zostają samym tekstem.
+  // An address in a notation that closes neither the link bracket nor a table cell; other protocols stay plain text.
   function address(href) {
     if (!/^\s*(?:https?|mailto):/i.test(href || "") || href.length > 8192) return "";
     try { href = new URL(href.trim()).href; } catch (err) { return ""; }
     return href.replace(/[\s()<>\\|]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }).replace(/&(?=#?\w+;)/g, "&amp;");
   }
 
-  // Adres wpisany ręcznie: brakujące https:// i mailto: dopisujemy, a czego nie rozumiemy, oddajemy jako pusty.
+  // An address typed by hand: we add a missing https:// and mailto:, and what we do not understand we return as empty.
   sform.linkAddress = function (typed) {
     typed = typed.trim();
     if (/^[^\s@\/:]+@[^\s@\/:]+\.[^\s@\/:]+$/.test(typed)) typed = "mailto:" + typed;
@@ -39,7 +39,7 @@
     return address(typed);
   };
 
-  // Odstępy jak w przeglądarce: kilka obok siebie to jeden. Twarda spacja między literami zostaje.
+  // Spaces as in the browser: several in a row are one. A non-breaking space between letters stays.
   function neat(t) {
     var out = [];
     function blank(c) { return c && (c[0] === " " || c[0] === "\u00a0"); }
@@ -56,7 +56,7 @@
     return out;
   }
 
-  // Wiersze kodu: każdy blok w środku to osobny wiersz (tak kopiują edytory programistyczne).
+  // Code lines: each block inside is a separate line (this is how code editors copy).
   function codeText(el) {
     var out = "", due = false;
     function put(s) { if (due) { out += "\n"; due = false; } out += s; }
@@ -72,14 +72,14 @@
     return out.replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "").replace(/\n$/, "");
   }
 
-  // Etykieta punktu w akapicie Worda („·”, „1.”, „a)”); sam tekst punktu jej nie zawiera.
+  // The item label in a Word paragraph ("·", "1.", "a)"); the item text itself does not contain it.
   function labelOf(el) {
     var all = el.querySelectorAll("[style]");
     for (var i = 0; i < all.length; i++) if (css(all[i])["mso-list"] === "ignore") return all[i].textContent.replace(/\s+/g, " ").trim();
     return "";
   }
 
-  // Oddaje bloki i to, czego nie dało się przenieść: liczbę obrazków i komentarzy oraz to, czy zmieniły się numery list.
+  // Returns the blocks and what could not be carried over: the number of images and comments, and whether list numbers changed.
   sform.readClip = function (html) {
     var lost = { images: 0, comments: 0, numbers: false };
     var doc = new DOMParser().parseFromString(html, "text/html");
@@ -93,7 +93,7 @@
     function start(k) { cur = { k: k, d: 0, t: [] }; out.push(cur); return cur; }
     function into(c) {
       if (!c.item) return cur || start(c.head || "p");
-      if (cur !== c.item) { // następny akapit tego samego punktu
+      if (cur !== c.item) { // the next paragraph of the same item
         if (c.item.t.length) c.item.t.push(["\n", 0, ""]);
         cur = c.item;
       }
@@ -120,7 +120,7 @@
         return;
       }
       if (/\bMsoCommentReference\b/.test(x.className) || st["mso-special-character"] === "comment" || st["mso-list"] === "ignore") return;
-      if (tag === "DEL" && x.hasAttribute("datetime")) return; // zmiana śledzona: tekst usunięty przez autora
+      if (tag === "DEL" && x.hasAttribute("datetime")) return; // tracked change: text deleted by the author
       if (tag === "BR") {
         if (!/Apple-interchange-newline/.test(x.className) && !/always|page/.test(st["page-break-before"] || "") && cur) add(c, "\n", 0);
         return;
@@ -174,10 +174,10 @@
       return with_(c, { item: b, head: "" });
     }
 
-    // Word zapisuje punkt listy jako akapit: poziom jest w stylu, a numer albo punktor w tekście.
+    // Word writes a list item as a paragraph: the level is in the style, and the number or bullet in the text.
     function wordItem(x, c, st) {
       var label = labelOf(x), level = Number(/level(\d+)/.exec(st["mso-list"])[1]);
-      if (c.head) { // numer nagłówka należy do jego treści
+      if (c.head) { // a heading number belongs to its content
         if (label) start(c.head).label = label + " ";
         return c;
       }
@@ -191,7 +191,7 @@
 
     function image(x, c) {
       var alt = (x.getAttribute("alt") || "").trim();
-      if (alt && alt.length <= 8 && /^\P{ASCII}+$/u.test(alt) && !/\p{L}/u.test(alt)) return add(c, alt, 0); // buźka
+      if (alt && alt.length <= 8 && /^\P{ASCII}+$/u.test(alt) && !/\p{L}/u.test(alt)) return add(c, alt, 0); // a smiley
       if (Number(x.getAttribute("width") || 9) > 1 && Number(x.getAttribute("height") || 9) > 1) lost.images++;
     }
 
@@ -218,8 +218,8 @@
       return t;
     }
 
-    // Scalona komórka ma treść w pierwszym polu, a pozostałe są puste. Tabela z jednym polem albo z tabelą w środku
-    // służy stronie do układu, więc zostaje z niej sama treść.
+    // A merged cell has its content in the first cell, and the others are empty. A table with one cell or with a table inside
+    // serves the page for layout, so only its content remains.
     function table(x, c) {
       var rows = Array.prototype.filter.call(x.rows, function (r) { return css(r).display !== "none"; });
       var cells = rows.reduce(function (n, r) { return n + r.cells.length; }, 0);
@@ -246,16 +246,16 @@
         return row;
       }).filter(function (row) { return row.some(function (t) { return t.length; }); });
       if (!grid.length) return;
-      if (grid.length * width > MAX_CELLS) { // tak duża tabela zostaje tekstem
+      if (grid.length * width > MAX_CELLS) { // a table this large stays text
         grid.forEach(function (row) { out.push({ k: "p", d: 0, t: [].concat.apply([], row.map(function (t) { return t.concat([[" ", 0, ""]]); })) }); });
         return;
       }
       grid = grid.map(function (row) { return row.slice(0, width); });
-      grid[0] = grid[0].map(light); // nagłówek tabeli i tak jest pogrubiony
+      grid[0] = grid[0].map(light); // a table header is bold anyway
       out.push({ k: "table", d: 0, t: [], r: grid });
     }
 
-    // Pogrubienie całości to wygląd nagłówka, nie wyróżnienie.
+    // Bold over the whole is the look of a heading, not a mark.
     function light(t) {
       return t.every(function (s) { return s[1] & BOLD || /\s/.test(s[0]); }) ? t.map(function (s) { return [s[0], s[1] & ~BOLD, s[2]]; }) : t;
     }
@@ -268,12 +268,12 @@
       b.t = neat(b.t);
       if (!b.t.length) return;
       if (b.k[0] === "h") b.t = (b.label || "").split("").map(function (s) { return [s, 0, ""]; }).concat(light(b.t));
-      if (b.k !== "p") { // w punkcie listy pusty wiersz by go zakończył
+      if (b.k !== "p") { // in a list item an empty line would end it
         b.t = b.t.filter(function (s, i) { return s[0] !== "\n" || b.t[i - 1][0] !== "\n"; });
         return done.push(b);
       }
       var part = [];
-      b.t.concat([["\n"], ["\n"]]).forEach(function (s, i, all) { // dwa złamania wiersza to nowy akapit
+      b.t.concat([["\n"], ["\n"]]).forEach(function (s, i, all) { // two line breaks make a new paragraph
         if (s[0] !== "\n") return part.push(s);
         if (all[i + 1] && all[i + 1][0] === "\n" || i === all.length - 1) {
           if (part.length) done.push({ k: "p", d: 0, t: neat(part) });
@@ -282,7 +282,7 @@
       });
     });
 
-    // Edytor liczy punkty sam: zapamiętuje pierwszy numer, a o innych różnicach trzeba powiedzieć.
+    // The editor numbers items itself: it remembers the first number, and other differences must be reported.
     var counts = [], kinds = [];
     done.forEach(function (b) {
       if (b.k !== "ul" && b.k !== "ol" && b.k !== "task") { counts = []; kinds = []; return; }

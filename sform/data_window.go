@@ -7,9 +7,9 @@ import (
 	"strconv"
 )
 
-// Dane okna (ADR 0061): wartości kontrolek do dokumentu danych i z powrotem. Rodzaj wartości wynika z pola
-// kontrolki: wybór zapisu daje pola zapisu, tabela, drzewo i kalendarz wiersze, pole z jedną wartością tekst
-// albo listę, a każda inna kontrolka swoje pola, pisane małymi literami jak atrybuty.
+// Window data (ADR 0061): the values of the controls to a data document and back. The kind of value follows from
+// the control's field: a record choice gives the record's fields, a grid, a tree and a calendar rows, a field with
+// one value text or a list, and every other control its own fields, written in lower case like attributes.
 
 // Data returns the values of the window's controls, and the values in braces and the lists its program
 // supplies, as a data document. Empty values are left out. See ADR 0061.
@@ -26,13 +26,14 @@ func (w *Window) LoadData(d *Data) error { return w.bound().loadData(d) }
 // such as a Preview.
 func (rt *Runtime) Data() *Data { return rt.saveData() }
 
-// rowsHolder to tabela, drzewo albo kalendarz: wiersze w wycinku.
+// rowsHolder is a grid, a tree or a calendar: rows in a slice.
 type rowsHolder interface{ rowsValue() reflect.Value }
 
-// plainNames to pola, z których bierze się jedna wartość kontrolki (valueField); Empty mówi o pustej liczbie.
+// plainNames are the fields from which a control's single value is taken (valueField); Empty is about an empty
+// number.
 var plainNames = map[string]bool{"Value": true, "Values": true, "Text": true, "Empty": true}
 
-// plainControl: kontrolka ma tylko pola wartości, więc jej zapis to tekst albo lista, a nie pola.
+// plainControl: the control has only value fields, so its writing is text or a list, not fields.
 func plainControl(ctl reflect.Value) bool {
 	t := ctl.Type()
 	any := false
@@ -49,8 +50,8 @@ func plainControl(ctl reflect.Value) bool {
 	return any
 }
 
-// dataValueField to pole jednej wartości: to samo co dla Window.Get, a gdy go nie ma (lista wyboru bez multiple
-// trzyma wybór w Values), pierwsze z pól wartości.
+// dataValueField is the field of a single value: the same as for Window.Get, and when there is none (a choice list
+// without multiple keeps the choice in Values), the first of the value fields.
 func dataValueField(ctl reflect.Value, n *Node) (reflect.Value, bool) {
 	if f, err := valueField(ctl, n); err == nil {
 		return f, true
@@ -78,7 +79,7 @@ func (rt *Runtime) saveData() *Data {
 			d.Values = append(d.Values, v)
 		}
 	}
-	// Wartości w klamrach i listy: to, co program podaje teraz.
+	// Values in braces and lists: what the program supplies now.
 	call := func(name string) (reflect.Value, bool) {
 		if rt.method == nil {
 			return reflect.Value{}, false
@@ -93,7 +94,7 @@ func (rt *Runtime) saveData() *Data {
 		if r, ok := call(s.Name); ok {
 			text, _ := dataText(r)
 			if r.Kind() == reflect.Bool && !r.Bool() {
-				text = "false" // przy klamrze fałsz to wartość, a nie brak
+				text = "false" // with braces false is a value, not an absence
 			}
 			d.Values = append(d.Values, DataValue{Name: s.Name, Text: text})
 		}
@@ -109,7 +110,7 @@ func (rt *Runtime) saveData() *Data {
 	return d
 }
 
-// controlData zapisuje wartość jednej kontrolki; false, gdy jest pusta.
+// controlData writes the value of one control; false when it is empty.
 func controlData(ctl reflect.Value, n *Node) (DataValue, bool) {
 	switch b := ctl.Addr().Interface().(type) {
 	case lookupBinding:
@@ -138,7 +139,7 @@ func controlData(ctl reflect.Value, n *Node) (DataValue, bool) {
 	return encodeData(ctl)
 }
 
-// treeData zapisuje drzewo: dzieci w środku wiersza rodzica, bez pola rodzica.
+// treeData writes a tree: children inside the parent's row, without the parent field.
 func treeData(t treeBinding) (DataValue, bool) {
 	rows, st := t.rowsValue(), t.state()
 	if rows.Len() == 0 {
@@ -215,7 +216,7 @@ func (rt *Runtime) loadData(d *Data) error {
 	return nil
 }
 
-// setControlData wpisuje wartość do kontrolki.
+// setControlData puts a value into a control.
 func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 	what := "the value " + dv.Name
 	empty := dv.Text == "" && len(dv.Items) == 0 && len(dv.Fields) == 0 && len(dv.Rows) == 0 && dv.Bytes == nil
@@ -269,9 +270,9 @@ func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 	return decodeData(dv, ctl, what)
 }
 
-// itemData sprawdza wartość kontrolki z pozycjami zapisanymi w pliku formularza: wartość spoza nich to błąd, jak
-// w schemacie danych (enumeracja w DataSchema), a nie pierwsza pozycja wybrana po cichu przez przeglądarkę.
-// Lista ze źródła (source) nie ma pozycji w pliku, więc jej wartości sprawdza program.
+// itemData checks the value of a control with items written in the form file: a value outside them is an error, as
+// in the data schema (enumeration in DataSchema), and not the first item silently chosen by the browser.
+// A list from a source (source) has no items in the file, so its values are checked by the program.
 func itemData(dv *DataValue, n *Node, what string) error {
 	items := staticItems(n)
 	if len(items) == 0 {
@@ -289,8 +290,8 @@ func itemData(dv *DataValue, n *Node, what string) error {
 	return nil
 }
 
-// setTreeData wpisuje drzewo: wiersze po kolei od korzenia, rodzic z zagnieżdżenia; zapis bez klucza dostaje
-// numer.
+// setTreeData puts in a tree: rows in turn from the root, the parent from the nesting; a record without a key gets
+// a number.
 func setTreeData(dv *DataValue, t treeBinding, what string) error {
 	rows, st := t.rowsValue(), t.state()
 	rec := rows.Type().Elem()
@@ -339,8 +340,8 @@ func setTreeData(dv *DataValue, t treeBinding, what string) error {
 	return nil
 }
 
-// finderData to nazwa zapisów wyszukiwania w danych: źródło, a bez niego Tabela.Kolumna; wybór zapisu bez źródła
-// nie ma nazwy, bo jego nazwę nosi wybrany zapis.
+// finderData is the name of the lookup records in the data: the source, and without it Table.Column; a record
+// choice without a source has no name, because its name is carried by the chosen record.
 func finderData(f Finder) string {
 	switch {
 	case f.Name != "":

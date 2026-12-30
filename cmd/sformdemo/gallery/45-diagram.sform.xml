@@ -1,6 +1,6 @@
 <form name="DiagramForm" caption="Diagram">
-  <!-- Diagram to blok ```mermaid w notatce markdown. Rysuje go gomermaidgo, które program podłącza do konwertera
-       markdown (App.Markdown); sam sform o diagramach nie wie. Znak > strzałki można zostawić, a < pisze się jako &lt; -->
+  <!-- A diagram is a ```mermaid block in a markdown note. gomermaidgo draws it; the program plugs it into the markdown
+       converter (App.Markdown); sform itself knows nothing of diagrams. The > of an arrow may stay, < is written as &lt; -->
   <note format="markdown" as="document">
     ## Obieg niezgodności
 
@@ -14,7 +14,7 @@
       W --> K
     ```
   </note>
-  <!-- Sam diagram, bez markdown: format="mermaid". Rysuje go ten sam konwerter jako blok mermaid. -->
+  <!-- A diagram alone, without markdown: format="mermaid". The same converter draws it as a mermaid block. -->
   <note format="mermaid" as="document">
     stateDiagram-v2
       [*] --> Projekt

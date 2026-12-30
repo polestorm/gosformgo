@@ -1,5 +1,5 @@
 <form name="SortListForm" caption="Lista do ułożenia">
-  <!-- Przeciągnij myszą albo zaznacz i użyj Alt ze strzałką. Ctrl (Cmd) i Shift zaznaczają kilka pozycji. -->
+  <!-- Drag with the mouse, or select and use Alt with an arrow. Ctrl (Cmd) and Shift select several items. -->
   <sortlist name="Columns" caption="Kolumny wydruku" hint="Pierwsza kolumna jest stała." onchange="ColumnsChange">
     <item value="no" caption="Lp." enabled="false"/>
     <item value="product" caption="Towar"/>

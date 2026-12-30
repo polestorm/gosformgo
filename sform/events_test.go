@@ -22,10 +22,10 @@ func TestSharedEventsInTheVocabulary(t *testing.T) {
 	for element, want := range map[string][]string{
 		"edit":     {"onchange", "onclick", "onenter", "onexit", "onhover"},
 		"button":   {"onclick", "onenter", "onexit", "onhover"},
-		"group":    {"onenter", "onexit"}, // kontener: bez kliknięcia
+		"group":    {"onenter", "onexit"}, // container: no click
 		"row":      {"onenter", "onexit"},
-		"note":     {"onclick", "onhover"}, // bez kursora
-		"menuitem": {"onclick"},            // tylko zdarzenia własne
+		"note":     {"onclick", "onhover"}, // no cursor
+		"menuitem": {"onclick"},            // own events only
 		"tool":     {"onclick"},
 		"form":     {"oncreate", "onshow"},
 	} {
@@ -38,7 +38,7 @@ func TestSharedEventsInTheVocabulary(t *testing.T) {
 	}
 	for _, src := range []string{
 		`<group name="G" onclick="GClick"><edit name="A" caption="A"/></group>`,
-		`<grid name="T"><column field="A" type="edit" onenter="AEnter"/></grid>`, // nie w wierszu
+		`<grid name="T"><column field="A" type="edit" onenter="AEnter"/></grid>`, // not in a row
 		`<menu><menuitem name="M" caption="M" onhover="MHover"/></menu>`,
 	} {
 		if _, err := Parse(strings.NewReader(`<form name="F">` + src + `</form>`)); err == nil || !strings.Contains(err.Error(), CodeUnknownAttribute) {
@@ -108,10 +108,10 @@ func TestSharedEventsCallTheProgram(t *testing.T) {
 	step("enter", "Price")
 	step("click", "Price")
 	values["Price"] = "12"
-	step("exit", "Price") // wartość przyszła razem z wyjściem: najpierw zmiana, potem wyjście
+	step("exit", "Price") // the value came together with the exit: first the change, then the exit
 	step("exit", "Box")
-	step("click", "Code")  // wyłączone pole kliknięcia nie zgłasza
-	step("hover", "Price") // program nie słucha
+	step("click", "Code")  // a disabled field does not report a click
+	step("hover", "Price") // the program does not listen
 	step("hover", "Info")
 	step("enter", "Plain")
 	step("click", "Go")

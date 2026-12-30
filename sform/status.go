@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// Element <status>: pasek stanu na dole okna, jak TStatusBar w Delphi (ADR 0039). Stoi na samym końcu
-// formularza (grupa @bottom w rejestrze). Domyślnie stoi pod treścią, a przy długiej treści trzyma się dołu okna;
-// anchor="window" (opt-in) mówi, że pasek należy do okna, więc stoi na jego dole także pod krótką treścią. W nim pola <cell>: pierwsze
-// zajmuje resztę miejsca, pozostałe tyle, ile potrzebują. Tekst i znaczenie pola ustawia program.
+// The <status> element: a status bar at the bottom of the window, like TStatusBar in Delphi (ADR 0039). It stands
+// at the very end of the form (group @bottom in the registry). By default it stands under the content, and with
+// long content it sticks to the bottom of the window; anchor="window" (opt-in) says that the bar belongs to the
+// window, so it stands at its bottom also under short content. Inside it, <cell> fields: the first takes the rest
+// of the space, the others as much as they need. The program sets the text and meaning of a field.
 
 //go:embed assets/status.css
 var statusCSS string
@@ -84,7 +85,7 @@ func init() {
 	})
 }
 
-// cellState: tekst i znaczenie pola; w oknie od programu, bez programu z pliku.
+// cellState: text and meaning of a field; in a window from the program, without a program from the file.
 func cellState(st state, n *Node) (text, tone string) {
 	if rt, ok := st.(*Runtime); ok {
 		if b := rt.bound[n.Key]; b != nil {
@@ -99,7 +100,7 @@ func renderStatus(r *renderer, n *Node, c ctx) {
 	if label == "" {
 		label = r.message("status")
 	}
-	// role="status": czytnik ekranu odczytuje zmianę bez przenoszenia kursora.
+	// role="status": a screen reader reads the change without moving the cursor.
 	r.tag("footer", a("class", "sf-status-bar"), a("data-sf-node", n.Key), a("role", "status"), a("aria-label", label),
 		opt("data-sf-anchor", r.lit(n, "anchor")))
 	for _, ch := range n.Children {
@@ -115,7 +116,7 @@ func renderStatus(r *renderer, n *Node, c ctx) {
 	r.end("footer")
 }
 
-// textStatus: kreska i pola rozdzielone pionową kreską, w jednym wierszu ucinanym do szerokości.
+// textStatus: a line and the fields separated by a vertical bar, in one line cut to the width.
 func textStatus(t *texter, n *Node, w int, c textCtx) block {
 	var parts []string
 	for _, ch := range n.Children {

@@ -2,7 +2,7 @@
   <group caption="Z listy załączników">
     <files name="Evidence" caption="Dowody" accept="pdf,png,jpg,txt"/>
     <edit name="Remark" caption="Uwagi" hint="Pisanie nie przeładowuje podglądu."/>
-    <!-- Kliknięcie nazwy na liście pokazuje plik tutaj. -->
+    <!-- Clicking a name on the list shows the file here. -->
     <viewer name="Shown" caption="Podgląd" from="Evidence"/>
   </group>
   <group caption="Plik od programu">

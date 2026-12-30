@@ -1,106 +1,106 @@
 # Plan
 
-Kolejność i zakres: ADR 0001. Kolumnę „Stan” aktualizujemy po każdym kroku.
+Order and scope: ADR 0001. We update the column "State" after every step.
 
-| Krok | Zakres | Stan |
+| Step | Scope | State |
 |---|---|---|
-| 0 | prototyp: parser, odbiorca HTML, zdarzenia przez serwer lokalny, tabela tymczasowa, panele | wykonany 2026-12-14 i 2026-12-15 |
-| 1 | repozytorium w układzie rodziny, ADR-y, wymagania z testem pokrycia | wykonany 2026-12-15 |
-| 2 | kontrolki w osobnych obszarach (pkt 19a) | wykonany 2026-12-15 |
-| 2a | typy liczby i daty po stronie programu (ADR 0008) | wykonany 2026-12-15 |
-| 3 | hasło, wybór pliku, dłuższy tekst (ADR 0009) | wykonany 2026-12-15 |
-| 3a | przejścia między formularzami, okna modalne, postęp, motywy (ADR 0010) | wykonany 2026-12-15 |
-| 3b | egzemplarze formularzy z identyfikatorem, właściciel, limity, `Ask`, „od nowa” (ADR 0011) | wykonany 2026-12-15; pinezka i ustawienia użytkownika razem z krokiem 4 |
-| 4a | tabela przeglądowa: źródła, kolumny opt-in, wskazanie, akcje, strony, sortowanie (ADR 0012) | wykonany 2026-12-15 |
-| 4b | filtr kolumn; magazyn ustawień (`App.Settings`), kolumny użytkownika, pinezka i ustawienia domyślne | wykonany 2026-12-15 |
-| 4b+ | strona kontrolek (`sformdemo`, adres `/play/`): spis, edytor pliku, działający podgląd, motywy (ADR 0017) | wykonane 2026-12-15 |
-| 4c | edycja w tabeli: `editable`, `insertable`, `deletable`, tryby `row` i `always`; koniec zapisu tymczasowego | wykonany 2026-12-15 |
-| 4d | wiersz podsumowania (`summary`) i zaznaczanie wielu wierszy (`multiselect`); eksport CSV i lista wartości w filtrze odłożone za krok 5 | wykonany 2026-12-15 |
-| 4e | karta niezgodności według QMS w `sformdemo`: jeden zapis, cztery etapy; braki formatu w `open-questions.md` | wykonana 2026-12-15 |
-| 5 | próba na ksefbridge: ustawienia, certyfikat, lista faktur | zarzucona 2026-12-15, zastępuje ją krok 4e |
-| 6 | odbiorca tekstowy ASCII/Unicode (ADR 0035): etap 1 rdzeń i podstawowe elementy; etapy 2–4: reszta elementów, `/play/` i `sform text`, kopiowanie do schowka | etapy 1–4 wykonane 2026-12-17 |
-| przed v0.1.0 | menu okna `<menu>` ze skrótami (ADR 0037) | wykonane 2026-12-17; czeka próba skrótów Michała na `/play/keys` (Mac, Windows) |
-| przed v0.1.0 | `sform schema`: XSD wyprowadzony z rejestru, z testem aktualności (ADR 0004 pkt 22) | — |
-| przed v0.1.0 | pasek narzędzi `<toolbar>` (ADR 0038) | wykonane 2026-12-17 |
-| przed v0.1.0 | podział okna `<split>` i pasek stanu `<status>` (ADR 0039) | wykonane 2026-12-17 |
-| przed v0.1.0 | przeglądanie listy wyboru w oknie, `<lookup browse="dialog">` (ADR 0013 pkt 9) | wykonane 2026-12-18 |
-| przed v0.1.0 | pytanie przed czynnością `confirm`, `confirmdelete` (ADR 0040) | wykonane 2026-12-18 |
-| przed v0.1.0 | czynności standardowe `type` i metoda `Action` (ADR 0041, prośba SLOGIC) | wykonane 2026-12-18 |
-| przed v0.1.0 | schemat XSD z rejestru `sform schema` i opis słownika ze zdarzeniami (ADR 0042) | wykonane 2026-12-18 |
-| przed v0.1.0 | okno powodu `AskReason` (ADR 0022 pkt 6) | wykonane 2026-12-18; od 2026-12-23 `Window.Ask` z `Reason` (ADR 0040 pkt 24) |
-| przed v0.1.0 | jedna reguła dla atrybutów: `var`, `Set`/`Get` (ADR 0043) | wykonane 2026-12-18 |
-| przed v0.1.0 | `<grid>` zamiast `<table>`, `Grid[R]` zamiast `Table[R]` (ADR 0044, prośba SLOGIC) | wykonane 2026-12-19 |
-| przed v0.1.0 | zdarzenia wspólne `onclick`, `onenter`, `onexit`, `onhover` i kontener w kontrakcie (ADR 0045, prośba Michała przez SLOGIC) | wykonane 2026-12-19 |
-| przed v0.1.0 | układ `layout`/`fixed`/`captions`, `<group as>`, `caption` zamiast `label`, bez `panels`/`tabs`/`tab`/`fields` (ADR 0046) | wykonane 2026-12-20 |
-| przed v0.1.0 | program bez struktury Go (ADR 0047): krok 1 — `Program`, `Listens`, `Handle`, `Window.Get`/`Set`, sprawdzenie przy starcie; kroki 2–4 — okna w dwóch krokach i wynik w typie, siatki, findery i klamry | kroki 1–4 wykonane 2026-12-20 |
-| przed v0.1.0 | narzędzia pola `tools="copy clear"` na `<edit>` (ADR 0048); później te same narzędzia dla `number`, `date` i innych pól | wykonane 2026-12-20 (`<edit>`) |
-| przed v0.1.0 | dane formularza `*.sdata.xml` (ADR 0061): krok 1 — czytanie, zapis, `Window.Data`/`LoadData`, `Preview.Data`, pliki danych galerii i karta „Dane” na `/play/`, schemat XSD 1.1 danych z formularza, `sform data`/`dataschema`/`check` z danymi; dalej `<data>` w pliku formularza | krok 1 wykonany 2026-12-22 |
-| po v0.1.0 | wstępny sform ze struktury Go, jednorazowo, i funkcje kopiujące między modelem a formularzem (ADR 0003 pkt 11–12), jedno narzędzie | — |
-| później | fuzzing i v0.1.0; po wydaniu kreator jako tryb projektowania w odbiorcy HTML, z zachowaniem komentarzy i formatowania pliku (ADR 0006 pkt 29); procedury w Pascalu przez gopasgo (ADR 0036; próba po rekordach gospodarza i `unit` w gopasgo) | — |
+| 0 | prototype: parser, HTML renderer, events through the local server, temporary table, panels | done 2026-12-14 and 2026-12-15 |
+| 1 | repository in the family layout, ADRs, requirements with a coverage test | done 2026-12-15 |
+| 2 | controls in separate areas (point 19a) | done 2026-12-15 |
+| 2a | number and date types on the program side (ADR 0008) | done 2026-12-15 |
+| 3 | password, file choice, longer text (ADR 0009) | done 2026-12-15 |
+| 3a | transitions between forms, modal windows, progress, themes (ADR 0010) | done 2026-12-15 |
+| 3b | form instances with an identifier, owner, limits, `Ask`, "start over" (ADR 0011) | done 2026-12-15; pin and user settings together with step 4 |
+| 4a | browse grid: sources, opt-in columns, selection, actions, pages, sorting (ADR 0012) | done 2026-12-15 |
+| 4b | column filter; settings store (`App.Settings`), user columns, pin and default settings | done 2026-12-15 |
+| 4b+ | controls page (`sformdemo`, address `/play/`): index, file editor, working preview, themes (ADR 0017) | done 2026-12-15 |
+| 4c | editing in the grid: `editable`, `insertable`, `deletable`, modes `row` and `always`; end of the temporary notation | done 2026-12-15 |
+| 4d | summary row (`summary`) and selecting many rows (`multiselect`); CSV export and a list of values in the filter postponed beyond step 5 | done 2026-12-15 |
+| 4e | nonconformity report according to QMS in `sformdemo`: one record, four stages; gaps of the format in `open-questions.md` | done 2026-12-15 |
+| 5 | trial on ksefbridge: settings, certificate, invoice list | abandoned 2026-12-15, replaced by step 4e |
+| 6 | ASCII/Unicode text renderer (ADR 0035): stage 1 core and basic elements; stages 2–4: the rest of the elements, `/play/` and `sform text`, copying to the clipboard | stages 1–4 done 2026-12-17 |
+| before v0.1.0 | window menu `<menu>` with shortcuts (ADR 0037) | done 2026-12-17; waiting for Michał's trial of the shortcuts on `/play/keys` (Mac, Windows) |
+| before v0.1.0 | `sform schema`: XSD derived from the registry, with a currency test (ADR 0004 point 22) | — |
+| before v0.1.0 | toolbar `<toolbar>` (ADR 0038) | done 2026-12-17 |
+| before v0.1.0 | window split `<split>` and status bar `<status>` (ADR 0039) | done 2026-12-17 |
+| before v0.1.0 | browsing a lookup list in a window, `<lookup browse="dialog">` (ADR 0013 point 9) | done 2026-12-18 |
+| before v0.1.0 | confirmation question `confirm`, `confirmdelete` (ADR 0040) | done 2026-12-18 |
+| before v0.1.0 | standard actions `type` and the method `Action` (ADR 0041, SLOGIC's request) | done 2026-12-18 |
+| before v0.1.0 | XSD schema from the registry `sform schema` and the vocabulary description with events (ADR 0042) | done 2026-12-18 |
+| before v0.1.0 | reason window `AskReason` (ADR 0022 point 6) | done 2026-12-18; since 2026-12-23 `Window.Ask` with `Reason` (ADR 0040 point 24) |
+| before v0.1.0 | one rule for attributes: `var`, `Set`/`Get` (ADR 0043) | done 2026-12-18 |
+| before v0.1.0 | `<grid>` instead of `<table>`, `Grid[R]` instead of `Table[R]` (ADR 0044, SLOGIC's request) | done 2026-12-19 |
+| before v0.1.0 | shared events `onclick`, `onenter`, `onexit`, `onhover` and the container in the contract (ADR 0045, Michał's request through SLOGIC) | done 2026-12-19 |
+| before v0.1.0 | layout `layout`/`fixed`/`captions`, `<group as>`, `caption` instead of `label`, without `panels`/`tabs`/`tab`/`fields` (ADR 0046) | done 2026-12-20 |
+| before v0.1.0 | program without a Go struct (ADR 0047): step 1 — `Program`, `Listens`, `Handle`, `Window.Get`/`Set`, check at start; steps 2–4 — windows in two steps and the result in its type, grids, finders and braces | steps 1–4 done 2026-12-20 |
+| before v0.1.0 | field tools `tools="copy clear"` on `<edit>` (ADR 0048); later the same tools for `number`, `date` and other fields | done 2026-12-20 (`<edit>`) |
+| before v0.1.0 | form data `*.sdata.xml` (ADR 0061): step 1 — reading, writing, `Window.Data`/`LoadData`, `Preview.Data`, data files of the gallery and the tab „Dane” (Data) on `/play/`, XSD 1.1 schema of the data from the form, `sform data`/`dataschema`/`check` with data; next `<data>` in the form file | step 1 done 2026-12-22 |
+| after v0.1.0 | an initial sform from a Go struct, one-off, and functions copying between the model and the form (ADR 0003 points 11–12), one tool | — |
+| later | fuzzing and v0.1.0; after the release the designer as a design mode in the HTML renderer, keeping the comments and formatting of the file (ADR 0006 point 29); procedures in Pascal through gopasgo (ADR 0036; a trial after host records and `unit` in gopasgo) | — |
 
-## Stan kryteriów MVP (ADR 0001)
+## State of the MVP criteria (ADR 0001)
 
-| # | Stan na 2026-12-15 |
+| # | State on 2026-12-15 |
 |---|---|
-| K1 | spełnione w prototypie (`TestErrors`) |
-| K2 | spełnione dla formularzy kontrahenta i faktury |
-| K3 | spełnione; wiązanie przez refleksję przy starcie, nie przy kompilacji (ADR 0003 pkt 10, decyzja z 2026-12-17) |
-| K4 | spełnione dla kontrolek i komórek tabeli tymczasowej |
-| K5 | spełnione |
-| K6 | w toku (2026-12-17): limity w parserze, fuzzery `FuzzForm` i `FuzzEvent`, testy losowych formularzy i zdarzeń; kampania 24 h rdzenia na `8ed7cb1` dla `FuzzForm` i `FuzzEvent` bez znalezisk (`docs/test-log.md`); brakuje `FuzzFormats` i kampanii na bieżącym kodzie |
-| K7 | spełnione (`TestCoreNamesNoElement`); arkusz i skrypt mają fragmenty elementów |
-| K8 | spełnione |
-| K9 | spełnione (2026-12-16): karta przechodzi wszystkie etapy w `sformdemo`, z zatwierdzeniem powodem i hasłem (ADR 0022) |
-| K10 | README w układzie rodziny (2026-12-17): słabsze strony, przykład programu sprawdzony uruchomieniem, Status z fuzzingiem, korpus testów, brak porównania z odesłaniem do metodologii; czeka na przegląd Michała |
+| K1 | met in the prototype (`TestErrors`) |
+| K2 | met for the customer and invoice forms |
+| K3 | met; binding through reflection at start, not at compile time (ADR 0003 point 10, decision of 2026-12-17) |
+| K4 | met for controls and cells of the temporary table |
+| K5 | met |
+| K6 | in progress (2026-12-17): limits in the parser, fuzzers `FuzzForm` and `FuzzEvent`, tests of random forms and events; a 24 core-hour campaign on `8ed7cb1` for `FuzzForm` and `FuzzEvent` with no findings (`docs/test-log.md`); missing: `FuzzFormats` and a campaign on the current code |
+| K7 | met (`TestCoreNamesNoElement`); the stylesheet and the script have fragments of elements |
+| K8 | met |
+| K9 | met (2026-12-16): the record passes all stages in `sformdemo`, with approval by a reason and a password (ADR 0022) |
+| K10 | README in the family layout (2026-12-17): weaker sides, a program example checked by running it, Status with fuzzing, test corpus, no comparison with a pointer to the methodology; waiting for Michał's review |
 
-## Układ kodu (od 2026-12-15)
+## Code layout (since 2026-12-15)
 
-Pakiet `sform`. Rdzeń nie wymienia żadnego elementu z nazwy; czyta rejestr.
+Package `sform`. The core does not name any element; it reads the registry.
 
-- rdzeń: `element.go` (rejestr, opis elementu, atrybuty wspólne), `sform.go` (parser, kontrakt), `html.go`
-  (odbiorca HTML: szkielet strony, etykieta, błąd, opakowanie kontrolki), `runtime.go` (wiązanie, zdarzenia,
-  serwer lokalny), `skeleton.go`, `controls.go` (`Control`, `Panel`), `errors.go`, `assets/sform.css`, `assets/sform.js`;
-- element w swoim pliku: `edit.go`, `number.go`, `date.go`, `check.go`, `choice.go`, `button.go`, `note.go`,
-  kontenery `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, oraz `grid.go`
-  (tabela tymczasowa) i `file.go`; fragmenty arkusza i skryptu w `assets/` pod nazwą elementu.
+- core: `element.go` (registry, element description, shared attributes), `sform.go` (parser, contract), `html.go`
+  (HTML renderer: page skeleton, label, error, control wrapper), `runtime.go` (binding, events,
+  local server), `skeleton.go`, `controls.go` (`Control`, `Panel`), `errors.go`, `assets/sform.css`, `assets/sform.js`;
+- an element in its own file: `edit.go`, `number.go`, `date.go`, `check.go`, `choice.go`, `button.go`, `note.go`,
+  containers `tabs.go`, `fields.go`, `group.go`, `panels.go`, `row.go`, `buttons.go`, and `grid.go`
+  (temporary table) and `file.go`; fragments of the stylesheet and the script in `assets/` under the element's name.
 
-Nowy element to nowy plik z `register(...)`; plików rdzenia i innych elementów się nie zmienia. Skrypt
-elementu (`assets/grid.js`, `assets/file.js`) korzysta z `window.sform`, które wystawia rdzeń.
+A new element is a new file with `register(...)`; files of the core and of other elements do not change. An element's
+script (`assets/grid.js`, `assets/file.js`) uses `window.sform`, which the core exposes.
 
-## Co zawiera prototyp
+## What the prototype contains
 
-- `vocabulary.go`: słownik elementów i atrybutów w tabeli Go (zamiast XSD z pkt 22). Obejmuje `form`, `tabs`,
+- `vocabulary.go`: the vocabulary of elements and attributes in a Go table (instead of the XSD from point 22). It covers `form`, `tabs`,
   `tab`, `fields`, `group`, `row`, `buttons`, `note`, `button`, `edit`, `number`, `date`, `check`, `choice`, `item`,
-  `grid`, `column`. Akcje, menu, pasek narzędzi, pasek stanu i rozdzielacz są poza słownikiem, więc formularz
-  9.3 jest nadal odrzucany; formularz faktury 9.2 przechodzi.
-- `sform.go`: `Parse` zwraca drzewo i kontrakt (pola, procedury zdarzeń, wartości i źródła wymagane od programu);
-  błędy mają stały kod i numer wiersza.
-- `html.go`, `assets/sform.css`: renderer i jedyny arkusz. Bez wartości od programu daje podgląd (pkt 6).
+  `grid`, `column`. Actions, menu, toolbar, status bar and splitter are outside the vocabulary, so form
+  9.3 is still rejected; the invoice form 9.2 passes.
+- `sform.go`: `Parse` returns the tree and the contract (fields, event procedures, values and sources required from the program);
+  errors have a fixed code and a line number.
+- `html.go`, `assets/sform.css`: the renderer and the only stylesheet. Without values from the program it gives a preview (point 6).
 - `cmd/sform`: `check`, `contract`, `render [-data wartości.json] [-o plik.html]`.
-- `testdata/`: formularze 9.1 i 9.2, przykładowe wartości, wzorcowy HTML.
+- `testdata/`: forms 9.1 and 9.2, sample values, golden HTML.
 
-Zdarzenia przez serwer lokalny (dodane 2026-12-14):
+Events through the local server (added 2026-12-14):
 
-- `controls.go`: typy strony programu (`Edit`, `Number`, `Date`, `Check`, `Choice`, `Button`, `Note`, `Panel`),
-  każdy ze stanem `Visible`, `Enabled`, `ReadOnly`, `Error`. Kod pisze się jak w Delphi: `f.NIP.Value`,
+- `controls.go`: types of the program side (`Edit`, `Number`, `Date`, `Check`, `Choice`, `Button`, `Note`, `Panel`),
+  each with the state `Visible`, `Enabled`, `ReadOnly`, `Error`. Code is written as in Delphi: `f.NIP.Value`,
   `f.Name.Error = "…"`, `f.Status.Visible = true`.
-- `runtime.go`: `Bind(form, &struktura)` sprawdza przy starcie, czy struktura ma pole dla każdej nazwy i metodę
-  dla każdej procedury, wartości w klamrach i źródła; wszystkie braki zgłasza naraz. `Handler()` serwuje stronę,
-  arkusz, skrypt i punkt zdarzeń; odpowiada tylko na adres lokalny, a zdarzenie wymaga żetonu ze strony.
-- Przebieg zdarzenia: strona przysyła bieżące wartości wszystkich kontrolek i numer stanu; program przyjmuje
-  wartości (odrzuca zmianę kontrolki ukrytej, wyłączonej, tylko do odczytu i pozycję spoza listy), woła `onchange`
-  dla każdej zmienionej kontrolki, potem `onclick`, i odsyła HTML tylko tych kontrolek, które się zmieniły, oraz
-  zmiany widoczności kontenerów. Nieaktualny numer stanu i awaria procedury kończą się przysłaniem całego formularza.
-- `assets/sform.js` (ok. 150 wierszy): zbiera wartości, wysyła zdarzenia po kolei, wstawia przysłany HTML i
-  przywraca fokus. Niczego nie rysuje sam. Tryby `commit` i `typing`, Enter uruchamia przycisk domyślny, Esc
-  przycisk anulowania, wskaźnik pracy po 0,25 s, blokowany tylko kliknięty przycisk (pkt 23, 24, 27).
-- `skeleton.go`, `sform skeleton`: drukuje strukturę Go i puste metody z kontraktu formularza (zalążek pkt 10).
-- `cmd/sformdemo`: formularze kontrahenta i faktury z procedurami w Go; `go run -C cmd/sformdemo .`, potem
-  http://127.0.0.1:8765/. Sprawdzone w Chromie: przełączanie firma/osoba, porządkowanie i kontrola NIP,
-  błąd przy polu, zapis Enterem; w fakturze wskazanie wiersza, przeliczanie wartości pozycji i podsumowania,
-  dodawanie i usuwanie pozycji, błąd w komórce, pojawianie się kursu i panelu podzielonej płatności.
+- `runtime.go`: `Bind(form, &struktura)` checks at start whether the struct has a field for every name and a method
+  for every procedure, values in braces and sources; it reports all the gaps at once. `Handler()` serves the page,
+  the stylesheet, the script and the event endpoint; it answers only on a local address, and an event requires a token from the page.
+- Course of an event: the page sends the current values of all controls and the state number; the program accepts
+  the values (it rejects a change of a hidden, disabled or read-only control and an item outside the list), calls `onchange`
+  for every changed control, then `onclick`, and sends back the HTML of only those controls that changed, and
+  the changes of container visibility. An outdated state number and a failure of a procedure end with the whole form being sent.
+- `assets/sform.js` (about 150 lines): collects values, sends events in turn, inserts the HTML it receives and
+  restores the focus. It draws nothing itself. Modes `commit` and `typing`, Enter runs the default button, Esc
+  the cancel button, a busy indicator after 0.25 s, only the clicked button is blocked (points 23, 24, 27).
+- `skeleton.go`, `sform skeleton`: prints a Go struct and empty methods from the form's contract (the seed of point 10).
+- `cmd/sformdemo`: the customer and invoice forms with procedures in Go; `go run -C cmd/sformdemo .`, then
+  http://127.0.0.1:8765/. Checked in Chrome: switching company/person, tidying and checking the NIP,
+  an error at a field, saving with Enter; in the invoice selecting a row, recalculating the value of lines and the summary,
+  adding and removing lines, an error in a cell, the appearance of the rate and the split payment panel.
 
-Czego prototyp nadal nie robi: wiązanie jest przez refleksję i sprawdzane przy starcie, a nie przy kompilacji
-(pkt 10 zakłada generowany interfejs); maski `mask` nie są jeszcze obsługiwane (pozostałe sprawdzanie: ADR 0019); nie ma
-akcji, menu, okien modalnych ani otwierania formularza z formularza; jeden program to jedno okno
-i jeden stan (odświeżenie strony pokazuje ten sam stan).
+What the prototype still does not do: binding is through reflection and checked at start, not at compile time
+(point 10 assumes a generated interface); masks `mask` are not supported yet (the remaining checks: ADR 0019); there are no
+actions, menus, modal windows or opening of a form from a form; one program is one window
+and one state (reloading the page shows the same state).

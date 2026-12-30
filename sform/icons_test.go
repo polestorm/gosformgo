@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Każdy rysunek to same linie i kształty, bez skryptów, odnośników i własnych kolorów.
+// Each drawing is only lines and shapes, without scripts, links and its own colours.
 // REQ: CTL-019
 func TestIconDrawings(t *testing.T) {
 	names := IconNames()
@@ -74,7 +74,7 @@ func TestIconsInForm(t *testing.T) {
 			t.Errorf("no icon %s next to its caption", name)
 		}
 	}
-	// Program podmienia rysunek, a nie formularz.
+	// The program replaces the drawing, not the form.
 	rt.Icons = map[string]string{"data": `<circle cx="12" cy="12" r="9"/>`}
 	if html = rt.render().html; !strings.Contains(html, open+rt.Icons["data"]+"</svg>Dane") || !strings.Contains(html, icons["save"]) {
 		t.Error("the program's drawing should replace one icon and leave the others")
@@ -96,8 +96,8 @@ type actionIconsTarget struct {
 
 func (*actionIconsTarget) Action(Action) {}
 
-// Przycisk i pozycja menu z czynnością standardową mają ikonę bez atrybutu icon; własny icon wygrywa,
-// icon="none" ją zdejmuje.
+// A button and a menu item with a standard action have an icon without the icon attribute; an own icon wins,
+// icon="none" removes it.
 // REQ: CTL-071
 func TestActionIcons(t *testing.T) {
 	const src = `<form name="F"><menu><submenu caption="Idź"><menuitem name="Next" caption="Dalej" type="next"/></submenu></menu>
@@ -129,7 +129,8 @@ func TestActionIcons(t *testing.T) {
 	}
 }
 
-// Przycisk pod Esc (cancel="true") ma krzyżyk bez atrybutu icon i bez czynności; icon="none" go zdejmuje (ADR 0041 pkt 9).
+// The button under Esc (cancel="true") has a cross without the icon attribute and without an action; icon="none"
+// removes it (ADR 0041 point 9).
 // REQ: CTL-076
 func TestCancelButtonIcon(t *testing.T) {
 	const open = `<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">`
@@ -152,7 +153,7 @@ func TestCancelButtonIcon(t *testing.T) {
 	}
 }
 
-// Przyciski, które rysuje sama kontrolka, mają ikonę swojej czynności (ADR 0041 pkt 8).
+// Buttons the control draws itself have the icon of their action (ADR 0041 point 8).
 // REQ: CTL-071
 func TestControlButtonIcons(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><files name="Docs" caption="Pliki"/></form>`))

@@ -1,4 +1,4 @@
-/* Pasek narzędzi (ADR 0038): jeden rząd ikon pod menu; za wąski zawija się do następnego rzędu. */
+/* Toolbar (ADR 0038): one row of icons under the menu; when too narrow it wraps to the next row. */
 .sf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; margin: -0.5rem 0 1rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--sf-line); }
 .sf-menu + .sf-toolbar { margin-top: -0.7rem; }
 .sf-tool {

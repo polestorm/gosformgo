@@ -77,7 +77,7 @@ func init() {
 	})
 }
 
-// progressState to pytanie o przebieg; podgląd bez programu pokazuje pusty pasek.
+// progressState is the question about the run; a preview without a program shows an empty bar.
 type progressState interface {
 	progress(n *Node) (value, max int, text string, running, cancelling bool)
 }
@@ -102,7 +102,7 @@ func renderProgress(r *renderer, n *Node, c ctx) {
 	}
 	r.end("div")
 	r.tag("div", a("class", "sf-progress-row"))
-	// Bez max pasek jest „nieokreślony”: przeglądarka pokazuje ruch bez procentu.
+	// Without max the bar is "indeterminate": the browser shows movement without a percentage.
 	r.tag("progress", a("id", r.id(n)), a("aria-labelledby", r.id(n)+"-text"),
 		when(max > 0, a("value", strconv.Itoa(min(value, max)))), when(max > 0, a("max", strconv.Itoa(max))),
 		when(max == 0 && !running, a("value", "0")))
@@ -117,7 +117,7 @@ func renderProgress(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textProgress: podpis z opisem stanu, pod nim pasek i procent.
+// textProgress: the caption with the state description, under it the bar and the percentage.
 func textProgress(t *texter, n *Node, w int, c textCtx) block {
 	value, top, text := 0, 0, ""
 	if st, ok := t.st.(progressState); ok {

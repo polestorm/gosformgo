@@ -63,7 +63,7 @@ func TestBadgeUnitAndCollapsibleGroup(t *testing.T) {
 	for _, want := range []string{
 		`<p class="sf-note sf-badge sf-tone-warning" data-sf-node="Status">Otwarta</p>`,
 		`<p class="sf-note sf-tone-warning"`,
-		`class="sf-group sf-collapsible" data-sf-node="_3"><summary>Pomiar</summary>`, // collapsed: bez open
+		`class="sf-group sf-collapsible" data-sf-node="_3"><summary>Pomiar</summary>`, // collapsed: without open
 		`<p class="sf-hint">Wypełnia laboratorium.</p>`,
 		`<span class="sf-unit" id="sf-AddForm-Weight-unit">kg</span>`,
 		`aria-describedby="sf-AddForm-Weight-unit"`,
@@ -72,7 +72,7 @@ func TestBadgeUnitAndCollapsibleGroup(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	// Znaczenie spoza listy niczego nie dodaje do strony.
+	// A meaning outside the list adds nothing to the page.
 	target.tone = `x" onclick="alert(1)`
 	if page = c.get("/"); !strings.Contains(page, `<p class="sf-note sf-badge" data-sf-node="Status">`) {
 		t.Error("an unknown tone should be ignored")
@@ -114,7 +114,7 @@ func TestDateWithTime(t *testing.T) {
 // REQ: CTL-014
 func TestChoiceMultiple(t *testing.T) {
 	c, target := newAdditions(t)
-	target.Areas.Values = []string{"adm"} // program może ustawić pozycję wyłączoną
+	target.Areas.Values = []string{"adm"} // the program may set a disabled item
 	page := c.get("/")
 	for _, want := range []string{
 		`role="group" aria-labelledby="sf-AddForm-Areas-label"`,
@@ -125,7 +125,7 @@ func TestChoiceMultiple(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	// Kolejność jak na liście; pozycja spoza listy odpada; wyłączona zostaje, jak była.
+	// Order as in the list; an item outside the list is dropped; a disabled one stays as it was.
 	c.send("change", "Areas", map[string]any{"Areas": "lab\nprd\nobca"})
 	if !slices.Equal(target.Areas.Values, []string{"prd", "lab", "adm"}) || target.changes != 1 {
 		t.Errorf("Values = %v, changes %d", target.Areas.Values, target.changes)
@@ -166,7 +166,7 @@ func TestSpinner(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	// Strzałki mają pole A i komórka; pole tylko do odczytu i zwykła liczba ich nie mają.
+	// Field A and a cell have arrows; a read-only field and a plain number do not.
 	if got := strings.Count(html, `data-sf-spin="1"`); got != 2 {
 		t.Errorf("%d fields have arrows, want 2", got)
 	}

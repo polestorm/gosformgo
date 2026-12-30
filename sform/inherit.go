@@ -8,15 +8,17 @@ import (
 	"sync"
 )
 
-// Dziedziczenie atrybutów w dół drzewa. Atrybut w słowniku elementu mówi, czy kontener może go przekazać; każdy
-// kontener (element z container) przyjmuje wtedy ten atrybut sam, z tymi samymi regułami wartości. Dwa sposoby:
+// Inheritance of attributes down the tree. An attribute in an element's vocabulary says whether a container can
+// pass it on; every container (element with container) then accepts that attribute itself, with the same value
+// rules. Two ways:
 //
-//   - down: opcja. Obowiązuje najbliższa zadeklarowana wartość: najpierw własna kontrolki, potem najbliższego
-//     kontenera, na końcu formularza. Parser wpisuje ją elementom, które jej nie mają (cascade), więc reszta
-//     biblioteki czyta atrybut jak zawsze.
-//   - lock: stan (enabled, readonly). Wyłączony albo tylko do odczytu kontener zamyka wszystko w środku, także gdy
-//     program zmieni go w czasie pracy; kontrolka sama z siebie go nie otworzy. Inaczej kontrolka związana
-//     z programem, która zawsze ma własne Enabled, zawsze wygrywałaby z panelem. Liczy to boolProp (lockedBy).
+//   - down: an option. The nearest declared value applies: first the control's own, then the nearest
+//     container's, finally the form's. The parser writes it into elements that do not have it (cascade), so the
+//     rest of the library reads the attribute as always.
+//   - lock: a state (enabled, readonly). A disabled or read-only container closes everything inside, also when
+//     the program changes it while running; a control will not open it by itself. Otherwise a control bound
+//     to the program, which always has its own Enabled, would always win over the panel. boolProp computes
+//     this (lockedBy).
 type inheritMode int
 
 const (
@@ -35,8 +37,8 @@ var (
 	inheritSpecs map[string]attrSpec
 )
 
-// inheritable to atrybuty, które przyjmuje każdy kontener. Ten sam atrybut musi mieć wszędzie te same reguły:
-// kontener nie wie, do jakiej kontrolki trafi wartość.
+// inheritable are the attributes every container accepts. The same attribute must have the same rules everywhere:
+// a container does not know which control the value will reach.
 func inheritable() map[string]attrSpec {
 	inheritOnce.Do(func() {
 		inheritSpecs = map[string]attrSpec{}
@@ -60,7 +62,7 @@ func sameSpec(a, b attrSpec) bool {
 	return a.kind == b.kind && a.ref == b.ref && a.inherit == b.inherit && slices.Equal(a.enum, b.enum)
 }
 
-// kindSpecs to atrybuty elementu danego rodzaju; kontener ma także wszystkie dziedziczone (własne wygrywają).
+// kindSpecs are the attributes of an element of a given kind; a container also has all inherited ones (its own win).
 func kindSpecs(e *element, raw []xml.Attr) map[string]attrSpec {
 	own := e.attrs
 	if e.attrsFor != nil {
@@ -76,8 +78,8 @@ func kindSpecs(e *element, raw []xml.Attr) map[string]attrSpec {
 
 func attrSpecs(n *Node) map[string]attrSpec { return kindSpecs(vocabulary[n.Kind], n.raw) }
 
-// cascade wpisuje elementom opcje dziedziczone w dół, których same nie mają. Działa po sprawdzeniu pliku, więc
-// błędy dotyczą tylko tego, co ktoś napisał.
+// cascade writes into elements the options inherited downwards that they do not have themselves. It runs after the
+// file is checked, so errors concern only what someone wrote.
 func cascade(n *Node, carried map[string]Value) {
 	specs := attrSpecs(n)
 	for key, v := range carried {
@@ -85,7 +87,7 @@ func cascade(n *Node, carried map[string]Value) {
 			n.attrs[key] = v
 		}
 	}
-	next, copied := carried, false // kopia dopiero wtedy, gdy ten element coś zmienia
+	next, copied := carried, false // a copy only when this element changes something
 	for key, v := range n.attrs {
 		if specs[key].inherit != inheritDown || carried[key] == v {
 			continue
@@ -103,8 +105,8 @@ func cascade(n *Node, carried map[string]Value) {
 	}
 }
 
-// lockedBy łączy stan elementu ze stanem kontenerów nad nim. def to stan otwarty (enabled: true, readonly:
-// false); pierwszy kontener w stanie zamkniętym zamyka element.
+// lockedBy joins the state of an element with the state of the containers above it. def is the open state (enabled:
+// true, readonly: false); the first container in a closed state closes the element.
 func lockedBy(f *Form, n *Node, key string, v, def bool, own func(*Node, string, bool) bool) bool {
 	if v != def || inheritable()[key].inherit != inheritLock {
 		return v

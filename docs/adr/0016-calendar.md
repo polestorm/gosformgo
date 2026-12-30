@@ -1,14 +1,14 @@
-# 0016 Plan miesiąca: `<calendar>`
+# 0016 Month plan: `<calendar>`
 
-Status: przyjęta w części [U], reszta [P] do potwierdzenia · 2026-12-15
+Status: accepted in part [U], the rest [P] to be confirmed · 2026-12-15
 
-## Kontekst
+## Context
 
-Terminy audytów, przeglądów i wzorcowań ogląda się w układzie miesiąca. Samą datę wybiera już `<date>`.
+The dates of audits, reviews and calibrations are viewed in a month layout. `<date>` already chooses a single date.
 
-## Decyzja
+## Decision
 
-1. **[U] `<calendar>` to plan miesiąca**: siatka dni z wpisami, a nie pole wyboru daty.
+1. **[U] `<calendar>` is a month plan**: a grid of days with entries, not a date choice field.
 
    ```xml
    <calendar name="Plan" caption="Plan audytów" onselect="PlanSelect" ondayopen="AddClick">
@@ -20,26 +20,29 @@ Terminy audytów, przeglądów i wzorcowań ogląda się w układzie miesiąca. 
    ```go
    type PlanEntry struct {
        From  time.Time `sform:"date"`
-       Until time.Time `sform:"until"` // opcjonalne: ostatni dzień
+       Until time.Time `sform:"until"` // optional: the last day
        Kind, Unit string
    }
    Plan sform.Calendar[PlanEntry]
    ```
 
-2. **[P] Pola dat wskazuje program** znacznikami, jak klucz w tabeli i drzewie. Wpis z `until` widać w każdym
-   dniu zakresu. Zapis bez daty nie jest pokazywany; koniec przed początkiem się nie liczy.
-3. **[P] Tekst wpisu to kolumny** z pliku po kolei, a przed nimi godzina, gdy data ma godzinę inną niż północ.
-   Bez kolumn widać pierwsze pole, które nie jest datą wpisu.
-4. **[P] Zdarzenia.** O wpisie, z numerem w `Rows`: `onselect`, `onopen` (dwuklik, Enter). O dniu i miesiącu,
-   bez numeru: `onday` (wskazano inny dzień), `ondayopen` (dwuklik, Enter na dniu; zwykle dodaje wpis),
-   `onmonth` (zmienił się miesiąc; tu program może wczytać jego wpisy). Dzień i miesiąc są w `Plan.Day`
-   i `Plan.Month`. Metody: `Select`, `Current`, `GoTo`, `OnDay`.
-5. **[U] Tydzień zaczyna się w poniedziałek** (Michał, 2026-12-18), w każdym języku: ten sam plik daje ten sam układ; siatka ma tyle tygodni, ile potrzeba, razem z dniami sąsiednich
-   miesięcy. Klawisze: strzałki, Home i End (tydzień), PageUp i PageDown (miesiąc), Enter, spacja.
-6. **[P] Podgląd pliku bez programu pokazuje zawsze styczeń 2026**, żeby ten sam plik dawał ten sam HTML (K2).
+2. **[P] The program points to the date fields** with tags, like the key in the grid and the tree. An entry with
+   `until` is visible on every day of the range. A record without a date is not shown; an end before the start does
+   not count.
+3. **[P] The text of an entry is the columns** from the file in order, preceded by the time when the date has a time
+   other than midnight. Without columns the first field that is not the entry date is visible.
+4. **[P] Events.** About an entry, with the number in `Rows`: `onselect`, `onopen` (double click, Enter). About a day
+   and a month, without a number: `onday` (another day was pointed), `ondayopen` (double click, Enter on a day;
+   usually adds an entry), `onmonth` (the month changed; here the program may load its entries). The day and month
+   are in `Plan.Day` and `Plan.Month`. Methods: `Select`, `Current`, `GoTo`, `OnDay`.
+5. **[U] The week starts on Monday** (Michał, 2026-12-18), in every language: the same file gives the same layout;
+   the grid has as many weeks as needed, together with the days of the neighbouring
+   months. Keys: arrows, Home and End (week), PageUp and PageDown (month), Enter, space.
+6. **[P] A preview of the file without a program always shows January 2026**, so that the same file gives the same
+   HTML (K2).
 
-## Czego nie ma
+## What is not there
 
-- widoku tygodnia i dnia, przeciągania wpisów, świąt;
-- koloru wpisu zależnego od stanu (np. po terminie): należy do formatowania warunkowego, odłożonego;
-- zwijania wielu wpisów w jednym dniu: dzień rośnie razem z liczbą wpisów.
+- a week view and a day view, dragging entries, holidays;
+- an entry colour dependent on the state (e.g. overdue): belongs to conditional formatting, postponed;
+- collapsing many entries on one day: the day grows with the number of entries.

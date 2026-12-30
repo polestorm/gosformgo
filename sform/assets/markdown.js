@@ -1,5 +1,5 @@
-// Pole z tekstem markdown: przyciski i skróty wstawiają znaczniki, Enter ciągnie listę dalej. Zmiany idą przez
-// edycję przeglądarki, więc Cofnij działa jak przy zwykłym pisaniu.
+// A field with markdown text: buttons and shortcuts insert markers, Enter continues a list. Changes go through the
+// browser's editing, so Undo works as in ordinary typing.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -14,7 +14,7 @@
     if (area.value.slice(from, to) !== text) {
       area.setSelectionRange(from, to);
       var done = false;
-      try { done = document.execCommand(text ? "insertText" : "delete", false, text); } catch (e) { /* niżej */ }
+      try { done = document.execCommand(text ? "insertText" : "delete", false, text); } catch (e) { /* below */ }
       if (!done) {
         area.setRangeText(text, from, to, "end");
         area.dispatchEvent(new Event("input", { bubbles: true }));
@@ -23,7 +23,7 @@
     area.setSelectionRange(start, end);
   }
 
-  // Gwiazdki są wspólne dla pogrubienia i kursywy, więc liczy się długość ciągu: 1 kursywa, 2 pogrubienie, 3 oba.
+  // Asterisks are shared by bold and italics, so the length of the run counts: 1 italics, 2 bold, 3 both.
   function run(text, at, step, c) {
     var n = 0;
     while (text.charAt(at + n * step) === c) n++;
@@ -33,7 +33,7 @@
     return mark === "*" ? n === 1 || n >= 3 : n >= mark.length;
   }
 
-  // Zakłada albo zdejmuje znacznik z fragmentu jednego wiersza; on wymusza jedno z dwojga. Oddaje nowy fragment.
+  // Puts on or takes off a marker on a piece of one line; on forces one of the two. Returns the new piece.
   function wrapped(text, from, to, mark, on) {
     while (from < to && /\s/.test(text.charAt(from))) from++;
     while (to > from && /\s/.test(text.charAt(to - 1))) to--;
@@ -50,7 +50,7 @@
   function linesAt(area) {
     var text = area.value, from = text.lastIndexOf("\n", area.selectionStart - 1) + 1;
     var last = area.selectionEnd;
-    if (last > area.selectionStart && text.charAt(last - 1) === "\n") last--; // zaznaczenie do początku następnego wiersza
+    if (last > area.selectionStart && text.charAt(last - 1) === "\n") last--; // a selection up to the start of the next line
     var to = text.indexOf("\n", last);
     if (to < 0) to = text.length;
     return { from: from, to: to, lines: text.slice(from, to).split("\n") };
@@ -60,7 +60,7 @@
     var text = area.value, from = area.selectionStart, to = area.selectionEnd;
     if (text.slice(from, to).indexOf("\n") < 0) {
       if (from === to) {
-        // Bez zaznaczenia: słowo, w którym stoi kursor.
+        // Without a selection: the word the cursor stands in.
         while (from > 0 && /[\p{L}\p{N}_]/u.test(text.charAt(from - 1))) from--;
         while (to < text.length && /[\p{L}\p{N}_]/u.test(text.charAt(to))) to++;
       }
@@ -68,7 +68,7 @@
       put(area, one.from, one.to, one.text, one.from + one.start, one.from + one.end);
       return;
     }
-    // Wyróżnienie nie przechodzi przez akapity ani punkty listy, więc każdy wiersz dostaje własne.
+    // A mark does not cross paragraphs or list items, so each line gets its own.
     var at = linesAt(area);
     var pieces = function (on) {
       return at.lines.map(function (line) {
@@ -83,7 +83,7 @@
     put(area, at.from, at.to, out, at.from, at.from + out.length);
   }
 
-  // Początki wierszy: lista, cytat, nagłówek. Drugie naciśnięcie zdejmuje to, co założyło pierwsze.
+  // Line starts: list, quote, heading. A second press takes off what the first put on.
   function prefix(area, op) {
     var at = linesAt(area), caret = area.selectionStart === area.selectionEnd && area.selectionStart;
     var only = at.lines.length === 1;
@@ -116,7 +116,7 @@
     var from = area.selectionStart, to = area.selectionEnd, text = area.value.slice(from, to);
     if (text.indexOf("\n") >= 0) return;
     if (/^(https?:\/\/|mailto:)\S+$/.test(text)) return put(area, from, to, "[](" + text + ")", from + 1, from + 1);
-    var start = from + text.length + 3; // zaznaczony adres czeka na wpisanie
+    var start = from + text.length + 3; // the selected address waits to be typed
     put(area, from, to, "[" + text + "](https://)", text ? start : from + 1, text ? start + 8 : from + 1);
   }
 
@@ -134,9 +134,9 @@
   }
 
   document.addEventListener("mousedown", function (e) {
-    if (e.target.closest && e.target.closest("[data-sf-md]")) e.preventDefault(); // zaznaczenie zostaje w polu
+    if (e.target.closest && e.target.closest("[data-sf-md]")) e.preventDefault(); // the selection stays in the field
   });
-  // Pisownia w jednym polu: wybór pola ma pierwszeństwo przed wyborem dla całego formularza.
+  // Spelling in one field: the field's choice takes precedence over the choice for the whole form.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-sf-markdown] [data-sf-spelling]");
     var frame = b && b.closest("[data-sf-markdown]");
@@ -177,10 +177,10 @@
     var at = area.selectionStart, from = area.value.lastIndexOf("\n", at - 1) + 1, line = area.value.slice(from, at);
     var start = /^\s*(?:> ?)*(?:[-*+] \[[ xX]\] |[-*+] |\d+[.)] )?/.exec(line)[0];
     if (!start.trim()) return;
-    if ((area.value.slice(0, from).match(/^\s*(?:```|~~~)/gm) || []).length % 2) return; // w bloku kodu
+    if ((area.value.slice(0, from).match(/^\s*(?:```|~~~)/gm) || []).length % 2) return; // in a code block
     e.preventDefault();
     var rest = area.value.slice(at).split("\n")[0];
-    if (!line.slice(start.length).trim() && !rest.trim()) return put(area, from, at, "", from, from); // pusty punkt kończy listę
+    if (!line.slice(start.length).trim() && !rest.trim()) return put(area, from, at, "", from, from); // an empty item ends the list
     var next = "\n" + start.replace(/\[[xX]\]/, "[ ]").replace(/(\d+)([.)] )$/, function (_, n, dot) { return Number(n) + 1 + dot; });
     put(area, at, at, next, at + next.length, at + next.length);
   });

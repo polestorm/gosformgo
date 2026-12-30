@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Formularz działający bez programu: prawdziwe okno z przykładowymi danymi. Procedury istnieją, ale tylko
-// zgłaszają, że ktoś je zawołał. Służy stronie do prób formatu, a w przyszłości kreatorowi (ADR 0006).
+// A form working without a program: a real window with sample data. The procedures exist, but only
+// report that someone called them. It serves the format trial page, and in the future the wizard (ADR 0006).
 
 // Preview runs a form without its program: grids, trees, calendars and lookups hold sample records, lists
 // have sample items, and every procedure of the form exists but only reports that it was called. It is meant
@@ -79,8 +79,8 @@ func (p Preview) SampleData(form *Form) (*Data, error) {
 	return rt.saveData(), nil
 }
 
-// run to podgląd właściwy: z danymi z p.Data albo, bez nich, z wartościami, które wymyślają zaczepy preview
-// kontrolek (tylko dla SampleData).
+// run is the preview proper: with the data from p.Data or, without them, with values made up by the controls'
+// preview hooks (only for SampleData).
 func (p Preview) run(form *Form) (*Runtime, error) {
 	pr := &previewer{Preview: p, form: form, stubs: map[string]reflect.Value{}, now: clock()}
 	if p.Data != nil && !p.Data.At.IsZero() {
@@ -90,7 +90,7 @@ func (p Preview) run(form *Form) (*Runtime, error) {
 	if called == nil {
 		called = func(string, string, int) {}
 	}
-	// Podgląd to narzędzie autora formularza: dziennik debugowania jest włączony i zapisuje wywołania procedur.
+	// The preview is a tool for the form's author: the debug log is on and records procedure calls.
 	pr.Called = func(event, procedure string, row int) {
 		called(event, procedure, row)
 		if pr.rt != nil {
@@ -101,7 +101,7 @@ func (p Preview) run(form *Form) (*Runtime, error) {
 			pr.rt.debug.add(line)
 		}
 	}
-	// Struktura programu powstaje z kontraktu; pola tabel i drzew mają własne typy bez parametru.
+	// The program struct is built from the contract; grid and tree fields have their own types without a parameter.
 	var fields []reflect.StructField
 	var values []reflect.Value
 	for _, f := range form.Contract.Fields {
@@ -146,22 +146,22 @@ func (p Preview) run(form *Form) (*Runtime, error) {
 	}
 	rt.debug.on = true
 	rt.guarded = p.Guarded
-	rt.close = func(result string) { pr.Called("result", result, -1) } // okna, które można by zamknąć, tu nie ma
+	rt.close = func(result string) { pr.Called("result", result, -1) } // there are no windows here that could be closed
 	rt.created()
 	return rt, nil
 }
 
-// previewer to jeden podgląd: zastępuje program.
+// previewer is one preview: it stands in for the program.
 type previewer struct {
 	Preview
 	form  *Form
 	rt    *Runtime
-	names map[string]string // pole zapisu → nagłówek jego kolumny
+	names map[string]string // record field → header of its column
 	stubs map[string]reflect.Value
 	now   time.Time
 }
 
-// dataValue to wartość z danych podglądu albo nil.
+// dataValue is the value from the preview data, or nil.
 func (p *previewer) dataValue(name string) *DataValue {
 	if p.Data == nil {
 		return nil
@@ -169,9 +169,9 @@ func (p *previewer) dataValue(name string) *DataValue {
 	return p.Data.Value(name)
 }
 
-// fromData zastępuje przykładowe dane pola tymi z dokumentu: kontrolka zaczyna pusta (wartość wpisze
-// loadData po związaniu), a zapisy, które znajduje wybór zapisu, pochodzą z danych. Sprawdza też listy
-// i zapisy wyszukiwania, żeby błąd w nich miał wiersz.
+// fromData replaces the sample data of a field with those from the document: the control starts empty (loadData
+// writes the value after binding), and the records that the record picker finds come from the data. It also checks
+// the lists and the search records, so that an error in them has a line.
 func (p *previewer) fromData(v reflect.Value, name string) error {
 	if l, ok := v.Addr().Interface().(*previewLookup); ok {
 		for _, f := range p.form.Contract.Finders {
@@ -200,7 +200,7 @@ func (p *previewer) fromData(v reflect.Value, name string) error {
 	return nil
 }
 
-// checkData sprawdza w danych listy i zapisy wyszukiwania, których podgląd użyje.
+// checkData checks the lists and search records in the data that the preview will use.
 func (p *previewer) checkData() error {
 	if p.Data == nil {
 		return nil
@@ -216,7 +216,7 @@ func (p *previewer) checkData() error {
 	return nil
 }
 
-// procedures tworzy funkcję dla każdej nazwy, której formularz wymaga od programu.
+// procedures creates a function for every name the form requires from the program.
 func (p *previewer) procedures(target reflect.Value) {
 	for _, h := range p.form.Contract.Handlers {
 		if h.Action {
@@ -265,7 +265,7 @@ func (p *previewer) procedures(target reflect.Value) {
 		items := previewItems(s)
 		if dv := p.dataValue(s); dv != nil {
 			items = nil
-			_ = decodeData(dv, reflect.ValueOf(&items).Elem(), "the list "+s) // sprawdzone w fromData
+			_ = decodeData(dv, reflect.ValueOf(&items).Elem(), "the list "+s) // checked in fromData
 		}
 		p.stubs[s] = reflect.ValueOf(func() []Item { return items })
 	}
@@ -277,14 +277,14 @@ func (p *previewer) procedures(target reflect.Value) {
 		all := p.records(rec, f.Columns, 30)
 		if dv := p.dataValue(finderData(f)); dv != nil {
 			all = reflect.New(reflect.SliceOf(rec)).Elem()
-			_ = decodeData(dv, all, "the records "+finderData(f)) // sprawdzone w fromData
+			_ = decodeData(dv, all, "the records "+finderData(f)) // checked in fromData
 		}
 		p.stubs[finderKey(f)] = reflect.MakeFunc(reflect.FuncOf([]reflect.Type{reflect.TypeFor[string]()}, []reflect.Type{reflect.SliceOf(rec)}, false),
 			func(in []reflect.Value) []reflect.Value { return []reflect.Value{previewFind(all, in[0].String())} })
 	}
 }
 
-// signed podpisuje przykładową osobą, bo w programie to procedura onsign o tym decyduje.
+// signed signs with a sample person, because in a program the onsign procedure decides about it.
 func (p *previewer) signed(h Handler) {
 	for _, n := range p.form.order {
 		if h.Event == "onsign" && n.attrs[h.Event].Raw == h.Name {
@@ -293,7 +293,7 @@ func (p *previewer) signed(h Handler) {
 	}
 }
 
-// deleted usuwa wiersz po procedurze ondelete, bo w programie to ona o tym decyduje.
+// deleted deletes the row after the ondelete procedure, because in a program that procedure decides about it.
 func (p *previewer) deleted(h Handler, row int) {
 	for _, n := range p.form.order {
 		if h.Event == "ondelete" && n.attrs[h.Event].Raw == h.Name {
@@ -310,7 +310,7 @@ func previewItems(source string) []Item {
 	return out
 }
 
-// recordStruct składa typ zapisu z pól tekstowych; pierwsze pokazuje się w komórce tabeli.
+// recordStruct assembles a record type from text fields; the first one shows in a grid cell.
 func recordStruct(names []string) reflect.Type {
 	var fields []reflect.StructField
 	for i, name := range names {
@@ -323,7 +323,7 @@ func recordStruct(names []string) reflect.Type {
 	return reflect.StructOf(fields)
 }
 
-// label to nagłówek kolumny, która pokazuje pole, a gdy go nie ma, nazwa pola.
+// label is the header of the column that shows the field, and when there is none, the field name.
 func (p *previewer) label(field string) string {
 	if p.names == nil {
 		p.names = map[string]string{}
@@ -344,7 +344,7 @@ func (p *previewer) label(field string) string {
 	return field
 }
 
-// records zwraca wycinek n zapisów z tekstami „<nagłówek> <numer>”.
+// records returns a slice of n records with the texts "<header> <number>".
 func (p *previewer) records(rec reflect.Type, names []string, n int) reflect.Value {
 	out := reflect.MakeSlice(reflect.SliceOf(rec), n, n)
 	for i := range n {
@@ -369,14 +369,14 @@ func previewFind(all reflect.Value, text string) reflect.Value {
 	return out
 }
 
-// rowColumn to kolumna przykładowego wiersza.
+// rowColumn is a column of a sample row.
 type rowColumn struct {
 	name   string
 	typ    reflect.Type
 	editor *Node
 }
 
-// rowColumns zbiera kolumny elementu; bez kolumn w pliku daje kilka pól różnych typów.
+// rowColumns gathers the columns of an element; without columns in the file it gives a few fields of different types.
 func (p *previewer) rowColumns(n *Node) []rowColumn {
 	var out []rowColumn
 	for _, t := range p.form.Contract.Grids {
@@ -389,7 +389,7 @@ func (p *previewer) rowColumns(n *Node) []rowColumn {
 				if len(col.Children) == 1 {
 					c.editor = col.Children[0]
 				}
-				// Kolumna bez rodzaju edytora: typ pola zna tylko program; suma wymaga liczby.
+				// A column without an editor kind: only the program knows the field type; a sum needs a number.
 				if op := col.attrs["summary"].Raw; c.typ == nil && (op != "" && op != "count" || f.Number) {
 					c.typ = decimalType
 				}
@@ -409,22 +409,22 @@ func (p *previewer) rowColumns(n *Node) []rowColumn {
 	}
 	if len(out) == 0 {
 		out = []rowColumn{{name: "Name", typ: reflect.TypeFor[string]()}}
-		if vocabulary[n.Kind].accept != nil { // element, który bez kolumn pokazuje wszystkie pola
+		if vocabulary[n.Kind].accept != nil { // an element that shows all fields when it has no columns
 			out = append(out, rowColumn{name: "Quantity", typ: decimalType}, rowColumn{name: "Date", typ: timeType})
 		}
 	}
 	return out
 }
 
-// rows buduje przykładowe wiersze: pola kolumn i pola służbowe (klucz, data), których nazwy nie mogą
-// powtórzyć nazwy z pliku, bo mają podkreślenie.
+// rows builds sample rows: column fields and service fields (key, date), whose names cannot repeat
+// a name from the file, because they have an underscore.
 func (p *previewer) rows(cols []rowColumn, n int, service ...reflect.StructField) reflect.Value {
 	var fields []reflect.StructField
 	for _, c := range cols {
 		fields = append(fields, reflect.StructField{Name: c.name, Type: c.typ})
 	}
 	row := reflect.StructOf(append(fields, service...))
-	// Wycinek musi dać się podmieniać, więc stoi za wskaźnikiem.
+	// The slice must be replaceable, so it stands behind a pointer.
 	out := reflect.New(reflect.SliceOf(row)).Elem()
 	out.Set(reflect.MakeSlice(out.Type(), n, n))
 	for i := range n {
@@ -450,7 +450,7 @@ func (p *previewer) fill(v reflect.Value, c rowColumn, i int) {
 	case v.Type() == timeType:
 		y, m, d := p.now.Date()
 		if c.editor != nil && c.editor.attrs["duedays"].Raw != "" {
-			d -= 4 // kolumna terminów: pierwsze wiersze po terminie, żeby podgląd pokazał wszystkie tony
+			d -= 4 // due-date column: the first rows past the due date, so that the preview shows all tones
 		}
 		v.Set(reflect.ValueOf(time.Date(y, m, d+i*3, 0, 0, 0, 0, time.Local)))
 	case v.Kind() == reflect.Bool:
@@ -466,8 +466,8 @@ func (p *previewer) fill(v reflect.Value, c rowColumn, i int) {
 	}
 }
 
-// Pola podglądu to zwykłe Grid, Tree, Calendar i Lookup, którym podstawiono wiersze innego typu: typ
-// wiersza powstaje z pliku, a parametru typu nie da się podać w czasie działania.
+// The preview fields are ordinary Grid, Tree, Calendar and Lookup with rows of another type put in: the row type
+// is built from the file, and a type parameter cannot be given at run time.
 
 type previewGrid struct {
 	Grid[struct{}]
@@ -480,7 +480,7 @@ func (t *previewGrid) removeRow(i int) {
 		return
 	}
 	t.all.Set(reflect.AppendSlice(t.all.Slice3(0, i, i), t.all.Slice(i+1, t.all.Len())))
-	t.Rows = make([]struct{}, t.all.Len()+1) // Remove przesuwa wskazanie i stan wierszy
+	t.Rows = make([]struct{}, t.all.Len()+1) // Remove shifts the selection and the state of the rows
 	t.Remove(i)
 }
 
@@ -501,7 +501,7 @@ func (t *previewTree) rowsValue() reflect.Value { return t.all }
 
 func previewTreeField(p *previewer, n *Node) any {
 	if len(treeNodes(n)) > 0 {
-		return &Tree[TreeNode]{} // węzły wpisuje init, jak w programie
+		return &Tree[TreeNode]{} // init writes the nodes, as in a program
 	}
 	parents := []int{0, 1, 2, 2, 1, 5, 0, 7}
 	number := reflect.TypeFor[int]()

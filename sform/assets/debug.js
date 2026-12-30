@@ -1,5 +1,5 @@
-// Dziennik debugowania (ADR 0051): wysokość w wierszach z data-sf-lines (CSP nie pozwala na style w znaczniku)
-// i przewinięcie do ostatniego wiersza po każdej zmianie.
+// Debug log (ADR 0051): the height in lines from data-sf-lines (CSP does not allow styles in the tag)
+// and scrolling to the last line after each change.
 (function () {
   var sform = window.sform;
   if (!sform) return;
@@ -10,11 +10,11 @@
       log.scrollTop = log.scrollHeight;
     });
   }
-  // Zwijanie robi przeglądarka; okno tylko pamięta, czy dziennik jest zwinięty (jak zwijana grupa).
+  // The browser does the collapsing; the window only remembers whether the log is collapsed (like a collapsible group).
   document.addEventListener("click", function (e) {
     var head = e.target.closest && e.target.closest(".sf-debug > summary");
     if (!head) return;
-    var box = head.parentElement; // w chwili kliknięcia ma jeszcze poprzedni stan
+    var box = head.parentElement; // at the moment of the click it still has the previous state
     sform.send({ kind: "open", name: box.getAttribute("data-sf-node"), arg: String(!box.open) });
     if (!box.open) setTimeout(function () { fit(box); }, 0);
   });

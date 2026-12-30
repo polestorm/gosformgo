@@ -1,5 +1,5 @@
 <form name="OverviewForm" caption="Przegląd" focus="Title">
-  <!-- Zmień coś po lewej: podgląd odświeży się sam. -->
+  <!-- Change something on the left: the preview refreshes by itself. -->
   <group caption="Pola">
     <edit name="Title" caption="Tytuł" required="true" placeholder="np. Audyt dostawcy"/>
     <number name="Budget" caption="Budżet" format="money" unit="zł" value="1250"/>

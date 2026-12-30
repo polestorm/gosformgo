@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-// Element <menu>: menu okna jak TMainMenu w Delphi (ADR 0037). Stoi na samej górze formularza; w nim
-// <submenu> (lista rozwijana, może się zagnieżdżać), <menuitem> (polecenie z onclick, jak TMenuItem bez akcji)
-// i <separator>. Pozycja menu działa jak przycisk: to samo zdarzenie click, ta sama dostępność.
+// The <menu> element: a window menu like TMainMenu in Delphi (ADR 0037). It stands at the very top of the form; in it
+// <submenu> (a drop-down list, may be nested), <menuitem> (a command with onclick, like a TMenuItem without an action)
+// and <separator>. A menu item works like a button: the same click event, the same availability.
 
 //go:embed assets/menu.css
 var menuCSS string
@@ -72,7 +72,7 @@ func init() {
 		doc: "A line that divides commands of a menu or tools of a toolbar into groups."})
 }
 
-// checkMenu: menu nie jest puste, a skrót nie powtarza się w całym menu.
+// checkMenu: the menu is not empty, and a shortcut does not repeat in the whole menu.
 func checkMenu(p *parser, n *Node) {
 	if len(n.Children) == 0 {
 		p.fail(n.Line, CodeMissingAttribute, "<menu> needs at least one <submenu> or <menuitem>")
@@ -93,11 +93,11 @@ func checkMenu(p *parser, n *Node) {
 	walk(n.Children)
 }
 
-// Skrót zapisuje się jak w Delphi: Ctrl, potem Shift, potem klawisz, np. Ctrl+S, Ctrl+Shift+E, F9, Shift+F2.
-// Na Macu strona czyta Ctrl jako Cmd. Alt odpada: na Windows otwiera menu przeglądarki, a Ctrl+Alt (AltGr)
-// i Option na Macu piszą polskie litery. Odpadają też skróty, których przeglądarka nie oddaje stronie, i te,
-// które przeglądarka czy system zwykle wykonują same; lista jest z wiedzy, a nie z pomiaru, i rośnie z próbami
-// na stronie /play/keys demo (ADR 0037).
+// A shortcut is written as in Delphi: Ctrl, then Shift, then the key, e.g. Ctrl+S, Ctrl+Shift+E, F9, Shift+F2.
+// On a Mac the page reads Ctrl as Cmd. Alt is out: on Windows it opens the browser menu, and Ctrl+Alt (AltGr)
+// and Option on a Mac type Polish letters. Also out are shortcuts the browser does not hand to the page, and those
+// the browser or the system usually carry out themselves; the list comes from knowledge, not from measurement, and
+// grows with trials on the /play/keys demo page (ADR 0037).
 var reservedShortcuts = map[string]string{
 	"Ctrl+N": "a new window", "Ctrl+T": "a new tab", "Ctrl+W": "closing the tab", "Ctrl+Q": "quitting the browser (macOS)",
 	"Ctrl+H": "hiding the application (macOS)", "Ctrl+M": "minimising the window (macOS)",
@@ -109,7 +109,7 @@ var reservedShortcuts = map[string]string{
 	"Shift+F6": "the address bar", "F11": "full screen", "F12": "developer tools",
 }
 
-// shortcutProblem mówi, co jest nie tak ze skrótem; pusty napis: skrót jest dobry.
+// shortcutProblem tells what is wrong with a shortcut; empty string: the shortcut is good.
 func shortcutProblem(s string) string {
 	parts := strings.Split(s, "+")
 	key, mods := parts[len(parts)-1], parts[:len(parts)-1]
@@ -153,7 +153,7 @@ func renderMenu(r *renderer, n *Node, c ctx) {
 	r.end("nav")
 }
 
-// menuEntries rysuje pozycje jednego poziomu; top: pasek menu, inaczej lista rozwijana.
+// menuEntries draws the items of one level; top: the menu bar, otherwise a drop-down list.
 func (r *renderer) menuEntries(list []*Node, c ctx, top bool) {
 	for _, n := range list {
 		visible, enabled := r.st.boolProp(n, "visible", true), r.st.boolProp(n, "enabled", true)
@@ -196,7 +196,7 @@ func (r *renderer) menuEntries(list []*Node, c ctx, top bool) {
 	}
 }
 
-// textMenu: pasek menu jako wiersz podpisów pod kreską; listy są zamknięte, jak w oknie przed kliknięciem.
+// textMenu: the menu bar as a line of captions under a rule; the lists are closed, as in a window before a click.
 func textMenu(t *texter, n *Node, w int, c textCtx) block {
 	var heads []string
 	for _, ch := range n.Children {

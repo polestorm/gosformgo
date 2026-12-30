@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Zmiana jednego akapitu nie rusza reszty źródła, także tego, co edytor zapisałby inaczej.
+// A change of one paragraph does not touch the rest of the source, also what the editor would write differently.
 // REQ: CTL-029
 func TestOnlyTheChangedBlockIsRewritten(t *testing.T) {
 	src := "# Tytuł #\n\n__gruby__ i _pochyły_\n\n* a\n* b\n\n| x |\n|---|\n| 1 |\n\nkoniec __x__\n"
@@ -26,7 +26,7 @@ func TestOnlyTheChangedBlockIsRewritten(t *testing.T) {
 	if got, want := Markdown(doc), strings.Replace(src, "__gruby__ i _pochyły_", "**nowy** i *pochyły*", 1); got != want {
 		t.Errorf("%q", got)
 	}
-	doc[3].Spans[0].Text, doc[3].Src = "c", "" // lista zapisuje się w całości, ale swoim znakiem
+	doc[3].Spans[0].Text, doc[3].Src = "c", "" // the list is written whole, but with its own marker
 	if table := Parse("|\n- |"); len(table) == 2 {
 		if table[0].Src = ""; Markdown(table) != "\\|\n\n- |" {
 			t.Errorf("a table out of nothing: %q", Markdown(table))
@@ -39,7 +39,8 @@ func TestOnlyTheChangedBlockIsRewritten(t *testing.T) {
 	}
 }
 
-// Blok kodu da się zmieniać: wcięcia, puste wiersze i opis zostają, a płot rośnie, gdy sam jest w kodzie.
+// A code block can be changed: indentation, empty lines and the info string stay, and the fence grows when it is
+// itself in the code.
 // REQ: CTL-030
 func TestCodeBlock(t *testing.T) {
 	doc := Parse("a\n```go  x\n\tif a {\n\n  }\n```\nb\n")
@@ -60,7 +61,7 @@ func TestCodeBlock(t *testing.T) {
 	}
 }
 
-// Tabela wklejona z Worda albo arkusza zapisuje się jako tabela, także z kreską w komórce i krótszym wierszem.
+// A table pasted from Word or a spreadsheet is written as a table, also with a bar in a cell and a shorter row.
 // REQ: CTL-031
 func TestPastedTable(t *testing.T) {
 	doc, err := Decode([]byte(`[{"k":"p","t":[{"t":"a"}]},{"k":"table","r":[[[{"t":"Poz."}],[{"t":"Kwota"}]],[[{"t":"a|b","m":1},{"t":"\n"},{"t":"x|y","m":8}]],[[],[{"t":"z","a":"http://a.pl/?x|y"}]]]},{"k":"p","t":[{"t":"b"}]}]`))
@@ -82,8 +83,8 @@ func TestPastedTable(t *testing.T) {
 	}
 }
 
-// Cokolwiek przeczytamy, musi dać się odesłać: znaki sterujące w opisie kodu, stare końce wierszy, zagnieżdżenie bez
-// umiaru.
+// Whatever we read must be possible to send back: control characters in the code info string, old line endings,
+// nesting without limit.
 // REQ: CTL-029
 func TestParsedIsDecodable(t *testing.T) {
 	deep := "a\n\n" + strings.Repeat("> ", 2*maxNest) + "b\n\nc"
@@ -112,7 +113,8 @@ func TestDecodeRefuses(t *testing.T) {
 	}
 }
 
-// Złośliwe wejście nie zatrzymuje programu: limit czasu jest luźny, bez ograniczeń przebieg trwał pół minuty.
+// Malicious input does not stop the program: the time limit is loose, without the limits a run took half a
+// minute.
 // REQ: CTL-029
 func TestLongInput(t *testing.T) {
 	start := time.Now()
@@ -134,8 +136,8 @@ func TestLongInput(t *testing.T) {
 	}
 }
 
-// Etykieta definicji odnośnika nie może zawierać nieucieczonego nawiasu kwadratowego (CommonMark), więc taki
-// wiersz to zwykły akapit; z ucieczką to definicja i zostaje nietknięta.
+// The label of a link definition may not contain an unescaped square bracket (CommonMark), so such a line is an
+// ordinary paragraph; with the escape it is a definition and stays untouched.
 // REQ: CTL-029
 func TestLinkLabelFollowsCommonMark(t *testing.T) {
 	for src, kind := range map[string]string{"[a[b]: /url\n": Para, "[a\\[b]: /url\n": Raw, "[ab]: /url\n": Raw} {

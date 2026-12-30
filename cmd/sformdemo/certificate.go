@@ -33,7 +33,7 @@ func (f *CertificateForm) HasAnything() bool {
 
 func (f *CertificateForm) FilesChange() { f.Status.Visible = false }
 
-// CheckClick: demonstracja sprawdza tylko nagłówki PEM; prawdziwy program czytałby certyfikat i klucz.
+// CheckClick: the demonstration checks only the PEM headers; a real program would read the certificate and the key.
 func (f *CertificateForm) CheckClick() {
 	f.Certificate.Error, f.Key.Error, f.Password.Error = "", "", ""
 	ok := true

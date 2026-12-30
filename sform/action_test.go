@@ -58,27 +58,27 @@ func TestActionRunsTheStandardAction(t *testing.T) {
 	c := (&web{t: t, srv: srv}).client("/", (&liveClient{t: t, srv: srv}).get("/"))
 	c.path = ""
 
-	// save z pustym polem obowiązkowym: czynność nie rusza, pole pokazuje błąd.
+	// save with an empty required field: the action does not start, the field shows an error.
 	c.send("click", "Save", map[string]any{"Title": ""})
 	if len(target.done) != 0 || target.Title.Error == "" {
 		t.Fatalf("save on an invalid form should not reach the program: %v, error %q", target.done, target.Title.Error)
 	}
-	// cancel nie sprawdza pól.
+	// cancel does not check the fields.
 	c.send("click", "Cancel", map[string]any{"Title": ""})
-	// Pozycja menu i przycisk paska prowadzą do tej samej metody.
+	// A menu item and a toolbar button lead to the same method.
 	c.send("click", "NewItem", map[string]any{"Title": ""})
 	c.send("click", "NextTool", map[string]any{"Title": ""})
 	c.send("click", "Save", map[string]any{"Title": "Raport"})
 	if want := []Action{ActionCancel, ActionNew, ActionNext, ActionSave}; !slices.Equal(target.done, want) {
 		t.Errorf("actions: got %v, want %v", target.done, want)
 	}
-	// Czynność zgłasza błąd pola jak każda procedura.
+	// An action reports a field error like any procedure.
 	c.send("click", "Save", map[string]any{"Title": "zły"})
 	if page := c.get("/"); !strings.Contains(page, "Taki tytuł już jest") {
 		t.Error("an error the action set should be shown at the field")
 	}
 
-	// Szkielet programu ma metodę Action.
+	// The program skeleton has the Action method.
 	if sk, err := form.Contract.Skeleton("main"); err != nil || !strings.Contains(sk, "func (f *ActionForm) Action(a sform.Action) {}") {
 		t.Errorf("the skeleton should have the Action method: %v\n%s", err, sk)
 	}

@@ -1,5 +1,5 @@
-// Menu okna (ADR 0037): listy otwiera strona, polecenie wykonuje program przez zwykłe zdarzenie click
-// pozycji (data-sf-button, jak przycisk). Skróty: Ctrl z pliku to na Macu Cmd.
+// Window menu (ADR 0037): the page opens the lists, the program runs the command through the ordinary click event
+// of the item (data-sf-button, like a button). Shortcuts: Ctrl in the file is Cmd on a Mac.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -7,8 +7,8 @@
   var mac = /Mac|iPhone|iPad/.test(navigator.platform || "");
 
   function heads(level) { return Array.prototype.slice.call(level.querySelectorAll(":scope > .sf-menu-group > .sf-menu-head, :scope > .sf-menu-item")); }
-  // Dostępność pozycji: ona sama i jej podmenu nie są ukryte ani wyłączone. Zamknięta lista się nie liczy,
-  // bo skrót działa przy zamkniętym menu.
+  // Availability of an item: neither it nor its submenu is hidden or disabled. A closed list does not count,
+  // because a shortcut works with the menu closed.
   function usable(el) {
     if (el.disabled || el.hidden) return false;
     for (var g = el.closest(".sf-menu-group"); g; g = g.parentNode.closest(".sf-menu-group")) {
@@ -17,11 +17,11 @@
     return true;
   }
   function listOf(head) { return head.nextElementSibling; }
-  function close(group) { // zamyka listę grupy i wszystkie listy pod nią
+  function close(group) { // closes the group's list and all lists below it
     group.querySelectorAll(".sf-menu-head[aria-expanded='true']").forEach(function (h) { h.setAttribute("aria-expanded", "false"); listOf(h).hidden = true; });
   }
-  // Menu aktywne (jak w Windows): od kliknięcia na pasku do kliknięcia obok, Esc albo wykonania polecenia z listy.
-  // Dopóki jest aktywne, najechanie na pozycję paska z podmenu otwiera jej listę, nawet gdy żadna nie jest otwarta.
+  // Active menu (as in Windows): from a click on the bar until a click elsewhere, Esc or running a command from a list.
+  // While it is active, hovering over a bar item with a submenu opens its list, even when none is open.
   function closeAll() {
     document.querySelectorAll(".sf-menu").forEach(function (menu) { close(menu); menu.removeAttribute("data-sf-active"); });
   }
@@ -37,7 +37,7 @@
   }
   function isOpen(menu) { return !!menu.querySelector(".sf-menu-bar > .sf-menu-group > .sf-menu-head[aria-expanded='true']"); }
 
-  // Na Macu skrót pokazuje się po macowemu.
+  // On a Mac the shortcut shows the Mac way.
   function shown(keys) { return mac ? keys.replace("Ctrl+Shift+", "⇧⌘").replace("Ctrl+", "⌘").replace("Shift+", "⇧") : keys; }
 
   document.addEventListener("click", function (e) {
@@ -54,12 +54,12 @@
     var item = e.target.closest && e.target.closest(".sf-menu-item");
     if (!(e.target.closest && e.target.closest(".sf-menu-list"))) {
       closeAll();
-      // Polecenie na samym pasku wykonuje się (click przycisku idzie dalej), a menu zostaje aktywne.
+      // A command on the bar itself runs (the button's click goes on), and the menu stays active.
       if (item && item.parentNode === bar) bar.parentNode.setAttribute("data-sf-active", "");
-    } else if (item) closeAll(); // polecenie z listy idzie dalej jako click przycisku i kończy pracę z menu
+    } else if (item) closeAll(); // a command from a list goes on as a button click and ends work with the menu
   }, true);
-  // Przy otwartym menu najechanie przełącza listy, jak w oknach systemu: na pozycję z podmenu otwiera jej listę,
-  // na zwykłą pozycję zamyka listy otwarte obok niej (na pasku: wszystkie).
+  // With the menu open, hovering switches lists, as in system windows: onto an item with a submenu it opens its list,
+  // onto a plain item it closes the lists open beside it (on the bar: all of them).
   document.addEventListener("mouseover", function (e) {
     var entry = e.target.closest && e.target.closest(".sf-menu-head, .sf-menu-item");
     if (!entry || entry.getAttribute("aria-expanded") === "true") return;
@@ -82,7 +82,7 @@
     if (keys) {
       var item = document.querySelector('.sf-menu [data-sf-shortcut="' + keys + '"]');
       if (item) {
-        e.preventDefault(); // także gdy pozycja jest wyłączona: skrót należy do okna, nie do przeglądarki
+        e.preventDefault(); // also when the item is disabled: the shortcut belongs to the window, not to the browser
         if (usable(item)) { closeAll(); item.click(); }
         return;
       }
@@ -122,8 +122,8 @@
     e.preventDefault();
   }, true);
 
-  // Po każdym rysowaniu: skróty po macowemu, a pasek menu to jedno miejsce w kolejności Tab (wchodzi się na
-  // pierwszą pozycję, dalej strzałkami).
+  // After each drawing: shortcuts the Mac way, and the menu bar is one stop in the Tab order (one enters at
+  // the first item, then moves with the arrows).
   function scan() {
     var form = sform.form();
     if (!form) return null;

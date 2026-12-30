@@ -21,9 +21,9 @@ const copyForm = `<form name="Order" caption="Zamówienie" copyable="true">
 </form>`
 
 // REQ: TXT-010
-// TestCopyAsText: kontener z copyable ma w żywym oknie przycisk kopiowania; zdarzenie "copy" przyjmuje wartości
-// strony i oddaje tekst tylko tego kontenera, w szerokości ze strony (najwyżej 120 znaków), w Unicode. Cały
-// formularz ma wszystkie zakładki po kolei. Bez copyable nie ma ani przycisku, ani tekstu.
+// TestCopyAsText: a container with copyable has a copy button in a live window; the "copy" event accepts the page's
+// values and returns the text of that container only, in the width from the page (at most 120 characters), in
+// Unicode. The whole form has all the tabs in turn. Without copyable there is neither a button nor text.
 func TestCopyAsText(t *testing.T) {
 	c := startPreview(t, Preview{}, copyForm)
 	page := c.get("/")
@@ -63,7 +63,7 @@ func TestCopyAsText(t *testing.T) {
 		t.Errorf("a control without copyable gave a text: %q", got)
 	}
 
-	// Plik bez programu (Form.Page) nie ma przycisków: nie ma kto złożyć tekstu.
+	// A file without a program (Form.Page) has no buttons: there is nobody to compose the text.
 	form, err := Parse(strings.NewReader(copyForm))
 	if err != nil {
 		t.Fatal(err)
@@ -75,8 +75,8 @@ func TestCopyAsText(t *testing.T) {
 }
 
 // REQ: TXT-010
-// TestCopyShowsOpenTab: kopia całego formularza zaczyna zakładki od paska, w którym otwarta stoi w nawiasach,
-// a każda zakładka ma niżej własną ramkę ze swoją nazwą.
+// TestCopyShowsOpenTab: a copy of the whole form starts the tabs with a bar in which the open one stands in
+// brackets, and each tab has its own frame below with its name.
 func TestCopyShowsOpenTab(t *testing.T) {
 	c := startPreview(t, Preview{}, copyForm)
 	key := regexp.MustCompile(`data-sf-copy="([^"]+)"`).FindStringSubmatch(c.get("/"))[1]
@@ -90,8 +90,8 @@ func TestCopyShowsOpenTab(t *testing.T) {
 }
 
 // REQ: TXT-005
-// TestDisabledContainerCaption: wyłączona zakładka ma w HTML przygaszoną nazwę (data-sf-off, także gdy program
-// przełączy stan w trakcie), a w tekście znacznik [off] w pasku zakładek.
+// TestDisabledContainerCaption: a disabled tab has a dimmed name in HTML (data-sf-off, also when the program
+// switches the state meanwhile), and in text the marker [off] in the tab bar.
 func TestDisabledContainerCaption(t *testing.T) {
 	src := `<form name="Tabs">
   <check name="Allow" caption="Kontakt dostępny" value="true"/>

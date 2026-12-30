@@ -44,8 +44,8 @@ func renderRow(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textRow: komórki obok siebie jak flex na stronie: za szeroki wiersz najpierw zwęża pola bez stałej szerokości,
-// a dopiero to, co nie mieści się nawet wtedy, idzie do następnego wiersza; pole z width="fill" bierze wolne miejsce.
+// textRow: cells side by side, like flex on a page: a row that is too wide first narrows the fields without a fixed
+// width, and only what does not fit even then goes to the next line; a field with width="fill" takes the free space.
 func textRow(t *texter, n *Node, w int, c textCtx) block {
 	inner := textCtx{row: true}
 	var kids []*Node
@@ -64,7 +64,7 @@ func textRow(t *texter, n *Node, w int, c textCtx) block {
 			used += gap + width(parts[k])
 			k++
 		}
-		for i := range k { // wolne miejsce w tym wierszu dostaje pole z width="fill"
+		for i := range k { // the field with width="fill" gets the free space in this row
 			if kids[i].attrs["width"].Raw == "fill" && used < w {
 				parts[i] = t.node(kids[i], width(parts[i])+w-used, textCtx{row: true, fill: true})
 				break
@@ -80,8 +80,9 @@ func textRow(t *texter, n *Node, w int, c textCtx) block {
 	return out
 }
 
-// shrinkRow zwęża pola wiersza o nadmiar szerokości, każde w stosunku do swojej szerokości (flex-shrink),
-// najwyżej do pola na dwa znaki (na stronie pole zwęża się do zera); pole width="narrow" i przycisk zostają, jak na stronie.
+// shrinkRow narrows the fields of a row by the excess width, each in proportion to its own width (flex-shrink), at
+// most down to a field of two characters (on a page a field narrows to zero); a width="narrow" field and a button
+// stay, as on a page.
 func shrinkRow(t *texter, kids []*Node, parts []block, w, gap int) {
 	total, sum := gap*(len(parts)-1), 0
 	for i, k := range kids {

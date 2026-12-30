@@ -1,4 +1,4 @@
-// Podgląd: nazwa na liście plików pokazuje plik obok, zamiast otwierać nową kartę; obraz można obrócić i powiększyć.
+// Viewer: a name on the file list shows the file beside it instead of opening a new tab; an image can be rotated and zoomed.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -13,12 +13,12 @@
     box.style.height = Math.floor(bh * k) + "px";
     img.style.width = w * k + "px";
     img.style.height = h * k + "px";
-    // Obrót wokół lewego górnego rogu, potem przesunięcie z powrotem do pola.
+    // Rotation around the top left corner, then a shift back into the box.
     var move = [[0, 0], [h * k, 0], [w * k, h * k], [0, w * k]][turn];
     img.style.transform = "translate(" + move[0] + "px," + move[1] + "px) rotate(" + turn * 90 + "deg)";
     box.setAttribute("data-ready", "");
   }
-  // load nie idzie w górę drzewa, więc słuchamy w fazie przechwytywania.
+  // load does not bubble up the tree, so we listen in the capture phase.
   document.addEventListener("load", function (e) {
     var pane = e.target.closest && e.target.closest(".sf-viewer-image");
     if (pane) { place(pane); sizes.observe(pane); }
@@ -37,7 +37,7 @@
     var link = e.target.closest && e.target.closest(".sf-files li a");
     if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !sform.form().contains(link)) return;
     var at = new URL(link.href).searchParams;
-    // Podgląd w zamkniętej zakładce niczego by nie pokazał; wtedy plik otwiera się jak zwykle.
+    // A viewer in a closed tab would show nothing; then the file opens as usual.
     var viewers = Array.prototype.filter.call(sform.form().querySelectorAll("[data-sf-viewer-from]"), function (v) {
       return v.getAttribute("data-sf-viewer-from") === at.get("name") && v.getClientRects().length;
     });

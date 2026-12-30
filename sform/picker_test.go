@@ -15,7 +15,7 @@ type pickerTarget struct {
 	Rows, Seen       Grid[struct{ Due time.Time }]
 }
 
-// Okienko biblioteki włącza program; bez tego pole jest takie, jak dotąd.
+// The program turns on the library's popup; without it the field is as it was before.
 // REQ: CTL-028
 func TestDatePickerIsTheChoiceOfTheProgram(t *testing.T) {
 	form, err := Parse(strings.NewReader(pickerForm))

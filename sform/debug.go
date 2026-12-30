@@ -7,10 +7,11 @@ import (
 	"sync"
 )
 
-// Element <debug>: miejsce dziennika debugowania wersji deweloperskiej (ADR 0051). Plik mówi tylko, gdzie dziennik
-// stoi i ile wierszy widać (lines); wygląd (ciemne tło, pismo o stałej szerokości) daje odbiorca. Element istnieje na
-// stronie tylko wtedy, gdy program włączył debugowanie (App.Debug, podgląd); inaczej nie zajmuje miejsca, więc ten
-// sam plik służy wersji deweloperskiej i produkcyjnej. Wiersze dopisuje program przez Window.Debug.
+// Element <debug>: the place of the debugging log of a development build (ADR 0051). The file says only where the
+// log stands and how many lines are visible (lines); the look (dark background, fixed-width font) comes from the
+// renderer. The element exists on the page only when the program turned debugging on (App.Debug, preview);
+// otherwise it takes no room, so the same file serves the development and the production build. Lines are added
+// by the program through Window.Debug.
 
 //go:embed assets/debug.css
 var debugCSS string
@@ -20,10 +21,10 @@ var debugJS string
 
 const (
 	debugLinesDefault = 8
-	// maxLines to najwięcej wierszy pola i dziennika: rysunek tekstowy powtarza każdy wiersz, a wyższego pola
-	// i tak nie widać na ekranie (ADR 0042 pkt 9).
+	// maxLines is the most lines of a field and of a log: the text drawing repeats every line, and a taller field is
+	// not visible on the screen anyway (ADR 0042 point 9).
 	maxLines  = 100
-	debugKept = 500 // tyle ostatnich wierszy trzyma okno
+	debugKept = 500 // the window keeps this many last lines
 )
 
 func init() {
@@ -47,19 +48,20 @@ func init() {
 			p.singles["debug"] = true
 		},
 		render: renderDebug, drawText: textDebug,
-		// Dziennik zwija się do jednego wiersza z ostatnim wpisem; okno pamięta, czy jest zwinięty (open.go).
+		// The log collapses to one line with the last entry; the window remembers whether it is collapsed (open.go).
 		opens: func(_ *Node, value string) bool { return value == "true" || value == "false" },
 	})
 }
 
-// debugLog to wiersze dziennika okna; ma własną blokadę, bo program może pisać także poza zdarzeniem.
+// debugLog is the lines of the window's log; it has its own lock, because the program may write outside an event
+// too.
 type debugLog struct {
 	mu    sync.Mutex
 	on    bool
 	lines []string
 }
 
-// add dopisuje tekst; każdy wiersz tekstu to wiersz dziennika, a najstarsze ponad debugKept odpadają.
+// add appends text; every line of the text is a line of the log, and the oldest beyond debugKept are dropped.
 func (d *debugLog) add(text string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -72,7 +74,7 @@ func (d *debugLog) add(text string) {
 	}
 }
 
-// shown daje wiersze do narysowania; ok == false, gdy debugowanie jest wyłączone.
+// shown gives the lines to draw; ok == false when debugging is off.
 func (d *debugLog) shown() (lines []string, ok bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -109,8 +111,8 @@ func renderDebug(r *renderer, n *Node, c ctx) {
 	if len(lines) > 0 {
 		last = lines[len(lines)-1]
 	}
-	// Zwijany jak grupa: <details>, rozwinięty, dopóki użytkownik go nie zwinie. Zwinięty to jeden wiersz z nazwą
-	// i ostatnim wpisem.
+	// Collapsible like a group: <details>, expanded until the user collapses it. Collapsed it is one line with the
+	// name and the last entry.
 	r.tag("details", a("class", "sf-debug"), a("data-sf-node", n.Key), on("open", r.st.opened(n) != "false"))
 	r.tag("summary", a("class", "sf-debug-head"))
 	r.tag("span", a("class", "sf-debug-title"))
@@ -120,7 +122,7 @@ func renderDebug(r *renderer, n *Node, c ctx) {
 	r.esc(last)
 	r.end("span")
 	r.end("summary")
-	// role="log": czytnik ekranu odczytuje nowe wiersze; tabindex, żeby dało się przewijać klawiaturą.
+	// role="log": a screen reader reads new lines; tabindex, so that it can be scrolled with the keyboard.
 	r.tag("pre", a("class", "sf-debug-log"), a("role", "log"), a("tabindex", "0"), a("aria-label", label),
 		a("data-sf-lines", strconv.Itoa(debugLines(n))))
 	r.esc(strings.Join(lines, "\n"))
@@ -128,7 +130,7 @@ func renderDebug(r *renderer, n *Node, c ctx) {
 	r.end("details")
 }
 
-// textDebug: ostatnie wiersze dziennika, każdy przycięty do szerokości.
+// textDebug: the last lines of the log, each cut to the width.
 func textDebug(t *texter, n *Node, w int, c textCtx) block {
 	rt, ok := t.st.(*Runtime)
 	if !ok {
@@ -138,7 +140,7 @@ func textDebug(t *texter, n *Node, w int, c textCtx) block {
 	if !on {
 		return nil
 	}
-	if t.st.opened(n) == "false" { // zwinięty: jeden wiersz z ostatnim wpisem
+	if t.st.opened(n) == "false" { // collapsed: one line with the last entry
 		head := t.g.h + " " + t.msg("debug")
 		if len(lines) > 0 {
 			head += ": " + lines[len(lines)-1]

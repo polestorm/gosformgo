@@ -24,13 +24,13 @@ func init() {
 		},
 		init:  initBool,
 		input: inputCheck, drawTextInput: textCheck,
-		// Pole zaznaczenia niesie etykietę przy sobie.
+		// A check box carries its label with it.
 		label: func(*renderer, *Node) (labelMode, bool) { return labelOwn, false },
 	})
 }
 
 func inputCheck(r *renderer, ct control) {
-	// Pole zaznaczenia nie zna „tylko do odczytu”, więc taki stan oddaje wyłączenie.
+	// A check box does not know "read-only", so disabling renders that state.
 	r.tag("label", a("class", "sf-check"))
 	r.tag("input", with(r.common(ct), a("type", "checkbox"), on("checked", ct.checked),
 		on("disabled", ct.enabled && ct.readonly))...)
@@ -39,7 +39,7 @@ func inputCheck(r *renderer, ct control) {
 	r.end("label")
 }
 
-// textCheck: znacznik i etykieta; „tylko do odczytu” wygląda jak wyłączone, jak na stronie.
+// textCheck: the mark and the label; "read-only" looks like disabled, as on the page.
 func textCheck(t *texter, ct control, w int, c textCtx) block {
 	label := t.text(ct.n, "caption")
 	if label != "" && ct.n.attrs["required"].Raw == "true" {

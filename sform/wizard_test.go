@@ -27,7 +27,7 @@ type wizardTarget struct {
 	Script, Master     Edit
 	OpenAfter          Check
 	details, stay      bool
-	reveal             bool // onstep pokazuje krok Details i przechodzi do niego
+	reveal             bool // onstep shows the Details step and moves to it
 	steps              []string
 	finished, canceled int
 }
@@ -85,20 +85,20 @@ func TestWizard(t *testing.T) {
 	if strings.Contains(page, "Powiązania") {
 		t.Error("a hidden page is shown in the path")
 	}
-	// Dalej z pustym polem wymaganym zostaje na kroku i nie pyta programu.
+	// Next with an empty required field stays on the step and does not ask the program.
 	c.arg = "next"
 	c.send("element", "Import", map[string]any{"Script": ""})
 	if w.Import.Step != "" || len(w.steps) != 0 || w.Script.Error == "" {
 		t.Fatalf("next with an empty required field: step %q, asked %v, error %q", w.Import.Step, w.steps, w.Script.Error)
 	}
-	// Program może zatrzymać przejście.
+	// The program may stop the move.
 	w.stay = true
 	c.arg = "next"
 	c.send("element", "Import", map[string]any{"Script": "baza.sql"})
 	if w.Import.Step != "" || len(w.steps) != 1 {
 		t.Fatalf("the program kept the page: step %q, asked %v", w.Import.Step, w.steps)
 	}
-	// Krok ukryty jest pomijany: z pierwszego od razu podsumowanie.
+	// A hidden step is skipped: from the first one straight to the summary.
 	w.stay = false
 	c.arg = "next"
 	resp := c.send("element", "Import", nil)
@@ -114,14 +114,14 @@ func TestWizard(t *testing.T) {
 	if len(shown) != 1 || shown[0] != "Summary" {
 		t.Errorf("the page is switched by visibility: %+v", resp.Hidden)
 	}
-	// Krok pojawia się, gdy program go pokaże; Wstecz wraca do niego bez sprawdzania.
+	// A step appears when the program shows it; Back returns to it without checking.
 	w.details = true
 	c.arg = "back"
 	c.send("element", "Import", nil)
 	if w.Import.Step != "Details" {
 		t.Fatalf("back: step %q", w.Import.Step)
 	}
-	c.arg = "finish" // Zakończ tylko na ostatnim kroku
+	c.arg = "finish" // Finish only on the last step
 	c.send("element", "Import", nil)
 	if w.finished != 0 || *closed != "" {
 		t.Fatal("finish before the last page")
@@ -140,8 +140,8 @@ func TestWizard(t *testing.T) {
 	}
 }
 
-// Krok ukryty przy pierwszym rysowaniu, który program pokaże w trakcie, ma już swoją sekcję na stronie; nagłówki
-// i stopki kroków (licznik, ścieżka, przyciski) przychodzą na nowo, bo kroków jest teraz więcej.
+// A step hidden at the first drawing, which the program shows later, already has its section on the page; the
+// headers and footers of the steps (counter, path, buttons) come anew, because there are more steps now.
 // REQ: CTL-068
 func TestWizardShowsAPageLater(t *testing.T) {
 	w := &wizardTarget{reveal: true}
@@ -186,7 +186,7 @@ func TestWizardInTheFile(t *testing.T) {
 			t.Errorf("%s: want %s, got %v", src, code, err)
 		}
 	}
-	// Odnośnik z atrybutu zastępuje odnośnik programu; sam napis zmienia tylko napis.
+	// A link from the attribute replaces the program's link; the text alone changes only the text.
 	form, _ := Parse(strings.NewReader(`<form name="F"><wizard name="W" linkcaption="Instrukcja"><page name="P1" caption="1"/><page name="P2" caption="2"/></wizard></form>`))
 	rt, err := Preview{}.Run(form)
 	if err != nil {
@@ -198,8 +198,8 @@ func TestWizardInTheFile(t *testing.T) {
 	}
 }
 
-// Anuluj po wpisaniu danych najpierw pyta; „Nie” (domyślne) zostawia kreator, „Tak” woła oncancel i zamyka.
-// Bez wpisanych danych Anuluj nie pyta.
+// Cancel after data was entered asks first; „Nie” ("No", the default) keeps the wizard, „Tak” ("Yes") calls
+// oncancel and closes. Without entered data, Cancel does not ask.
 // REQ: CTL-068
 func TestWizardCancelAsks(t *testing.T) {
 	form, err := Parse(strings.NewReader(wizardForm))
@@ -228,7 +228,7 @@ func TestWizardCancelAsks(t *testing.T) {
 		t.Fatalf("Yes should cancel: %d", w.canceled)
 	}
 
-	// Kreator, w którym nic nie wpisano, zamyka się bez pytania.
+	// A wizard in which nothing was entered closes without asking.
 	clean := &wizardTarget{}
 	c2, _ := bindWizard(t, clean, NewApp("pl"))
 	c2.arg = "cancel"

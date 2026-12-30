@@ -52,11 +52,11 @@ func init() {
 			}
 		},
 		css: markdownCSS + richCSS + toolsCSS, js: markdownJS + richPasteJS + richJS + toolsJS,
-		// Podgląd tekstu markdown włącza użytkownik; pamięta go egzemplarz, jak otwartą zakładkę.
+		// The preview of markdown text is turned on by the user; the instance remembers it, like an open tab.
 		opens: func(n *Node, value string) bool {
 			return isMarkdown(n) && (value == "preview" || value == "source" || value == "write")
 		},
-		event:  func(rt *Runtime, n *Node, _ *binding, arg string) { rt.setOpened(n, arg) }, // podgląd rysuje program
+		event:  func(rt *Runtime, n *Node, _ *binding, arg string) { rt.setOpened(n, arg) }, // the program draws the preview
 		goType: reflect.TypeFor[Edit](),
 		bind: func(field any) *binding {
 			p := field.(*Edit)
@@ -96,7 +96,7 @@ func init() {
 }
 
 func problemEdit(rt *Runtime, n *Node, value string) string {
-	// Długość liczymy jak przeglądarka: w jednostkach UTF-16.
+	// We count the length as the browser does: in UTF-16 units.
 	if limit, _ := strconv.Atoi(n.attrs["maxlength"].Raw); limit > 0 && len(utf16.Encode([]rune(value))) > limit {
 		return fmt.Sprintf(rt.locale().msg("too-long"), limit)
 	}
@@ -124,7 +124,7 @@ func inputEdit(r *renderer, ct control) {
 			r.end("textarea")
 		}
 		if isMarkdown(n) {
-			inputMarkdown(r, ct, textarea) // pole z formatowaniem ma własny pasek; narzędzi nie dostaje
+			inputMarkdown(r, ct, textarea) // a field with formatting has its own toolbar; it does not get tools
 			return
 		}
 		r.withTools(ct, func() { textarea() })
@@ -135,8 +135,8 @@ func inputEdit(r *renderer, ct control) {
 		f.typ = "text"
 	}
 	if r.lit(n, "secret") == "true" {
-		// Hasło nie wraca na stronę: pole pokazuje tylko, że program jakąś wartość już ma. Puste pole
-		// z takim znacznikiem nie jest przysyłane, więc sama podmiana elementu niczego nie kasuje.
+		// A password does not return to the page: the field shows only that the program already has some value. An
+		// empty field with such a marker is not sent, so replacing the element alone erases nothing.
 		kept := ct.value != ""
 		r.tag("input", with(at, a("type", "password"), a("class", "sf-input"), a("autocomplete", "off"),
 			on("data-sf-kept", kept), when(kept, a("placeholder", "••••••••")))...)
@@ -151,7 +151,8 @@ func inputEdit(r *renderer, ct control) {
 	}
 }
 
-// textEdit: pole w ramce; kilka wierszy to ramka na tyle wierszy; hasło pokazuje tylko, że jest.
+// textEdit: a field in a frame; several lines are a frame for that many lines; a password shows only that it is
+// there.
 func textEdit(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
 	if manyLines(n) {

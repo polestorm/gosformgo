@@ -7,10 +7,10 @@ import (
 	"unicode"
 )
 
-// Element <diff>: różnice dwóch wersji tekstu (ADR 0056 pkt 4), np. treści procedury przed zmianą i po niej.
-// Program daje obie wersje; różnice słowo po słowie liczy biblioteka (najdłuższy wspólny podciąg), a przy bardzo
-// długich tekstach wiersz po wierszu. as="inline" (domyślnie) pokazuje jeden tekst z usuniętym i wstawionym,
-// as="split" dwie kolumny: dawny tekst i nowy.
+// Element <diff>: the differences of two versions of a text (ADR 0056 point 4), e.g. the content of a procedure
+// before a change and after it. The program gives both versions; the library computes the differences word by word
+// (longest common subsequence), and for very long texts line by line. as="inline" (the default) shows one text with
+// the removed and the inserted parts, as="split" two columns: the old text and the new one.
 
 //go:embed assets/diff.css
 var diffCSS string
@@ -45,13 +45,13 @@ func init() {
 	})
 }
 
-// diffOp to kawałek tekstu: wspólny (0), usunięty (-1) albo wstawiony (1).
+// diffOp is a piece of text: common (0), removed (-1) or inserted (1).
 type diffOp struct {
 	kind int
 	text string
 }
 
-// diffTokens dzieli tekst na słowa i odstępy; znak interpunkcji to osobny kawałek.
+// diffTokens splits text into words and spaces; a punctuation mark is a separate piece.
 func diffTokens(s string) []string {
 	var out []string
 	start, class := 0, -1
@@ -78,7 +78,7 @@ func diffTokens(s string) []string {
 	return out
 }
 
-// diffLines dzieli tekst na wiersze razem ze znakiem końca wiersza.
+// diffLines splits text into lines together with the line end character.
 func diffLines(s string) []string {
 	var out []string
 	for _, l := range strings.SplitAfter(s, "\n") {
@@ -89,11 +89,11 @@ func diffLines(s string) []string {
 	return out
 }
 
-// diffLimit to największy iloczyn długości, dla którego liczymy podciąg słowo po słowie (pamięć i czas).
+// diffLimit is the largest product of lengths for which we compute the subsequence word by word (memory and time).
 const diffLimit = 4_000_000
 
-// textDiff liczy różnice; przy zbyt długich tekstach przechodzi na wiersze, a przy zbyt wielu wierszach
-// pokazuje całość jako zamianę.
+// textDiff computes the differences; with too long texts it switches to lines, and with too many lines it shows
+// the whole as a replacement.
 func textDiffOps(old, new string) []diffOp {
 	a, b := diffTokens(old), diffTokens(new)
 	if len(a)*len(b) > diffLimit {
@@ -102,7 +102,7 @@ func textDiffOps(old, new string) []diffOp {
 	if len(a)*len(b) > diffLimit {
 		return []diffOp{{-1, old}, {1, new}}
 	}
-	// lcs[i][j]: długość wspólnego podciągu a[i:] i b[j:].
+	// lcs[i][j]: the length of the common subsequence of a[i:] and b[j:].
 	lcs := make([][]int32, len(a)+1)
 	for i := range lcs {
 		lcs[i] = make([]int32, len(b)+1)
@@ -147,20 +147,20 @@ func textDiffOps(old, new string) []diffOp {
 	return tidyDiff(out)
 }
 
-// tidyDiff skleja krótkie odstępy między zmianami z nimi, żeby „usunięto a b, wstawiono c d” nie rozpadało się
-// na słowa przeplatane spacjami.
+// tidyDiff glues short spaces between changes to them, so that "removed a b, inserted c d" does not fall apart into
+// words interleaved with spaces.
 func tidyDiff(ops []diffOp) []diffOp {
 	var out []diffOp
 	for k := 0; k < len(ops); k++ {
 		op := ops[k]
 		if op.kind == 0 && strings.TrimSpace(op.text) == "" && k > 0 && k+1 < len(ops) && ops[k-1].kind != 0 && ops[k+1].kind != 0 {
-			// Odstęp między dwiema zmianami należy do obu stron.
+			// A space between two changes belongs to both sides.
 			out = append(out, diffOp{-1, op.text}, diffOp{1, op.text})
 			continue
 		}
 		out = append(out, op)
 	}
-	// Po wstawieniu odstępów: usunięte razem, wstawione razem w każdym ciągu zmian.
+	// After spaces are inserted: removed together, inserted together in each run of changes.
 	var merged []diffOp
 	for k := 0; k < len(out); {
 		if out[k].kind == 0 {
@@ -225,7 +225,7 @@ func renderDiff(r *renderer, n *Node, _ ctx) {
 				r.b.WriteString("</ins>")
 			}
 		}
-		r.b.WriteString("</div>") // bez końca wiersza: tekst ma white-space: pre-wrap
+		r.b.WriteString("</div>") // no line end: the text has white-space: pre-wrap
 		r.end("div")
 	}
 	if split {
@@ -239,7 +239,7 @@ func renderDiff(r *renderer, n *Node, _ ctx) {
 	r.end("div")
 }
 
-// textDiff: usunięte w [-…-], wstawione w {+…+}, jak w narzędziach do porównywania tekstu.
+// textDiff: removed in [-…-], inserted in {+…+}, as in text comparison tools.
 func textDiff(t *texter, n *Node, w int, c textCtx) block {
 	d := of[Diff](t.st, n)
 	var out block

@@ -20,10 +20,10 @@ const toolsForm = `<form name="Tools" tools="copy clear">
 </form>`
 
 // REQ: CTL-051
-// TestFieldTools: tools na formularzu daje narzędzia każdemu polu w środku, a kontener i pole mogą je zmienić albo
-// wyłączyć pustą listą. Pole tylko do odczytu tylko kopiuje, wyłączone i hasło nie dostają niczego; pusta wartość
-// ukrywa narzędzia do czasu, aż w polu coś będzie. Przyciski nie są przystankami Tab. Wyczyszczenie to zwykła
-// zmiana wartości dla programu. Złe słowo albo powtórzone słowo w liście to błąd pliku.
+// TestFieldTools: tools on the form gives tools to every field inside, and a container and a field can change them
+// or turn them off with an empty list. A read-only field only copies, a disabled one and a password get nothing; an
+// empty value hides the tools until there is something in the field. The buttons are not Tab stops. Clearing is an
+// ordinary value change for the program. A wrong word or a repeated word in the list is a file error.
 func TestFieldTools(t *testing.T) {
 	c := startPreview(t, Preview{}, toolsForm)
 	page := c.get("/")

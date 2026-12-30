@@ -30,7 +30,7 @@ type PlanForm struct {
 	CloseForm   sform.Button
 }
 
-// FormCreate układa przykładowe wpisy wokół bieżącego miesiąca.
+// FormCreate places sample entries around the current month.
 func (f *PlanForm) FormCreate() {
 	now := time.Now()
 	day := func(d, hour, minute int) time.Time {
@@ -47,13 +47,13 @@ func (f *PlanForm) FormCreate() {
 func (f *PlanForm) HasEntry() bool { return f.Plan.Current() != nil }
 func (f *PlanForm) HasDay() bool   { return !f.Plan.Day.IsZero() }
 
-// PlanSelect pokazuje wskazany wpis w polach pod planem.
+// PlanSelect shows the selected entry in the fields below the plan.
 func (f *PlanForm) PlanSelect(row int) {
 	e := f.Plan.Rows[row]
 	f.Kind.Value, f.Unit.Value, f.From.Value, f.Until.Value = e.Kind, e.Unit, e.From, e.Until
 }
 
-// DayChange: wskazanie dnia zdejmuje wybór wpisu.
+// DayChange: selecting a day clears the entry selection.
 func (f *PlanForm) DayChange() { f.clear() }
 
 func (f *PlanForm) EntryChange() {

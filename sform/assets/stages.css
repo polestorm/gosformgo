@@ -1,4 +1,4 @@
-/* Przebieg etapów: zrobione z ptaszkiem, bieżący wyróżniony, dalsze puste. */
+/* Stage progress: done ones with a tick, the current one highlighted, later ones empty. */
 :is(.sf-stages, .sf-lifecycle, .sf-wizard-path) ol { display: flex; margin: 0; padding: 0; list-style: none; counter-reset: stage; }
 .sf-stage { --mark: 1.75rem; position: relative; flex: 1 1 0; min-width: 0; padding: 0 0.35rem; text-align: center; color: var(--sf-muted); counter-increment: stage; overflow-wrap: break-word; }
 .sf-stage::before { content: counter(stage); position: relative; z-index: 1; display: grid; place-items: center; width: var(--mark); height: var(--mark); margin: 0 auto 0.3rem; font-size: 0.85rem; font-weight: 600; line-height: 1; color: var(--sf-muted); background: var(--sf-surface); border: 2px solid var(--sf-muted); border-radius: 50%; }
@@ -15,7 +15,7 @@
 .sf-stage-skipped::before { content: "–"; border-style: dashed; }
 .sf-stage-skipped .sf-stage-name { text-decoration: line-through; }
 
-/* Wąskie okno: etapy jeden pod drugim. */
+/* Narrow window: stages one under another. */
 @media (max-width: 34rem) {
   :is(.sf-stages, .sf-lifecycle, .sf-wizard-path) ol { flex-direction: column; gap: 0.75rem; }
   .sf-stage { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); column-gap: 0.6rem; align-items: center; padding: 0; text-align: left; }

@@ -1,6 +1,6 @@
-/* Wygląd podstawowy (ADR 0052, 0066): styl zmienia tylko zmienne --sf-*; kontrolki nie mają własnych klas stylu.
-   Style nazwane, z krojami, są w pakiecie sform/styles (App.Styles). */
-/* Jasny i ciemny wprost, niezależnie od ustawienia systemu. */
+/* Basic look (ADR 0052, 0066): a style changes only the --sf-* variables; controls have no style classes of their own.
+   Named styles, with typefaces, are in the package sform/styles (App.Styles). */
+/* Light and dark explicitly, regardless of the system setting. */
 [data-sf-theme="light"] {
   --sf-bg: #f4f6fa; --sf-surface: #ffffff; --sf-text: #0f172a; --sf-muted: #5b6678; --sf-line: #cbd5e1;
   --sf-accent: #0369a1; --sf-accent-text: #ffffff; --sf-err: #b91c1c; --sf-ok: #15803d; --sf-warn: #d97706; --sf-warn-text: #b85c00; --sf-info: #0369a1;

@@ -8,8 +8,9 @@ import (
 	"time"
 )
 
-// Migawka wartości formularza i różnica między dwiema (ADR 0030). Biblioteka zna etykiety pól i nazwy pozycji,
-// więc „Waga: Mała → Duża” liczy sama, a program nie porównuje pól po kolei.
+// A snapshot of the form's values and the difference between two of them (ADR 0030). The library knows the field
+// labels and item names, so it computes „Waga: Mała → Duża” ("Weight: Small → Large") itself, and the program does
+// not compare the fields one by one.
 
 // Snapshot holds the values of the controls of a form at one moment, by the name of the control. It can be
 // stored as JSON and compared later; see Window.Snapshot and Window.Changes.
@@ -44,7 +45,8 @@ func (w *Window) bound() *Runtime {
 	return w.rt
 }
 
-// said to wartość kontrolki: zapis do porównania i tekst dla człowieka. false: tej kontrolki się nie porównuje.
+// said is the value of a control: a notation for comparison and a text for a human. false: this control is not
+// compared.
 func (rt *Runtime) said(n *Node) (SnapshotField, bool) {
 	b, spec := rt.bound[n.Key], vocabulary[n.Kind]
 	switch {
@@ -71,7 +73,7 @@ func (rt *Runtime) said(n *Node) (SnapshotField, bool) {
 	return SnapshotField{value, text}, true
 }
 
-// compared zwraca kontrolki do porównania, po kolei: wszystkie albo tylko te wewnątrz nazwanych części formularza.
+// compared returns the controls to compare, in order: all of them or only those inside named parts of the form.
 func (rt *Runtime) compared(parts []string) []*Node {
 	if parts == nil {
 		return rt.form.order
@@ -122,8 +124,8 @@ func (rt *Runtime) changes(since Snapshot, parts []string) []Change {
 	return out
 }
 
-// differing zostawia z tekstów wielowierszowych tylko wiersze, którymi się różnią. Gdy różni je sama kolejność
-// wierszy, zostają całe.
+// differing keeps of multi-line texts only the lines in which they differ. When only the order of the lines
+// differs, they stay whole.
 func differing(from, to string) (string, string) {
 	if !strings.Contains(from+to, "\n") {
 		return from, to
@@ -140,7 +142,7 @@ func differing(from, to string) (string, string) {
 			came = append(came, line)
 		}
 	}
-	// Z powtórzonych wierszy znikają ostatnie.
+	// Of repeated lines, the last ones disappear.
 	lines := strings.Split(from, "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		if left[lines[i]] > 0 {
@@ -155,7 +157,7 @@ func differing(from, to string) (string, string) {
 	return strings.Join(gone, "\n"), strings.Join(came, "\n")
 }
 
-// saidLabels to wartość złożona z pozycji, w tej kolejności.
+// saidLabels is a value made of items, in this order.
 func saidLabels(values []string, items []Item) SnapshotField {
 	var labels []string
 	for _, v := range values {
@@ -170,7 +172,7 @@ func saidLabels(values []string, items []Item) SnapshotField {
 	return SnapshotField{strings.Join(values, "\n"), strings.Join(labels, ", ")}
 }
 
-// plainField to zapis pola wiersza do porównania: nie zależy od języka okna.
+// plainField is the notation of a row field for comparison: it does not depend on the window's language.
 func plainField(v reflect.Value) string {
 	switch x := v.Interface().(type) {
 	case Decimal:
@@ -187,7 +189,7 @@ func plainField(v reflect.Value) string {
 	return fmt.Sprint(v.Interface())
 }
 
-// saidGrid: wiersz tabeli to jeden wiersz tekstu, z komórkami po kolei.
+// saidGrid: a grid row is one line of text, with the cells in order.
 func saidGrid(rt *Runtime, n *Node, b *binding) (SnapshotField, bool) {
 	tb := b.ext.(gridBinding)
 	if tb.hasSource() {

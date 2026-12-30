@@ -1,4 +1,4 @@
-# Wzorce HTML i formularze przykładowe są porównywane co do bajta: git ich nie przekształca.
+# HTML golden files and sample forms are compared byte for byte: git does not transform them.
 /**/testdata/** -text
 *.go text eol=lf
 *.md text eol=lf

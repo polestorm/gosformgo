@@ -1,4 +1,4 @@
-/* Tabela pomiarów (ADR 0056 pkt 3): wiersz poza granicami ma tło tonu błędu, ocena stoi w ostatniej kolumnie. */
+/* Measurement table (ADR 0056 point 3): a row outside the limits has the error tone background, the verdict stands in the last column. */
 .sf-measurements table { width: 100%; border-collapse: collapse; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
 .sf-measurements th, .sf-measurements td { padding: 0.35rem 0.6rem; text-align: left; border-bottom: 1px solid var(--sf-line); vertical-align: middle; }
 .sf-measurements thead th { font-size: 0.85rem; font-weight: 600; color: var(--sf-muted); }

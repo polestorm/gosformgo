@@ -1,20 +1,20 @@
-# Wymagania: repozytorium i układ kodu
+# Requirements: repository and code layout
 
 Status: przyjęte
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| API-001 | Każde przyjęte wymaganie ma test, a każde odwołanie `REQ:` wskazuje istniejące wymaganie. |
-| API-002 | Katalog główny mieści najwyżej `LICENSE`, `NOTICE`, `README.md` i `go.mod`; szkielet `docs/` i `requirements/` jest na miejscu; licencja to Apache 2.0. |
-| API-003 | Każdy `go.mod` ma `go 1.26`; CI testuje na 1.26 i bieżącym wydaniu. |
-| API-004 | Każdy element formatu opisuje się sam w swoim pliku i wpisuje do rejestru: atrybuty i reguły, typ po stronie programu, rysowanie w HTML, fragment arkusza i skryptu. Rdzeń (parser, odbiorca, wiązanie, szkielet) nie wymienia żadnego elementu z nazwy poza `<form>` (pkt 19a, K7). Przyjęte 2026-12-15. |
-| API-007 | `Vocabulary` opisuje każdy element: atrybuty z typem, listą wartości i warunkiem (`When`), stałe zawsze (`Fixed`), wartość domyślną, czy przyjmują klamrę (`Program`), atrybut `var` z listą dozwolonych nazw, dzieci, treść tekstową, zdarzenia z nazwą i numerem wiersza, element główny (ADR 0042, 0043). Kontrakt podaje zmienne atrybuty każdej nazwanej kontrolki. |
-| API-008 | `Vocabulary` opisuje elementy, atrybuty i wartości z listy po angielsku (`Doc`, `ValueDocs`), a schemat XSD wypisuje te opisy jako `xs:documentation`; opis atrybutu wspólnego stoi raz, element może go doprecyzować; każdy element ma opis swój i każdego atrybutu. |
-| API-009 | `Vocabulary` podaje grupę palety edytora (`Category`, ADR 0042 pkt 8) z listy `Categories` (`fields`, `layout`, `actions`, `views`, `records`, `window`) dla każdego elementu, który stoi sam w formularzu; części innych elementów i formularz mają ją pustą. |
-| API-006 | `Window.Snapshot` i `Window.Changes` podają zmiany wartości formularza słowami użytkownika: etykieta pola i nazwy pozycji, a z tekstów i tabel tylko różne wiersze. Migawka przetrwa zapis do JSON, a hasła w niej nie ma. |
+| API-001 | Every accepted requirement has a test, and every `REQ:` reference points to an existing requirement. |
+| API-002 | The root directory holds at most `LICENSE`, `NOTICE`, `README.md` and `go.mod`; the skeleton of `docs/` and `requirements/` is in place; the licence is Apache 2.0. |
+| API-003 | Every `go.mod` has `go 1.26`; CI tests on 1.26 and the current release. |
+| API-004 | Every element of the format describes itself in its own file and enters itself in the registry: attributes and rules, the type on the program side, drawing in HTML, a fragment of the stylesheet and the script. The core (parser, renderer, binding, skeleton) does not name any element except `<form>` (point 19a, K7). Accepted 2026-12-15. |
+| API-007 | `Vocabulary` describes every element: attributes with a type, a list of values and a condition (`When`), always fixed (`Fixed`), a default value, whether they take braces (`Program`), the attribute `var` with a list of allowed names, children, text content, events with a name and a row number, the root element (ADR 0042, 0043). The contract gives the variable attributes of every named control. |
+| API-008 | `Vocabulary` describes elements, attributes and list values in English (`Doc`, `ValueDocs`), and the XSD schema writes these descriptions as `xs:documentation`; the description of a shared attribute stands once, an element may refine it; every element has a description of its own and of each of its attributes. |
+| API-009 | `Vocabulary` gives the editor palette group (`Category`, ADR 0042 point 8) from the list `Categories` (`fields`, `layout`, `actions`, `views`, `records`, `window`) for every element that stands on its own in a form; parts of other elements and the form have it empty. |
+| API-006 | `Window.Snapshot` and `Window.Changes` give the changes of the form's values in the user's words: the field's label and the names of items, and from texts and tables only the lines that differ. The snapshot survives being written to JSON, and passwords are not in it. |
 
 Status: szkic
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| API-005 | Nowy atrybut kontrolki jest opt-in i nazywa funkcję albo zamiar wartością z nazwanej listy, nie wygląd (pkt 19a). |
+| API-005 | A new attribute of a control is opt-in and names a function or an intent with a value from a named list, not a look (point 19a). |

@@ -26,20 +26,20 @@ func valuesOf(items []Item) string {
 func TestRearrange(t *testing.T) {
 	for _, c := range []struct{ list, arg, want string }{
 		{"a b c d", `{"op":"up","items":["c"]}`, "a c b d"},
-		{"a b c d", `{"op":"up","items":["a","b","d"]}`, "a b d c"}, // na górze już nie ma dokąd
+		{"a b c d", `{"op":"up","items":["a","b","d"]}`, "a b d c"}, // at the top there is nowhere further to go
 		{"a b c d", `{"op":"down","items":["b","c"]}`, "a d b c"},
 		{"a b c d", `{"op":"down","items":["d"]}`, "a b c d"},
 		{"a b c d", `{"op":"place","items":["d","a"],"before":"c"}`, "b a d c"},
 		{"a b c d", `{"op":"place","items":["a"]}`, "b c d a"},
-		{"a b c d", `{"op":"place","items":["b","c"],"before":"c"}`, "a b c d"}, // upuszczone na siebie
+		{"a b c d", `{"op":"place","items":["b","c"],"before":"c"}`, "a b c d"}, // dropped onto itself
 		{"a b c d", `{"op":"place","items":["a","c"],"before":"c"}`, "b a c d"},
 		{"a b c d", `{"op":"place","items":["a"],"before":"gone"}`, "b c d a"},
-		{"a! b c", `{"op":"down","items":["a"]}`, "a b c"}, // stałej pozycji użytkownik nie rusza
+		{"a! b c", `{"op":"down","items":["a"]}`, "a b c"}, // the user does not move a fixed item
 		{"a! b c", `{"op":"up","items":["b"]}`, "a b c"},
 		{"a! b c", `{"op":"place","items":["c"],"before":"a"}`, "a c b"},
 		{"a b! c", `{"op":"up","items":["c"]}`, "c b a"},
 		{"a b! c d", `{"op":"place","items":["d"],"before":"b"}`, "a b d c"},
-		{"a a b", `{"op":"place","items":["a"]}`, "b a a"}, // powtórzona wartość nie ginie
+		{"a a b", `{"op":"place","items":["a"]}`, "b a a"}, // a repeated value is not lost
 		{"a b", `{"op":"steal","items":["a"]}`, "a b"},
 		{"a b", `{"op":"up","items":["x"]}`, "a b"},
 		{"a b", `nonsense`, "a b"},
@@ -146,7 +146,7 @@ func TestTransfer(t *testing.T) {
 		t.Errorf("an unknown or already chosen item was added: %v", f.People.Values)
 	}
 
-	// Bez ordered kolejność jest kolejnością wszystkich pozycji; nieznana wartość programu zostaje widoczna.
+	// Without ordered, the order is the order of all items; an unknown value from the program stays visible.
 	if page := c.get("/"); !strings.Contains(page, `data-sf-item="old"`) {
 		t.Error("a value outside the items is not shown")
 	} else if strings.Count(page, `type="search"`) != 1 || !strings.Contains(page, `data-sf-filter="sf-F-Rights-available"`) {
@@ -155,7 +155,7 @@ func TestTransfer(t *testing.T) {
 	c.tell("Rights", `{"op":"add","items":["write"]}`)
 	c.tell("Rights", `{"op":"place","items":["read"]}`)
 	c.tell("Rights", `{"op":"up","items":["write"]}`)
-	c.tell("Rights", `{"op":"remove","items":["admin"]}`) // wyłączonej pozycji użytkownik nie przenosi
+	c.tell("Rights", `{"op":"remove","items":["admin"]}`) // the user does not move a disabled item
 	if want := []string{"read", "write", "admin", "old"}; !reflect.DeepEqual(f.Rights.Values, want) || f.rights != 2 {
 		t.Errorf("rights %v, want %v; procedure ran %d times", f.Rights.Values, want, f.rights)
 	}

@@ -6,10 +6,10 @@ import (
 	"slices"
 )
 
-// Siatki programu bez struktury Go (ADR 0047, krok 3). Wiersz to struktura złożona w czasie działania: pole na
-// każdą kolumnę (typ z edytora albo podany przez program) i ukryte pole klucza Key_, nieprzezroczysty tekst
-// programu. Pole tabeli to programGrid, który jak siatka podglądu trzyma wiersze w reflect.Value, a strony bierze
-// od programu (GridProgram.Rows).
+// Grids of a program without a Go struct (ADR 0047, step 3). A row is a struct assembled at run time: a field for
+// each column (the type from the editor or given by the program) and a hidden key field Key_, an opaque text of the
+// program. The grid field is programGrid, which like the preview grid holds the rows in a reflect.Value, and takes
+// the pages from the program (GridProgram.Rows).
 
 // GridProgram is what a Program also has when its forms have grids (ADR 0047). The grid shows the page of rows
 // Rows returns; the program sorts, filters and pages them itself from the Query, which carries them as data.
@@ -35,7 +35,7 @@ const (
 	TypeDateTime Type = "datetime"
 )
 
-// Liczba i data są wskaźnikami: nil to pusta komórka, a nie 0 (ADR 0050).
+// Number and date are pointers: nil is an empty cell, not 0 (ADR 0050).
 var programTypes = map[Type]reflect.Type{
 	TypeText: reflect.TypeFor[string](), TypeInt: reflect.TypeFor[*int64](), TypeDecimal: reflect.PointerTo(decimalType),
 	TypeBool: reflect.TypeFor[bool](), TypeDate: reflect.PointerTo(timeType), TypeDateTime: reflect.PointerTo(timeType),
@@ -48,13 +48,13 @@ type Row struct {
 	Values map[string]any
 }
 
-// rowKey to pole klucza w wierszu; nazwa z podkreśleniem nie zderzy się z kolumną (nameRe).
+// rowKey is the key field in a row; a name with an underscore will not clash with a column (nameRe).
 const rowKey = "Key_"
 
-// programGrid to pole siatki w strukturze okna programu bez struktury Go.
+// programGrid is a grid field in the window struct of a program without a Go struct.
 type programGrid struct {
 	Grid[struct{}]
-	all  reflect.Value // []wiersz
+	all  reflect.Value // []row
 	name string
 	d    *programWindow
 }
@@ -67,11 +67,11 @@ func (t *programGrid) removeRow(i int) {
 		return
 	}
 	t.all.Set(reflect.AppendSlice(t.all.Slice3(0, i, i), t.all.Slice(i+1, t.all.Len())))
-	t.Rows = make([]struct{}, t.all.Len()+1) // Remove przesuwa wskazanie i stan wierszy
+	t.Rows = make([]struct{}, t.all.Len()+1) // Remove shifts the selection and the state of the rows
 	t.Remove(i)
 }
 
-// load pobiera stronę od programu; wskazanie wraca na ten sam klucz, jeśli jest na stronie.
+// load fetches a page from the program; the selection returns to the same key if it is on the page.
 func (t *programGrid) load(q Query) bool {
 	selected := ""
 	if t.Selected >= 0 && t.Selected < t.all.Len() {
@@ -105,13 +105,13 @@ func (t *programGrid) load(q Query) bool {
 	return true
 }
 
-// newGridRow składa wiersz siatki z wiersza programu.
+// newGridRow assembles a grid row from a program row.
 func newGridRow(typ reflect.Type, r Row, grid string) (reflect.Value, error) {
 	return fillRow(typ, r, grid, true)
 }
 
-// fillRow składa wiersz albo zapis; strict zgłasza wartość bez pola (wiersz siatki), a bez niego taką wartość
-// pomija (finder może oddawać więcej pól, niż pokazuje ta lista).
+// fillRow assembles a row or a record; strict reports a value without a field (a grid row), and without it such a
+// value is skipped (a finder may give back more fields than this list shows).
 func fillRow(typ reflect.Type, r Row, grid string, strict bool) (reflect.Value, error) {
 	v := reflect.New(typ).Elem()
 	v.FieldByName(rowKey).SetString(r.Key)
@@ -136,14 +136,14 @@ func fillRow(typ reflect.Type, r Row, grid string, strict bool) (reflect.Value, 
 	return v, nil
 }
 
-// programRow to wiersz dla programu: klucz i wartości kolumn.
+// programRow is the row for the program: the key and the column values.
 func programRow(v reflect.Value) Row {
 	out := Row{Key: v.FieldByName(rowKey).String(), Values: map[string]any{}}
 	for i := range v.NumField() {
 		if name := v.Type().Field(i).Name; name != rowKey {
 			switch f, ok := filled(v.Field(i)); {
 			case !ok:
-				out.Values[name] = nil // pusta liczba albo data
+				out.Values[name] = nil // empty number or date
 			case isRecord(f.Type()):
 				out.Values[name] = recordValue(f)
 			default:
@@ -154,7 +154,7 @@ func programRow(v reflect.Value) Row {
 	return out
 }
 
-// gridRowType składa typ wiersza siatki z jej kolumn; problems mówi, czego brakuje.
+// gridRowType assembles the row type of a grid from its columns; problems says what is missing.
 func gridRowType(p Program, form, grid string, columns []Field, record func(field string) (reflect.Type, []string)) (reflect.Type, []string) {
 	var problems []string
 	var declared map[string]Type
@@ -186,7 +186,7 @@ func gridRowType(p Program, form, grid string, columns []Field, record func(fiel
 			}
 			typ = t
 		case emptiable(typ):
-			typ = reflect.PointerTo(typ) // edytor liczby albo daty: komórka może być pusta
+			typ = reflect.PointerTo(typ) // number or date editor: the cell may be empty
 		}
 		fields = append(fields, reflect.StructField{Name: col.Name, Type: typ})
 	}
@@ -202,8 +202,8 @@ func gridRowType(p Program, form, grid string, columns []Field, record func(fiel
 	return reflect.StructOf(fields), nil
 }
 
-// grid znajduje siatkę okna programu bez struktury i numer wiersza o kluczu. Pusty klucz w zdarzeniu wiersza
-// to wiersz tego zdarzenia (nowy wiersz nie ma jeszcze klucza).
+// grid finds the grid of a window of a program without a struct and the index of the row with the key. An empty key
+// in a row event means the row of that event (a new row has no key yet).
 func (w *Window) grid(grid, key string) (*programGrid, int, error) {
 	if w.rt == nil {
 		return nil, -1, &Error{Code: CodeBadReference, Message: "the window is not open"}
@@ -245,9 +245,9 @@ func (w *Window) SetCell(grid, key, column string, value any) error {
 	return nil
 }
 
-// recheck sprawdza na nowo komórki, które zmienił program: komunikat biblioteki, który przestał być prawdą (np.
-// „Wypełnij to pole” po wpisaniu ceny przez program), znika od razu, jak przy zmianie przez użytkownika. Pole
-// wymagane sprawdza dopiero następne zatwierdzenie wiersza; komunikatów programu nie rusza.
+// recheck checks anew the cells the program changed: a library message that stopped being true (e.g.
+// „Wypełnij to pole” (fill in this field) after the program wrote the price) disappears at once, as with a change by
+// the user. A required field is checked only by the next posting of the row; it does not touch the program's messages.
 func (w *Window) recheck(grid string, row int, columns ...string) {
 	n := w.rt.form.byKey[grid]
 	if n == nil {
@@ -284,7 +284,7 @@ func (w *Window) SetRow(grid, key string, row Row) error {
 // Refresh fetches the page of the grid from the program again, for example when a value its query uses has
 // changed.
 func (w *Window) Refresh(grid string) error {
-	t, _, err := w.grid(grid, "\x00") // wiersz nie ma znaczenia
+	t, _, err := w.grid(grid, "\x00") // the row does not matter
 	if t == nil {
 		return err
 	}
@@ -292,7 +292,7 @@ func (w *Window) Refresh(grid string) error {
 	return nil
 }
 
-// rowArgs to argumenty zdarzenia wiersza: klucz i wartości wiersza siatki, w której stoi element.
+// rowArgs are the arguments of a row event: the key and the values of the grid row in which the element stands.
 func (d *programWindow) rowArgs(n *Node, row int) Args {
 	for m := n; m != nil; m = d.rt.form.parent[m] {
 		b := d.rt.bound[m.Key]

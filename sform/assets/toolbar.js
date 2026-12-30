@@ -1,5 +1,5 @@
-// Pasek narzędzi (ADR 0038): jedno miejsce w kolejności Tab, po przyciskach chodzą strzałki, Home i End
-// (wzorzec ARIA toolbar). Kliknięcie idzie do programu jak każdy przycisk (data-sf-button).
+// Toolbar (ADR 0038): one stop in the Tab order; arrows, Home and End move over the buttons
+// (the ARIA toolbar pattern). A click goes to the program like any button (data-sf-button).
 (function () {
   "use strict";
   var sform = window.sform;
@@ -21,7 +21,7 @@
     roam(bar, to);
     to.focus();
   });
-  // Po każdym rysowaniu: do paska wchodzi się na przycisk, który ostatnio miał fokus, albo na pierwszy dostępny.
+  // After each drawing: one enters the bar at the button that last had focus, or at the first available one.
   function scan() {
     var form = sform.form();
     if (!form) return null;

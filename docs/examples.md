@@ -1,9 +1,9 @@
-# Przykłady w uzgodnionej składni
+# Examples in the agreed syntax
 
-Szkice do oceny składni; nie istnieje jeszcze schemat, więc nic ich nie walidowało. Względem wersji
-z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program zapisano w klamrach.
+Drafts for judging the syntax; no schema exists yet, so nothing has validated them. Compared with the version
+from the conversation, `id` and `bind` were replaced by `name`, and values given by the program are written in braces.
 
-### 9.1. Kontrahent: okno danych
+### 9.1. Customer: data window
 
 ```xml
 <form name="CustomerForm" caption="Kontrahent" onshow="FormShow">
@@ -40,7 +40,7 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 </form>
 ```
 
-### 9.2. Faktura: dokument z pozycjami
+### 9.2. Invoice: document with lines
 
 ```xml
 <form name="InvoiceForm" caption="Faktura" onshow="FormShow">
@@ -86,7 +86,7 @@ z rozmowy zamieniono `id` i `bind` na `name`, a wartości podawane przez program
 </form>
 ```
 
-### 9.3. Lista kontrahentów: okno główne
+### 9.3. Customer list: main window
 
 ```xml
 <form name="CustomersWindow" caption="Kontrahenci" onshow="FormShow">

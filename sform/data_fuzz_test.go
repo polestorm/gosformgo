@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-// Wrogi dokument danych (SAFE-003): plik *.sdata.xml przychodzi z zewnątrz tak samo jak plik formularza.
+// A hostile data document (SAFE-003): a *.sdata.xml file comes from outside just like a form file.
 
-// dataPair to formularz z galerii razem z jego danymi: ziarno fuzzera i formularz, na który dane się wczytuje.
+// dataPair is a form from the gallery together with its data: a fuzzer seed and the form the data is loaded into.
 type dataPair struct {
 	file string
 	form *Form
@@ -32,7 +32,7 @@ func seedData(t testing.TB) []dataPair {
 		}
 		src, err := os.ReadFile(strings.TrimSuffix(name, ".sdata.xml") + ".sform.xml")
 		if err != nil {
-			continue // dane bez własnego formularza (np. drugi zestaw do tego samego)
+			continue // data without its own form (e.g. a second set for the same one)
 		}
 		form, err := Parse(bytes.NewReader(src))
 		if err != nil {
@@ -43,8 +43,8 @@ func seedData(t testing.TB) []dataPair {
 	return out
 }
 
-// checkData: dokument albo ma błędy z kodem i wierszem, albo zapisuje się z powrotem w postaci, która czyta się
-// tak samo i zapisuje co do bajta tak samo; wczytany do formularza daje odpowiedź bez paniki, a strona jest bezpieczna.
+// checkData: a document either has errors with a code and a line, or is written back in a form that reads the same
+// and writes the same to the byte; loaded into the form it gives an answer without a panic, and the page is safe.
 func checkData(form *Form, doc string) (msg string) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -72,7 +72,7 @@ func checkData(form *Form, doc string) (msg string) {
 		if errors.As(err, &all) {
 			return poorErrors(err, doc)
 		}
-		return "" // formularz, którego podgląd nie uruchamia (BindError), nie zależy od danych
+		return "" // a form whose preview does not start (BindError) does not depend on the data
 	}
 	if msg := (&session{rt}).page(); msg != "" {
 		return msg

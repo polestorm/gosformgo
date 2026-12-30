@@ -19,9 +19,9 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Pakiet styli (ADR 0066): każdy styl jest jednym wpisem w looks — nazwy, kolory, krój tekstu i cyfr — a kroje
-// leżą raz w fonts/ i są wspólne dla styli. Strona dostaje @font-face tylko krojów swojego stylu, a przeglądarka
-// pobiera plik dopiero wtedy, gdy krój jest użyty.
+// The styles package (ADR 0066): every style is one entry in looks — names, colours, the typeface of text and
+// figures — and the fonts lie once in fonts/ and are shared by the styles. A page gets @font-face only for the
+// fonts of its style, and the browser downloads a file only when the font is used.
 
 //go:embed fonts/*.woff2 fonts/OFL-*.txt fonts/SOURCES.tsv
 var files embed.FS
@@ -38,8 +38,8 @@ func mustSub(f fs.FS, dir string) fs.FS {
 	return sub
 }
 
-// font to krój z plikami: slug to początek nazw plików, weights to odmiany (jeden plik na odmianę albo jeden
-// zmienny na cały zakres).
+// font is a typeface with files: slug is the start of the file names, weights are the weights (one file per weight
+// or one variable file for the whole range).
 type font struct {
 	family string
 	files  []fontFile
@@ -47,7 +47,7 @@ type font struct {
 
 type fontFile struct{ slug, weight string }
 
-// fonts: kroje pakietu w kolejności strony porównania w demo.
+// fonts: the package's fonts in the order of the comparison page in the demo.
 var fonts = []font{
 	{"Inter", []fontFile{{"inter", "400 700"}}},
 	{"IBM Plex Sans", []fontFile{{"ibm-plex-sans", "400 700"}}},
@@ -65,13 +65,13 @@ var fonts = []font{
 	{"Source Serif 4", []fontFile{{"source-serif-4", "400 700"}}},
 }
 
-// Zakresy znaków podzbiorów Google Fonts: latin-ext (polskie litery) i latin.
+// Character ranges of the Google Fonts subsets: latin-ext (Polish letters) and latin.
 const (
 	latinExt = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF"
 	latin    = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
 )
 
-// face: reguły @font-face kroju; base to adres katalogu z plikami, zakończony ukośnikiem.
+// face: the @font-face rules of a font; base is the address of the directory with the files, ending with a slash.
 func (f font) face(b *strings.Builder, base string) {
 	for _, file := range f.files {
 		for _, sub := range []struct{ name, ranges string }{{"latin-ext", latinExt}, {"latin", latin}} {
@@ -100,12 +100,13 @@ func FontFamilies() []string {
 	return out
 }
 
-// look to jeden styl w całości: nazwa, podpisy, czy ciemny, kroje z pakietu, których używa, i zmienne --sf-*.
+// look is one style as a whole: name, captions, whether it is dark, the package fonts it uses, and the --sf-*
+// variables.
 type look struct {
 	name     string
 	en, pl   string
 	dark     bool
-	families []string // kroje z fonts, które styl wskazuje w --sf-font albo --sf-figures
+	families []string // fonts from fonts that the style points to in --sf-font or --sf-figures
 	vars     string
 }
 

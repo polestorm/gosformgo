@@ -1,21 +1,21 @@
-// Własne okienko daty i godziny. Czyta i wpisuje wartość zwykłego pola przeglądarki (date, time, datetime-local,
-// month), więc program i reszta strony nie widzą różnicy. Program dostaje jedną zmianę, po zamknięciu okienka.
+// Own date and time picker. It reads and writes the value of an ordinary browser field (date, time, datetime-local,
+// month), so the program and the rest of the page see no difference. The program gets one change, after the picker closes.
 (function () {
   "use strict";
   var sform = window.sform;
   if (!sform) return;
-  var pop = null; // otwarte okienko: pole, wybrana chwila, oglądany miesiąc
-  var turning = null; // przytrzymana strzałka
+  var pop = null; // the open picker: field, chosen moment, month being viewed
+  var turning = null; // the held arrow
   var rolled = 0;
 
   function two(n) { return String(n).padStart(2, "0"); }
   function iso(y, m, d) { return String(y).padStart(4, "0") + "-" + two(m) + "-" + two(d); }
-  function shift(day, by) { // dzień ISO przesunięty o by dni
+  function shift(day, by) { // an ISO day shifted by by days
     var t = new Date(day + "T00:00:00Z");
     t.setUTCDate(t.getUTCDate() + by);
     return t.toISOString().slice(0, 10);
   }
-  function months(day, by) { // ten sam dzień innego miesiąca, najwyżej jego ostatni
+  function months(day, by) { // the same day of another month, at most its last one
     var y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)) - 1 + by;
     var last = new Date(Date.UTC(y, m + 1, 0)), d = Math.min(Number(day.slice(8)), last.getUTCDate());
     return iso(last.getUTCFullYear(), last.getUTCMonth() + 1, d);
@@ -29,7 +29,7 @@
   function word(key) { return esc(pop.words[key]); }
   function named(day, style) { return esc(new Intl.DateTimeFormat(document.documentElement.lang || "en", Object.assign({ timeZone: "UTC" }, style)).format(new Date(day + "T00:00:00Z"))); }
 
-  // Granice pola są zapisane jak jego wartość, więc porównujemy tekst tej samej długości.
+  // The field's limits are written like its value, so we compare text of the same length.
   function outside(text) {
     var input = field(), low = input.min.slice(0, text.length), high = input.max.slice(0, text.length);
     return !!(low && text < low || high && text > high);
@@ -64,7 +64,7 @@
       pop.day = type === "month" ? value + "-01" : value.slice(0, 10);
       if (value.length > 10) pop.time = value.slice(11, 16);
     } else if (outside(type === "month" ? t.day.slice(0, 7) : t.day)) {
-      var near = input.min && t.day < input.min.slice(0, 10) ? input.min : input.max; // najbliższy dozwolony dzień
+      var near = input.min && t.day < input.min.slice(0, 10) ? input.min : input.max; // the nearest allowed day
       pop.day = (near + "-01").slice(0, 10);
     }
     if (!value) pop.time = pop.time.slice(0, 3) + two(Math.floor(Number(pop.time.slice(3)) / pop.step) * pop.step);
@@ -78,7 +78,7 @@
     focusIn(type === "time" ? '[data-wheel="h"]' : '[tabindex="0"][data-day]');
   }
 
-  // keep: zostaje to, co wybrano; bez tego wraca wartość sprzed otwarcia.
+  // keep: what was chosen stays; without it the value from before opening comes back.
   function close(keep, back) {
     if (!pop) return;
     stop();
@@ -141,7 +141,7 @@
     return head(pop.view.slice(0, 4), false) + '<div class="sf-picker-grid sf-picker-months" role="group">' + html + "</div>";
   }
 
-  // Wartość by kroków dalej; w kółko. Minuta spoza kroku (wpisana ręcznie) przechodzi do najbliższej z listy.
+  // The value by steps further; wrapping around. A minute off the step (typed by hand) goes to the nearest one on the list.
   function along(wheel, by) {
     var size = wheel === "h" ? 24 : 60, step = wheel === "h" ? 1 : pop.step;
     var at = Number(wheel === "h" ? pop.time.slice(0, 2) : pop.time.slice(3));
@@ -183,7 +183,7 @@
     if (pop.type === "datetime-local") { draw(); return; }
     close(true, true);
   }
-  function go(day) { // kursor na innym dniu; nic jeszcze nie wybiera
+  function go(day) { // the cursor on another day; it does not choose anything yet
     pop.view = day;
     draw();
     focusIn('[tabindex="0"][data-day]');
@@ -236,7 +236,7 @@
     if (!el || el.disabled) return;
     if (el.hasAttribute("data-do")) act(el.getAttribute("data-do"));
     else if (el.hasAttribute("data-day")) pick(el.getAttribute("data-day"));
-    else if (!el.matches(".sf-picker-arrow") || e.detail === 0) { // strzałkę myszy obsłużyło już naciśnięcie
+    else if (!el.matches(".sf-picker-arrow") || e.detail === 0) { // the press has already handled the mouse arrow
       var to = el.getAttribute("data-turn").split(":");
       focusIn('[data-wheel="' + to[0] + '"]');
       if (Number(to[1])) turn(to[0], Number(to[1]));
@@ -258,7 +258,7 @@
   document.addEventListener("keydown", function (e) {
     var t = e.target;
     if (!pop) {
-      // Skróty, które otwierają okienko przeglądarki, otwierają nasze.
+      // The shortcuts that open the browser's picker open ours.
       if (!t.matches || !t.matches(".sf-picker-box > input") || !(e.altKey && e.key === "ArrowDown" || e.key === "F4")) return;
       e.preventDefault();
       e.stopPropagation();
@@ -292,7 +292,7 @@
 
   window.addEventListener("resize", function () { if (pop) place(); });
   window.addEventListener("scroll", function (e) { if (pop && !pop.el.contains(e.target)) place(); }, true);
-  // Odpowiedź programu mogła zabrać pole, przy którym stoi okienko, albo je przesunąć.
+  // The program response may have removed the field the picker stands at, or moved it.
   sform.hooks.applied.push(function () {
     if (!pop) return null;
     var input = field();

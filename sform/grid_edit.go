@@ -9,22 +9,22 @@ import (
 	"strings"
 )
 
-// Edycja w tabeli (ADR 0012, etap 4c). Kolumna wskazuje pole wiersza, a „editable” pozwala je zmieniać.
-// Edytor wynika z typu pola albo jest kontrolką wpisaną w kolumnę. Dwa tryby: „row” (jeden wiersz naraz
-// zamienia się w pola) i „always” (pola przez cały czas, jak pozycje dokumentu).
+// Editing in a grid (ADR 0012, stage 4c). A column points to a field of the row, and "editable" allows changing it.
+// The editor follows from the field type or is a control written in the column. Two modes: "row" (one row at a time
+// turns into fields) and "always" (fields all the time, like the items of a document).
 
-// editState to stan edycji jednej tabeli.
+// editState is the editing state of one grid.
 type editState struct {
-	editing int                   // wiersz w edycji (tryb „row”), -1 gdy żaden
-	pending int                   // wiersz zmieniony i jeszcze niezatwierdzony (tryb „always”), -1 gdy żaden
-	fresh   map[int]bool          // wiersze dodane i jeszcze niezatwierdzone
-	backup  reflect.Value         // wiersz sprzed edycji, do „Anuluj”
-	parked  map[int]reflect.Value // wcześniej zmienione wiersze, które też czekają, i ich wartości sprzed zmian
+	editing int                   // row in editing ("row" mode), -1 when none
+	pending int                   // row changed and not posted yet ("always" mode), -1 when none
+	fresh   map[int]bool          // rows added and not posted yet
+	backup  reflect.Value         // the row from before editing, for "Cancel"
+	parked  map[int]reflect.Value // rows changed earlier that are also waiting, and their values from before the changes
 	editors map[string]*Node
 	ops     *editOps
 }
 
-// editOps to operacje, które program woła metodami Grid, a które potrzebują formularza.
+// editOps are the operations the program calls through Grid methods and that need the form.
 type editOps struct {
 	insert func() int
 	edit   func(row int)
@@ -125,7 +125,7 @@ func (t *Grid[R]) removeRow(i int) { t.Remove(i) }
 
 func editAlways(grid *Node) bool { return grid.attrs["editing"].Raw == "always" }
 
-// columnOf zwraca kolumnę pola; nil, gdy formularz nie wymienia kolumn.
+// columnOf returns the field's column; nil when the form names no columns.
 func columnOf(grid *Node, field string) *Node {
 	for _, col := range gridColumns(grid) {
 		if col.attrs["field"].Raw == field {
@@ -135,7 +135,7 @@ func columnOf(grid *Node, field string) *Node {
 	return nil
 }
 
-// editorKinds: edytor, który wynika z typu pola, gdy kolumna nie ma własnej kontrolki.
+// editorKinds: the editor that follows from the field type, when the column has no control of its own.
 func inferEditor(t reflect.Type) string {
 	t = valueType(t)
 	switch {
@@ -151,7 +151,7 @@ func inferEditor(t reflect.Type) string {
 	return ""
 }
 
-// gridEditors zwraca edytory kolumn, które formularz pozwala zmieniać: pole wiersza → kontrolka.
+// gridEditors returns the editors of the columns the form allows to change: row field → control.
 func gridEditors(rt *Runtime, grid *Node) map[string]*Node {
 	tb := rt.bound[grid.Key].ext.(gridBinding)
 	st := tb.state()
@@ -164,7 +164,7 @@ func gridEditors(rt *Runtime, grid *Node) map[string]*Node {
 		col := columnOf(grid, field)
 		f, ok := rowType.FieldByName(field)
 		if !ok || f.Tag.Get("sform") == "key" {
-			continue // klucza rekordu użytkownik nie zmienia
+			continue // the user does not change the record key
 		}
 		if col != nil && !columnAllows(grid, col, "editable") || col == nil && grid.attrs["editable"].Raw != "true" {
 			continue
@@ -175,7 +175,7 @@ func gridEditors(rt *Runtime, grid *Node) map[string]*Node {
 			ed := &Node{Kind: kind, Key: grid.Key + "." + field, Line: grid.Line, attrs: map[string]Value{"name": {Raw: field}}}
 			if col != nil {
 				if v, ok := col.attrs["required"]; ok {
-					ed.attrs["required"] = v // jedyna opcja edytora, która nie zależy od jego rodzaju
+					ed.attrs["required"] = v // the only editor option that does not depend on its kind
 				}
 			}
 			st.editors[field] = ed
@@ -184,7 +184,7 @@ func gridEditors(rt *Runtime, grid *Node) map[string]*Node {
 	return st.editors
 }
 
-// cellLocked: tej komórki tego wiersza nie wolno teraz zmieniać (stan od programu, liczony dla wiersza).
+// cellLocked: this cell of this row may not be changed now (state from the program, computed for the row).
 func (rt *Runtime) cellLocked(grid *Node, row int, field string) bool {
 	st := rt.bound[grid.Key].ext.(gridBinding).state()
 	was := st.at
@@ -202,7 +202,7 @@ func (rt *Runtime) cellLocked(grid *Node, row int, field string) bool {
 
 func (s staticState) cellLocked(*Node, int, string) bool { return true }
 
-// gridCall woła procedurę wiersza; Row() wskazuje w niej ten wiersz.
+// gridCall calls a row procedure; Row() points to that row inside it.
 func gridCall(rt *Runtime, st *browseState, node *Node, key string, row int) {
 	h, ok := node.attrs[key]
 	if !ok {
@@ -214,7 +214,7 @@ func gridCall(rt *Runtime, st *browseState, node *Node, key string, row int) {
 	rt.method(h.Raw).Call([]reflect.Value{reflect.ValueOf(row)})
 }
 
-// gridEditor wiąże operacje edycji tabeli z formularzem.
+// gridEditor binds the editing operations of a grid to the form.
 type gridEditor struct {
 	rt *Runtime
 	n  *Node
@@ -231,7 +231,7 @@ func (e gridEditor) allowed(able string) bool {
 	return e.n.attrs[able].Raw == "true" && !e.rt.boolProp(e.n, "readonly", false) && e.rt.boolProp(e.n, "enabled", true)
 }
 
-// current to wiersz, który czeka na zatwierdzenie: w edycji albo zmieniony.
+// current is the row waiting to be posted: in editing or changed.
 func (e gridEditor) current() int {
 	if e.st.editing >= 0 {
 		return e.st.editing
@@ -244,7 +244,7 @@ func (e gridEditor) current() int {
 	return e.st.pending
 }
 
-// post zatwierdza wszystkie czekające wiersze; zatrzymuje się na pierwszym z błędem.
+// post posts all waiting rows; it stops at the first one with an error.
 func (e gridEditor) post() bool {
 	for e.postRow() {
 		if e.current() < 0 {
@@ -254,7 +254,7 @@ func (e gridEditor) post() bool {
 	return false
 }
 
-// postRow zatwierdza jeden wiersz: pola wymagane, procedura onpost, a potem żaden błąd w wierszu.
+// postRow posts one row: required fields, the onpost procedure, and then no error in the row.
 func (e gridEditor) postRow() bool {
 	row := e.current()
 	if row < 0 || row >= e.tb.rowsValue().Len() {
@@ -262,11 +262,11 @@ func (e gridEditor) postRow() bool {
 		return true
 	}
 	if !e.checkRow(row) {
-		return false // procedura dostaje wiersz zgodny z plikiem formularza
+		return false // the procedure gets a row that agrees with the form file
 	}
 	gridCall(e.rt, e.st, e.n, "onpost", row)
 	if row >= e.tb.rowsValue().Len() {
-		return true // procedura usunęła wiersz
+		return true // the procedure removed the row
 	}
 	if e.tb.rowHasError(row) {
 		return false
@@ -276,7 +276,7 @@ func (e gridEditor) postRow() bool {
 	return true
 }
 
-// checkRow sprawdza wszystkie komórki wiersza według pliku formularza i ustawia komunikaty.
+// checkRow checks all cells of the row against the form file and sets the messages.
 func (e gridEditor) checkRow(row int) bool {
 	ok := true
 	for field := range gridEditors(e.rt, e.n) {
@@ -285,8 +285,8 @@ func (e gridEditor) checkRow(row int) bool {
 	return ok
 }
 
-// checkCell sprawdza jedną komórkę; pole wymagane dopiero przy zatwierdzaniu wiersza. Komunikatu programu
-// nie rusza.
+// checkCell checks one cell; a required field only when the row is posted. It does not touch the program's
+// message.
 func (e gridEditor) checkCell(row int, field string, committing bool) bool {
 	was := e.st.at
 	e.st.at = row
@@ -314,8 +314,8 @@ func (e gridEditor) checkCell(row int, field string, committing bool) bool {
 	return msg == ""
 }
 
-// completeGrid: przed przyciskiem domyślnym nie może zostać wiersz w edycji, a tabela z polami otwartymi
-// przez cały czas jest częścią formularza, więc sprawdza się wszystkie jej wiersze.
+// completeGrid: no row may stay in editing before the default button, and a grid with fields open
+// all the time is part of the form, so all its rows are checked.
 func completeGrid(rt *Runtime, n *Node, b *binding) bool {
 	e := editorOf(rt, n)
 	ok := e.current() < 0
@@ -334,7 +334,7 @@ func completeGrid(rt *Runtime, n *Node, b *binding) bool {
 
 func (e gridEditor) cancel() { e.cancelRow(e.current()) }
 
-// undoable: wiersz ma co cofnąć, czyli jest nowy albo czeka na zatwierdzenie.
+// undoable: the row has something to undo, that is it is new or waiting to be posted.
 func (st *browseState) undoable(row int) bool {
 	return row >= 0 && (st.fresh[row] || row == st.editing || row == st.pending || st.isParked(row))
 }
@@ -344,7 +344,7 @@ func (st *browseState) isParked(row int) bool {
 	return ok
 }
 
-// cancelRow cofa wiersz: nowy znika, zmieniony wraca do wartości sprzed zmian.
+// cancelRow undoes a row: a new one disappears, a changed one returns to its values from before the changes.
 func (e gridEditor) cancelRow(row int) {
 	if !e.st.undoable(row) || row >= e.tb.rowsValue().Len() {
 		return
@@ -365,13 +365,13 @@ func (e gridEditor) cancelRow(row int) {
 	if e.st.fresh[row] {
 		e.tb.removeRow(row)
 	}
-	if e.rt.force != nil { // nil, zanim przyjdzie pierwsze zdarzenie ze strony
-		e.rt.force[e.n.Key] = true // strona pokazuje jeszcze to, co wpisał użytkownik
+	if e.rt.force != nil { // nil until the first event comes from the page
+		e.rt.force[e.n.Key] = true // the page still shows what the user typed
 	}
 	callOn(e.rt, e.n, "oncancel")
 }
 
-// changing zapamiętuje wiersz sprzed pierwszej zmiany, gdy pola są otwarte przez cały czas.
+// changing remembers the row from before the first change, when the fields are open all the time.
 func (e gridEditor) changing(row int, before reflect.Value) {
 	if !editAlways(e.n) || e.st.pending == row {
 		return
@@ -380,7 +380,7 @@ func (e gridEditor) changing(row int, before reflect.Value) {
 		before = was
 		delete(e.st.parked, row)
 	}
-	if e.st.pending >= 0 { // poprzedni wiersz dalej czeka, np. z pustym polem wymaganym
+	if e.st.pending >= 0 { // the previous row is still waiting, e.g. with an empty required field
 		if e.st.parked == nil {
 			e.st.parked = map[int]reflect.Value{}
 		}
@@ -389,7 +389,7 @@ func (e gridEditor) changing(row int, before reflect.Value) {
 	e.st.pending, e.st.backup = row, before
 }
 
-// copyRow zwraca kopię wiersza.
+// copyRow returns a copy of the row.
 func (e gridEditor) copyRow(row int) reflect.Value {
 	v := reflect.New(e.tb.rowsValue().Type().Elem()).Elem()
 	v.Set(e.tb.rowsValue().Index(row))
@@ -431,14 +431,14 @@ func (e gridEditor) insert() int {
 	return row
 }
 
-// remove usuwa wiersz na prośbę użytkownika: z procedurą ondelete decyduje program (woła Remove albo nie).
+// remove deletes a row at the user's request: with an ondelete procedure the program decides (it calls Remove or not).
 func (e gridEditor) remove(row int) {
 	if e.st.fresh[row] {
 		e.cancelRow(row)
-		return // niezatwierdzony wiersz znika bez pytania programu
+		return // a row that was never posted disappears without asking the program
 	}
-	// Usuwany wiersz nie musi być poprawny. Przy polach otwartych przez cały czas błąd w innym wierszu też
-	// nie wstrzymuje usuwania: tamten wiersz dalej czeka na poprawkę.
+	// The deleted row does not have to be valid. With fields open all the time an error in another row does not
+	// hold back the deletion either: that row keeps waiting for a fix.
 	if e.st.editing == row {
 		e.cancel()
 	} else if row != e.current() && !e.post() && !editAlways(e.n) {
@@ -454,13 +454,13 @@ func (e gridEditor) remove(row int) {
 	e.tb.removeRow(row)
 }
 
-// attachGrid daje metodom Grid dostęp do formularza.
+// attachGrid gives Grid methods access to the form.
 func attachGrid(rt *Runtime, n *Node, b *binding) {
 	e := editorOf(rt, n)
 	e.st.ops = &editOps{insert: e.insert, edit: e.edit, post: e.post, cancel: e.cancel}
 }
 
-// editEvent przyjmuje ze strony zdarzenia edycji; zwraca false, gdy to nie jest takie zdarzenie.
+// editEvent accepts editing events from the page; it returns false when this is not such an event.
 func editEvent(rt *Runtime, n *Node, verb, rest string) bool {
 	e := editorOf(rt, n)
 	row, valid := eventIndex(rest, e.tb.rowsValue().Len())
@@ -491,8 +491,8 @@ func editEvent(rt *Runtime, n *Node, verb, rest string) bool {
 	return true
 }
 
-// afterGrid działa po procedurach zmian, przed kliknięciem przycisku formularza: wiersz, z którego
-// użytkownik wyszedł, jest zatwierdzany. Zwraca false, gdy wiersz ma błąd; przycisk wtedy nie zadziała.
+// afterGrid runs after the change procedures, before a click on a form button: the row the
+// user left is posted. It returns false when the row has an error; the button then does not work.
 func afterGrid(rt *Runtime, n *Node, b *binding, click bool) bool {
 	e := editorOf(rt, n)
 	row := e.current()
@@ -502,12 +502,12 @@ func afterGrid(rt *Runtime, n *Node, b *binding, click bool) bool {
 	if e.post() {
 		return true
 	}
-	*e.tb.selected() = e.current() // wiersz z błędem zostaje wskazany
+	*e.tb.selected() = e.current() // the row with an error stays selected
 	rt.force[n.Key] = true
 	return false
 }
 
-// acceptCells przyjmuje wartości komórek ze strony; zwraca zmiany, po jednej na zmieniony wiersz.
+// acceptCells accepts cell values from the page; it returns the changes, one per changed row.
 func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, seen *snapshot) []change {
 	st := tb.state()
 	rows := tb.rowsValue()
@@ -540,7 +540,7 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 						continue
 					}
 					if !readCell(codec, reflect.New(f.Type()).Elem(), val, cell, loc) {
-						// Komórka wraca do wartości programu; komunikat mówi dlaczego.
+						// The cell returns to the program's value; the message says why.
 						if codec.bad != "" {
 							tb.SetError(i, name, loc.msg(codec.bad))
 						}
@@ -559,7 +559,7 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 						rowChanged = true
 					}
 					if now != val {
-						rt.force[n.Key] = true // strona pokazuje zapis użytkownika, program przyjął inny
+						rt.force[n.Key] = true // the page shows the user's notation, the program accepted another one
 					}
 					continue
 				}
@@ -568,7 +568,7 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 				}
 				if tidy := vocabulary[cell.Kind].tidy; tidy != nil {
 					val = tidy(cell, val)
-					rt.force[n.Key] = true // pole pokazuje zapis programu
+					rt.force[n.Key] = true // the field shows the program's notation
 				}
 				if valid := vocabulary[cell.Kind].valid; valid != nil && !valid(rt, cell, val) {
 					continue
@@ -582,9 +582,10 @@ func acceptCells(rt *Runtime, n *Node, tb gridBinding, values map[string]any, se
 		}
 		if rowChanged {
 			editorOf(rt, n).changing(i, before)
-			// Wcześniejsza procedura mogła usunąć wiersz, zanim przyjdzie kolej na jego zdarzenie.
+			// An earlier procedure may have removed the row before its event's turn comes.
 			changed = append(changed, change{n: n, row: i, alive: func() bool { return i < tb.rowsValue().Len() }})
-			// Strona zna nową wartość komórki, ale nie to, co z niej wynika: sumy, wygląd wiersza i jego ikony.
+			// The page knows the new value of the cell, but not what follows from it: sums, the look of the row and its
+			// icons.
 			rt.force[n.Key] = true
 		}
 	}

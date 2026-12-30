@@ -4,7 +4,7 @@
     <column field="Head" caption="Kierownik"/>
   </tree>
   <tree name="Folders" caption="Zwinięte na start" collapsed="true"/>
-  <!-- Węzły wpisane w plik, jak w TTreeView wypełnionym w projektancie; program ma pole Tree[TreeNode]. -->
+  <!-- Nodes written in the file, as in a TTreeView filled in the designer; the program has a field Tree[TreeNode]. -->
   <tree name="Sections" caption="Węzły w pliku">
     <node value="General" caption="Ogólne"/>
     <node value="Data" caption="Dane" collapsed="true">

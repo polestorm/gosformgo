@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Element <checklist>: pytania, każde z tym samym zestawem odpowiedzi, i komentarz (ADR 0029).
+// Element <checklist>: questions, each with the same set of answers, and a comment (ADR 0029).
 
 //go:embed assets/checklist.css
 var checklistCSS string
@@ -48,8 +48,9 @@ func init() {
 		goType: reflect.TypeFor[Checklist](),
 		bind:   bindExt[Checklist],
 		accept: acceptChecklist,
-		// Braki wytyka dopiero przycisk domyślny: w połowie listy komunikat „brakuje 20 odpowiedzi” tylko by
-		// przeszkadzał. Wytknięte, są liczone na bieżąco, aż znikną.
+		// Gaps are pointed out only by the default button: halfway through the list the message „brakuje 20 odpowiedzi”
+		// ("20 answers missing") would only get in the way. Once pointed out, they are counted live until they
+		// disappear.
 		problem: func(rt *Runtime, n *Node, _ string) string {
 			if b := rt.bound[n.Key]; b.ctl.owns() {
 				return openQuestions(rt, n, b)
@@ -103,20 +104,21 @@ func init() {
 	})
 }
 
-// checkAnswer to jedna z odpowiedzi do wyboru.
+// checkAnswer is one of the answers to choose from.
 type checkAnswer struct{ value, label, tone, comment string }
 
-// toneIcons to ikony znaczeń: plik podaje tylko tone, a ikonę dobiera silnik (program może ją podmienić w App.Icons).
+// toneIcons are the icons of meanings: the file gives only tone, and the engine chooses the icon (the program may
+// replace it in App.Icons).
 var toneIcons = map[string]string{"neutral": "neutral", "info": "info", "success": "success", "warning": "warning", "danger": "error"}
 
-// questionNode zwraca element z samymi pytaniami, żeby służyły mu pomocnicy zwykłych pozycji.
+// questionNode returns an element with the questions only, so that the helpers of ordinary items serve it.
 func questionNode(n *Node) *Node {
 	q := *n
 	q.Children = slices.DeleteFunc(slices.Clone(n.Children), func(c *Node) bool { return c.Kind == "answer" })
 	return &q
 }
 
-// answers zwraca odpowiedzi z pliku, a gdy ich nie ma: tak, nie, nie dotyczy.
+// answers returns the answers from the file, and when there are none: yes, no, not applicable.
 func answers(n *Node, loc locale) []checkAnswer {
 	var out []checkAnswer
 	for _, c := range n.Children {
@@ -158,11 +160,11 @@ func checkChecklist(p *parser, n *Node) {
 	}
 }
 
-// gap mówi, czego brakuje w odpowiedzi na pytanie: odpowiedzi ("value"), komentarza ("comment") albo niczego.
+// gap says what is missing in the answer to a question: the answer ("value"), the comment ("comment") or nothing.
 func gap(n *Node, it Item, got Answer, all []checkAnswer) string {
 	i := slices.IndexFunc(all, func(x checkAnswer) bool { return x.value == got.Value })
 	switch {
-	case it.Disabled: // pytanie, którego tym razem się nie zadaje
+	case it.Disabled: // a question that is not asked this time
 	case i < 0 && n.attrs["required"].Raw == "true":
 		return "value"
 	case i >= 0 && all[i].comment == "required" && strings.TrimSpace(got.Comment) == "":
@@ -186,8 +188,8 @@ func openQuestions(rt *Runtime, n *Node, b *binding) string {
 	return strings.Join(out, " ")
 }
 
-// acceptChecklist przyjmuje odpowiedzi ze strony: {"pytanie": ["odpowiedź", "komentarz"]}. Pytania spoza
-// listy i pominięte oraz odpowiedzi spoza zestawu nie przechodzą.
+// acceptChecklist accepts answers from the page: {"question": ["answer", "comment"]}. Questions outside the list
+// and skipped ones, and answers outside the set, do not pass.
 func acceptChecklist(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	sent, ok := decodeSent[map[string][2]string](values, n, seen)
 	if !ok {
@@ -301,12 +303,13 @@ func inputChecklist(r *renderer, ct control) {
 		}
 		r.end("div")
 		if !it.Disabled {
-			// Pole komentarza jest na stronie zawsze; arkusz pokazuje je, gdy odpowiedź go dopuszcza albo gdy coś w nim jest.
+			// The comment field is always on the page; the style sheet shows it when the answer allows it or when
+			// something is in it.
 			r.tag("div", a("class", "sf-comment"))
 			r.tag("textarea", a("class", "sf-input sf-text"), a("id", id+"-c"), a("rows", "2"), when(ct.named, a("data-sf-value", ct.key)),
 				a("placeholder", r.message("comment")), a("aria-label", r.message("comment")+": "+it.Caption), on("disabled", !ct.enabled), on("readonly", ct.readonly),
 				when(lack == "comment", a("aria-invalid", "true")), opt("data-update", r.lit(n, "update")))
-			r.b.WriteString("\n") // pierwszy znak końca wiersza w textarea przeglądarka pomija
+			r.b.WriteString("\n") // the browser skips the first line break in a textarea
 			r.esc(g.Comment)
 			r.b.WriteString("</textarea>")
 			r.end("div")
@@ -321,7 +324,8 @@ func inputChecklist(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textChecklist: każde pytanie, pod nim odpowiedzi do wyboru w wierszu i komentarz, na końcu licznik odpowiedzi.
+// textChecklist: each question, below it the answers to choose from in a line and the comment, at the end a
+// counter of answers.
 func textChecklist(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
 	got := of[Checklist](t.st, n).Answers

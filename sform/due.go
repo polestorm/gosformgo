@@ -6,11 +6,13 @@ import (
 	"time"
 )
 
-// Termin na dacie (ADR 0056 pkt 5): duedays="14" mówi, że data jest terminem, i ile dni przed nim ostrzegać. Za polem
-// stoi, ile zostało („za 3 dni”, „termin jutro”) albo o ile termin minął, z tonem: ostrzeżenie w oknie duedays dni,
-// błąd po terminie. Dzień liczy zegar biblioteki (clock), więc podgląd w testach jest stały.
+// A deadline on a date (ADR 0056 point 5): duedays="14" says that the date is a deadline, and how many days before it
+// to warn. After the field stands how much is left („za 3 dni” "in 3 days", „termin jutro” "due tomorrow") or by how
+// much the deadline has passed, with a tone: a warning within the window of duedays days, an error after the deadline.
+// The day is counted by the library's clock (clock), so the preview in tests is fixed.
 
-// dueNote daje napis i ton terminu; pusty napis, gdy pole jest puste albo element nie ma duedays.
+// dueNote gives the text and tone of the deadline; an empty text when the field is empty or the element has no
+// duedays.
 func dueNote(n *Node, value string, loc locale) (string, string) {
 	raw, ok := n.attrs["duedays"]
 	if !ok || value == "" {
@@ -24,7 +26,8 @@ func dueNote(n *Node, value string, loc locale) (string, string) {
 	return dueText(t, window, loc)
 }
 
-// dueText liczy napis i ton terminu t przy oknie ostrzeżenia window dni; wspólne dla pola i kolumny tabeli.
+// dueText computes the text and tone of deadline t with a warning window of window days; shared by the field and
+// the grid column.
 func dueText(t time.Time, window int, loc locale) (string, string) {
 	now := loc.today()
 	day := func(t time.Time) int {
@@ -56,7 +59,8 @@ func (r *renderer) due(n *Node, value string) (string, string) { return dueNote(
 
 func (t *texter) due(n *Node, value string) (string, string) { return dueNote(n, value, t.st.loc()) }
 
-// cellDue daje napis terminu komórki tabeli: kolumna type="date" z duedays i pole wiersza z datą (ADR 0056 krok 6).
+// cellDue gives the deadline text of a grid cell: a column type="date" with duedays and a row field with a date
+// (ADR 0056 step 6).
 func (rt *Runtime) cellDue(grid *Node, row int, field string) (string, string) {
 	col := columnOf(grid, field)
 	if col == nil || len(col.Children) != 1 {
@@ -79,7 +83,7 @@ func (rt *Runtime) cellDue(grid *Node, row int, field string) (string, string) {
 	return dueText(t, window, rt.locale())
 }
 
-// gridDue to cellDue dla podglądu bez programu: tam terminu nie ma.
+// gridDue is cellDue for a preview without a program: there is no deadline there.
 func gridDue(st any, grid *Node, row int, field string) (string, string) {
 	if rt, ok := st.(*Runtime); ok {
 		return rt.cellDue(grid, row, field)

@@ -1,7 +1,7 @@
-/* Liczby i daty w tabelach: wąska odmiana Encode Sans, jak w xml.pro (cyfry równe, przecinek wąski). */
+/* Numbers and dates in grids: the condensed cut of Encode Sans, as in xml.pro (equal-width digits, narrow comma). */
 :root { --sf-figures: "Encode Sans Condensed", "Segoe UI", system-ui, sans-serif; }
 
-/* Diagramy w notatkach (diagram.go): rysunek mieści się w szerokości notatki i zachowuje proporcje. */
+/* Diagrams in notes (diagram.go): the drawing fits the width of the note and keeps its proportions. */
 .demo-diagram { margin: 0.75rem 0; }
 .demo-diagram svg { display: block; max-width: 100%; height: auto; border-radius: var(--sf-radius); }
 .demo-diagram-error p { color: var(--sf-err); }

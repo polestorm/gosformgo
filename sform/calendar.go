@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Element <calendar>: plan miesiąca, czyli siatka dni z wpisami. Samą datę wybiera <date>.
+// Element <calendar>: a month plan, that is a grid of days with entries. A date alone is chosen by <date>.
 
 //go:embed assets/calendar.css
 var calendarCSS string
@@ -32,7 +32,7 @@ type Calendar[R any] struct {
 }
 
 type calendarState struct {
-	date, until int // numery pól zapisu; until to -1, gdy zapis trwa jeden dzień
+	date, until int // field numbers of the record; until is -1 when the record lasts one day
 	now         func() time.Time
 }
 
@@ -76,7 +76,7 @@ func (c *Calendar[R]) goTo(month time.Time)         { c.Month = month }
 func (c *Calendar[R]) choose(day time.Time)         { c.GoTo(day) }
 func (c *Calendar[R]) state() *calendarState        { return &c.st }
 
-// calendarBinding to to, co wiązanie musi wiedzieć o Calendar[R] bez znajomości R.
+// calendarBinding is what the binding must know about Calendar[R] without knowing R.
 type calendarBinding interface {
 	rowsValue() reflect.Value
 	selected() *int
@@ -137,7 +137,7 @@ func bindCalendar(field reflect.Value, name string, c Contract) (*binding, strin
 	return &binding{ctl: cal.control(), ext: cal}, ""
 }
 
-// dayNo to numer dnia w kalendarzu; liczy się data zapisana w wartości, nie jej strefa.
+// dayNo is the number of a day in the calendar; what counts is the date written in the value, not its zone.
 type dayNo int
 
 const secondsOfDay = 24 * 60 * 60
@@ -156,10 +156,10 @@ func floorDiv(a, b int64) int64 {
 
 func (d dayNo) time() time.Time { return time.Unix(int64(d)*secondsOfDay, 0).UTC() }
 
-// monday to poniedziałek tygodnia, do którego należy dzień.
+// monday is the Monday of the week the day belongs to.
 func (d dayNo) monday() dayNo { return d - dayNo((int(d.time().Weekday())+6)%7) }
 
-// calendarEntries rozkłada zapisy na dni od–do; w dniu zostaje kolejność z Rows.
+// calendarEntries spreads records over the days from–to; within a day the order from Rows stays.
 func calendarEntries(c calendarBinding, from, to dayNo) map[dayNo][]int {
 	rows, st, out := c.rowsValue(), c.state(), map[dayNo][]int{}
 	for i := range rows.Len() {
@@ -171,7 +171,8 @@ func calendarEntries(c calendarBinding, from, to dayNo) map[dayNo][]int {
 	return out
 }
 
-// entryDays: pierwszy i ostatni dzień wpisu; bez daty zakres jest pusty, a koniec przed początkiem się nie liczy.
+// entryDays: the first and last day of an entry; without a date the range is empty, and an end before the start
+// does not count.
 func entryDays(row reflect.Value, st *calendarState) (first, last dayNo) {
 	start := row.Field(st.date).Interface().(time.Time)
 	if start.IsZero() {
@@ -187,8 +188,8 @@ func entryDays(row reflect.Value, st *calendarState) (first, last dayNo) {
 	return first, last
 }
 
-// calendarEvent: month:-1, month:1 i month:0 (dziś) zmieniają miesiąc, day:<data> wskazuje dzień,
-// dayopen:<data> go otwiera, select:<numer> i open:<numer> dotyczą wpisu.
+// calendarEvent: month:-1, month:1 and month:0 (today) change the month, day:<date> points to a day,
+// dayopen:<date> opens it, select:<number> and open:<number> concern an entry.
 func calendarEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	c := b.ext.(calendarBinding)
 	verb, rest, _ := strings.Cut(arg, ":")
@@ -242,7 +243,7 @@ func calendarEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			*c.selected() = i
 			call("onselect", reflect.ValueOf(i))
 		}
-		if verb == "open" && i < c.rowsValue().Len() { // onselect mogło podmienić listę
+		if verb == "open" && i < c.rowsValue().Len() { // onselect may have replaced the list
 			call("onopen", reflect.ValueOf(i))
 		}
 	}
@@ -262,7 +263,7 @@ func shownMonth(month time.Time, c calendarBinding) time.Time {
 func renderCalendar(r *renderer, n *Node, c ctx) {
 	loc := r.st.loc()
 	visible, enabled := r.clickable(n, c)
-	// Podgląd pliku bez programu ma stały miesiąc, żeby ten sam plik dawał zawsze ten sam HTML.
+	// A preview of a file without a program has a fixed month, so that the same file always gives the same HTML.
 	month := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	chosen, today := dayNo(-1<<40), dayNo(-1<<40)
 	var cal calendarBinding
@@ -314,7 +315,7 @@ func renderCalendar(r *renderer, n *Node, c ctx) {
 			r.b.WriteString("</th>")
 		}
 		r.b.WriteString("</tr></thead>\n<tbody>\n")
-		// Klawiaturą wchodzi się na wskazany dzień, a gdy go nie widać, na dzisiejszy albo pierwszy miesiąca.
+		// The keyboard enters the indicated day, and when it is not visible, today or the first of the month.
 		enter := first
 		for _, d := range []dayNo{today, chosen} {
 			if d >= first && d <= last {
@@ -359,7 +360,7 @@ func renderCalendar(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// entryText: godzina (tylko w pierwszym dniu) i niepuste kolumny wpisu.
+// entryText: the time (only on the first day) and the non-empty columns of the entry.
 func entryText(c calendarBinding, i int, d dayNo, fields []string, loc locale) string {
 	row := c.rowsValue().Index(i)
 	var parts []string
@@ -375,12 +376,13 @@ func entryText(c calendarBinding, i int, d dayNo, fields []string, loc locale) s
 	return strings.Join(parts, " ")
 }
 
-// calendarFields to pola kolumn; bez kolumn pierwsze pole zapisu, które nie jest datą wpisu.
+// calendarFields are the fields of the columns; without columns the first field of the record that is not the
+// entry's date.
 func calendarFields(n *Node, c calendarBinding) []string {
 	return recordFields(n, c.rowsValue().Type().Elem(), c.state().date, c.state().until)
 }
 
-// textCalendar: miesiąc jako siatka tygodni; w dniu jego numer i pierwszy zapis, a przy większej liczbie „+n”.
+// textCalendar: the month as a grid of weeks; in a day its number and the first record, and with more of them "+n".
 func textCalendar(t *texter, n *Node, w int, c textCtx) block {
 	loc := t.st.loc()
 	month := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -423,12 +425,12 @@ func textCalendar(t *texter, n *Node, w int, c textCtx) block {
 	if caption := t.text(n, "caption"); caption != "" {
 		title = caption + " " + t.g.bullet + " " + title
 	}
-	// Dni mają równe kolumny, jak na stronie: każdą wyrównuje się do szerokości siódmej części miejsca.
+	// Days have equal columns, as on the page: each is padded to the width of one seventh of the space.
 	day := max((w-1)/7-3, 2)
 	for j := range head {
 		head[j] = t.pad(t.cut(head[j], day), day)
 	}
-	// Numer dnia zostaje zawsze; zapis skraca się, a gdy na niego nie ma miejsca, zostaje po nim gwiazdka.
+	// The day number always stays; a record is shortened, and when there is no room for it, an asterisk stays after it.
 	for _, week := range rows {
 		for j, text := range week {
 			if cells(text) <= day {

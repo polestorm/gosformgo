@@ -1,14 +1,14 @@
 package sform
 
-// Liczby układu wspólne dla arkusza i odbiorcy tekstowego (ADR 0035 pkt 4). Arkusz ma je w rem; test
-// TestLayoutMatchesStylesheet pilnuje, że assets/*.css mówią to samo.
+// Layout numbers shared by the stylesheet and the text renderer (ADR 0035 point 4). The stylesheet has them in rem;
+// the TestLayoutMatchesStylesheet test makes sure that assets/*.css say the same.
 const (
-	panelMinRem   = 18 // najmniejsza szerokość dziecka w rzędzie (sform.css, .sf-hz)
-	narrowPageRem = 34 // poniżej tej szerokości etykiety pól idą nad pola (sform.css, @media)
-	narrowRem     = 8  // pole width="narrow" (sform.css)
-	numberRem     = 10 // pole liczby (sform.css)
-	charsPerRem   = 2  // odbiorca tekstowy: znaki pisma o stałej szerokości na 1rem
+	panelMinRem   = 18 // the smallest width of a child in a row (sform.css, .sf-hz)
+	narrowPageRem = 34 // below this width field labels go above the fields (sform.css, @media)
+	narrowRem     = 8  // a width="narrow" field (sform.css)
+	numberRem     = 10 // a number field (sform.css)
+	charsPerRem   = 2  // text renderer: characters of a fixed-width font per 1rem
 )
 
-// chars przelicza rem z arkusza na znaki.
+// chars converts rem from the stylesheet into characters.
 func chars(rem int) int { return rem * charsPerRem }

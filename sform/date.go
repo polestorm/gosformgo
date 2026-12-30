@@ -39,13 +39,14 @@ func init() {
 		},
 		attrs: attrs(valueControl, map[string]attrSpec{
 			"value": date, "min": date, "max": date, "precision": enum("day", "month", "year"),
-			"as": enum("date", "datetime", "time"), "step": intLit, // step: co ile minut podpowiadać
-			"duedays": intLit, // termin: ile dni przed nim ostrzegać (due.go)
+			"as": enum("date", "datetime", "time"), "step": intLit, // step: how many minutes apart to suggest
+			"duedays": intLit, // deadline: how many days before it to warn (due.go)
 		}),
 		css: pickerCSS, js: pickerJS,
 		flow: true, control: true, leaf: true,
 		check: func(p *parser, n *Node) {
-			// Granice są dniami, więc data z godziną je ma, a sama godzina nie. Precyzji miesiąca nie ma żadna z nich.
+			// The limits are days, so a date with a time has them, and a time alone does not. None of them has month
+			// precision.
 			as := n.attrs["as"].Raw
 			timed := as == "datetime" || as == "time"
 			if raw, ok := n.attrs["step"]; ok {
@@ -95,7 +96,8 @@ func init() {
 	})
 }
 
-// dateLayout to zapis, którym strona i program wymieniają datę: ISO, przy precyzji miesiąca bez dnia.
+// dateLayout is the form in which the page and the program exchange a date: ISO, with month precision without the
+// day.
 func dateLayout(n *Node) string {
 	switch n.attrs["as"].Raw {
 	case "datetime":
@@ -122,7 +124,7 @@ func readDate(raw string, n *Node) (time.Time, bool) {
 	}
 	t, err := time.ParseInLocation(dateLayout(n), raw, time.Local)
 	if err != nil && n.attrs["as"].Raw != "" && len(raw) > 16 {
-		// Przeglądarka dopisuje sekundy, gdy wartość je miała; liczymy do minuty.
+		// The browser adds seconds when the value had them; we count to the minute.
 		t, err = time.ParseInLocation(dateLayout(n), raw[:len(dateLayout(n))], time.Local)
 	}
 	return t, err == nil
@@ -137,7 +139,7 @@ func bindDate(field any) *binding {
 		}
 		t, ok := readDate(raw, n)
 		if !ok {
-			return false, true // przeglądarka nie przyśle złej daty; cokolwiek innego wraca do stanu programu
+			return false, true // the browser will not send a bad date; anything else returns to the program's state
 		}
 		p.Value = t
 		return true, false
@@ -145,8 +147,8 @@ func bindDate(field any) *binding {
 	return &binding{ctl: &p.Control, ext: p, get: get, set: set}
 }
 
-// problemDate porównuje daty jako tekst ISO: przy precyzji miesiąca liczy się miesiąc granicy, a data z godziną
-// mieści się w granicy przez cały jej dzień.
+// problemDate compares dates as ISO text: with month precision the month of the limit counts, and a date with a time
+// fits within a limit for the whole of its day.
 func problemDate(rt *Runtime, n *Node, value string) string {
 	less := func(a, b string) bool {
 		size := min(len(a), len(b))
@@ -164,7 +166,7 @@ func problemDate(rt *Runtime, n *Node, value string) string {
 func inputDate(r *renderer, ct control) {
 	n := ct.n
 	note, tone := r.due(n, ct.value)
-	ct.unit = note != "" // napis terminu stoi za polem jak jednostka i czytnik czyta go razem z polem
+	ct.unit = note != "" // the deadline text stands after the field like a unit and a screen reader reads it with the field
 	typ, low, high := "date", r.text(n, "min"), r.text(n, "max")
 	switch {
 	case r.lit(n, "as") == "datetime":
@@ -182,7 +184,7 @@ func inputDate(r *renderer, ct control) {
 	}
 	step := ""
 	if minutes, _ := strconv.Atoi(r.lit(n, "step")); minutes > 0 {
-		step = strconv.Itoa(minutes * 60) // przeglądarka liczy w sekundach
+		step = strconv.Itoa(minutes * 60) // the browser counts in seconds
 	}
 	icon := "date"
 	if typ == "time" {
@@ -201,7 +203,7 @@ func inputDate(r *renderer, ct control) {
 	r.b.WriteString("\n")
 }
 
-// textDate: pole ze znacznikiem kalendarza (albo zegara) przy prawej krawędzi.
+// textDate: a field with a calendar (or clock) marker at the right edge.
 func textDate(t *texter, ct control, w int, c textCtx) block {
 	n, size, mark := ct.n, chars(9), t.g.date
 	switch n.attrs["as"].Raw {

@@ -1,13 +1,13 @@
-// Wybór zapisu: strona wysyła wpisany tekst, program odsyła listę; strzałki chodzą po niej, Enter wybiera.
+// Record lookup: the page sends the typed text, the program sends back a list; the arrows move over it, Enter chooses.
 (function () {
   "use strict";
   var sform = window.sform;
   if (!sform) return;
   var timers = {};
-  var typed = null; // {id, value}: co użytkownik wpisał, zanim przyszła odpowiedź
+  var typed = null; // {id, value}: what the user typed before the response came
 
   function boxOf(el) { return el && el.closest && el.closest("[data-sf-lookup]"); }
-  // W komórce tabeli zdarzenie należy do tabeli i niesie adres komórki.
+  // In a grid cell the event belongs to the grid and carries the address of the cell.
   function tell(box, arg) {
     var cell = box.getAttribute("data-sf-cell");
     if (cell) arg = "look-" + arg.replace(":", ":" + cell + ":");
@@ -37,11 +37,11 @@
     tell(box, "browse:" + (input.value === input.defaultValue ? "" : input.value));
   }
 
-  // Lista otwarta bez pisania pokazuje wszystko, a nie tylko zapis, który już stoi w polu.
+  // A list opened without typing shows everything, not only the record already in the field.
   function show(box, input) { tell(box, input.value === input.defaultValue ? "open:" : "find:" + input.value); }
 
-  // Użytkownik skończył pisać. Puste pole zdejmuje wybór; tekst, który wskazuje jeden zapis, wybiera go;
-  // w innym razie wraca to, co było wybrane. Decyduje program.
+  // The user has finished typing. An empty field clears the choice; a text that points to one record chooses it;
+  // otherwise what was chosen comes back. The program decides.
   function leave(input) {
     typed = null;
     var open = input.hasAttribute("data-sf-open");
@@ -82,12 +82,12 @@
       typed = null;
       tell(box, "close:");
     }
-  }, true); // przed rdzeniem: Enter i Esc przy otwartej liście należą do listy, nie do przycisków formularza
+  }, true); // before the core: Enter and Esc with an open list belong to the list, not to the form buttons
 
-  // mousedown, nie click: pole nie może wcześniej stracić fokusu i zamknąć listy.
+  // mousedown, not click: the field must not lose focus first and close the list.
   document.addEventListener("mousedown", function (e) {
     var arrow = e.target.closest && e.target.closest("[data-sf-lookup-arrow]");
-    // browse="dialog": przycisk „…” otwiera okno przeglądania z tym, co wpisano (ADR 0013 pkt 9).
+    // browse="dialog": the button "…" opens the browse window with what was typed (ADR 0013 point 9).
     var more = e.target.closest && e.target.closest("[data-sf-lookup-browse]");
     if (more) {
       e.preventDefault();
@@ -103,7 +103,7 @@
       else show(boxOf(arrow), input);
       return;
     }
-    if (e.target.closest && e.target.closest(".sf-lookup-list")) e.preventDefault(); // także pasek przewijania
+    if (e.target.closest && e.target.closest(".sf-lookup-list")) e.preventDefault(); // the scroll bar too
     var row = e.target.closest && e.target.closest("[data-sf-pick]");
     var box = row && boxOf(row);
     if (!box) return;
@@ -112,15 +112,15 @@
     tell(box, "pick:" + row.getAttribute("data-sf-pick"));
   });
 
-  // Dwuklik w pustym polu otwiera listę; w polu z tekstem zaznacza go, jak w każdym innym.
+  // A double click in an empty field opens the list; in a field with text it selects the text, as in any other.
   document.addEventListener("dblclick", function (e) {
     var box = boxOf(e.target);
     if (!box || !e.target.matches("input") || e.target.readOnly || e.target.value !== "" || e.target.hasAttribute("data-sf-open")) return;
     show(box, e.target);
   });
 
-  // Wyjście z pola. Gdy wiadomo, dokąd idzie kursor, wpis idzie do programu od razu, przed zdarzeniami
-  // następnego pola; bez celu może to być tylko podmiana pola, więc trzeba chwilę poczekać.
+  // Leaving the field. When it is known where the cursor goes, the entry goes to the program at once, before the events
+  // of the next field; without a target it may be only a replacement of the field, so we must wait a moment.
   document.addEventListener("focusout", function (e) {
     var box = boxOf(e.target);
     if (!box || e.target.readOnly || !e.target.matches("input")) return;
@@ -128,13 +128,13 @@
     var input = e.target;
     if (e.relatedTarget) { leave(input); return; }
     setTimeout(function () {
-      if (document.activeElement && document.activeElement.id === input.id) return; // podmiana pola, nie wyjście
+      if (document.activeElement && document.activeElement.id === input.id) return; // a replacement of the field, not leaving it
       var now = document.getElementById(input.id);
       if (now) leave(now);
     }, 150);
   });
 
-  // Tabela przycina to, co z niej wystaje, więc lista w komórce stoi względem okna, nie komórki.
+  // A grid clips what sticks out of it, so the list in a cell is positioned against the window, not the cell.
   function place() {
     document.querySelectorAll("[data-sf-cell] .sf-lookup-list").forEach(function (list) {
       var at = list.parentNode.querySelector("input").getBoundingClientRect();
@@ -148,10 +148,10 @@
   window.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
 
-  // Odpowiedź programu podmienia pole: to, co użytkownik dopisał w międzyczasie, wraca i idzie do szukania.
+  // The program response replaces the field: what the user typed in the meantime comes back and goes to the search.
   sform.hooks.applied.push(function () {
     place();
-    // Lista otwarta przy wybranym zapisie: program wskazał go, strona przewija do niego.
+    // A list opened with a chosen record: the program marked it, the page scrolls to it.
     document.querySelectorAll("[data-sf-lookup] input[data-sf-open]").forEach(function (input) {
       var box = boxOf(input), at = marked(box);
       if (at >= 0 && !input.hasAttribute("aria-activedescendant")) mark(box, at);

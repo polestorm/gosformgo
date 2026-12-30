@@ -55,7 +55,7 @@ func (c *liveClient) unfold(name, value string) eventResponse {
 
 var tabRe = regexp.MustCompile(`data-sf-vis="(\w+)"[^>]* type="radio"[^>]* checked`)
 
-// shownView zwraca otwartą zakładkę, stan grupy i kursor na stronie.
+// shownView returns the open tab, the group state and the cursor on the page.
 func shownView(page string) string {
 	tab, focus := "?", ""
 	if m := tabRe.FindStringSubmatch(page); m != nil {
@@ -87,7 +87,7 @@ func TestOpenedPartsStay(t *testing.T) {
 	}
 	c.unfold("Pages", "B")
 	c.unfold("Notes", "true")
-	expect("after a reload", "B open ") // focus z pliku nie odciąga od otwartej zakładki
+	expect("after a reload", "B open ") // focus from the file does not pull away from the open tab
 	c.unfold("Pages", "Nobody")
 	c.unfold("Notes", "maybe")
 	c.unfold("First", "true")
@@ -111,7 +111,7 @@ func TestOpenedPartsStay(t *testing.T) {
 	expect("when the open tab is hidden", "A open ")
 }
 
-// Pinezka przenosi widok do następnego otwarcia, ustawienia domyślne go zapominają.
+// The pin carries the view over to the next opening, the default settings forget it.
 // REQ: CTL-024
 func TestOpenedPartsArePinned(t *testing.T) {
 	p := newOpenProgram(t, FileSettings(t.TempDir()))
@@ -136,7 +136,7 @@ func TestOpenedPartsArePinned(t *testing.T) {
 	}
 }
 
-// Otwarcie zakładki nie jest zmianą danych: nie rusza procedur, wersji strony ani wiersza w edycji.
+// Opening a tab is not a data change: it does not touch procedures, the page version or the row in editing.
 // REQ: CTL-024
 func TestOpeningIsNotAChange(t *testing.T) {
 	p := newOpenProgram(t, nil)

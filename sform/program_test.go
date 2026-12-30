@@ -14,10 +14,10 @@ import (
 	"time"
 )
 
-// scripted to program bez struktury Go na potrzeby testów: słucha podanych zdarzeń i zapisuje wywołania.
+// scripted is a program without a Go struct for tests: it listens to the given events and records the calls.
 type scripted struct {
 	listens map[string][]Listen
-	mu      sync.Mutex // destroy przychodzi z osobnej gorutyny
+	mu      sync.Mutex // destroy comes from a separate goroutine
 	calls   []string
 	on      func(w *Window, element, event string, args Args) error
 }
@@ -47,7 +47,7 @@ const programForm = `<form name="Order">
   <button name="Save" caption="Zapisz" type="save"/>
 </form>`
 
-// startProgram dodaje formularze do aplikacji z programem p i otwiera pierwszy.
+// startProgram adds forms to an application with program p and opens the first one.
 func startProgram(t *testing.T, p Program, sources ...string) (*liveClient, *web) {
 	t.Helper()
 	app := NewApp("pl")
@@ -68,7 +68,8 @@ func startProgram(t *testing.T, p Program, sources ...string) (*liveClient, *web
 	return c, wb
 }
 
-// Program bez struktury Go słucha zdarzeń, czyta i zmienia stan okna po nazwie, a przypisanie nie woła change.
+// A program without a Go struct listens to events, reads and changes the window state by name, and an assignment does
+// not call change.
 // REQ: APP-011
 func TestProgramHandlesEventsAndState(t *testing.T) {
 	due := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
@@ -124,9 +125,9 @@ func TestProgramHandlesEventsAndState(t *testing.T) {
 	}
 }
 
-// Get i Set zgłaszają błędy ze stałym kodem; zapis właściwości podlega var, a wartość ma swój typ.
+// Get and Set report errors with a stable code; writing a property is subject to var, and a value has its type.
 // REQ: APP-011
-// Window.Set zaokrągla liczbę do miejsc pola od razu: Get w tym samym zdarzeniu daje to, co zobaczy użytkownik.
+// Window.Set rounds a number to the field's places at once: Get in the same event gives what the user will see.
 // REQ: CTL-077
 func TestProgramSetRoundsToTheFieldPlaces(t *testing.T) {
 	var got any
@@ -140,7 +141,7 @@ func TestProgramSetRoundsToTheFieldPlaces(t *testing.T) {
 		return err
 	}
 	c, _ := startProgram(t, p, `<form name="F"><number name="A" decimals="2"/><button name="Calc" caption="Licz"/></form>`)
-	c.send("change", "A", map[string]any{"A": "abc"}) // tekst, którego nie da się odczytać
+	c.send("change", "A", map[string]any{"A": "abc"}) // text that cannot be read
 	c.send("click", "Calc", nil)
 	if d, ok := got.(Decimal); !ok || d.String() != "3.33" {
 		t.Errorf("Get after Set = %v, want 3.33", got)
@@ -150,8 +151,8 @@ func TestProgramSetRoundsToTheFieldPlaces(t *testing.T) {
 	}
 }
 
-// Plik w programie bez struktury: Window.Get i Window.Set dają sform.Attachment, nil to brak pliku; podgląd
-// z from pokazuje plik wybrany przez użytkownika, więc program go nie ustawia. SVG pokazuje się jako obraz.
+// A file in a program without a struct: Window.Get and Window.Set give sform.Attachment, nil means no file; a preview
+// with from shows the file chosen by the user, so the program does not set it. SVG shows as an image.
 // REQ: CTL-078
 func TestProgramFileValues(t *testing.T) {
 	var got []any
@@ -212,10 +213,10 @@ func TestProgramStateErrors(t *testing.T) {
 	p := &scripted{listens: map[string][]Listen{"Order": {{"Calc", "click"}}}}
 	p.on = func(w *Window, _, _ string, _ Args) error {
 		_, e1 := w.Get("Nobody", "value")
-		e2 := w.Set("Paid", "enabled", false)  // poza var
-		e3 := w.Set("Qty", "value", "trzy")    // zły typ
-		e4 := w.Set("Customer", "colour", "x") // nie ma takiego atrybutu
-		_, e5 := w.Get("Calc", "value")        // przycisk nie ma wartości
+		e2 := w.Set("Paid", "enabled", false)  // outside var
+		e3 := w.Set("Qty", "value", "trzy")    // wrong type
+		e4 := w.Set("Customer", "colour", "x") // there is no such attribute
+		_, e5 := w.Get("Calc", "value")        // a button has no value
 		errs = []error{e1, e2, e3, e4, e5}
 		if err := w.Set("Qty", "value", nil); err != nil {
 			return err
@@ -241,7 +242,7 @@ func TestProgramStateErrors(t *testing.T) {
 	}
 }
 
-// Błąd z Handle pokazuje się użytkownikowi, a okno zostaje; błąd przy otwarciu zatrzymuje otwarcie.
+// An error from Handle is shown to the user, and the window stays; an error at opening stops the opening.
 // REQ: APP-011
 func TestProgramErrors(t *testing.T) {
 	p := &scripted{listens: map[string][]Listen{"Order": {{"Calc", "click"}, {"Save", "click"}}}}
@@ -258,7 +259,7 @@ func TestProgramErrors(t *testing.T) {
 	if got := c.send("click", "Save", nil); got.Error != "database is locked [slogic.db]" {
 		t.Errorf("any other error: %+v", got)
 	}
-	wb.open("/") // okno zostaje
+	wb.open("/") // the window stays
 
 	p2 := &scripted{listens: map[string][]Listen{"Order": {{"Order", "create"}}}}
 	p2.on = func(*Window, string, string, Args) error { return &UserError{Text: "Brak uprawnień"} }
@@ -274,7 +275,7 @@ func TestProgramErrors(t *testing.T) {
 	}
 }
 
-// Niezgodność programu z plikiem wychodzi przy dodaniu formularza (K3).
+// A mismatch between the program and the file comes out when the form is added (K3).
 // REQ: APP-011
 func TestProgramMismatch(t *testing.T) {
 	for name, c := range map[string]struct {
@@ -297,7 +298,7 @@ func TestProgramMismatch(t *testing.T) {
 			t.Errorf("%s: %v, want %q", name, err, c.want)
 		}
 	}
-	// Procedura z events="by-name", której program nie słucha, nie jest błędem: kliknięcie nic nie woła.
+	// A procedure with events="by-name" that the program does not listen to is not an error: the click calls nothing.
 	form, _ := Parse(strings.NewReader(`<form name="Order" events="by-name"><button name="Go" caption="Go"/></form>`))
 	if err := NewApp("pl").AddProgram(&scripted{}, form); err != nil {
 		t.Errorf("by-name: %v", err)
@@ -318,8 +319,8 @@ const (
 </form>`
 )
 
-// Okno w dwóch krokach: Create wykonuje create, program ustawia pola, ShowAndWait pokazuje je i oddaje wynik w jego
-// typie; show przychodzi dopiero przy pokazaniu.
+// A window in two steps: Create runs create, the program sets the fields, ShowAndWait shows it and gives back the
+// result in its type; show comes only when it is shown.
 // REQ: APP-012
 func TestProgramCreatesAndWaits(t *testing.T) {
 	type outcome struct {
@@ -401,7 +402,7 @@ func TestProgramCreatesAndWaits(t *testing.T) {
 		t.Error("the procedure should go on after the window closed")
 	}
 
-	// Przycisk z result daje tekst.
+	// A button with result gives text.
 	got = orders.send("click", "Choose", nil)
 	pick, _, _ = wb.open(resolve(ordersPath, got.Go))
 	pick.send("click", "No", nil)
@@ -411,7 +412,7 @@ func TestProgramCreatesAndWaits(t *testing.T) {
 	orders, _, _ = wb.open(ordersPath)
 	orders.send("sync", "", nil)
 
-	// Okno, które znika bez decyzji użytkownika, daje błąd, a nie pusty wynik.
+	// A window that disappears without the user's decision gives an error, not an empty result.
 	got = orders.send("click", "Choose", nil)
 	wb.app.CloseOwner("")
 	var e *Error
@@ -419,7 +420,7 @@ func TestProgramCreatesAndWaits(t *testing.T) {
 		t.Errorf("a window that disappeared: %#v, %v", o.v, o.err)
 	}
 
-	// Show bez czekania; Validate jak przed zapisem.
+	// Show without waiting; Validate as before saving.
 	orders, ordersPath = startPage(t, wb, "/Orders/")
 	if got := orders.send("click", "Browse", nil); !strings.HasPrefix(resolve(ordersPath, got.Go), "/Pick/") {
 		t.Errorf("Show should lead to the window: %+v", got)
@@ -434,14 +435,14 @@ func TestProgramCreatesAndWaits(t *testing.T) {
 	}
 }
 
-// startPage otwiera nowy egzemplarz formularza i zwraca klienta i adres.
+// startPage opens a new instance of a form and returns the client and the address.
 func startPage(t *testing.T, wb *web, path string) (*liveClient, string) {
 	t.Helper()
 	c, p, _ := wb.open(path)
 	return c, p
 }
 
-// shop to program testowy z siatką: trzyma zapisy u siebie i oddaje je stronami, jak zapytanie do bazy.
+// shop is a test program with a grid: it keeps the records itself and gives them back in pages, like a database query.
 type shop struct {
 	scripted
 	records map[string]map[string]any
@@ -493,8 +494,8 @@ const shopForm = `<form name="Shop">
   </grid>
 </form>`
 
-// Siatka programu bez struktury: strony od programu, zdarzenia wiersza z kluczem i wartościami, nowy wiersz
-// z kluczem od programu, zapis, odmowa usunięcia, SetCell i Refresh.
+// A grid of a program without a struct: pages from the program, row events with the key and values, a new row
+// with a key from the program, saving, a refused deletion, SetCell and Refresh.
 // REQ: APP-013
 func TestProgramGrid(t *testing.T) {
 	price := func(s string) Decimal { d, _ := ParseDecimal(s); return d }
@@ -545,7 +546,7 @@ func TestProgramGrid(t *testing.T) {
 		t.Errorf("sorted by the program:\n%s", page)
 	}
 
-	// Zmiana komórki: program dostaje klucz i wartości wiersza, a SetCell liczy wartość.
+	// A cell change: the program gets the key and the values of the row, and SetCell computes a value.
 	c.tell("Items", "edit:1")
 	c.send("change", "Items.1.Price", map[string]any{"Items": 1, "Items.1.Price": "450"})
 	if !slices.Contains(s.calls, "Items change map[row:FV/3 values:map[Name:Beton Price:450 Qty:2 Value:600]]") {
@@ -559,7 +560,7 @@ func TestProgramGrid(t *testing.T) {
 		t.Errorf("post should hand over the row: %v", v)
 	}
 
-	// Usunięcia odmawia program: wiersz zostaje, użytkownik widzi powód.
+	// The program refuses the deletion: the row stays, the user sees the reason.
 	if got := c.tell("Items", "delete:1"); got.Error != "Pozycja jest na fakturze" {
 		t.Errorf("a refused delete: %+v", got)
 	}
@@ -571,7 +572,7 @@ func TestProgramGrid(t *testing.T) {
 		t.Error("an accepted delete should remove the row")
 	}
 
-	// Nowy wiersz dostaje klucz i wartości od programu; błąd przy zapisie zostawia go w edycji.
+	// A new row gets the key and values from the program; an error at saving leaves it in editing.
 	c.tell("Items", "insert:")
 	row := strconv.Itoa(len(regexp.MustCompile(`data-sf-row="\d+"`).FindAllString(gridHTML(c.page(), "Items"), -1)) - 1)
 	c.send("change", "Items."+row+".Name", map[string]any{"Items": row, "Items." + row + ".Name": "Zła"})
@@ -584,7 +585,7 @@ func TestProgramGrid(t *testing.T) {
 		t.Errorf("the new row should be posted under the program's key: %v", s.records)
 	}
 
-	// Refresh pobiera stronę od nowa.
+	// Refresh fetches the page anew.
 	n := len(s.queries)
 	c.send("change", "Search", map[string]any{"Search": "x"})
 	if len(s.queries) == n {
@@ -592,7 +593,7 @@ func TestProgramGrid(t *testing.T) {
 	}
 }
 
-// crm to program testowy z wyborem zapisu, klamrami i listą.
+// crm is a test program with a record picker, braces and a list.
 type crm struct {
 	shop
 	finds []string
@@ -635,8 +636,8 @@ const crmForm = `<form name="Crm">
   </grid>
 </form>`
 
-// Wybór zapisu u programu bez struktury: finder po source, po nazwie kolumny bez source, wartość pola jako Row;
-// klamry i listy od programu.
+// Record picker in a program without a struct: the finder by source, by the column name without source, the field
+// value as a Row; braces and lists from the program.
 // REQ: APP-014
 func TestProgramLookupsValuesItems(t *testing.T) {
 	s := &crm{}
@@ -677,7 +678,7 @@ func TestProgramLookupsValuesItems(t *testing.T) {
 	}
 }
 
-// UserError z elementem staje przy polu albo komórce; zdarzenie destroy przychodzi, gdy okno znika.
+// A UserError with an element stands at the field or the cell; the destroy event comes when the window disappears.
 // REQ: APP-015
 func TestProgramFieldMessagesAndDestroy(t *testing.T) {
 	destroyed := make(chan string, 8)
@@ -713,7 +714,7 @@ func TestProgramFieldMessagesAndDestroy(t *testing.T) {
 		t.Fatal("no destroy event")
 	}
 
-	// Komórka siatki: zapis z błędem przy komórce zostaje w edycji, bez komunikatu okna.
+	// A grid cell: a record with an error at the cell stays in editing, without a window message.
 	s := &shop{records: map[string]map[string]any{"FV/1": {"Name": "Cegła", "Qty": int64(1), "Price": NewDecimal(1, 0), "Value": NewDecimal(1, 0)}}}
 	s.listens = map[string][]Listen{"Shop": {{"Items", "post"}}}
 	s.on = func(*Window, string, string, Args) error {
@@ -730,8 +731,8 @@ func TestProgramFieldMessagesAndDestroy(t *testing.T) {
 	}
 }
 
-// Tekst i znaczenie komórki paska stanu zmienione przez Window.Set widać w oknie, a Get oddaje to, co pasek
-// pokazuje (zgłoszenie SLOGIC, 2026-12-23: napis niemodalny w slogic przez pasek stanu).
+// The text and meaning of a status bar cell changed by Window.Set are visible in the window, and Get gives back what
+// the bar shows (SLOGIC report, 2026-12-23: a non-modal message in slogic through the status bar).
 // REQ: CTL-047
 func TestProgramSetsStatusCell(t *testing.T) {
 	const form = `<form name="Cards">

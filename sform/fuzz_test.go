@@ -20,10 +20,11 @@ import (
 	"time"
 )
 
-// Wrogie wejście (SAFE-003): plik formularza i zdarzenia ze strony. Każdy sprawdzian jest wspólny dla fuzzera i dla testu
-// losowego; pusty napis znaczy, że wszystko się zgadza.
+// Hostile input (SAFE-003): a form file and events from the page. Each check is shared by the fuzzer and the random
+// test; an empty text means everything matches.
 
-// seedForms to formularze, od których zaczynają fuzzery: przykłady z galerii (pokazują każdy element) i z testów.
+// seedForms are the forms the fuzzers start from: examples from the gallery (they show every element) and from the
+// tests.
 func seedForms(t testing.TB) []string {
 	out := []string{previewXML, liveForm}
 	files, _ := filepath.Glob("../cmd/sformdemo/gallery/*.sform.xml")
@@ -51,7 +52,8 @@ var (
 	badTags = map[string]bool{"script": true, "iframe": true, "embed": true, "base": true, "meta": true, "link": true, "style": true, "form": false}
 )
 
-// checkHTML: znaczniki są domknięte po kolei, poza nimi nie ma znaku „<”, a w nich niczego, co wykonuje skrypt.
+// checkHTML: tags are closed in order, outside them there is no "<" character, and inside them nothing that runs a
+// script.
 func checkHTML(page string) string {
 	var open []string
 	at := 0
@@ -70,7 +72,7 @@ func checkHTML(page string) string {
 		switch {
 		case m[3] > m[2]:
 			if len(open) > 0 && voidTags[tag] && open[len(open)-1] != tag {
-				continue // </path> po znaczniku domkniętym w sobie
+				continue // </path> after a self-closed tag
 			}
 			if len(open) == 0 || open[len(open)-1] != tag {
 				return fmt.Sprintf("</%s> closes %v: %.200q", tag, open, page[max(0, m[0]-120):m[1]])
@@ -89,8 +91,8 @@ func checkHTML(page string) string {
 	return ""
 }
 
-// checkForm: plik albo ma błędy z kodem i wierszem, albo daje powtarzalny HTML i szkielet programu, który się kompiluje
-// co do składni.
+// checkForm: a file either has errors with a code and a line, or gives repeatable HTML and a program skeleton that
+// compiles as to syntax.
 func checkForm(xml string) (form *Form, problem string) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -129,14 +131,14 @@ func checkForm(xml string) (form *Form, problem string) {
 	return form, ""
 }
 
-// frames to kilka miejsc w bibliotece, przez które przeszła panika.
+// frames are a few places in the library a panic went through.
 func frames() string {
 	found := regexp.MustCompile(`/sform/[a-z_]+\.go:\d+`).FindAllString(string(debug.Stack()), -1)
 	found = slices.DeleteFunc(found, func(at string) bool { return strings.Contains(at, "fuzz_test") })
 	return strings.Join(found[:min(len(found), 5)], " ")
 }
 
-// session to strona otwarta w przeglądarce, tyle że bez sieci.
+// session is a page open in a browser, only without a network.
 type session struct {
 	rt *Runtime
 }
@@ -160,7 +162,7 @@ func (s *session) request(method, path, kind string, body []byte) *httptest.Resp
 	return w
 }
 
-// page wczytuje stronę. Sprawdza tylko treść formularza, bo obudowa strony sama niesie skrypt.
+// page loads a page. It checks only the content of the form, because the page wrapper carries a script itself.
 func (s *session) page() string {
 	if w := s.request("GET", "/", "", nil); w.Code != 200 {
 		return fmt.Sprintf("the page: %d %s", w.Code, w.Body)
@@ -168,11 +170,11 @@ func (s *session) page() string {
 	return checkHTML(s.rt.snap.html)
 }
 
-// step wykonuje jeden wiersz scenariusza: znak rodzaju, znak wybierający element, reszta to treść. Wiersz od „{” idzie
-// jako całe zdarzenie, tak jak jest.
+// step performs one line of a scenario: a kind character, a character choosing the element, the rest is the
+// content. A line starting with "{" goes as a whole event, as it is.
 //
-//	c wartość   t pisanie   v zaznaczenie   n liczba   b kliknięcie   e zdarzenie elementu   o otwarcie   w widok
-//	s synchronizacja   f plik   g strona od nowa   d pobranie pliku   p pisownia
+//	c value   t typing   v selection   n number   b click   e element event   o opening   w view
+//	s synchronisation   f file   g page anew   d file download   p spelling
 func (s *session) step(line string) string {
 	rt := s.rt
 	if line == "" {
@@ -196,7 +198,7 @@ func (s *session) step(line string) string {
 		}
 		values := map[string]any{}
 		if cell, text, ok := strings.Cut(rest, "="); ok && strings.HasPrefix(cell, ".") {
-			key, rest = key+cell, text // komórka tabeli: „.0.Count=12”
+			key, rest = key+cell, text // grid cell: ".0.Count=12"
 		}
 		event := map[string]string{"kind": "change", "name": key}
 		switch line[0] {
@@ -210,7 +212,7 @@ func (s *session) step(line string) string {
 			values[key] = len(rest) - 1
 		case 'b':
 			event["kind"] = "click"
-		case 'h': // zdarzenie wspólne (ADR 0045): wejście, wyjście albo najechanie
+		case 'h': // shared event (ADR 0045): enter, exit or hover
 			event["kind"] = []string{"enter", "exit", "hover"}[len(rest)%3]
 		case 'e', 'o':
 			event["kind"], event["arg"] = map[byte]string{'e': "element", 'o': "open"}[line[0]], rest
@@ -218,9 +220,9 @@ func (s *session) step(line string) string {
 			event["kind"], event["name"] = "view", rest
 		case 's':
 			event["kind"] = "sync"
-		case 'y': // kopia jako tekst; treść to szerokość ze strony
+		case 'y': // copy as text; the content is the width from the page
 			event["kind"], event["arg"] = "copy", rest
-		case 'p': // pisownia: pierwszy znak treści "-" znaczy cały formularz
+		case 'p': // spelling: the first character of the content "-" means the whole form
 			event["kind"], event["arg"] = "spelling", strings.TrimPrefix(rest, "-")
 			if strings.HasPrefix(rest, "-") {
 				event["name"] = ""
@@ -243,20 +245,20 @@ func (s *session) step(line string) string {
 
 	before, locked, version := rt.take(nil), map[string]bool{}, rt.version
 	for _, n := range rt.form.order {
-		// Podpis gaśnie przy zmianie tego, co obejmuje, a nie od własnego zdarzenia.
+		// The signature goes out on a change of what it covers, not from its own event.
 		if rt.snap != nil && !rt.snap.editable[n.Key] && !rt.snap.clickable[n.Key] && n.Kind != "signature" {
 			locked[n.Key] = true
 		}
 	}
 	w := s.request("POST", "/event", kind, body)
 	if line[0] == '{' && w.Code == 400 || line[0] == 'f' && (w.Code == 400 || w.Code == 413) {
-		return "" // nie JSON albo nazwa pliku, której nie da się przysłać
+		return "" // not JSON, or a file name that cannot be sent
 	}
 	var resp eventResponse
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &resp) != nil {
 		return fmt.Sprintf("the event: %d %s", w.Code, w.Body)
 	}
-	if resp.Error != "" { // procedury podglądu nie zawodzą, więc to panika biblioteki
+	if resp.Error != "" { // the preview procedures do not fail, so this is a panic of the library
 		return "panic: " + resp.Error
 	}
 	for i, l := range strings.Split(resp.Text, "\n") {
@@ -274,15 +276,15 @@ func (s *session) step(line string) string {
 			return n.Key + ": " + msg
 		}
 	}
-	// Zakładkę i grupę przełącza strona sama, a program tylko to zapamiętuje (ADR 0023): wtedy wersja stoi, a strona
-	// różni się od ostatnio wysłanej tylko tym, co już pokazała.
+	// A tab and a group are switched by the page itself, and the program only remembers it (ADR 0023): then the version
+	// stands still, and the page differs from the one last sent only by what it has already shown.
 	if now := rt.render(); rt.snap != nil && rt.version != version && now.html != rt.snap.html {
 		return "the page shows something else than the state of the form"
 	}
 	return ""
 }
 
-// play wykonuje scenariusz na świeżym formularzu.
+// play performs a scenario on a fresh form.
 func play(form *Form, script string) (msg string) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -314,7 +316,7 @@ func FuzzForm(f *testing.F) {
 		f.Add(xml)
 	}
 	f.Fuzz(func(t *testing.T, xml string) {
-		// Podglądu tu nie ma: każdy nowy zestaw nazw to nowy typ reflect, a tych Go nigdy nie zwalnia.
+		// There is no preview here: each new set of names is a new reflect type, and Go never frees those.
 		if _, msg := checkForm(xml); msg != "" {
 			t.Error(msg)
 		}
@@ -340,7 +342,8 @@ func FuzzEvent(f *testing.F) {
 	})
 }
 
-// Słowa, z których powstają wartości i zdarzenia: polecenia elementów, pola i wartości przykładów oraz wpisy graniczne.
+// Words from which values and events are made: element commands, fields and values of the examples, and boundary
+// entries.
 var eventVerbs = []string{"sort", "page", "open", "action", "edit", "post", "cancel", "insert", "delete", "width", "hide", "show", "move", "shift", "filter", "nofilter",
 	"month", "day", "dayopen", "select", "toggle", "find", "leave", "pick", "remove", "clear", "look-find", "look-open", "look-leave", "look-pick", "look-clear"}
 var eventWords = []string{"", "0", "1", "2", "-1", "3", "99999999999999999999", "1e9", "0,5", "12 345,60", "-0", "2026-12-16", "9999-12-31", "0001-01-01", "2026-02-30", "2026-12-16T10:30", "25:61",
@@ -350,7 +353,7 @@ func pick[T any](r *rand.Rand, from []T) T { return from[r.IntN(len(from))] }
 
 var quotedValue = regexp.MustCompile(`"([^"\n]{1,60})"`)
 
-// randomScript układa zdarzenia, które mają szansę trafić: nazwy i wartości bierze ze strony formularza.
+// randomScript arranges events that have a chance to hit: it takes names and values from the form's page.
 func randomScript(r *rand.Rand, form *Form, steps int) string {
 	words := slices.Clone(eventWords)
 	for _, n := range form.order {
@@ -407,19 +410,19 @@ func randomScript(r *rand.Rand, form *Form, steps int) string {
 	return strings.Join(lines, "\n")
 }
 
-// randomForm układa formularz ze słownika: elementy tam, gdzie wolno im stać, z atrybutami właściwego rodzaju.
+// randomForm builds a form from the vocabulary: elements where they may stand, with attributes of the right kind.
 func randomForm(r *rand.Rand) string {
 	var out strings.Builder
 	esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", `"`, "&quot;", "\x00", "", " ", " ")
 	names, kinds := 0, slices.Sorted(maps.Keys(vocabulary))
-	name := func() string { // czasem powtórzona albo wspólna
+	name := func() string { // sometimes repeated or shared
 		names++
 		if r.IntN(12) == 0 {
 			names--
 		}
 		return "N" + strconv.Itoa(names)
 	}
-	var known []string // nazwy kontrolek, do których można się odwołać
+	var known []string // names of controls that can be referred to
 	var element func(kind string, depth int)
 	element = func(kind string, depth int) {
 		spec := vocabulary[kind]
@@ -481,7 +484,7 @@ func randomForm(r *rand.Rand) string {
 	return out.String()
 }
 
-// TestRandomForms: losowe formularze ze słownika i losowe zdarzenia na tych, które przeszły sprawdzenie.
+// TestRandomForms: random forms from the vocabulary and random events on those that passed the check.
 // REQ: SAFE-003
 func TestRandomForms(t *testing.T) {
 	r := rand.New(rand.NewPCG(5, 6))
@@ -527,7 +530,7 @@ func TestRandomEvents(t *testing.T) {
 	}
 }
 
-// Za duży plik ma swój kod błędu i nie zajmuje programu na długo.
+// A file that is too large has its own error code and does not keep the program busy for long.
 // REQ: SAFE-003
 func TestFormLimits(t *testing.T) {
 	deep := strings.Repeat("<group>", maxFormDepth)

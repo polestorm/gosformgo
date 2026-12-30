@@ -27,7 +27,7 @@ func (f *treeTarget) UnitOpen(row int)   { f.opened = append(f.opened, row) }
 
 var treeNameRe = regexp.MustCompile(`aria-level="(\d)"[^>]*><td><div class="sf-tree-cell">(?:<span class="sf-indent"></span>)*<span class="sf-twist" aria-hidden="true"></span>([^<]*)</div></td>`)
 
-// shownTree oddaje widoczne węzły drzewa w kolejności, jako poziom i nazwę.
+// shownTree returns the visible nodes of the tree in order, as level and name.
 func shownTree(page, name string) string {
 	var out []string
 	for _, m := range treeNameRe.FindAllStringSubmatch(gridHTML(strings.ReplaceAll(page, `data-sf-tree="`, `data-sf-grid="`), name), -1) {
@@ -50,7 +50,7 @@ func newTree(t *testing.T) (*liveClient, *treeTarget) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Kolejność listy nie musi być kolejnością drzewa: dziecko może stać przed rodzicem.
+	// The order of the list need not be the order of the tree: a child may stand before its parent.
 	rows := []unitRow{{"Lab", 3, 2, 4}, {"Firma", 1, 0, 50}, {"Jakość", 2, 1, 9}, {"Audyt", 4, 2, 2}, {"Zarząd <1>", 5, 1, 3}}
 	target.Units.Rows, target.Plain.Rows = slices.Clone(rows), slices.Clone(rows)
 	srv := httptest.NewServer(rt.Handler())
@@ -77,12 +77,12 @@ func TestTreeShowsAndFolds(t *testing.T) {
 	if got := shownTree(c.get("/"), "Units"); got != "1Firma 2Jakość 2Zarząd &lt;1&gt;" {
 		t.Errorf("after folding: %s", got)
 	}
-	// Stan zwinięcia należy do zapisu, nie do numeru wiersza.
+	// The collapsed state belongs to the record, not to the row number.
 	target.Units.Rows = append([]unitRow{{"Nowa", 6, 0, 0}}, target.Units.Rows...)
 	if got := shownTree(c.get("/"), "Units"); got != "1Nowa 1Firma 2Jakość 2Zarząd &lt;1&gt;" {
 		t.Errorf("after replacing the rows: %s", got)
 	}
-	target.Units.Select(1) // Lab, schowany pod zwiniętą Jakością
+	target.Units.Select(1) // Lab, hidden under the collapsed Jakość
 	if got := shownTree(c.get("/"), "Units"); !strings.Contains(got, "3Lab") || target.Units.Current().Name != "Lab" {
 		t.Errorf("Select should open the way to the record: %s", got)
 	}
@@ -124,7 +124,7 @@ func TestTreeEvents(t *testing.T) {
 // REQ: CTL-017
 func TestTreeBrokenData(t *testing.T) {
 	c, target := newTree(t)
-	// Brak rodzica, rodzic wskazujący na siebie, pętla i powtórzony klucz: żaden zapis nie ginie ani nie zawiesza.
+	// Missing parent, a parent pointing at itself, a loop and a repeated key: no record is lost or hangs.
 	target.Units.Rows = []unitRow{{"Sierota", 1, 99, 0}, {"Sam", 2, 2, 0}, {"A", 3, 4, 0}, {"B", 4, 3, 0}, {"Pod B", 5, 4, 0}, {"Drugi", 1, 0, 0}, {"Dziecko", 7, 1, 0}}
 	if got := shownTree(c.get("/"), "Units"); got != "1Sierota 2Dziecko 1Sam 1A 2B 3Pod B 1Drugi" {
 		t.Errorf("tree: %s", got)
@@ -164,7 +164,7 @@ func TestTreeContract(t *testing.T) {
 	}
 }
 
-// fileTreeTarget: drzewo, którego węzły wymienia plik; program ma tylko pole i procedurę.
+// fileTreeTarget: a tree whose nodes the file lists; the program has only the field and the procedure.
 type fileTreeTarget struct {
 	Sections Tree[TreeNode]
 	chosen   []string
@@ -186,7 +186,8 @@ const fileTreeForm = `<form name="SettingsForm">
     <node value="Print" caption="Wydruk"/>
   </tree></form>`
 
-// Węzły z pliku: kolejność pliku, zwinięcie przy węźle, procedura z numerem zapisu, a bez programu ten sam obraz.
+// Nodes from the file: the file's order, collapsing at the node, the procedure with the record number, and without
+// a program the same picture.
 // REQ: CTL-043
 func TestTreeNodesFromFile(t *testing.T) {
 	form, err := Parse(strings.NewReader(fileTreeForm))
@@ -216,7 +217,7 @@ func TestTreeNodesFromFile(t *testing.T) {
 	if !slices.Equal(target.chosen, []string{"Csv"}) || target.Sections.Current().Value != "Csv" {
 		t.Errorf("chosen %v", target.chosen)
 	}
-	// Plik bez programu i odbiorca tekstowy pokazują te same węzły.
+	// The file without a program and the text renderer show the same nodes.
 	var page strings.Builder
 	if err := form.HTML(&page, nil); err != nil {
 		t.Fatal(err)
@@ -228,7 +229,7 @@ func TestTreeNodesFromFile(t *testing.T) {
 	if err := form.Text(&text, nil, TextOptions{Width: 40}); err != nil || !strings.Contains(text.String(), "Wydruk") || strings.Contains(text.String(), "Import") {
 		t.Errorf("text: %v\n%s", err, text.String())
 	}
-	// Szkielet: pole Tree[TreeNode] i żadnej struktury wiersza.
+	// Skeleton: the field Tree[TreeNode] and no row struct.
 	skeleton, err := form.Contract.Skeleton("x")
 	if err != nil || !strings.Contains(skeleton, "Sections sform.Tree[sform.TreeNode]") || strings.Contains(skeleton, "Row struct") {
 		t.Errorf("skeleton: %v\n%s", err, skeleton)

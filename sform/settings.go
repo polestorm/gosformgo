@@ -29,7 +29,7 @@ func FileSettings(dir string) Settings { return fileSettings(dir) }
 
 type fileSettings string
 
-// Klucz właściciela bywa dowolnym tekstem (adres e-mail, numer), więc nazwą katalogu jest jego skrót.
+// The owner's key may be any text (e-mail address, number), so the directory name is its hash.
 func (d fileSettings) path(owner, form string) string {
 	sum := sha256.Sum256([]byte(owner))
 	return filepath.Join(string(d), hex.EncodeToString(sum[:16]), form+".json")
@@ -54,7 +54,7 @@ func (d fileSettings) Save(owner, form string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	// Zapis przez plik tymczasowy: przerwany zapis nie zostawia połowy ustawień.
+	// Writing through a temporary file: an interrupted write does not leave half of the settings.
 	tmp, err := os.CreateTemp(filepath.Dir(path), form+".*.tmp")
 	if err != nil {
 		return err
@@ -72,16 +72,16 @@ func (d fileSettings) Save(owner, form string, data []byte) error {
 	return err
 }
 
-// storedSettings to zapis ustawień jednego formularza dla jednego właściciela. Układ (layout) jest
-// zapamiętywany zawsze, stan widoku (view) tylko przy włączonej pinezce.
+// storedSettings is the record of the settings of one form for one owner. The layout is always remembered, the
+// view state only with the pin turned on.
 type storedSettings struct {
 	Pin      bool                       `json:"pin,omitempty"`
 	Layout   map[string]json.RawMessage `json:"layout,omitempty"`
 	View     map[string]json.RawMessage `json:"view,omitempty"`
-	Spelling map[string]bool            `json:"spelling,omitempty"` // wybór użytkownika, zawsze (spelling.go)
+	Spelling map[string]bool            `json:"spelling,omitempty"` // the user's choice, always (spelling.go)
 }
 
-// remembers mówi, czy jest co zapamiętać: ustawienia elementów albo wybór sprawdzania pisowni.
+// remembers reports whether there is something to remember: settings of elements or the spell-checking choice.
 func (rt *Runtime) remembers() bool {
 	return rt.settable() || rt.settingsStore() != nil && spellingSwitch(rt.form)
 }
@@ -93,8 +93,8 @@ func (rt *Runtime) settingsStore() Settings {
 	return rt.app.Settings
 }
 
-// settable mówi, czy formularz ma pinezkę i ustawienia domyślne: jest magazyn, formularz z nich nie
-// zrezygnował i jest w nim element, w którym użytkownik ma co ustawić.
+// settable reports whether the form has the pin and default settings: there is a store, the form has not opted out
+// of them and it has an element in which the user has something to set.
 func (rt *Runtime) settable() bool {
 	if rt.settingsStore() == nil || rt.form.Root.attrs["pin"].Raw == "false" {
 		return false
@@ -121,7 +121,7 @@ func (rt *Runtime) settingsOwner() string {
 
 func (rt *Runtime) formName() string { return rt.form.Root.attrs["name"].Raw }
 
-// loadSettings przywraca ustawienia użytkownika po utworzeniu egzemplarza.
+// loadSettings restores the user's settings after the instance is created.
 func (rt *Runtime) loadSettings() {
 	if !rt.remembers() {
 		return
@@ -150,7 +150,7 @@ func (rt *Runtime) loadSettings() {
 	}
 }
 
-// saveSettings zapisuje ustawienia, jeśli zdarzenie je zmieniło.
+// saveSettings saves the settings if the event changed them.
 func (rt *Runtime) saveSettings() {
 	if !rt.remembers() {
 		return
@@ -184,8 +184,8 @@ func (rt *Runtime) saveSettings() {
 	}
 }
 
-// viewEvent obsługuje przyciski nagłówka formularza: pinezkę i ustawienia domyślne. Strona po nich
-// rysuje się od nowa, bo przyciski nagłówka nie należą do treści formularza.
+// viewEvent handles the form's header buttons: the pin and the default settings. After them the page is drawn
+// anew, because the header buttons do not belong to the form's content.
 func (rt *Runtime) viewEvent(name string) {
 	if !rt.settable() {
 		return

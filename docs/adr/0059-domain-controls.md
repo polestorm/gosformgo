@@ -1,61 +1,63 @@
-# 0059. Kontrolki dziedzinowe: granica w rdzeniu, moduły później
+# 0059. Domain controls: a boundary in the core, modules later
 
-Data: 2026-12-21. Stan: przyjęte [U] (Michał, 2026-12-21).
+Date: 2026-12-21. State: accepted [U] (Michał, 2026-12-21).
 
-## Kontekst
+## Context
 
-Kontrolki QMS (ADR 0056) miały być ogólne, ale część z nich należy do jednej dziedziny. Z listy QMS ogólne okazały się
-termin `duedays`, `<links>`, `<lifecycle>`, `<diff>`, `<tiles>`, `<comments>` i `<wizard>`; dziedzinowe są
-`<measurements>` (pomiar z tolerancją) i `<causes>` (5 × dlaczego, czyli analiza przyczyn, ang. root cause analysis).
-Nazwy elementów dziedzinowych brzmią tak samo ogólnie jak `<group>` czy `<row>`, a słownik podstawowy rósłby
-o rozwiązania z wąskich dziedzin.
+The QMS controls (ADR 0056) were meant to be general, but some of them belong to a single domain. From the QMS list,
+the general ones turned out to be the due date `duedays`, `<links>`, `<lifecycle>`, `<diff>`, `<tiles>`, `<comments>`
+and `<wizard>`; the domain ones are `<measurements>` (a measurement with tolerance) and `<causes>` (5 × why, i.e.
+cause analysis, root cause analysis). The names of domain elements sound as general as `<group>` or `<row>`, and the
+basic vocabulary would grow with solutions from narrow domains.
 
-Rozważone:
+Considered:
 
-- **wspólny znacznik z typem w atrybucie** (`<control family="QMS" type="RCA">`): odrzucone; łamie ustalenie
-  „element to rodzaj kontrolki, atrybut to opcja” (ADR 0002–0006), schemat nie powie, które atrybuty pasują do typu,
-  a w programie i tak każdy typ ma własny typ wartości;
-- **makra składane z mniejszych części w pliku**: odrzucone; to logika w pliku formularza (parametry, podstawienia),
-  której format nie dopuszcza;
-- **przestrzenie nazw XML** (`<qms:whys xmlns:qms="…">`): właściwy zapis w pliku, ale sam prefiks niczego nie
-  oddziela, dopóki ten sam pakiet rysuje elementy podstawowe i dziedzinowe. Sens ma dopiero z osobnym modułem, który
-  dostarcza elementy przestrzeni przez publiczne API rozszerzeń. Sprawdzone: `encoding/xml` rozwiązuje prefiksy
-  (sform już przenosi adres przestrzeni do nazwy elementu), ale nie zgłasza prefiksu niezadeklarowanego, co trzeba
-  by sprawdzać samemu; goxsdgo sprawdza schematy z wieloma przestrzeniami, goxpathgo i goxpath3go obsługują je
-  przez mapę prefiksów.
+- **a shared tag with the type in an attribute** (`<control family="QMS" type="RCA">`): rejected; it breaks the agreed
+  decision "an element is a kind of control, an attribute is an option" (ADR 0002–0006), the schema will not say
+  which attributes fit the type, and in the program each type has its own value type anyway;
+- **macros assembled from smaller parts in the file**: rejected; that is logic in the form file (parameters,
+  substitutions), which the format does not allow;
+- **XML namespaces** (`<qms:whys xmlns:qms="…">`): the right notation in the file, but the prefix alone separates
+  nothing as long as the same package draws the basic and the domain elements. It makes sense only with a separate
+  module that provides the namespace's elements through a public extension API. Checked: `encoding/xml` resolves
+  prefixes (sform already carries the namespace address into the element name), but does not report an undeclared
+  prefix, which would have to be checked ourselves; goxsdgo checks schemas with many namespaces, goxpathgo and
+  goxpath3go support them through a prefix map.
 
-Zachowanie kontrolki (np. w `<causes>`: po n-tej odpowiedzi pojawia się pytanie n+1) jest opisane w Go, na serwerze:
-zaczep `accept` przyjmuje wartości, `render` rysuje stan, rdzeń wysyła podmianę, a strona tylko wstawia HTML. XSD
-opisuje, co wolno napisać, a wymagania (`requirements/`) prozą, co kontrolka robi; dla innej implementacji formatu
-kontraktem są schemat i wymagania.
+The control's behaviour (e.g. in `<causes>`: after the n-th answer the question n+1 appears) is described in Go, on
+the server: the `accept` hook takes the values, `render` draws the state, the core sends the replacement, and the page
+only inserts the HTML. XSD describes what may be written, and the requirements (`requirements/`) describe in prose
+what the control does; for another implementation of the format the contract is the schema and the requirements.
 
-## Decyzja
+## Decision
 
-1. **[U] Na razie bez modułów, API rozszerzeń i przestrzeni nazw.** Dwie kontrolki dziedzinowe tego nie uzasadniają:
-   publiczne API zamroziłoby część rdzenia, a przestrzenie nazw dotknęłyby STUDIO, SLOGIC i schematu. Nazwy zostają
-   (`<causes>`, `<measurements>`), pliki formularzy bez `xmlns`.
-2. **[U] Granica jest zapisana i pilnowana.** Kontrolka dziedzinowa ma w rejestrze pole `domain` (dziś `"qms"`),
-   rejestruje się we własnym pliku `<nazwa>.go` i ma własny CSS. `TestDomainBoundary` (przez `go/types`) sprawdza, że:
-   - żaden plik rdzenia nie korzysta z deklaracji kontrolek dziedzinowych;
-   - kontrolka dziedzinowa sięga do rdzenia tylko po to, co wymienia `sform/testdata/domain-api.txt`.
-3. **Spis `domain-api.txt` to inwentarz, nie projekt API.** Pierwszy zapis (105 pozycji) pokazuje, jak głęboko dwie
-   kontrolki sięgają dziś w rdzeń: rejestr, opis atrybutów, `Control`, pisarz HTML, odbiorca tekstowy, zapis liczb,
-   `rt.force`. Nowa pozycja (`go test ./sform -run TestDomainBoundary -update`) poszerza przyszłe API, więc przegląd
-   zmiany ją ocenia. Przy wydzielaniu ten spis trzeba zawęzić do świadomie zaprojektowanego API.
-4. **[U] Warunek powrotu do tematu**, gdy zajdzie którekolwiek:
-   - kontrolek dziedzinowych będzie około pięciu;
-   - pojawi się druga dziedzina;
-   - program będzie potrzebował sform bez nich (rozmiar, walidacja modułu w QMS).
+1. **[U] For now no modules, no extension API and no namespaces.** Two domain controls do not justify it: a public
+   API would freeze part of the core, and namespaces would affect STUDIO, SLOGIC and the schema. The names stay
+   (`<causes>`, `<measurements>`), form files without `xmlns`.
+2. **[U] The boundary is written down and guarded.** A domain control has the field `domain` in the registry (today
+   `"qms"`), registers itself in its own file `<name>.go` and has its own CSS. `TestDomainBoundary` (through
+   `go/types`) checks that:
+   - no core file uses declarations of domain controls;
+   - a domain control reaches into the core only for what `sform/testdata/domain-api.txt` lists.
+3. **The list `domain-api.txt` is an inventory, not an API design.** The first version (105 entries) shows how deeply
+   two controls reach into the core today: the registry, attribute descriptions, `Control`, the HTML writer, the text
+   renderer, number formatting, `rt.force`. A new entry (`go test ./sform -run TestDomainBoundary -update`) widens the
+   future API, so the change review assesses it. When splitting off, this list has to be narrowed to a deliberately
+   designed API.
+4. **[U] Condition for returning to the topic**, when any of these happens:
+   - there are about five domain controls;
+   - a second domain appears;
+   - a program needs sform without them (size, module validation in QMS).
 
-   Wtedy plan: najpierw wąskie API rozszerzeń w rdzeniu (opis atrybutów, typ wartości, zaczepy zachowania `accept`
-   i `event`, rysowanie przez ograniczony pisarz HTML z gotowymi częściami, rysowanie tekstu, CSS; bez dostępu do
-   mechanizmu podmian i bez własnego JavaScriptu poza wyjątkami), sprawdzone przeniesieniem tych kontrolek do
-   osobnego modułu włączanego przez program (np. `qms.Enable(app)`); potem przestrzeń nazw w pliku z osobnym
-   schematem i plikiem wymagań dziedziny.
+   Then the plan: first a narrow extension API in the core (attribute descriptions, value type, behaviour hooks
+   `accept` and `event`, drawing through a restricted HTML writer with ready parts, text drawing, CSS; without access
+   to the replacement mechanism and without own JavaScript except for exceptions), verified by moving these controls
+   to a separate module switched on by the program (e.g. `qms.Enable(app)`); then a namespace in the file with a
+   separate schema and a requirements file for the domain.
 
-## Liczba pytań w `<causes>`
+## Number of questions in `<causes>`
 
-[U] (Michał, 2026-12-21): zostaje jak jest: `steps` (2–20), domyślnie 5. Piątka wynika z nazwy metody, nie z normy
-(ISO 9001 pkt 10.2.1 b wymaga ustalenia przyczyn bez wskazania metody; 8D i AIAG CQI-20 wymieniają 5 × dlaczego bez
-liczby kroków). Gdy okaże się potrzebne, kontrolka przejdzie do modułu QMS (punkt 4) albo wartość domyślną opisze
-podręcznik.
+[U] (Michał, 2026-12-21): it stays as it is: `steps` (2–20), default 5. The five comes from the name of the method,
+not from the standard (ISO 9001 clause 10.2.1 b requires determining the causes without naming a method; 8D and AIAG
+CQI-20 mention 5 × why without a number of steps). If it turns out to be needed, the control will move to the QMS
+module (point 4) or the manual will describe the default value.

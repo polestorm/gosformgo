@@ -1,50 +1,51 @@
-# 0067 Liczba z modułu `godecimalgo`
+# 0067 A number from the module `godecimalgo`
 
-Status: **[U] przyjęty** (Michał, 2026-12-27: „tak, potwierdzam przejście na godecimalgo po v0.1.0”; wcześniej
-zgoda na wspólny moduł liczb rodziny: „jeżeli to pomoże w spełnieniu DRY oraz zmniejszy podatność na błędy to tak,
-wprowadź”). Szczegóły niżej **[P]**.
+Status: **[U] accepted** (Michał, 2026-12-27: „tak, potwierdzam przejście na godecimalgo po v0.1.0” – "yes, I confirm
+the move to godecimalgo after v0.1.0"; earlier consent to a shared number module for the family: „jeżeli to pomoże
+w spełnieniu DRY oraz zmniejszy podatność na błędy to tak, wprowadź” – "if it helps meet DRY and reduces
+susceptibility to errors, then yes, introduce it"). Details below **[P]**.
 
-## Kontekst
+## Context
 
-Do 2026-12-27 `sform.Decimal` był własnym typem rdzenia ze współczynnikiem `int64`, czyli najwyżej 18 cyframi
-(ADR 0008 pkt 3). Własny typ dziesiętny mają też `goslogicgo` (do 200 cyfr), `goeinvoicego` i `gonbpratesgo` (po 18).
-Reguła slogic dzieląca 10000000000 przez 7 dawała 1428571428,5714285714, czyli 20 cyfr. Wynik nie mieścił się w polu,
-a zdarzenie stawało. Każde przejście liczby między dwoma typami to miejsce na błąd, a ta sama arytmetyka istniała
-w rodzinie cztery razy. Sesja SLOGIC założyła wspólny moduł `github.com/polestorm/godecimalgo`
-(pakiet `decimal`, czyste Go, bez zależności). Wersja v0.1.0 ma podpisany tag i 24 h rdzenia fuzzingu na każdy
-z dwóch fuzzerów, bez znalezisk.
+Until 2026-12-27 `sform.Decimal` was the core's own type with an `int64` coefficient, i.e. at most 18 digits (ADR 0008
+point 3). `goslogicgo` (up to 200 digits), `goeinvoicego` and `gonbpratesgo` (18 each) also have their own decimal
+type. A slogic rule dividing 10000000000 by 7 gave 1428571428.5714285714, i.e. 20 digits. The result did not fit in
+the field, and the event stopped. Every passage of a number between two types is a place for an error, and the same
+arithmetic existed in the family four times. The SLOGIC session created a shared module
+`github.com/polestorm/godecimalgo` (package `decimal`, pure Go, no dependencies). Version v0.1.0 has a signed tag and
+24 core hours of fuzzing for each of its two fuzzers, with no findings.
 
-## Decyzja
+## Decision
 
-1. **[U] `sform.Decimal` to alias `decimal.Decimal`** z `godecimalgo` (od 2026-12-29 v0.1.1; wcześniej v0.1.0). Rdzeń zależy od tego jednego modułu
-   rodziny, od wydanego, podpisanego tagu. To wyjątek od K8 („tylko biblioteka standardowa”), dopuszczony przez
-   literę „I” ROADIE dla modułów go*go. `TestDependencies` pilnuje listy dozwolonych modułów i tego, że wersja jest
-   tagiem, nie pseudo-wersją. `go.sum` leży w katalogu głównym.
-2. **[P] Rdzeń importuje moduł tylko w `decimal.go`.** Zostają tam `NewDecimal` i `ParseDecimal` (przecinek,
-   odstępy grupujące i limit długości to reguły formularza), a także `Rounding` z `HalfAway`, `HalfEven`
-   i `Truncate`, żeby program nie musiał importować modułu.
-3. **[P] Granica 200 cyfr (`MaxDigits`)** obejmuje cyfry przed kropką i po niej razem, tak jak w goslogicgo. Tekst
-   dłuższy niż znak, kropka i 200 cyfr nie jest czytany. Pole przyjmuje więc każdy wynik reguły slogic. Atrybut
-   `decimals` ma najwyżej tyle miejsc.
-4. **[P] `Quo` i `Round` dostają sposób zaokrąglenia:** `d.Round(2, sform.HalfAway)`. `HalfAway` daje to, co
-   dawny typ. To zmiana łamiąca dla programów.
-5. **[P] `==` na `Decimal` się nie kompiluje** (pole `[0]func()` w module). Dawniej 1.5 i 1.50 były przez `==`
-   różne bez ostrzeżenia. Teraz porównuje się przez `Equal` albo `Cmp`. Struktury z polem `Decimal` też przestają
-   być porównywalne. Klucz tabeli (`sform:"key"`, ADR 0012) i drzewa (ADR 0015) i tak musi być tekstem albo
-   liczbą całkowitą.
-6. **[U] Wynik programu zaokrągla się do miejsc pola** (warunek Michała; decyzja 114 goslogicgo: przy wejściu
-   wartości do pola). `Window.Set` zaokrągla od razu, więc `Get`, reguły i zapis w tym samym zdarzeniu widzą
-   wartość pola. Dla programów w Go, które piszą wprost do `Number.Value`, robi to samo `settle` przed rysowaniem
-   (zaczep `fit` wiązania). Wartość od programu zastępuje też tekst, którego nie dało się odczytać. W obu
-   przypadkach `Number.Value` z większą liczbą miejsc niż pole (`decimals`, a przy `format="money"` dwa)
-   zaokrągla się połówkami od zera. Program czyta potem to, co widzi użytkownik. Pole bez liczby miejsc zachowuje
-   wszystkie cyfry. Komórek tabeli to nie dotyczy: pokazują zaokrąglenie, a wiersz zostaje taki, jak dał program.
-7. **[P] Mnożenie jest dokładne.** Dawniej wynik dłuższy niż 18 cyfr tracił końcowe miejsca, a część całkowita
-   ponad 18 cyfr kończyła się paniką. Teraz panikę daje tylko dzielenie przez zero.
-8. **[P] JSON:** `Decimal` zapisuje się jako tekst (`MarshalText`). Dawniej wychodził jako `{}`.
+1. **[U] `sform.Decimal` is an alias of `decimal.Decimal`** from `godecimalgo` (since 2026-12-29 v0.1.1; earlier
+   v0.1.0). The core depends on this one family module, at a released, signed tag. This is an exception to K8 ("only
+   the standard library"), allowed by the letter "I" of ROADIE for go*go modules. `TestDependencies` guards the list of
+   allowed modules and that the version is a tag, not a pseudo-version. `go.sum` is in the root directory.
+2. **[P] The core imports the module only in `decimal.go`.** `NewDecimal` and `ParseDecimal` stay there (the comma,
+   grouping spaces and the length limit are form rules), and also `Rounding` with `HalfAway`, `HalfEven` and
+   `Truncate`, so that the program does not have to import the module.
+3. **[P] The 200-digit limit (`MaxDigits`)** covers the digits before and after the point together, as in goslogicgo.
+   Text longer than a sign, a point and 200 digits is not read. So the field accepts every result of a slogic rule.
+   The `decimals` attribute has at most that many places.
+4. **[P] `Quo` and `Round` get a rounding mode:** `d.Round(2, sform.HalfAway)`. `HalfAway` gives what the old type
+   gave. This is a breaking change for programs.
+5. **[P] `==` on `Decimal` does not compile** (a `[0]func()` field in the module). Previously 1.5 and 1.50 were
+   different under `==` without a warning. Now comparison is done with `Equal` or `Cmp`. Structs with a `Decimal` field
+   also stop being comparable. The key of a grid (`sform:"key"`, ADR 0012) and of a tree (ADR 0015) has to be text or
+   an integer anyway.
+6. **[U] A program result is rounded to the field's places** (Michał's condition; goslogicgo decision 114: when the
+   value enters the field). `Window.Set` rounds at once, so `Get`, rules and saving in the same event see the field
+   value. For Go programs that write directly to `Number.Value`, `settle` does the same before drawing (the binding's
+   `fit` hook). A value from the program also replaces text that could not be read. In both cases a `Number.Value`
+   with more places than the field (`decimals`, and with `format="money"` two) is rounded half away from zero. The
+   program then reads what the user sees. A field without a number of places keeps all digits. This does not concern
+   grid cells: they show the rounding, and the row stays as the program gave it.
+7. **[P] Multiplication is exact.** Previously a result longer than 18 digits lost its last places, and an integer
+   part over 18 digits ended in a panic. Now only division by zero panics.
+8. **[P] JSON:** `Decimal` is written as text (`MarshalText`). Previously it came out as `{}`.
 
-## Skutki
+## Consequences
 
-- Wymaganie CTL-077, test `TestProgramResultIsRoundedToTheFieldPlaces` i `TestDecimalTakesTheDigitsOfARule`.
-- `NOTICE` wymienia moduł. Moduły `cmd/sformdemo`, `xsdcheck` i `tools/schemacheck` dostają go przez `go.sum`.
-- ADR 0008 pkt 3 i K8 w ADR 0001 dostają odsyłacz tutaj.
+- Requirement CTL-077, tests `TestProgramResultIsRoundedToTheFieldPlaces` and `TestDecimalTakesTheDigitsOfARule`.
+- `NOTICE` lists the module. The modules `cmd/sformdemo`, `xsdcheck` and `tools/schemacheck` get it through `go.sum`.
+- ADR 0008 point 3 and K8 in ADR 0001 get a reference here.

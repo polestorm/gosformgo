@@ -9,16 +9,16 @@ import (
 	"testing"
 )
 
-// prefixRow to wiersz tabeli prefiksów w requirements/README.md, np. "| `SCH` | `schema.md` | ...".
+// prefixRow is a row of the prefix table in requirements/README.md, e.g. "| `SCH` | `schema.md` | ...".
 var prefixRow = regexp.MustCompile("^\\| `([A-Z]{2,5})` \\|")
 
-// anyID to wszystko, co wygląda jak identyfikator wymagania; w wierszu „REQ:” każde takie słowo musi być
-// zdefiniowane, także gdy jego prefiksu nie ma w tabeli.
+// anyID is anything that looks like a requirement identifier; in a „REQ:” line every such word must be defined,
+// also when its prefix is not in the table.
 var anyID = regexp.MustCompile(`\b[A-Z]{2,5}-\d{3}\b`)
 
-// TestRequirementsCovered: każde przyjęte wymaganie z requirements/ ma test, a każde odwołanie „REQ:” wskazuje
-// istniejące wymaganie (przyjęte albo szkic). Wiersz „Status: szkic” albo „Status: przyjęte” dotyczy tabel pod
-// nim, do następnego takiego wiersza (requirements/README.md). Przeniesiony z gozipgo.
+// TestRequirementsCovered: every accepted requirement from requirements/ has a test, and every „REQ:” reference
+// points to an existing requirement (accepted or draft). A line „Status: szkic” or „Status: przyjęte” applies to
+// the tables under it, up to the next such line (requirements/README.md). Moved from gozipgo.
 // REQ: API-001
 func TestRequirementsCovered(t *testing.T) {
 	prefixes := map[string]bool{}
@@ -31,7 +31,7 @@ func TestRequirementsCovered(t *testing.T) {
 		t.Fatal("no prefixes in requirements/README.md")
 	}
 
-	accepted := map[string]bool{} // identyfikator → czy przyjęty
+	accepted := map[string]bool{} // identifier → whether accepted
 	withdrawn := map[string]bool{}
 	docs, _ := filepath.Glob("requirements/*.md")
 	for _, doc := range docs {
@@ -85,7 +85,7 @@ func TestRequirementsCovered(t *testing.T) {
 	for _, f := range sources {
 		for _, line := range strings.Split(readFile(t, f), "\n") {
 			i := strings.Index(line, "REQ:")
-			// w tym pliku odwołaniem jest tylko komentarz, nie literał w kodzie testu
+			// in this file only a comment is a reference, not a literal in the test code
 			if i < 0 || filepath.Base(f) == "requirements_test.go" && !strings.Contains(line, "// REQ:") {
 				continue
 			}

@@ -10,23 +10,25 @@ import (
 	"time"
 )
 
-// Jedna reguła dla atrybutów (ADR 0043): atrybut zapisany w pliku jest stały, chyba że plik wymieni go w var
-// (na elemencie albo na kontenerze nad nim) albo poda w klamrach. Stałe zawsze są tylko name, type i multiple
-// (tożsamość i typ pola programu). Wartość ustawiona przez program żyje w egzemplarzu okna: Runtime ma własną
-// kopię drzewa formularza, gdy formularz cokolwiek zmienia.
+// One rule for attributes (ADR 0043): an attribute written in the file is fixed, unless the file names it in var
+// (on the element or on a container above it) or gives it in braces. Only name, type and multiple are always fixed
+// (the identity and the type of the program's field). A value set by the program lives in the window's instance:
+// Runtime has its own copy of the form's tree when the form changes anything.
 
-// fixedAttrs nie zmieniają się nigdy: nazwa to tożsamość, a od type i multiple zależy typ pola w programie.
+// fixedAttrs never change: the name is the identity, and the type of the field in the program depends on type and
+// multiple.
 var fixedAttrs = map[string]bool{"name": true, "type": true, "multiple": true, "var": true}
 
-// valueKinds to rodzaje atrybutów, które przyjmują klamrę: wartość, nie nazwa pola, źródła ani procedury.
+// valueKinds are the kinds of attributes that take braces: a value, not the name of a field, source or procedure.
 var valueKinds = map[kind]bool{kindText: true, kindBool: true, kindInt: true, kindNumber: true, kindDate: true, kindEnum: true}
 
-// braceable: czy atrybut przyjmuje wartość od programu w klamrach.
+// braceable: whether the attribute takes a value from the program in braces.
 func braceable(key string, as attrSpec) bool {
 	return as.ref || (!fixedAttrs[key] && valueKinds[as.kind])
 }
 
-// attrDefault to wartość atrybutu, którego plik nie podaje; pusta znaczy „zachowanie wbudowane elementu”.
+// attrDefault is the value of an attribute the file does not give; empty means "the element's built-in
+// behaviour".
 func attrDefault(key string, as attrSpec) string {
 	if as.kind != kindBool {
 		return ""
@@ -37,13 +39,13 @@ func attrDefault(key string, as attrSpec) string {
 	return "false"
 }
 
-// specsOf to wszystkie atrybuty, które element danego rodzaju może mieć (z wariantami zależnymi od innego).
+// specsOf are all attributes an element of the given kind may have (with variants depending on another one).
 func specsOf(kind string) map[string]attrSpec {
 	specs, _ := variants(vocabulary[kind])
 	return specs
 }
 
-// readVar czyta listę var elementu; nazwy sprawdza checkVars, gdy znane są elementy w środku.
+// readVar reads the element's var list; checkVars checks the names when the elements inside are known.
 func (p *parser) readVar(n *Node, raw string) {
 	names := strings.Fields(raw)
 	if len(names) == 0 {
@@ -74,7 +76,7 @@ func fixedWhy(name string) string {
 	return "the program's field has a fixed type"
 }
 
-// checkVars sprawdza, że każda nazwa z var jest atrybutem elementu albo choć jednego elementu w środku.
+// checkVars checks that every name from var is an attribute of the element or of at least one element inside.
 func (p *parser) checkVars(n *Node) (inside map[string]bool) {
 	inside = map[string]bool{}
 	for key := range specsOf(n.Kind) {
@@ -120,7 +122,8 @@ func (f *Form) Variable(n *Node, attr string) bool {
 	return false
 }
 
-// variableAttrs to zmienne atrybuty elementu: wymienione w var (jego albo kontenerów) i podane w klamrach.
+// variableAttrs are the variable attributes of the element: named in var (its own or of containers) and given in
+// braces.
 func (f *Form) variableAttrs(n *Node) []string {
 	var out []string
 	for key, as := range specsOf(n.Kind) {
@@ -139,7 +142,7 @@ func (f *Form) variableAttrs(n *Node) []string {
 	return out
 }
 
-// changes: czy formularz cokolwiek zmienia w czasie pracy, więc okno potrzebuje własnej kopii drzewa.
+// changes: whether the form changes anything while working, so the window needs its own copy of the tree.
 func (f *Form) changes() bool {
 	for _, n := range f.order {
 		if len(n.vars) > 0 {
@@ -154,7 +157,7 @@ func (f *Form) changes() bool {
 	return false
 }
 
-// clone kopiuje drzewo formularza dla jednego okna; kontrakt jest wspólny.
+// clone copies the form's tree for one window; the contract is shared.
 func (f *Form) clone() *Form {
 	var copyNode func(n *Node) *Node
 	copyNode = func(n *Node) *Node {
@@ -171,8 +174,8 @@ func (f *Form) clone() *Form {
 	return g
 }
 
-// lateRef to klamra na atrybucie, który biblioteka czyta wprost z drzewa: okno wpisuje do swojej kopii
-// wartość od programu przed każdym rysowaniem.
+// lateRef is braces on an attribute the library reads directly from the tree: the window writes the value from the
+// program into its copy before every drawing.
 type lateRef struct {
 	n           *Node
 	key, method string
@@ -197,10 +200,10 @@ func (rt *Runtime) findLateRefs() {
 	}
 }
 
-// settle przygotowuje okno do rysowania: wartości z klamer na atrybutach czytanych wprost i pilnowanie stanu,
-// który program zmienił poza var.
+// settle prepares the window for drawing: values from braces on attributes read directly, and guarding the state
+// the program changed outside var.
 func (rt *Runtime) settle() {
-	for name, b := range rt.bound { // program mógł wyzerować całą strukturę (*f = Form{})
+	for name, b := range rt.bound { // the program may have zeroed the whole struct (*f = Form{})
 		b.ctl.rt, b.ctl.key = rt, name
 	}
 	for _, n := range rt.form.order {
@@ -243,7 +246,7 @@ func (rt *Runtime) settle() {
 	}
 }
 
-// notVariable zapisuje próbę zmiany atrybutu spoza var; zmiana się nie odbywa.
+// notVariable records an attempt to change an attribute outside var; the change does not happen.
 func (rt *Runtime) notVariable(n *Node, key string) {
 	msg := fmt.Sprintf("%s: the program changed %s of %s, which the form does not name in var; the change was undone",
 		CodeNotVariable, key, n.Key)
@@ -252,7 +255,7 @@ func (rt *Runtime) notVariable(n *Node, key string) {
 	}
 }
 
-// attrText zamienia wartość od programu na zapis atrybutu.
+// attrText converts a value from the program to the notation of an attribute.
 func attrText(v reflect.Value, loc locale) string {
 	if !v.IsValid() {
 		return ""
@@ -277,8 +280,9 @@ func attrText(v reflect.Value, loc locale) string {
 	return fmt.Sprint(v.Interface())
 }
 
-// checkValue sprawdza wartość od programu tymi samymi regułami co plik (checkRaw). Jedna różnica jest celowa:
-// pusty tekst w atrybucie liczby albo daty czyści go (w pliku taki atrybut po prostu się pomija).
+// checkValue checks a value from the program with the same rules as the file (checkRaw). One difference is
+// deliberate: an empty text in a number or date attribute clears it (in the file such an attribute is simply left
+// out).
 func checkValue(as attrSpec, raw string) error {
 	if raw == "" && (as.kind == kindNumber || as.kind == kindDate) {
 		return nil

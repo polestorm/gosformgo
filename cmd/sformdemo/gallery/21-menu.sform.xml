@@ -1,12 +1,12 @@
 <form name="MenuForm" caption="Menu i pasek narzędzi">
-  <!-- Pasek aplikacji stoi pierwszy: nazwę i wersję daje program, po prawej to, co wpisze autor. Osoby nie widać,
-       dopóki program jej nie poda (App.User). -->
+  <!-- The application bar comes first: the program gives the name and version, on the right is what the author
+       writes. The person is not shown until the program provides it (App.User). -->
   <appbar>
     <user/>
     <themes/>
     <close/>
   </appbar>
-  <!-- Menu stoi na samej górze formularza. Skrót zapisuje się jak w Delphi (Ctrl+S); na Macu działa jako Cmd+S. -->
+  <!-- The menu stands at the very top of the form. A shortcut is written as in Delphi (Ctrl+S); on a Mac it works as Cmd+S. -->
   <menu>
     <submenu caption="Plik">
       <menuitem name="New" caption="Nowy" icon="add" shortcut="Ctrl+Shift+E" type="new"/>
@@ -22,13 +22,14 @@
     <submenu caption="Edycja">
       <menuitem name="Find" caption="Znajdź" icon="search" shortcut="Ctrl+F" onclick="FindClick"/>
       <menuitem name="Refresh" caption="Odśwież" shortcut="F9" onclick="RefreshClick"/>
-      <!-- askagain: czynność biblioteki, przywraca pytania pominięte przez „Nie pokazuj więcej” (confirmskip). -->
+      <!-- askagain: a library action; it restores the questions skipped with „Nie pokazuj więcej” ("Do not show
+           again", confirmskip). -->
       <menuitem name="AskAgain" caption="Przywróć pytania" type="askagain"/>
     </submenu>
     <menuitem name="Help" caption="Pomoc" shortcut="Shift+F2" onclick="HelpClick"/>
   </menu>
-  <!-- Pasek narzędzi: same ikony, podpis widać w podpowiedzi. Bez akcji: to samo polecenie co w menu woła tę samą
-       procedurę. Przycisk przełączany (toggle) trzyma stan w programie, w polu Down. -->
+  <!-- Toolbar: icons only, the caption shows in the tooltip. No action: the same command as in the menu calls the
+       same procedure. A toggle button keeps its state in the program, in the field Down. -->
   <toolbar>
     <tool name="ToolNew" icon="add" caption="Nowy" type="new"/>
     <tool name="ToolSave" icon="save" caption="Zapisz" type="save"/>

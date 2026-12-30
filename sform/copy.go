@@ -2,16 +2,17 @@ package sform
 
 import "strconv"
 
-// Kopiowanie formularza albo jego części jako tekst (ADR 0035 pkt 10 i 13). Kontener z copyable="true"
-// dostaje w żywym oknie przycisk z ikoną; kliknięcie wysyła zdarzenie "copy" z bieżącymi wartościami strony,
-// a odpowiedź niesie tekst, który strona oddaje do schowka.
+// Copying a form or a part of it as text (ADR 0035 points 10 and 13). A container with copyable="true"
+// gets a button with an icon in a live window; a click sends the "copy" event with the current values of the page,
+// and the answer carries the text that the page puts on the clipboard.
 
 const (
 	copyWidthDefault = 80
-	copyWidthMax     = 120 // szersza kopia nie mieści się w zwykłym oknie poczty ani zgłoszenia
+	copyWidthMax     = 120 // a wider copy does not fit in an ordinary mail or ticket window
 )
 
-// copyButton rysuje przycisk kopiowania kontenera; tylko w żywym oknie, bo bez serwera nie ma kto złożyć tekstu.
+// copyButton draws the copy button of a container; only in a live window, because without a server there is nobody
+// to compose the text.
 func (r *renderer) copyButton(n *Node, caption string) {
 	if r.live == nil || r.lit(n, "copyable") != "true" {
 		return
@@ -27,8 +28,8 @@ func (r *renderer) copyButton(n *Node, caption string) {
 	r.end("button")
 }
 
-// copyText to tekst kontenera, o który prosi zdarzenie "copy"; pusty, gdy element nie pozwala się kopiować
-// albo nie jest widoczny. Szerokość przysyła strona (szerokość bloku na ekranie w znakach).
+// copyText is the text of the container that the "copy" event asks for; empty when the element does not allow
+// copying or is not visible. The width is sent by the page (the width of the block on screen in characters).
 func (rt *Runtime) copyText(key, width string) string {
 	n := rt.form.byKey[key]
 	if key == rt.form.Root.Key {
@@ -44,7 +45,7 @@ func (rt *Runtime) copyText(key, width string) string {
 	return rt.form.textPart(rt, n, TextOptions{Width: min(w, copyWidthMax), Unicode: true})
 }
 
-// shownNode: element i wszystkie kontenery nad nim są widoczne.
+// shownNode: the element and all the containers above it are visible.
 func (rt *Runtime) shownNode(n *Node) bool {
 	var walk func(at *Node) (found, shown bool)
 	walk = func(at *Node) (bool, bool) {
@@ -62,8 +63,8 @@ func (rt *Runtime) shownNode(n *Node) bool {
 	return shown
 }
 
-// textPart rysuje element (kontener) z przypisami pod nim; cały formularz pokazuje wszystkie zakładki po kolei
-// (ADR 0035 pkt 9), a część to ten kontener tak, jak stoi w formularzu.
+// textPart draws an element (container) with the footnotes under it; the whole form shows all the tabs in turn
+// (ADR 0035 point 9), and a part is that container as it stands in the form.
 func (f *Form) textPart(st state, n *Node, o TextOptions) string {
 	t := f.texter(st, &o)
 	t.allTabs = true
@@ -73,7 +74,7 @@ func (f *Form) textPart(st state, n *Node, o TextOptions) string {
 		b = t.form(n, o.Width)
 	case vocabulary[n.Kind].drawText != nil:
 		b = t.node(n, o.Width, textCtx{})
-	default: // zakładka: ramka z jej podpisem
+	default: // tab: a frame with its caption
 		tag, dashed := groupState(t, n)
 		b = t.framed(t.flow(n.Children, o.Width-4), o.Width, t.text(n, "caption"), tag, dashed)
 	}

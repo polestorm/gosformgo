@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-// Element <grid> (ADR 0012). Ten plik trzyma część wspólną; przeglądanie jest w grid_browse.go, filtr
-// w grid_filter.go, układ w grid_layout.go, a edycja w grid_edit.go.
-// Wiersze należą do pola o nazwie tabeli; pola kolumn to pola wiersza.
+// The <grid> element (ADR 0012). This file holds the common part; browsing is in grid_browse.go, the filter
+// in grid_filter.go, the layout in grid_layout.go, and editing in grid_edit.go.
+// The rows belong to the field named after the grid; the column fields are fields of the row.
 
 //go:embed assets/grid.css
 var gridCSS string
@@ -89,7 +89,7 @@ func (t *Grid[R]) cellError(row int, column string) string {
 	return t.errors[fmt.Sprintf("%d.%s", row, column)]
 }
 
-// gridBinding to to, co wiązanie musi wiedzieć o Grid[R] bez znajomości R.
+// gridBinding is what the binding must know about Grid[R] without knowing R.
 type gridBinding interface {
 	rowsValue() reflect.Value
 	selected() *int
@@ -105,7 +105,7 @@ type gridBinding interface {
 	totals() map[string]any
 }
 
-// gridState to pytania o wiersze, na które odpowiada i podgląd, i żywy program.
+// gridState are the questions about rows that both the preview and the live program answer.
 type gridState interface {
 	rows(grid *Node) int
 	selected(grid *Node) int
@@ -165,7 +165,7 @@ func init() {
 				p.fail(n.Line, CodeConflict, `confirmdelete needs deletable="true"`)
 			}
 			if editAlways(n) {
-				// Pola przez cały czas: wiersze stoją w kolejności programu i wszystkie naraz.
+				// Fields all the time: the rows stand in the program's order and all at once.
 				for _, key := range []string{"sortable", "filterable", "pagesize"} {
 					if _, ok := n.attrs[key]; ok {
 						p.fail(n.Line, CodeConflict, `%s does not go with editing="always"`, key)
@@ -187,7 +187,7 @@ func init() {
 			st.pageSize, _ = strconv.Atoi(n.attrs["pagesize"].Raw)
 		},
 		setAttr: func(b *binding, attr, raw string) {
-			if attr == "pagesize" { // nowa wielkość strony liczy strony od początku
+			if attr == "pagesize" { // a new page size counts pages from the start
 				st := b.ext.(gridBinding).state()
 				st.pageSize, _ = strconv.Atoi(raw)
 				st.page = 1
@@ -237,7 +237,7 @@ func init() {
 		attrs:    columnAttrs,
 		attrsFor: columnAttrsFor,
 		attrHint: func(key string) string {
-			// Opcja edytora bez rodzaju edytora: podpowiedz, którego rodzaju potrzebuje.
+			// An editor option without an editor kind: hint which kind it needs.
 			var kinds []string
 			for _, kind := range editorKinds {
 				if _, ok := editorAttrs(kind)[key]; ok {
@@ -252,9 +252,9 @@ func init() {
 		children:   []string{"item", "column"},
 		innerNames: true,
 		check: func(p *parser, n *Node) {
-			// Edytor kolumny: rodzaj z atrybutu type, opcje z atrybutów kolumny. Bez type edytor wynika
-			// z typu pola w programie. Edytor jest elementem potomnym kolumny, żeby rysowanie i wiązanie
-			// traktowały go jak każdą kontrolkę.
+			// Column editor: the kind from the type attribute, the options from the column's attributes. Without type
+			// the editor follows from the field type in the program. The editor is a child element of the column, so
+			// that drawing and binding treat it like any control.
 			field := n.attrs["field"]
 			kind := n.attrs["type"].Raw
 			items := n.Children
@@ -288,7 +288,7 @@ func init() {
 				check(p, editor)
 			}
 			n.Children = []*Node{editor}
-			// Typ pola wiersza wynika z rodzaju edytora.
+			// The type of the row field follows from the editor kind.
 			if p.scope != nil {
 				for i := range p.scope.columns {
 					if p.scope.columns[i].Name == field.Raw {
@@ -301,7 +301,7 @@ func init() {
 			}
 		},
 	})
-	// Akcja na wierszu: przycisk w każdym wierszu tabeli przeglądowej. Nie ma swojego pola w wierszu.
+	// Action on a row: a button in every row of a browse grid. It has no field of its own in the row.
 	register("action", &element{
 		doc: "A command of a table, shown beside it or in the row; it works like a button and gets the number of the row it is for.",
 		docs: map[string]string{
@@ -315,22 +315,22 @@ func init() {
 	})
 }
 
-// editorKinds to rodzaje edytorów, które kolumna może nazwać atrybutem type.
+// editorKinds are the editor kinds a column can name with the type attribute.
 var editorKinds = []string{"edit", "number", "date", "check", "choice", "lookup"}
 
-// columnAttrs to atrybuty każdej kolumny; "required" nie zależy od rodzaju edytora.
+// columnAttrs are the attributes of every column; "required" does not depend on the editor kind.
 var columnAttrs = attrs(hints, map[string]attrSpec{
 	"caption": textRef, "visible": boolRef, "field": required(name), "sortable": boolLit, "sorted": enum("asc", "desc"), "filterable": boolLit,
 	"resizable": boolLit, "hideable": boolLit, "movable": boolLit, "editable": boolLit, "readonly": lock(boolRef),
 	"type": enum(editorKinds...), "required": boolLit, "summary": enum(summaryOps...),
 })
 
-// editorAttrs to opcje edytora danego rodzaju, które wolno napisać na kolumnie: atrybuty tej kontrolki
-// bez tych, które w komórce nie mają sensu albo należą do kolumny.
+// editorAttrs are the options of an editor of a given kind that may be written on a column: the attributes of
+// that control without those that make no sense in a cell or belong to the column.
 func editorAttrs(kind string) map[string]attrSpec {
 	out := map[string]attrSpec{}
-	for key, as := range vocabulary[kind].attrs { // bez dziedziczonych: kolumna nie jest kontenerem
-		if key == "as" && kind == "number" { // strzałki mieszczą się w komórce, inne postacie kontrolek nie
+	for key, as := range vocabulary[kind].attrs { // without inherited ones: a column is not a container
+		if key == "as" && kind == "number" { // the arrows fit in a cell, other forms of the controls do not
 			out[key] = enum("field", "spinner")
 			continue
 		}
@@ -345,7 +345,7 @@ func editorAttrs(kind string) map[string]attrSpec {
 	return out
 }
 
-// columnAttrsFor dokłada do atrybutów kolumny opcje edytora nazwanego przez type.
+// columnAttrsFor adds to the column attributes the options of the editor named by type.
 func columnAttrsFor(raw []xml.Attr) map[string]attrSpec {
 	for _, ra := range raw {
 		if ra.Name.Local == "type" && ra.Name.Space == "" && slices.Contains(editorKinds, ra.Value) {
@@ -355,10 +355,10 @@ func columnAttrsFor(raw []xml.Attr) map[string]attrSpec {
 	return attrs(columnAttrs, numberShown)
 }
 
-// numberShown to opcje kolumny bez type, które mówią, jak pokazać liczbę: te same co na <number> (ADR 0049).
+// numberShown are the options of a column without type that say how to show a number: the same as on <number> (ADR 0049).
 var numberShown = map[string]attrSpec{"format": enum("money", "quantity"), "decimals": intUpTo(maxPlaces)}
 
-// markNumbers zaznacza w kontrakcie kolumny bez type, które mówią, jak pokazać liczbę.
+// markNumbers marks in the contract the columns without type that say how to show a number.
 func markNumbers(grid *Node, columns []Field) {
 	for i, f := range columns {
 		if col := columnOf(grid, f.Name); col != nil && f.Element == "column" {
@@ -367,7 +367,7 @@ func markNumbers(grid *Node, columns []Field) {
 	}
 }
 
-// showsNumber: kolumna bez type mówi, jak pokazać liczbę, więc pole wiersza musi być liczbą.
+// showsNumber: a column without type says how to show a number, so the row field must be a number.
 func showsNumber(col *Node) bool {
 	if col.attrs["type"].Raw != "" {
 		return false
@@ -377,7 +377,7 @@ func showsNumber(col *Node) bool {
 	return format || decimals
 }
 
-// cellType to typ pola wiersza dla kontrolki w kolumnie.
+// cellType is the type of the row field for the control in a column.
 func cellType(element string) string {
 	switch spec := vocabulary[element]; {
 	case spec.boolValue:
@@ -388,7 +388,7 @@ func cellType(element string) string {
 	return "string"
 }
 
-// cellGoType zwraca nil dla kolumny z polem: typ wybiera program, byle tabela umiała go pokazać.
+// cellGoType returns nil for a column with a field: the program chooses the type, as long as the grid can show it.
 func cellGoType(element string) reflect.Type {
 	switch spec := vocabulary[element]; {
 	case element == "column" || spec.record:
@@ -401,7 +401,7 @@ func cellGoType(element string) reflect.Type {
 	return reflect.TypeFor[string]()
 }
 
-// Podgląd bez programu nie ma wierszy: tabela pokazuje same nagłówki.
+// A preview without a program has no rows: the grid shows the headers alone.
 func (s staticState) rows(*Node) int                     { return 0 }
 func (s staticState) selected(*Node) int                 { return -1 }
 func (s staticState) cellText(*Node, int, *Node) string  { return "" }
@@ -431,7 +431,7 @@ func (rt *Runtime) cellText(grid *Node, row int, cell *Node) string {
 		}
 		return f.String()
 	}
-	text, _ := recordText(f) // zapis w komórce: pokazuje się tak, jak sam siebie opisuje
+	text, _ := recordText(f) // a notation in a cell: it shows the way it describes itself
 	return text
 }
 
@@ -444,7 +444,7 @@ func (rt *Runtime) cellError(grid *Node, row int, cell *Node) string {
 	return rt.bound[grid.Key].ext.(gridBinding).cellError(row, cell.attrs["name"].Raw)
 }
 
-// bindGrid sprawdza pole tabeli: Grid[R], gdzie R ma pole dla każdej kontrolki w kolumnach.
+// bindGrid checks the grid field: Grid[R], where R has a field for every control in the columns.
 func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 	var columns []Field
 	for _, t := range c.Grids {
@@ -484,7 +484,7 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 			return nil, missing
 		}
 	}
-	// Pole ze znacznikiem `sform:"key"` rozpoznaje rekord po ponownym pobraniu strony.
+	// A field with the `sform:"key"` tag recognises the record after the page is fetched again.
 	tb.state().key = -1
 	for i := range row.NumField() {
 		if f := row.Field(i); f.Tag.Get("sform") == "key" && f.IsExported() && f.Type.Comparable() {
@@ -494,7 +494,7 @@ func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 	return &binding{ctl: tb.control(), ext: tb}, ""
 }
 
-// acceptGrid przyjmuje wskazany wiersz i wartości komórek; zwraca zmiany, po jednej na zmieniony wiersz.
+// acceptGrid accepts the selected row and the cell values; it returns the changes, one per changed row.
 func acceptGrid(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	tb := b.ext.(gridBinding)
 	rows := tb.rowsValue()
@@ -516,8 +516,8 @@ func acceptGrid(rt *Runtime, n *Node, b *binding, values map[string]any, seen *s
 
 func renderGrid(r *renderer, n *Node, c ctx) { renderBrowse(r, n, c) }
 
-// textGrid: kolumny w kolejności użytkownika, bez ukrytych; widoczna strona wierszy, liczby do prawej, tak
-// albo nie jako znacznik pola zaznaczenia. Wartość, która się nie mieści, ma przypis z numerem wiersza.
+// textGrid: columns in the user's order, without hidden ones; the visible page of rows, numbers to the right, yes
+// or no as the mark of a check box. A value that does not fit has a footnote with the row number.
 func textGrid(t *texter, n *Node, w int, c textCtx) block {
 	st := t.st.(gridState)
 	info := st.browse(n)

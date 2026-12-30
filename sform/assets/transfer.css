@@ -1,9 +1,9 @@
-/* Dwa panele „Dostępne” i „Wybrane”; w wąskim miejscu jeden pod drugim, a strzałki między nimi w pionie. */
+/* Two panels „Dostępne” ("Available") and „Wybrane” ("Chosen"); in a narrow space one under the other, with the arrows between them vertical. */
 .sf-control:has(> .sf-transfer), .sf-block:has(> .sf-transfer), .sf-cell:has(> .sf-transfer) { container-type: inline-size; width: 100%; }
 .sf-transfer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: stretch; }
 .sf-transfer-panel { display: flex; flex-direction: column; min-width: 0; }
 .sf-transfer-name { color: var(--sf-muted); font-size: 0.9rem; }
-/* Stała wysokość: przyciski nie uciekają spod myszy, gdy pozycje zmieniają panel. */
+/* Fixed height: the buttons do not run away from under the mouse when items change panels. */
 .sf-transfer .sf-list { flex: 1 0 13rem; height: 13rem; max-height: none; }
 .sf-list-filter { margin-bottom: 0.35rem; }
 .sf-list-none { color: var(--sf-muted); font-size: 0.9rem; }

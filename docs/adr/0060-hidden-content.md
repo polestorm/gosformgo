@@ -1,44 +1,46 @@
-# 0060. Treść poza widokiem: stały pasek i cień przy krawędzi
+# 0060. Content out of view: a steady scrollbar and a shadow at the edge
 
-Data: 2026-12-21. Stan: przyjęte [U] (Michał, 2026-12-21).
+Date: 2026-12-21. State: accepted [U] (Michał, 2026-12-21).
 
-## Kontekst
+## Context
 
-Michał zmniejszył okno kreatora: część kroku (koniec listy, przycisk „←” pod „→”) nie mieściła się, a nic tego nie
-mówiło, bo macOS (i za nim Chrome) chowa paski przewijania do czasu przewijania. W programie, w którym ukryta treść
-jest ryzykiem, obszar przewijany musi to pokazać.
+Michał made the wizard window smaller: part of the step (the end of the list, the „←” button under „→”) did not fit,
+and nothing said so, because macOS (and Chrome after it) hides scrollbars until scrolling. In a program in which
+hidden content is a risk, a scrollable area must show it.
 
-Program (serwer) nie wie, co się zmieściło: o tym decyduje przeglądarka przy układaniu strony (rozmiar okna,
-czcionka, powiększenie). Wysyłanie tej wiedzy serwerowi uzależniłoby HTML od okna i złamało K2, więc znak daje sama
-strona, w CSS.
+The program (server) does not know what fitted: the browser decides that when laying out the page (window size, font,
+zoom). Sending this knowledge to the server would make the HTML depend on the window and break K2, so the page itself
+gives the sign, in CSS.
 
-## Decyzja
+## Decision
 
-1. **[U] Pasek zawsze widoczny, globalnie.** Arkusz rdzenia opisuje wygląd paska przez `::-webkit-scrollbar`
-   dla każdego elementu strony sform i dla samej strony; Chrome, Edge i Safari pokazują wtedy pasek stały w kolorach
-   stylu. Arkusz nie używa `scrollbar-color` ani `scrollbar-width`: Chrome od wersji 121 pomija wtedy
-   `::-webkit-scrollbar` i wraca do paska nakładanego (pilnuje tego `TestSteadyScrollbars`). Firefox na macOS nie
-   pozwala utrwalić paska.
-2. **[U] Wyłącznik `App.SystemScrollbars`**: strona dostaje `data-sf-scrollbars="system"` i paski rysuje system.
-   Domyślnie paski są stałe.
-3. **[U] Cień przy krawędzi, za którą jest jeszcze treść**, w przewijanych w pionie obszarach rdzenia: środek
-   kreatora, dokument, listy (`<sortlist>`, `<transfer>`), lista wyboru zapisu, dziennik, pisanie w gotowym tekście.
-   - Chrome, Edge, Safari: cień leży nad treścią (przyklejone `::before` i `::after`), a jego widoczność steruje
-     animacja związana z przewijaniem (`animation-timeline: scroll()`): górny pojawia się po pierwszych 2 rem,
-     dolny znika na ostatnich 2 rem; obszar bez przewijania nie ma osi czasu, więc nie ma cienia. Przyklejony
-     element liczy się od krawędzi wewnętrznego odstępu obszaru, stąd `--sf-scroll-pad`.
-   - Inne przeglądarki (Firefox): cień w tle obszaru, który tło przewijane razem z treścią zasłania na końcu; pola
-     z własnym tłem przy krawędzi mogą go zasłonić.
-   - Pole pisania w gotowym tekście zostaje przy cieniu w tle, bo jego `::before` to podpowiedź pustego pola.
-   - Ramka tabeli przewijana w bok ma od dawna własny cień i strzałki (`scroll.css`).
-4. Nowy przewijany obszar dopisuje się do listy w `sform.css`; gdy ma inne tło niż `--sf-surface` albo wewnętrzny
-   odstęp, ustawia `--sf-scroll-bg` i `--sf-scroll-pad`. Bez nowego skryptu.
+1. **[U] The scrollbar always visible, globally.** The core stylesheet describes the scrollbar look through
+   `::-webkit-scrollbar` for every element of an sform page and for the page itself; Chrome, Edge and Safari then show
+   a steady scrollbar in the style's colours. The stylesheet does not use `scrollbar-color` or `scrollbar-width`:
+   since version 121 Chrome then ignores `::-webkit-scrollbar` and returns to the overlay scrollbar (guarded by
+   `TestSteadyScrollbars`). Firefox on macOS does not allow the scrollbar to be made steady.
+2. **[U] Switch `App.SystemScrollbars`**: the page gets `data-sf-scrollbars="system"` and the system draws the
+   scrollbars. By default the scrollbars are steady.
+3. **[U] A shadow at the edge beyond which there is still content**, in the core's vertically scrolled areas: the
+   middle of the wizard, the document, lists (`<sortlist>`, `<transfer>`), the record choice list, the log, writing in
+   formatted text.
+   - Chrome, Edge, Safari: the shadow lies over the content (sticky `::before` and `::after`), and its visibility is
+     driven by a scroll-linked animation (`animation-timeline: scroll()`): the top one appears after the first 2 rem,
+     the bottom one disappears in the last 2 rem; an area without scrolling has no timeline, so it has no shadow. A
+     sticky element is measured from the edge of the area's inner padding, hence `--sf-scroll-pad`.
+   - Other browsers (Firefox): the shadow in the area's background, which a background scrolled together with the
+     content covers at the end; fields with their own background at the edge may cover it.
+   - The field for writing in formatted text stays with the background shadow, because its `::before` is the hint of
+     an empty field.
+   - A grid frame scrolled sideways has long had its own shadow and arrows (`scroll.css`).
+4. A new scrollable area is added to the list in `sform.css`; when it has a background other than `--sf-surface` or
+   an inner padding, it sets `--sf-scroll-bg` and `--sf-scroll-pad`. No new script.
 
-## Sprawdzone
+## Checked
 
-Chrome (macOS, paski nakładane), kreator „Import bazy” w ramce 430 px: pasek widoczny stale; dolny cień nad listami
-przy krawędzi; po przewinięciu do końca tylko górny cień.
+Chrome (macOS, overlay scrollbars), the „Import bazy” ("Database import") wizard in a 430 px frame: the scrollbar
+visible all the time; the bottom shadow over the lists at the edge; after scrolling to the end only the top shadow.
 
-## Wymaganie
+## Requirement
 
 HTML-006, test `TestSteadyScrollbars`.

@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// Element <toolbar>: pasek narzędzi jak TToolBar w Delphi (ADR 0038). Jeden rząd przycisków z samymi ikonami
-// na górze formularza, pod menu; za wąski zawija się do następnego rzędu. W nim <tool> (przycisk paska, jak
-// TToolButton) i <separator>. Przycisk działa jak <button>: to samo zdarzenie click i ta sama dostępność.
+// The <toolbar> element: a toolbar like TToolBar in Delphi (ADR 0038). One row of icon-only buttons at the top of
+// the form, under the menu; when too narrow it wraps to the next row. Inside it, <tool> (a toolbar button, like
+// TToolButton) and <separator>. A button works like <button>: the same click event and the same availability.
 
 //go:embed assets/toolbar.css
 var toolbarCSS string
@@ -86,7 +86,7 @@ func init() {
 	})
 }
 
-// hasKind mówi, czy wśród dzieci jest element danego rodzaju.
+// hasKind reports whether there is an element of the given kind among the children.
 func hasKind(list []*Node, kind string) bool {
 	for _, n := range list {
 		if n.Kind == kind {
@@ -96,7 +96,7 @@ func hasKind(list []*Node, kind string) bool {
 	return false
 }
 
-// toolDown: wciśnięcie przycisku przełączanego; w oknie od programu, bez programu z pliku.
+// toolDown: whether a toggle button is pressed; in a window from the program, without a program from the file.
 func toolDown(st state, n *Node) bool {
 	if n.attrs["toggle"].Raw != "true" {
 		return false
@@ -140,8 +140,8 @@ func renderToolbar(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textToolbar: podpisy w nawiasach (w tekście nie ma ikon), wciśnięty jak przycisk domyślny, grupy rozdziela
-// kreska; za długi pasek zawija się jak na stronie.
+// textToolbar: captions in brackets (there are no icons in text), a pressed one like the default button, a bar
+// separates groups; a bar that is too long wraps as on the page.
 func textToolbar(t *texter, n *Node, w int, c textCtx) block {
 	var out block
 	line := ""

@@ -1,5 +1,5 @@
-/* Kreator (ADR 0057): okno prawie na cały ekran na szarym tle, jak okno modalne. Nagłówek kroku u góry, obszar
-   kroku przewija się sam, stopka z nazwą programu, odnośnikiem i przyciskami przy dolnej krawędzi. */
+/* Wizard (ADR 0057): a window almost the whole screen on a grey background, like a modal window. The step header at
+   the top, the step area scrolls by itself, a footer with the program name, link and buttons at the bottom edge. */
 .sf-form:has(> .sf-wizard) {
   box-sizing: border-box; width: calc(100vw - 3rem); max-width: none; height: calc(100vh - 3rem); margin: 1.5rem 0; padding: 1rem 1.5rem 0;
   display: flex; flex-direction: column; background: var(--sf-surface); border: 1px solid var(--sf-line);

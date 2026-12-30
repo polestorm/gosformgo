@@ -1,39 +1,40 @@
-# 0017 Kursor po otwarciu i podgląd działający bez programu
+# 0017 Cursor after opening and a preview working without a program
 
-Status: przyjęta w części [U], reszta [P] do potwierdzenia · 2026-12-15
+Status: accepted in part [U], the rest [P] to be confirmed · 2026-12-15
 
-## Kontekst
+## Context
 
-Michał poprosił o wskazanie pola, w którym stoi kursor po uruchomieniu formularza (w Delphi `ActiveControl`),
-z pytaniem, czy to ustawienie silnika, czy szablonu, oraz o stronę pokazującą wszystkie kontrolki, z plikiem
-źródłowym obok i zmianą motywu. Dotychczasowy podgląd `/play/` rysował formularz bez programu: tabele były
-puste, a drzewo, plan miesiąca i wybór zapisu nie działały.
+Michał asked for a way to point to the field in which the cursor stands after the form starts (in Delphi
+`ActiveControl`), with the question whether this is a setting of the engine or of the template, and for a page
+showing all controls, with the source file next to it and a theme switch. The existing preview `/play/` drew the
+form without a program: grids were empty, and the tree, the month plan and the record choice did not work.
 
-## Decyzja
+## Decision
 
-1. **[U] Kursor po otwarciu zapisuje plik formularza**: `<form focus="NIP">`. To zachowanie formularza, nie
-   wygląd, więc nie należy do motywu; program może je zmienić.
-2. **[P] Nazwa musi wskazywać kontrolkę, która może mieć kursor** (pole, przycisk, tabela, drzewo, plan);
-   inna nazwa to błąd pliku. Zakładka i zwinięta grupa, w których stoi kontrolka, otwierają się same.
-   Bez `focus` nic się nie zmienia: kursor nie stoi nigdzie (Delphi wybrałoby pierwszą kontrolkę).
-3. **[P] W programie `f.NIP.SetFocus()`**, jak w Delphi: kursor przechodzi po zakończeniu procedury, wygrywa
-   ostatnie wywołanie, a wywołanie przed pokazaniem okna ma pierwszeństwo przed `focus` z pliku. Działa też
-   po `Ask` i `ShowModal`: kursor dostaje strona, która ładuje się po zamknięciu okna; bez
-   wywołania wraca do przycisku, od którego okno otwarto.
-4. **[P] `sform.Preview` uruchamia formularz bez programu** w zwykłym oknie tego samego silnika. Kontrakt
-   mówi, czego brakuje: wiersze i listy dostają dane przykładowe, a każda procedura istnieje i tylko zgłasza,
-   że ją zawołano. `ondelete` dodatkowo usuwa wiersz, bo w programie to ona o tym decyduje. `sform.Vocabulary`
-   podaje elementy i atrybuty. Oba mają też posłużyć kreatorowi (ADR 0006).
-5. **[P] Zapis pokazywany w komórce** może zamiast metody `String()` mieć pole ze znacznikiem `sform:"text"`.
-6. **[U] Strona kontrolek** (`sformdemo`, adres `/play/`): spis wszystkich elementów, plik formularza do
-   zmieniania, działający podgląd w ramce, wybór motywu, dziennik wywołań, lista atrybutów. Test pilnuje, że
-   galeria pokazuje każdy element słownika.
-7. **[U] Źródło jest kolorowane przez `gohighlightgo`** (Michał, 2026-12-15). **[P]** `cmd/sformdemo` jest przez to
-   osobnym modułem z własnym `go.mod` (`replace` na `../..`), a biblioteka i `cmd/sform` zostają bez zależności
-   (K8). Edytor to pokolorowany tekst pod polem z przezroczystymi literami; kolory liczy program po każdej
-   zmianie, a do jego odpowiedzi zmienione wiersze widać zwykłym tekstem.
+1. **[U] The form file records the cursor after opening**: `<form focus="NIP">`. This is the behaviour of the form,
+   not appearance, so it does not belong to the theme; the program may change it.
+2. **[P] The name must point to a control that can have the cursor** (field, button, grid, tree, plan);
+   another name is a file error. The tab and the collapsed group in which the control stands open by themselves.
+   Without `focus` nothing changes: the cursor stands nowhere (Delphi would choose the first control).
+3. **[P] In the program `f.NIP.SetFocus()`**, as in Delphi: the cursor moves after the procedure ends, the last call
+   wins, and a call before the window is shown takes precedence over `focus` from the file. It also works
+   after `Ask` and `ShowModal`: the cursor goes to the page that loads after the window closes; without a
+   call it returns to the button from which the window was opened.
+4. **[P] `sform.Preview` runs the form without a program** in an ordinary window of the same engine. The contract
+   says what is missing: rows and lists get sample data, and every procedure exists and only reports
+   that it was called. `ondelete` additionally removes the row, because in a program it is the one that decides
+   about it. `sform.Vocabulary` gives the elements and attributes. Both are also to serve the designer (ADR 0006).
+5. **[P] A record shown in a cell** may have a field with the tag `sform:"text"` instead of a `String()` method.
+6. **[U] The controls page** (`sformdemo`, address `/play/`): a list of all elements, the form file to
+   change, a working preview in a frame, theme choice, a call log, a list of attributes. A test makes sure the
+   gallery shows every element of the vocabulary.
+7. **[U] The source is coloured by `gohighlightgo`** (Michał, 2026-12-15). **[P]** `cmd/sformdemo` is therefore a
+   separate module with its own `go.mod` (`replace` to `../..`), and the library and `cmd/sform` stay without
+   dependencies (K8). The editor is coloured text under a field with transparent letters; the program computes the
+   colours after every change, and until its response the changed lines are visible as plain text.
 
-## Czego nie ma
+## What is not there
 
-- wyróżnienia kolorem pola, w którym stoi kursor: odłożone przez Michała, wystarczy do tego arkusz;
-- wartości z kropką (`{Selected.Name}`) w podglądzie, tak jak w wiązaniu z programem.
+- highlighting with colour the field in which the cursor stands: postponed by Michał, the style sheet is enough for
+  that;
+- values with a dot (`{Selected.Name}`) in the preview, as in binding with a program.

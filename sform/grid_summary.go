@@ -7,13 +7,13 @@ import (
 	"time"
 )
 
-// Wiersz podsumowania i zaznaczanie wielu wierszy (ADR 0012, etap 4d). Oba są opt-in: `summary` na kolumnie
-// i `multiselect` na tabeli.
+// Summary row and selection of many rows (ADR 0012, stage 4d). Both are opt-in: `summary` on a column
+// and `multiselect` on the grid.
 
-// summaryOps to rodzaje podsumowania kolumny.
+// summaryOps are the kinds of a column summary.
 var summaryOps = []string{"sum", "count", "min", "max", "avg"}
 
-// summarize liczy podsumowania kolumn dla wierszy w pamięci (po filtrze, przed podziałem na strony).
+// summarize computes the column summaries for rows in memory (after the filter, before the split into pages).
 func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[string]string {
 	out := map[string]string{}
 	loc := rt.locale()
@@ -32,7 +32,7 @@ func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[str
 		for _, i := range shown {
 			f, ok := filled(rows.Index(i).FieldByName(field))
 			if !ok {
-				continue // pusta komórka nie liczy się do sumy ani do granic
+				continue // an empty cell counts neither towards the sum nor towards the bounds
 			}
 			switch fieldKind(f.Type()) {
 			case kindOfNumber:
@@ -60,7 +60,7 @@ func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[str
 			}
 		}
 		if n == 0 {
-			continue // nie ma czego liczyć albo pole nie jest liczbą ani datą
+			continue // there is nothing to compute, or the field is neither a number nor a date
 		}
 		switch {
 		case dates && op == "min":
@@ -85,8 +85,8 @@ func summarize(rt *Runtime, grid *Node, rows reflect.Value, shown []int) map[str
 	return out
 }
 
-// sourceSummary pokazuje podsumowania, które program podał dla tabeli ze źródłem: tabela widzi tylko
-// jedną stronę, więc sama ich nie policzy.
+// sourceSummary shows the summaries the program gave for a grid with a source: the grid sees only
+// one page, so it cannot compute them itself.
 func sourceSummary(rt *Runtime, grid *Node, totals map[string]any) map[string]string {
 	out := map[string]string{}
 	for _, col := range gridColumns(grid) {
@@ -122,7 +122,7 @@ func (t *Grid[R]) SetChecked(rows ...int) {
 
 func (t *Grid[R]) totals() map[string]any { return t.Totals }
 
-// acceptChecked przyjmuje ze strony zaznaczone wiersze.
+// acceptChecked accepts the selected rows from the page.
 func acceptChecked(n *Node, tb gridBinding, values map[string]any, touched map[string]bool) {
 	list, ok := values[n.Key+"#checked"].([]any)
 	if !ok || n.attrs["multiselect"].Raw != "true" {

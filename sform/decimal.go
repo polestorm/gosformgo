@@ -47,7 +47,7 @@ func ParseDecimal(s string) (Decimal, error) {
 		return r
 	}, s)
 	s = strings.Replace(s, ",", ".", 1)
-	// Długość przed czytaniem: najwyżej znak, kropka i MaxDigits cyfr.
+	// Length before reading: at most a sign, a point and MaxDigits digits.
 	if len(s) > MaxDigits+2 || strings.Count(s, ".")+strings.Count(s, "-")+strings.Count(s, "+")+MaxDigits < len(s) {
 		return Decimal{}, ErrBadDecimal
 	}
@@ -58,8 +58,8 @@ func ParseDecimal(s string) (Decimal, error) {
 	return d, nil
 }
 
-// maxPlaces ogranicza atrybut decimals: więcej miejsc niż cyfr liczby nie ma sensu.
+// maxPlaces limits the decimals attribute: more places than digits of the number make no sense.
 const maxPlaces = MaxDigits
 
-// uintDecimal zamienia liczbę bez znaku, także większą niż int64.
+// uintDecimal converts an unsigned number, also one larger than int64.
 func uintDecimal(u uint64) Decimal { return decimal.NewBig(new(big.Int).SetUint64(u), 0) }

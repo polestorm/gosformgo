@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 )
 
-// Własne okienko wyboru daty i godziny (ADR 0026). Pole zostaje zwykłym polem przeglądarki, więc pisze się w nim
-// jak dotąd; przycisk obok otwiera to okienko zamiast wbudowanego. Włącza je program: App.DatePicker.
+// Our own date and time picker popup (ADR 0026). The field stays an ordinary browser field, so one types in it as
+// before; the button next to it opens this popup instead of the built-in one. The program turns it on: App.DatePicker.
 
 //go:embed assets/picker.css
 var pickerCSS string
@@ -14,7 +14,7 @@ var pickerCSS string
 //go:embed assets/picker.js
 var pickerJS string
 
-// pickerBox rysuje pole daty albo godziny, a gdy program włączył własne okienko, także przycisk, który je otwiera.
+// pickerBox draws a date or time field, and when the program turned on its own popup, also the button that opens it.
 func (r *renderer) pickerBox(id, icon string, usable bool, input func()) {
 	if rt, ok := r.st.(*Runtime); !ok || !rt.DatePicker {
 		input()
@@ -27,7 +27,8 @@ func (r *renderer) pickerBox(id, icon string, usable bool, input func()) {
 	data, _ := json.Marshal(words)
 	r.tag("span", a("class", "sf-picker-box"))
 	input()
-	// Z klawiatury okienko otwiera Alt i strzałka w dół, jak listę, więc przycisk nie zatrzymuje klawisza Tab.
+	// From the keyboard Alt and the down arrow open the popup, as they open a list, so the button does not stop the Tab
+	// key.
 	r.tag("button", a("type", "button"), a("class", "sf-picker-open"), a("tabindex", "-1"), a("data-sf-picker", id), a("data-sf-words", string(data)),
 		a("aria-label", loc.msg("choose-date")), a("title", loc.msg("choose-date")+" (Alt ↓)"), on("disabled", !usable))
 	r.icon(icon)

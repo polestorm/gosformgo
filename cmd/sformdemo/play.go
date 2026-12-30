@@ -17,9 +17,9 @@ import (
 	"github.com/polestorm/gosformgo/sform/styles"
 )
 
-// Strona kontrolek i prób formatu: po lewej spis i plik formularza, po prawej ten formularz, działający
-// naprawdę (sform.Preview). Programu po drugiej stronie nie ma: dane są przykładowe, wartości w klamrach
-// ustawia się przełącznikami, a wywołania procedur trafiają do dziennika.
+// The page of controls and format trials: on the left the list and the form file, on the right that form, really
+// working (sform.Preview). There is no program on the other side: the data are samples, values in braces are
+// set with switches, and procedure calls go to the log.
 
 //go:embed play/*.html play/*.js play/*.css
 var playFiles embed.FS
@@ -27,15 +27,15 @@ var playFiles embed.FS
 //go:embed gallery/*.sform.xml gallery/*.sdata.xml
 var galleryFiles embed.FS
 
-// playSample to formularz, od którego można zacząć próbę.
+// playSample is a form one can start a trial from.
 type playSample struct {
 	name string
 	text []byte
-	file string // plik galerii; pusty dla formularzy programu
-	data []byte // plik danych przykładu (*.sdata.xml, ADR 0061); pusty: podgląd wymyśla dane sam
+	file string // gallery file; empty for the program's forms
+	data []byte // data file of the sample (*.sdata.xml, ADR 0061); empty: the preview makes up the data itself
 }
 
-// gallerySamples to formularze pokazujące kontrolki, w kolejności nazw plików; tytuł jest w formularzu.
+// gallerySamples are the forms that show the controls, in the order of the file names; the title is in the form.
 var gallerySamples = func() []playSample {
 	var out []playSample
 	files, err := galleryFiles.ReadDir("gallery")
@@ -54,7 +54,7 @@ var gallerySamples = func() []playSample {
 	return out
 }()
 
-// demoSamples to formularze programu demonstracyjnego; tutaj bez swoich procedur.
+// demoSamples are the forms of the demonstration program; here without their procedures.
 var demoSamples = []playSample{
 	{"Klient", customerForm, "", nil},
 	{"Faktura", invoiceForm, "", nil},
@@ -66,17 +66,18 @@ var demoSamples = []playSample{
 	{"Menu", menuForm, "", nil},
 }
 
-// trialSamples to formularze do prób w przeglądarce; nie mają programu, działają jak kontrolki.
+// trialSamples are forms for trials in the browser; they have no program and work like the controls.
 var trialSamples = []playSample{{"Próba skrótów", keysForm, "", nil}}
 
-// playStyles to style nazwane pakietu sform/styles; playThemes to wszystkie do wyboru, pierwszy idzie za ustawieniem
-// systemu.
+// playStyles are the named styles of the package sform/styles; playThemes are all to choose from, the first follows the
+// system setting.
 var (
 	playStyles = styles.All()
 	playThemes = sform.Themes("pl", playStyles...)
 )
 
-// playStylesheet: arkusz biblioteki ze stylami pakietu, a za nim arkusz demo (jak w App: najpierw Styles, potem CSS).
+// playStylesheet: the library stylesheet with the package styles, followed by the demo stylesheet (as in App: Styles
+// first, then CSS).
 func playStylesheet() []byte {
 	var b strings.Builder
 	b.WriteString(sform.Stylesheet())
@@ -89,13 +90,13 @@ func playStylesheet() []byte {
 
 type playRequest struct {
 	XML   string            `json:"xml"`
-	Data  string            `json:"data"` // dokument danych; pusty: dane przykładowe podglądu
+	Data  string            `json:"data"` // data document; empty: the preview's sample data
 	Bools map[string]bool   `json:"bools"`
 	Texts map[string]string `json:"texts"`
 }
 
 type playProblem struct {
-	File    string `json:"file"` // "data" dla dokumentu danych, pusty dla formularza
+	File    string `json:"file"` // "data" for the data document, empty for the form
 	Line    int    `json:"line"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -104,7 +105,7 @@ type playProblem struct {
 type playValue struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
-	On   bool   `json:"on"` // wartość tak/nie, od której zaczyna podgląd
+	On   bool   `json:"on"` // yes/no value the preview starts from
 }
 
 type playAttribute struct {
@@ -118,14 +119,14 @@ type playElement struct {
 }
 
 type playResponse struct {
-	Run      int           `json:"run"` // numer działającego podglądu; 0 znaczy, że formularz ma błędy
+	Run      int           `json:"run"` // number of the running preview; 0 means the form has errors
 	Problems []playProblem `json:"problems"`
 	Values   []playValue   `json:"values"`
 	Contract []string      `json:"contract"`
 	Elements []playElement `json:"elements"`
 }
 
-// playRun to jeden działający podgląd razem z dziennikiem wywołań.
+// playRun is one running preview together with its log of calls.
 type playRun struct {
 	handler http.Handler
 	mu      sync.Mutex
@@ -144,7 +145,7 @@ func (r *playRun) called(event, procedure string, row int) {
 	}
 }
 
-// playRender sprawdza plik i uruchamia formularz; run jest puste, gdy plik ma błędy.
+// playRender checks the file and starts the form; run is empty when the file has errors.
 func playRender(req playRequest) (resp playResponse, run *playRun) {
 	report := func(file string, err error) {
 		var problems sform.Errors
@@ -178,13 +179,13 @@ func playRender(req playRequest) (resp playResponse, run *playRun) {
 	if err != nil {
 		file := ""
 		if data != nil {
-			file = "data" // błąd po sprawdzeniu formularza dotyczy danych
+			file = "data" // an error after the form was checked concerns the data
 		}
 		report(file, err)
 		return resp, nil
 	}
 	rt.Lang, rt.Markdown, rt.DatePicker, rt.Styles = "pl", renderMarkdown, true, playStyles
-	rt.RichText = form.Contract.FormName == "RichTextForm" // edytor wybiera program, a nie plik formularza
+	rt.RichText = form.Contract.FormName == "RichTextForm" // the editor is chosen by the program, not by the form file
 	run.handler = rt.Handler()
 
 	c, defaults := form.Contract, preview.Defaults(form)
@@ -262,7 +263,7 @@ func describe(e sform.ElementInfo) playElement {
 	return out
 }
 
-// playServer trzyma kilkanaście ostatnich podglądów; starsze znikają.
+// playServer keeps a dozen or so recent previews; older ones disappear.
 type playServer struct {
 	mu   sync.Mutex
 	last int
@@ -311,7 +312,8 @@ func playPage(theme string) []byte {
 			fmt.Fprintf(&list, "<button type=\"button\" data-sample=\"%d\"%s>%s</button>\n", first+i, live, html.EscapeString(s.name))
 		}
 	}
-	// Propozycje do zatwierdzenia (pliki qms-*) stoją osobno, za resztą galerii; nazwy plików układają je na końcu.
+	// Proposals for approval (the qms-* files) stand apart, after the rest of the gallery; the file names put them at
+	// the end.
 	k := len(gallerySamples)
 	for k > 0 && strings.HasPrefix(gallerySamples[k-1].file, "qms-") {
 		k--
@@ -326,8 +328,8 @@ func playPage(theme string) []byte {
 	return []byte(strings.NewReplacer("{{samples}}", list.String(), "{{themes}}", themeOptions(theme), "{{fonts}}", fontOptions(), "{{theme}}", theme, "{{version}}", html.EscapeString(sform.BuildCommit())).Replace(string(page)))
 }
 
-// colorsCSS to kolory składni dla motywów strony: ciemne motywy mają ciemne, pozostałe jasne, a motyw domyślny
-// idzie za ustawieniem systemu.
+// colorsCSS is the syntax colours for the page themes: dark themes get dark ones, the others light ones, and the
+// default theme follows the system setting.
 func colorsCSS() []byte {
 	css := func(name string) string { s, _ := highlight.ThemeCSS(name); return s }
 	dark := []string{`[data-sf-theme="dark"]`}
@@ -341,7 +343,7 @@ func colorsCSS() []byte {
 		":is(" + strings.Join(dark, ", ") + "):not([data-sf-theme=\"\"]) {\n" + css("dark") + "}\n")
 }
 
-// playHandler obsługuje adresy pod /play/.
+// playHandler serves the addresses under /play/.
 func playHandler(theme string) http.Handler {
 	server := &playServer{runs: map[int]*playRun{}}
 	mux := http.NewServeMux()
@@ -361,13 +363,13 @@ func playHandler(theme string) http.Handler {
 	static("/play/fonts/{$}", "text/html; charset=utf-8", fontsPage(themeOptions(theme)))
 	static("/play/fonts.js", "text/javascript; charset=utf-8", file("fonts.js"))
 	mux.HandleFunc("GET /play/fonts/{file}", serveFont)
-	mux.HandleFunc("GET /play/style/{file}", serveFont) // kroje stylów pod adresem z ich arkusza (style/…)
+	mux.HandleFunc("GET /play/style/{file}", serveFont) // style typefaces at the address from their stylesheet (style/…)
 	mux.HandleFunc("GET /play/run/{id}/style/{file}", serveFont)
 	static("/play/colors.css", "text/css; charset=utf-8", colorsCSS())
 	static("/play/sform.css", "text/css; charset=utf-8", css)
-	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // arkusz podglądu razem z motywami
+	static("/play/run/{id}/sform.css", "text/css; charset=utf-8", css) // preview stylesheet together with the themes
 	samples := append(append(append([]playSample{}, gallerySamples...), demoSamples...), trialSamples...)
-	// Próba skrótów ma swój adres: strona otwiera się od razu na niej.
+	// The shortcut trial has its own address: the page opens on it straight away.
 	mux.HandleFunc("GET /play/keys", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/play/?sample=%d", len(samples)-1), http.StatusFound)
 	})
@@ -380,7 +382,7 @@ func playHandler(theme string) http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write(samples[n].text)
 	})
-	// Plik danych przykładu i nazwy obu plików: strona pokazuje je w dwóch kartach edytora.
+	// The data file of the sample and the names of both files: the page shows them in two editor tabs.
 	mux.HandleFunc("GET /play/sample/{n}/files", func(w http.ResponseWriter, r *http.Request) {
 		n, err := strconv.Atoi(r.PathValue("n"))
 		if err != nil || n < 0 || n >= len(samples) {
@@ -408,7 +410,7 @@ func playHandler(theme string) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(resp)
 	})
-	// Plik formularza z kolorami składni; HTML jest bezpieczny, a znaczniki nie przechodzą przez koniec wiersza.
+	// The form file with syntax colours; the HTML is safe, and the tags do not cross a line end.
 	mux.HandleFunc("POST /play/color", func(w http.ResponseWriter, r *http.Request) {
 		text, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
 		if err != nil {

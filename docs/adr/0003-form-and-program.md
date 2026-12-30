@@ -1,44 +1,46 @@
-# 0003 Formularz a program: nazwy jako kontrakt
+# 0003 Form and program: names as a contract
 
-Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+Status: **accepted** · 2026-12-14, extended until 2026-12-15 (conversation between the owner and Claude, session "GUI")
 
-Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
-**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
-(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+Markers: **[U]** agreed with the owner, **[P]** Claude's proposal without explicit confirmation,
+**[O]** open. Point numbers are shared by ADR 0002–0006 and come from the original record of the agreements
+(`docs/adr/README.md`); a reference to "point 19" means the same in every file.
 
-## Decyzje
+## Decisions
 
-6. **[U] sform nie zna Go; Go dostosowuje się do sform.** Formularz jest pierwszy i niezależny. Nazwy w sform to
-   deklaracje tego, czego formularz wymaga od programu, a nie odwołania do istniejącego kodu. Okno da się
-   zaprojektować i wyświetlić bez wiersza kodu Go (puste dane, stany domyślne).
-7. **[U] Jeden atrybut `name` zamiast `id` i `bind`.** Na poziomie formularza `name` to pole formularza,
-   w wierszu tabeli to pole wiersza (zakresem nazw jest tabela). Nazwy są po angielsku, w pisowni Go
-   (`IssueDate`); po polsku są `label` i `caption`.
-8. **[U] Wartość podawana przez program: nazwa w klamrach,** np. `visible="{IsForeignCurrency}"`,
-   `max="{MaxDate}"`, `value="{Selected.Address}"`. W klamrach tylko nazwa, ewentualnie z kropką.
-   Bez klamer wartość jest literałem. Atrybuty, które zawsze są nazwami (`name`, zdarzenia, `source`,
-   `action`), klamer nie potrzebują. Odrzucony zapis `Go:Nazwa`, bo wpisuje do formularza technologię odbiorcy.
-   **[P]** (2026-12-17) Kontrolka z `name` nie ma `value` w klamrach: jej wartość to pole formularza, a druga wartość
-   od programu nadpisywałaby wpis użytkownika przy każdym rysowaniu. Parser zgłasza `sform.conflict`. Wartość
-   w klamrach jest dla kontrolki bez nazwy, która tylko pokazuje. Wcześniej taki plik przechodził sprawdzenie,
-   a strona wywracała się przy otwarciu (znalazł to test losowych formularzy).
-9. **[U] Bez warstwy tłumaczącej nazwy.** `{MaxDate}` w formularzu to metoda `MaxDate` w Go, pisana raz.
-10. **[U] Wiązanie przez refleksję przy starcie, bez generatora** (decyzja Michała z 2026-12-17, wariant 1 z trzech:
-    refleksja / generator obok niej / sam generator). `Bind` porównuje strukturę programu z plikiem i przy starcie
-    podaje wszystkie braki; `sform skeleton` drukuje szkielet do skopiowania. Pierwotna propozycja (plik
-    generowany w całości, interfejs metod, literówka jako błąd kompilacji) zostaje możliwa później jako dodatek
-    obok refleksji, bez łamania zgodności; na v0.1.0 jej nie robimy.
-11. **[U] Kopiowanie wartości tylko wtedy, gdy istnieje osobny model danych.** Gdy modelu nie ma, struktura
-    formularza jest danymi programu. Gdy model ma te same nazwy, **[U]** generator daje funkcje kopiujące
-    (jedno wywołanie przy otwarciu, jedno przy zapisie), **po v0.1.0, razem z pkt 12** (decyzja Michała
-    z 2026-12-17): oba czytają strukturę Go, więc robi je jedno narzędzie. sform nie sięga wprost do pól modelu dziedzinowego.
-12. **[U] Start od logiki, po v0.1.0** (decyzja Michała z 2026-12-17): narzędzie może jednorazowo utworzyć wstępny
-    sform z istniejącej struktury Go; potem źródłem jest sform. Nie przed wydaniem: potrzebę sprawdzimy na pierwszym
-    prawdziwym programie, a kreator może ją zastąpić.
+6. **[U] sform does not know Go; Go adapts to sform.** The form comes first and is independent. Names in sform are
+   declarations of what the form requires from the program, not references to existing code. A window can be
+   designed and displayed without a line of Go code (empty data, default states).
+7. **[U] One attribute `name` instead of `id` and `bind`.** At form level `name` is a form field, in a grid row it
+   is a field of the row (the grid is the name scope). Names are in English, in Go spelling
+   (`IssueDate`); `label` and `caption` are in Polish.
+8. **[U] A value supplied by the program: a name in braces,** e.g. `visible="{IsForeignCurrency}"`,
+   `max="{MaxDate}"`, `value="{Selected.Address}"`. Inside braces only a name, possibly with a dot.
+   Without braces the value is a literal. Attributes that are always names (`name`, events, `source`,
+   `action`) do not need braces. The notation `Go:Name` was rejected, because it writes the renderer's technology
+   into the form.
+   **[P]** (2026-12-17) A control with `name` has no `value` in braces: its value is the form field, and a second
+   value from the program would overwrite the user's entry on every drawing. The parser reports `sform.conflict`.
+   A value in braces is for a control without a name that only displays. Earlier such a file passed the check,
+   and the page crashed on opening (found by the random forms test).
+9. **[U] No layer translating names.** `{MaxDate}` in the form is the method `MaxDate` in Go, written once.
+10. **[U] Binding by reflection at start, without a generator** (Michał's decision of 2026-12-17, variant 1 of three:
+    reflection / generator next to it / generator only). `Bind` compares the program's structure with the file and
+    at start reports all gaps; `sform skeleton` prints a skeleton to copy. The original proposal (a file generated
+    in full, a method interface, a typo as a compile error) remains possible later as an addition next to
+    reflection, without breaking compatibility; we do not do it for v0.1.0.
+11. **[U] Copying values only when a separate data model exists.** When there is no model, the form structure
+    is the program's data. When the model has the same names, **[U]** a generator gives copy functions
+    (one call on opening, one on saving), **after v0.1.0, together with point 12** (Michał's decision
+    of 2026-12-17): both read the Go structure, so one tool does them. sform does not reach directly into the
+    fields of the domain model.
+12. **[U] Start from logic, after v0.1.0** (Michał's decision of 2026-12-17): a tool may once create an initial
+    sform from an existing Go structure; after that the source is sform. Not before the release: we will check the
+    need on the first real program, and the designer may replace it.
 
-13a. **[U] Odwołanie do pola tego samego formularza** (decyzja z 2026-12-14). `visible="{Active}"`, gdzie `Active`
-    to pole wyboru z tego formularza, znaczy „idź za tym polem”; program niczego nie dostarcza. Dopuszczone
-    tylko dla pola wyboru i tylko w atrybutach logicznych (`visible`, `enabled`, `readonly`, wartość innego pola
-    wyboru). Bez negacji i porównań: to już logika, czyli metoda w Go. Zmiana idzie przez serwer tym samym
-    kanałem co każda inna (jeden stan, potrzebny m.in. walidacji; TUI i Fyne nie mają JS). Przełączanie od razu
-    po stronie przeglądarki może dojść później jako przyspieszenie.
+13a. **[U] Reference to a field of the same form** (decision of 2026-12-14). `visible="{Active}"`, where `Active`
+    is a checkbox from this form, means "follow that field"; the program supplies nothing. Allowed
+    only for a checkbox and only in boolean attributes (`visible`, `enabled`, `readonly`, the value of another
+    checkbox). No negation and no comparisons: that is already logic, i.e. a method in Go. The change goes through
+    the server by the same channel as any other (one state, needed among others by validation; TUI and Fyne have no
+    JS). Switching immediately on the browser side may come later as a speed-up.

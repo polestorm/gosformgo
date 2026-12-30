@@ -16,10 +16,10 @@ type Control struct {
 	ReadOnly bool
 	Error    string // shown next to the control; empty means no error
 
-	own   string // komunikat, który ustawiła biblioteka; gdy Error jest inny, należy do programu
-	focus int64  // kolejność ostatniego SetFocus; 0: nikt nie prosił o kursor
+	own   string // message set by the library; when Error differs, it belongs to the program
+	focus int64  // order of the last SetFocus; 0: nobody asked for the cursor
 
-	rt  *Runtime // okno, w którym kontrolka stoi (Set, Get)
+	rt  *Runtime // the window the control stands in (Set, Get)
 	key string
 }
 
@@ -35,48 +35,49 @@ type Panel struct {
 	Control
 }
 
-// binding to wskaźniki do stanu jednej nazwanej kontrolki w strukturze programu.
+// binding is the pointers to the state of one named control in the program's struct.
 type binding struct {
 	ctl   *Control
 	text  *string
 	check *bool
-	ext   any // to, co element trzyma dla siebie
+	ext   any // what the element keeps for itself
 
-	// Kontrolka, której wartość nie jest zwykłym tekstem, sama zamienia ją na tekst i z powrotem.
-	// set zwraca, czy wartość się zmieniła i czy strona pokazuje co innego, niż program teraz przyjął.
+	// A control whose value is not plain text converts it to text and back itself.
+	// set returns whether the value changed and whether the page shows something other than what the program now
+	// accepted.
 	get func(n *Node, loc locale) string
 	set func(n *Node, raw string, loc locale) (changed, redraw bool)
-	// fit dopasowuje wartość ustawioną przez program do pola (np. liczbę do jego miejsc) przed rysowaniem.
+	// fit adjusts a value set by the program to the field (e.g. a number to its places) before drawing.
 	fit func(n *Node)
 }
 
-// control daje Control z typu kontrolki, która go osadza; przez osadzenie metoda jest na każdym takim typie,
-// więc bindCtl i bindExt wiążą pole bez refleksji.
+// control gives the Control from the type of the control that embeds it; through embedding the method is on every
+// such type, so bindCtl and bindExt bind the field without reflection.
 func (c *Control) control() *Control { return c }
 
-// controlType to wskaźnik na typ kontrolki T z osadzonym Control.
+// controlType is a pointer to a control type T with an embedded Control.
 type controlType[T any] interface {
 	*T
 	control() *Control
 }
 
-// bindCtl wiąże pole kontrolki, która nie trzyma niczego poza Control.
+// bindCtl binds the field of a control that holds nothing besides Control.
 func bindCtl[T any, P controlType[T]](field any) *binding { return &binding{ctl: field.(P).control()} }
 
-// bindExt wiąże pole kontrolki, która trzyma własny stan: ext to samo pole.
+// bindExt binds the field of a control that holds its own state: ext is the field itself.
 func bindExt[T any, P controlType[T]](field any) *binding {
 	p := field.(P)
 	return &binding{ctl: p.control(), ext: p}
 }
 
-// locale to język okna: od niego zależy zapis liczb i komunikaty biblioteki.
+// locale is the language of the window: the writing of numbers and the library's messages depend on it.
 type locale struct {
 	lang  string
-	dates string           // układ daty z ustawień programu; pusty znaczy zwyczaj języka
-	now   func() time.Time // dzisiejsza chwila okna; nil to zegar
+	dates string           // date layout from the program settings; empty means the custom of the language
+	now   func() time.Time // the window's current moment; nil means the clock
 }
 
-// today to chwila, od której liczą się terminy.
+// today is the moment from which deadlines count.
 func (l locale) today() time.Time {
 	if l.now != nil {
 		return l.now()
@@ -84,7 +85,7 @@ func (l locale) today() time.Time {
 	return clock()
 }
 
-// Zwyczajowy zapis daty w językach; pozostałe dostają zapis ISO.
+// The customary writing of dates in the languages; the others get the ISO form.
 var dateLayouts = map[string]string{"pl": "02.01.2006", "de": "02.01.2006", "cs": "02.01.2006", "sk": "02.01.2006",
 	"fr": "02/01/2006", "es": "02/01/2006", "it": "02/01/2006"}
 
@@ -98,7 +99,7 @@ func (l locale) dateLayout() string {
 	return "2006-01-02"
 }
 
-// date zapisuje datę tak, jak widzi ją użytkownik w tekście; godzina jest wtedy, gdy wartość ją ma.
+// date writes a date as the user sees it in text; the time is there when the value has it.
 func (l locale) date(t time.Time) string {
 	switch {
 	case t.IsZero():
@@ -109,8 +110,8 @@ func (l locale) date(t time.Time) string {
 	return t.Format(l.dateLayout() + " 15:04")
 }
 
-// numberSigns: znak dziesiętny i separator tysięcy języka. Lista robocza; docelowo ustawienie programu (ADR 0004
-// pkt 20). Spacja jest nierozdzielająca, żeby liczba nie łamała się na dwa wiersze.
+// numberSigns: the decimal sign and the thousands separator of the language. A working list; eventually a program
+// setting (ADR 0004 point 20). The space is non-breaking, so that a number does not break across two lines.
 var numberSigns = map[string][2]string{
 	"en": {".", ","}, "pl": {",", "\u00a0"}, "de": {",", "."}, "fr": {",", "\u202f"}, "es": {",", "."}, "it": {",", "."},
 	"cs": {",", "\u00a0"}, "sk": {",", "\u00a0"},
@@ -123,13 +124,13 @@ func (l locale) signs() (point, group string) {
 	return ".", "\u00a0"
 }
 
-// number zamienia zapis z kropką na zapis w języku okna, bez separatora tysięcy.
+// number turns the form with a point into the form in the window's language, without a thousands separator.
 func (l locale) number(s string) string {
 	point, _ := l.signs()
 	return strings.Replace(s, ".", point, 1)
 }
 
-// grouped to number z separatorem tysięcy.
+// grouped is number with a thousands separator.
 func (l locale) grouped(s string) string {
 	point, group := l.signs()
 	whole, frac, has := strings.Cut(s, ".")
@@ -148,9 +149,9 @@ func (l locale) grouped(s string) string {
 
 var thousands = regexp.MustCompile(`^[-+]?[0-9]{1,3}([.,][0-9]{3})+$`)
 
-// decimal czyta liczbę wpisaną przez użytkownika. Spacje, kropkę i przecinek przyjmuje w każdym języku, ale znak,
-// który w języku okna dzieli tysiące, stojący jak w zapisie tysięcy, jest separatorem: 1,234 to w oknie
-// angielskim 1234, a w polskim 1,234.
+// decimal reads a number typed by the user. It accepts spaces, the point and the comma in every language, but the
+// sign that separates thousands in the window's language, standing as in a thousands grouping, is a separator:
+// 1,234 is 1234 in an English window, and 1,234 in a Polish one.
 func (l locale) decimal(text string) (Decimal, error) {
 	text = strings.TrimSpace(text)
 	point, group := l.signs()
@@ -164,7 +165,7 @@ func (l locale) decimal(text string) (Decimal, error) {
 	return ParseDecimal(text)
 }
 
-// Zalążek katalogu komunikatów biblioteki (ADR 0005 pkt 26).
+// The seed of the library's message catalogue (ADR 0005 point 26).
 var messages = map[string]map[string]string{
 	"en": {"bad-number": "Enter a number", "bad-file-type": "Choose a file of type: ", "stop": "Stop",
 		"gone": "This form was closed after a long time without use, or the program was started again. Data that was not saved is lost.",
@@ -249,16 +250,16 @@ func (l locale) msg(code string) string {
 	return messages["en"][code]
 }
 
-// cellCodec opisuje wartość kontrolki jako pole wiersza: typ pola oraz zamianę na tekst i z powrotem.
-// Bez niego pole wiersza jest tekstem (albo prawdą/fałszem przy boolValue).
+// cellCodec describes the value of a control as a field of a row: the field type and the conversion to text and back.
+// Without it the row field is text (or true/false with boolValue).
 type cellCodec struct {
 	typ    reflect.Type
-	goName string // nazwa typu w szkielecie
+	goName string // type name in the skeleton
 	show   func(v reflect.Value, n *Node, loc locale) string
 	read   func(raw string, n *Node, loc locale) (reflect.Value, bool)
-	bad    string // kod komunikatu dla tekstu, którego nie da się odczytać; pusty: zmiana jest pomijana
+	bad    string // message code for text that cannot be read; empty: the change is skipped
 }
 
-// initText i initBool ustawiają wartość początkową z pliku formularza.
+// initText and initBool set the initial value from the form file.
 func initText(b *binding, n *Node, s staticState) { *b.text, _ = s.textProp(n, "value") }
 func initBool(b *binding, n *Node, s staticState) { *b.check = s.boolProp(n, "value", false) }

@@ -1,4 +1,4 @@
-/* Podpis: puste miejsce ma ramkę kreskowaną, podpisane zieloną kreskę, nieważne czerwoną. */
+/* Signature: an empty place has a dashed frame, a signed one a green line, an invalid one a red line. */
 .sf-signature { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; padding: 0.6rem 0.8rem; border: 1px dashed var(--sf-muted); border-radius: var(--sf-radius); }
 .sf-signature:has(.sf-signature-by) { background: var(--sf-surface); border: 1px solid var(--sf-line); border-left: 3px solid var(--sf-ok); }
 .sf-signature-void:has(.sf-signature-by) { border-left-color: var(--sf-err); }

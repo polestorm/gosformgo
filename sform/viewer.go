@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Element <viewer>: pokazuje plik w formularzu (ADR 0032). PDF rysuje przeglądarka, obraz ta kontrolka.
+// The <viewer> element: shows a file in the form (ADR 0032). The browser draws a PDF, this control draws an image.
 
 //go:embed assets/viewer.css
 var viewerCSS string
@@ -35,16 +35,16 @@ type Viewer struct {
 	File Attachment
 	Control
 
-	source  func() []Attachment // lista, z której wybiera użytkownik; nil, gdy plik podaje program
+	source  func() []Attachment // the list the user chooses from; nil when the program gives the file
 	shown   Attachment
-	version int // numer w adresie pliku: zmienia się razem z plikiem, więc strona przeładowuje tylko inny plik
+	version int // number in the file's address: it changes together with the file, so the page reloads only a different file
 }
 
 func sameFile(a, b Attachment) bool {
 	return a.Name == b.Name && a.size() == b.size() && (a.Data == nil) == (b.Data == nil) && (len(a.Data) == 0 || &a.Data[0] == &b.Data[0])
 }
 
-// current podaje plik do pokazania. Plik usunięty z listy znika też z podglądu.
+// current gives the file to show. A file removed from the list also disappears from the preview.
 func (v *Viewer) current() Attachment {
 	if v.source != nil {
 		files := slices.DeleteFunc(v.source(), func(f Attachment) bool { return f.Name == "" })
@@ -95,7 +95,8 @@ func init() {
 				return nil
 			}
 		},
-		// show: numer i nazwa pliku z listy; nazwa chroni przed pokazaniem innego, gdy lista zdążyła się zmienić.
+		// show: number and name of a file from the list; the name protects against showing another one when the list has
+		// changed in the meantime.
 		event: func(_ *Runtime, _ *Node, b *binding, arg string) {
 			p := b.ext.(*Viewer)
 			number, name, _ := strings.Cut(arg, ":")
@@ -197,7 +198,7 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 	}
 	switch {
 	case image:
-		// Obraz można przewijać klawiaturą, więc pole dostaje kursor.
+		// The image can be scrolled with the keyboard, so the field gets the cursor.
 		r.tag("div", a("class", "sf-viewer-image"), a("tabindex", "0"), a("role", "region"), a("aria-label", f.Name))
 		r.tag("div")
 		r.tag("img", a("src", url), a("alt", f.Name))
@@ -207,8 +208,9 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 		r.tag("iframe", a("class", "sf-viewer-page"), a("src", url), a("title", f.Name), a("sandbox", ""))
 		r.end("iframe")
 	case typ != "":
-		// Element object, a nie iframe: przeglądarka, która nie pokazuje PDF, daje treść zastępczą zamiast pobierać plik.
-		// navpanes=0: Chrome i Edge nie otwierają bocznego paska stron, który w formularzu zabiera pół miejsca.
+		// The object element, not an iframe: a browser that does not show PDF gives the fallback content instead of
+		// downloading the file. navpanes=0: Chrome and Edge do not open the side bar of pages, which takes half of the
+		// space in a form.
 		r.tag("object", a("class", "sf-viewer-page"), a("data", url+"#navpanes=0"), a("type", typ), a("aria-label", f.Name))
 		sorry()
 		r.end("object")
@@ -218,7 +220,7 @@ func renderViewer(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textViewer: ramka z nazwą pliku w krawędzi; treści pliku tekst nie pokazuje.
+// textViewer: a frame with the file's name in the edge; the text does not show the file's content.
 func textViewer(t *texter, n *Node, w int, c textCtx) block {
 	var f Attachment
 	if rt, ok := t.st.(*Runtime); ok {

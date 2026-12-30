@@ -7,10 +7,10 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Próba skrótów (ADR 0037): formularz z menu, w którym każda pozycja ma innego kandydata na skrót. Na stronie
-// /play/keys naciska się skróty i patrzy w dziennik: skrót, który dotarł, woła procedurę; skrótu zabranego
-// przez przeglądarkę albo system w dzienniku nie ma. Kandydatów odsiewa sam parser sform, więc lista zakazanych
-// skrótów jest tylko w bibliotece.
+// Shortcut trial (ADR 0037): a form with a menu in which each item has a different shortcut candidate. On the page
+// /play/keys you press the shortcuts and watch the log: a shortcut that arrived calls the procedure; a shortcut taken
+// by the browser or the system is missing from the log. The sform parser itself filters the candidates, so the list
+// of forbidden shortcuts is only in the library.
 var keysForm = func() []byte {
 	var letters, shifted, function []string
 	for c := 'A'; c <= 'Z'; c++ {
@@ -45,7 +45,7 @@ w menu nie ma. Kursor może stać w polu niżej: skróty mają działać także 
 	return []byte(b.String())
 }()
 
-// accepted mówi, czy parser sform przyjmuje skrót.
+// accepted tells whether the sform parser accepts the shortcut.
 func accepted(keys string) bool {
 	_, err := sform.Parse(strings.NewReader(`<form name="F"><menu><menuitem caption="A" shortcut="` + keys + `"/></menu></form>`))
 	return err == nil

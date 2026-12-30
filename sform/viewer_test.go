@@ -37,7 +37,7 @@ func TestViewer(t *testing.T) {
 	if code, body := open(first); code != 200 || body != "%PDF-a" || !strings.Contains(c.get("/"), `<object class="sf-viewer-page"`) {
 		t.Errorf("the first file is not shown: %d %q", code, body)
 	}
-	if page := c.get("/"); strings.Count(page, "sf-viewer-none") != 2 { // brak pliku i treść zastępcza PDF
+	if page := c.get("/"); strings.Count(page, "sf-viewer-none") != 2 { // no file and the PDF fallback content
 		t.Error("a viewer without a file should say so")
 	}
 	c.send("change", "Note", map[string]any{"Note": "x"})
@@ -45,7 +45,7 @@ func TestViewer(t *testing.T) {
 		t.Error("a change of another field must not change the address of the file")
 	}
 
-	c.tell("Shown", "1:a.pdf") // lista zmieniła się, zanim strona się dowiedziała
+	c.tell("Shown", "1:a.pdf") // the list changed before the page learned about it
 	c.tell("Shown", "9:b.png")
 	c.tell("Shown", "x")
 	if f.Shown.File.Name != "a.pdf" {

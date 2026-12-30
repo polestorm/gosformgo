@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Go 1.26 i bieżące wydanie (reguła rodziny z 2026-11-27)
+        # Go 1.26 and the current release (family rule of 2026-11-27)
         go: ["1.26", "stable"]
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -30,15 +30,15 @@ jobs:
         run: CGO_ENABLED=0 go build ./...
       - run: go vet ./...
       - run: go test ./...
-      # Demonstracja jest osobnym modułem (ADR 0017 pkt 7), więc ./... jej nie obejmuje.
+      # The demonstration is a separate module (ADR 0017 point 7), so ./... does not cover it.
       - name: demo
         working-directory: cmd/sformdemo
         run: go vet ./... && go test ./...
-      # Schemat sprawdza goxsdgo w osobnym module (ADR 0042), żeby biblioteka nie miała zależności.
+      # goxsdgo checks the schema in a separate module (ADR 0042), so that the library has no dependencies.
       - name: schema
         working-directory: tools/schemacheck
         run: go vet ./... && go test ./...
-      # Sprawdzanie schematem XSD 1.1 to opt-in w osobnym module (ADR 0055).
+      # Checking with the XSD 1.1 schema is opt-in, in a separate module (ADR 0055).
       - name: xsd 1.1 check
         working-directory: xsdcheck
         run: go vet ./... && go test ./...

@@ -77,7 +77,7 @@ func newEdit(t *testing.T) (*liveClient, *editTarget) {
 	return c, target
 }
 
-// gridHTML wycina ze strony HTML jedną siatkę.
+// gridHTML cuts one grid out of the HTML page.
 func gridHTML(page, name string) string {
 	_, rest, _ := strings.Cut(page, `data-sf-grid="`+name+`"`)
 	out, _, _ := strings.Cut(rest, `</table>`)
@@ -101,10 +101,10 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 	page = gridHTML(c.get("/"), "Items")
 	for _, want := range []string{
 		`<tr data-sf-row="1" id="sf-EditForm-Items-row-1" class="sf-selected sf-editing">`,
-		`name="Items.1.Name" data-sf-value="Items.1.Name" aria-label="Nazwa" required type="text" class="sf-input" value="alfa"`, // kontrolka z kolumny
-		`name="Items.1.Amount"`, `sf-number`, // edytor z typu pola: liczba
-		`name="Items.1.Paid"`, `type="checkbox"`, // i pole wyboru
-		`<td class="sf-date">05.12.2026</td>`, // editable="false": tekst także w edycji
+		`name="Items.1.Name" data-sf-value="Items.1.Name" aria-label="Nazwa" required type="text" class="sf-input" value="alfa"`, // control from the column
+		`name="Items.1.Amount"`, `sf-number`, // editor from the field type: number
+		`name="Items.1.Paid"`, `type="checkbox"`, // and check box
+		`<td class="sf-date">05.12.2026</td>`, // editable="false": text also in editing
 		`data-sf-post="" title="Zatwierdź" aria-label="Zatwierdź"`, `data-sf-undo="" title="Anuluj"`,
 	} {
 		if !strings.Contains(page, want) {
@@ -114,12 +114,12 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 	if strings.Count(page, "<input") != 3 || target.Items.Editing() != 1 {
 		t.Errorf("only the edited row has fields: %d inputs, editing %d", strings.Count(page, "<input"), target.Items.Editing())
 	}
-	// Strona może zmienić tylko wiersz w edycji; procedura zmiany dostaje jego numer.
+	// The page can change only the row in editing; the change procedure gets its index.
 	c.send("change", "Items.1.Amount", map[string]any{"Items": 1, "Items.1.Amount": "25,5", "Items.0.Name": "włam", "Items.1.Issued": "2020-01-01"})
 	if target.Items.Rows[0].Name != "Beta" || target.Items.Rows[1].Amount.String() != "25.5" || !target.Items.Rows[1].Issued.Equal(day(5)) || !slices.Equal(target.changed, []int{1}) {
 		t.Errorf("accepted: %+v, changed %v", target.Items.Rows[:2], target.changed)
 	}
-	// Zatwierdzenie: pole wymagane, potem procedura; błąd zostawia wiersz w edycji.
+	// Posting: required field, then the procedure; an error leaves the row in editing.
 	c.send("change", "Items.1.Name", map[string]any{"Items": 1, "Items.1.Name": ""})
 	c.tell("Items", "post:")
 	if page = gridHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `role="alert">Wypełnij to pole</div>`) {
@@ -130,7 +130,7 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 	if page = gridHTML(c.get("/"), "Items"); target.Items.Editing() != 1 || !strings.Contains(page, `Taka nazwa już jest`) || strings.Contains(page, "Wypełnij") {
 		t.Error("the program's error should keep the row in editing")
 	}
-	// Przycisk formularza najpierw zatwierdza wiersz; z błędem nie działa.
+	// A form button first posts the row; with an error it does not work.
 	c.send("click", "Save", map[string]any{"Items": 1})
 	if target.saved != 0 {
 		t.Error("a form button should not work while the row has an error")
@@ -139,7 +139,7 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 	if target.saved != 1 || target.Items.Editing() != -1 || target.Items.Rows[1].Name != "dobra" || strings.Contains(gridHTML(c.get("/"), "Items"), "<input") {
 		t.Errorf("the button should post the row and then work: saved %d, editing %d", target.saved, target.Items.Editing())
 	}
-	// Anuluj przywraca wiersz; wskazanie innego wiersza zatwierdza.
+	// Cancel restores the row; selecting another row posts it.
 	c.tell("Items", "edit:2")
 	c.send("change", "Items.2.Name", map[string]any{"Items": 2, "Items.2.Name": "zmiana"})
 	c.tell("Items", "cancel:")
@@ -158,7 +158,7 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 		t.Errorf("a row with an error should stay selected and in editing: %d, %d", target.Items.Editing(), target.Items.Selected)
 	}
 	c.tell("Items", "cancel:")
-	// Komórka zablokowana przez program dla tego wiersza: pole tylko do odczytu, wartość nie jest przyjmowana.
+	// A cell locked by the program for this row: read-only field, the value is not accepted.
 	c.tell("Items", "edit:0")
 	if page = gridHTML(c.get("/"), "Items"); !strings.Contains(page, `aria-label="Zapłacona" type="checkbox" checked disabled>`) {
 		t.Errorf("a locked cell should not be editable:\n%s", page)
@@ -168,7 +168,7 @@ func TestGridEditsOneRowAtATime(t *testing.T) {
 		t.Error("a locked cell took a value")
 	}
 	c.tell("Items", "cancel:")
-	// Tabela tylko do odczytu: bez przycisków i bez edycji.
+	// Read-only grid: no buttons and no editing.
 	target.locked = true
 	c.tell("Items", "edit:1")
 	c.tell("Items", "insert:")
@@ -186,7 +186,7 @@ func TestGridInsertsAndDeletesRows(t *testing.T) {
 	if len(target.Items.Rows) != 6 || target.Items.Editing() != 5 || !target.Items.IsNew(5) || target.Items.Rows[5].Name != "nowa" || target.Items.Selected != 5 {
 		t.Fatalf("insert: %d rows, editing %d", len(target.Items.Rows), target.Items.Editing())
 	}
-	// Anulowanie wiersza, który nie był zatwierdzony, usuwa go.
+	// Cancelling a row that was never posted removes it.
 	c.tell("Items", "cancel:")
 	if len(target.Items.Rows) != 5 || target.Items.Editing() != -1 {
 		t.Errorf("cancelling a new row should remove it: %d rows", len(target.Items.Rows))
@@ -196,7 +196,7 @@ func TestGridInsertsAndDeletesRows(t *testing.T) {
 	if len(target.Items.Rows) != 6 || target.Items.IsNew(5) || !target.newOnPost[len(target.newOnPost)-1] {
 		t.Errorf("a posted row stays and is no longer new; onpost should see it as new: %v", target.newOnPost)
 	}
-	// Usuwanie: z procedurą ondelete decyduje program.
+	// Deleting: with an ondelete procedure the program decides.
 	target.keep = true
 	c.tell("Items", "delete:5")
 	if len(target.Items.Rows) != 6 || !slices.Equal(target.deleted, []int{5}) {
@@ -208,13 +208,13 @@ func TestGridInsertsAndDeletesRows(t *testing.T) {
 	if len(target.Items.Rows) != 5 || len(target.deleted) != 2 {
 		t.Errorf("delete: %d rows, %v", len(target.Items.Rows), target.deleted)
 	}
-	// Usunięcie wiersza przesuwa numer wiersza w edycji.
+	// Deleting a row shifts the index of the row in editing.
 	c.tell("Items", "edit:3")
 	target.Items.Remove(0)
 	if target.Items.Editing() != 2 {
 		t.Errorf("editing should follow the row: %d", target.Items.Editing())
 	}
-	// To samo z programu.
+	// The same from the program.
 	target.Items.Cancel()
 	row := target.Items.Insert()
 	if row != 4 || target.Items.Editing() != 4 || !target.Items.Post() || target.Items.Editing() != -1 {
@@ -235,15 +235,15 @@ func TestGridInsertsAndDeletesRows(t *testing.T) {
 // REQ: CTL-009
 func TestGridEditsWithoutColumnsAndInPlace(t *testing.T) {
 	c, target := newEdit(t)
-	// Tabela bez kolumn: edytory z typów pól; klucza rekordu nie da się zmienić.
+	// Grid without columns: editors from the field types; the record key cannot be changed.
 	c.tell("All", "edit:0")
 	page := gridHTML(c.get("/"), "All")
 	if strings.Contains(page, `name="All.0.ID"`) || !strings.Contains(page, `name="All.0.Name"`) || !strings.Contains(page, `name="All.0.Issued"`) || !strings.Contains(page, `type="date"`) {
 		t.Errorf("editors from field types:\n%s", page)
 	}
 	c.tell("All", "cancel:")
-	// editing="always": pola przez cały czas, bez przycisków wiersza; wiersz jest zatwierdzany, gdy użytkownik
-	// z niego wychodzi albo naciska przycisk formularza.
+	// editing="always": fields all the time, no row buttons; a row is posted when the user
+	// leaves it or presses a form button.
 	page = gridHTML(c.get("/"), "Lines")
 	if strings.Count(page, "<input") != 4 || strings.Contains(page, "data-sf-edit") || strings.Contains(page, "data-sf-post") {
 		t.Errorf("a grid edited in place:\n%s", page)
@@ -267,7 +267,7 @@ func TestGridEditsWithoutColumnsAndInPlace(t *testing.T) {
 	}
 }
 
-// Komórka bez edytora i podsumowanie mają tyle miejsc po przecinku, ile mówi kolumna.
+// A cell without an editor and the summary have as many decimal places as the column says.
 // REQ: CTL-011
 func TestDecimalsOutsideTheEditor(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Net" type="number" decimals="2" summary="sum"/></grid></form>`))
@@ -303,7 +303,7 @@ func (f *labelledTarget) People() []Item {
 	return []Item{{Value: "jan", Caption: "Jan (" + f.Items.Row().Kind + ")"}}
 }
 
-// Komórka poza edycją pokazuje to, co użytkownik zna z pola: etykietę pozycji i datę bez godziny.
+// A cell outside of editing shows what the user knows from the field: the item label and the date without time.
 // REQ: CTL-009
 func TestCellShowsWhatTheEditorShows(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" editable="true">
@@ -333,7 +333,7 @@ func TestCellShowsWhatTheEditorShows(t *testing.T) {
 	}
 }
 
-// Filtr i porządek kolumny z listą dotyczą etykiet, nie wartości, których użytkownik nie widzi.
+// Filter and order of a column with a list apply to labels, not to values the user does not see.
 // REQ: CTL-009
 func TestChoiceColumnSearchesLabels(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="Items" sortable="true" filterable="true">

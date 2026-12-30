@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// Publiczny opis słownika (ADR 0042): to, co rejestr wie o formacie, wystawione na zewnątrz. Korzystają z niego
-// strona kontrolek, schemat XSD (schema.go) i kompilator języka skryptowego (slogic), który nie trzyma drugiej
-// kopii listy elementów, atrybutów i zdarzeń.
+// Public description of the vocabulary (ADR 0042): what the registry knows about the format, exposed to the
+// outside. It is used by the controls page, the XSD schema (schema.go) and the compiler of the scripting language
+// (slogic), which keeps no second copy of the list of elements, attributes and events.
 
 // ElementInfo describes one element of the format, for editors, documentation and compilers of languages
 // that program forms.
@@ -124,7 +124,7 @@ func Vocabulary() []ElementInfo {
 	return out
 }
 
-// describe dopisuje opis atrybutu i jego wartości: najpierw własny elementu, potem wspólny.
+// describe adds the description of the attribute and its values: first the element's own, then the shared one.
 func describe(e *element, a *AttributeInfo) {
 	doc := func(key string) string { return cmp.Or(e.docs[key], attrDocs[key]) }
 	a.Doc = doc(a.Name)
@@ -138,9 +138,10 @@ func describe(e *element, a *AttributeInfo) {
 	}
 }
 
-// variants to atrybuty elementu razem z tymi, które dopuszcza dopiero wartość innego atrybutu (attrsFor, np.
-// opcje edytora na kolumnie): dla każdej wartości z listy sprawdza, co dochodzi, i zapisuje warunek. Ten sam
-// atrybut z różnymi regułami w dwóch wariantach staje się tekstem; dokładne reguły zna parser.
+// variants are the attributes of the element together with those that only the value of another attribute allows
+// (attrsFor, e.g. the editor options on a column): for every value from the list it checks what is added, and
+// records the condition. The same attribute with different rules in two variants becomes text; the parser knows
+// the exact rules.
 func variants(e *element) (map[string]attrSpec, map[string][]string) {
 	base := kindSpecs(e, nil)
 	if e.attrsFor == nil {
@@ -154,8 +155,8 @@ func variants(e *element) (map[string]attrSpec, map[string][]string) {
 		for _, v := range base[key].enum {
 			for extra, as := range kindSpecs(e, []xml.Attr{{Name: xml.Name{Local: key}, Value: v}}) {
 				if own, ok := base[extra]; ok {
-					// Ten sam atrybut z innymi regułami zależnie od type (np. format kolumny bez type i z type="edit")
-					// staje się tekstem; dokładne reguły zna parser.
+					// The same attribute with other rules depending on type (e.g. format of a column without type and with
+					// type="edit") becomes text; the parser knows the exact rules.
 					if !sameSpec(own, as) {
 						out[extra] = attrSpec{kind: kindText, ref: own.ref || as.ref}
 					}
@@ -172,8 +173,8 @@ func variants(e *element) (map[string]attrSpec, map[string][]string) {
 	return out, when
 }
 
-// varNames to wartości, które może mieć var elementu: all i zmienne atrybuty jego samego oraz wszystkiego,
-// co może stać w środku (kontener obejmuje to, co w nim stoi).
+// varNames are the values var of the element may have: all, and the variable attributes of the element itself and
+// of everything that may stand inside it (a container covers what stands in it).
 func varNames(kind string) []string {
 	names, seen := map[string]bool{}, map[string]bool{}
 	var walk func(k string)

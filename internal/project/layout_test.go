@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// TestRootFiles: w katalogu głównym leżą najwyżej LICENSE, NOTICE, README.md, go.mod i go.sum (moduł ma
-// zależność, ADR 0067); pliki ukryte się nie liczą. Szkielet docs/ i requirements/ jest na miejscu. Przeniesiony z gosettingsgo.
+// TestRootFiles: the root directory holds at most LICENSE, NOTICE, README.md, go.mod and go.sum (the module has a
+// dependency, ADR 0067); hidden files do not count. The skeleton of docs/ and requirements/ is in place. Moved
+// from gosettingsgo.
 // REQ: API-002
 func TestRootFiles(t *testing.T) {
 	allowed := []string{"LICENSE", "NOTICE", "README.md", "go.mod", "go.sum"}
@@ -42,7 +43,7 @@ func TestRootFiles(t *testing.T) {
 	}
 }
 
-// TestGoVersion: każdy go.mod w repozytorium ma „go 1.26”; CI testuje na 1.26 i bieżącym wydaniu.
+// TestGoVersion: every go.mod in the repository has „go 1.26”; CI tests on 1.26 and the current release.
 // REQ: API-003
 func TestGoVersion(t *testing.T) {
 	var mods []string
@@ -71,8 +72,8 @@ func TestGoVersion(t *testing.T) {
 	}
 }
 
-// TestDependencies: rdzeń zależy tylko od biblioteki standardowej i od modułów rodziny go*go z listy, każdy
-// z wydanego tagu, nie z pseudo-wersji (ADR 0001 pkt 2, K8; ADR 0067).
+// TestDependencies: the core depends only on the standard library and on go*go family modules from the list,
+// each from a released tag, not from a pseudo-version (ADR 0001 point 2, K8; ADR 0067).
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
 	allowed := map[string]bool{"github.com/polestorm/godecimalgo": true}

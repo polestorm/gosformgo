@@ -1,4 +1,4 @@
-<!-- Zatwierdzenie kroku: wspólne okno dla wszystkich formularzy programu. Pyta o to, czego wymaga dany krok. -->
+<!-- Approval of a step: a shared window for all forms of the program. It asks for what the given step requires. -->
 <form name="ApprovalForm" tools="copy clear" caption="{Title}" oncreate="FormCreate">
   <note name="Subject"/>
   <edit name="Reason" caption="Powód" lines="3" required="true" maxlength="500" visible="{AsksReason}"/>

@@ -29,7 +29,7 @@ type InvoicesFormInvoicesRow struct {
 	Sent   bool
 }
 
-// FormCreate wypełnia rejestr przykładowymi fakturami; prawdziwy program podałby Source z bazy.
+// FormCreate fills the register with sample invoices; a real program would provide Source from a database.
 func (f *InvoicesForm) FormCreate() {
 	buyers := []string{"Alfa sp. z o.o.", "Beta S.A.", "Gamma s.c.", "Delta Jan Kowalski", "Epsilon sp.k.", "Zeta sp. z o.o.", "Łąka i Synowie"}
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
@@ -45,7 +45,7 @@ func (f *InvoicesForm) FormCreate() {
 	}
 }
 
-// CanSend jest liczone dla każdego wiersza osobno: Row to wiersz, dla którego rysowana jest akcja.
+// CanSend is computed for each row separately: Row is the row for which the action is drawn.
 func (f *InvoicesForm) CanSend() bool { return !f.Invoices.Row().Sent }
 
 func (f *InvoicesForm) SendClick(row int) { f.Invoices.Rows[row].Sent = true }
@@ -56,17 +56,17 @@ func (f *InvoicesForm) RemoveClick(row int) {
 	}
 }
 
-// InvoicePost sprawdza wiersz przed zatwierdzeniem; prawdziwy program zapisałby go tu do bazy.
+// InvoicePost checks the row before it is committed; a real program would save it to the database here.
 func (f *InvoicesForm) InvoicePost(row int) {
 	if f.Invoices.Rows[row].Sent {
 		f.Invoices.SetError(row, "Buyer", "Wysłanej faktury nie można zmienić")
 	}
 }
 
-// HasChecked włącza przycisk dla zaznaczonych wierszy.
+// HasChecked enables the button for the checked rows.
 func (f *InvoicesForm) HasChecked() bool { return len(f.Invoices.Checked()) > 0 }
 
-// SendCheckedClick wysyła zaznaczone faktury i zdejmuje zaznaczenie.
+// SendCheckedClick sends the checked invoices and clears the checks.
 func (f *InvoicesForm) SendCheckedClick() {
 	for _, row := range f.Invoices.Checked() {
 		f.Invoices.Rows[row].Sent = true

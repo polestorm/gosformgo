@@ -8,9 +8,9 @@ import (
 	"unicode"
 )
 
-// Odbiorca tekstowy (ADR 0035): ten sam formularz narysowany znakami ASCII albo Unicode. Rdzeń nie zna
-// elementów, jak html.go; element rysuje się sam przez zaczep drawText (cały element) albo drawTextInput
-// (samo pole kontrolki z wartością; etykietę, podpowiedź i błąd dokłada rdzeń).
+// The text renderer (ADR 0035): the same form drawn with ASCII or Unicode characters. The core does not know the
+// elements, like html.go; an element draws itself through the hook drawText (the whole element) or drawTextInput
+// (just the control's field with its value; the core adds the label, hint and error).
 
 // TextOptions says how to draw a form as text.
 type TextOptions struct {
@@ -31,7 +31,7 @@ type TextOptions struct {
 const (
 	defaultTextWidth = 80
 	minTextWidth     = 20
-	maxTextWidth     = 400 // szerokość z adresu strony: dalej to już nie podgląd, tylko praca dla serwera
+	maxTextWidth     = 400 // width from the page's address: beyond this it is no longer a preview but work for the server
 )
 
 // Text writes the form as plain text: a picture of the form with the values from v, without behaviour.
@@ -52,7 +52,7 @@ func (f *Form) text(st state, o TextOptions) string {
 	return t.output(stack(t.form(f.Root, o.Width), t.footnotes(o.Width)), o.Color)
 }
 
-// texter przygotowuje rysowanie: ustala szerokość w o (domyślna, najmniejsza) i zestaw znaków.
+// texter prepares the drawing: it sets the width in o (default, smallest) and the character set.
 func (f *Form) texter(st state, o *TextOptions) *texter {
 	if o.Width <= 0 {
 		o.Width = defaultTextWidth
@@ -65,9 +65,9 @@ func (f *Form) texter(st state, o *TextOptions) *texter {
 	return &texter{st: st, g: g, page: o.Width, root: f.Root, f: f, noted: map[string]int{}, color: o.Color}
 }
 
-// output składa wiersze w tekst: bez spacji na końcach, z wyróżnieniami jako kody ANSI albo bez nich. Spacje
-// obcinamy razem ze znacznikami wyróżnień, bo spacja przed znacznikiem końca zostałaby tylko w tekście z kolorami
-// (wyróżnienie zamyka potem ansi).
+// output joins the lines into text: without spaces at the ends, with highlights as ANSI codes or without them. We
+// trim spaces together with the highlight markers, because a space before an end marker would remain only in the
+// text with colours (ansi closes the highlight afterwards).
 func (t *texter) output(lines block, color bool) string {
 	var out strings.Builder
 	for _, line := range lines {
@@ -77,8 +77,8 @@ func (t *texter) output(lines block, color bool) string {
 	return out.String()
 }
 
-// Znaczniki wyróżnień: znaki „nie-znaki” Unicode (zarezerwowane do użytku wewnętrznego), o zerowej szerokości,
-// więc nie zmieniają układu. Na końcu stają się kodami ANSI albo znikają.
+// Highlight markers: Unicode "noncharacters" (reserved for internal use), of zero width, so they do not change
+// the layout. At the end they become ANSI codes or disappear.
 const (
 	styleStrong = '\uFDD0'
 	styleDanger = '\uFDD1'
@@ -88,8 +88,8 @@ const (
 
 var ansiCodes = map[rune]string{styleStrong: "\x1b[1m", styleDanger: "\x1b[31m", styleMuted: "\x1b[2m", styleEnd: "\x1b[0m"}
 
-// ansi zamienia znaczniki wyróżnień w wierszu na kody ANSI albo je usuwa. Ucięty napis mógł zgubić znacznik
-// końca, więc wiersz z otwartym wyróżnieniem kończy się zawsze powrotem do zwykłego pisma.
+// ansi turns the highlight markers in a line into ANSI codes or removes them. A cut string may have lost its end
+// marker, so a line with an open highlight always ends with a return to normal type.
 func ansi(line string, color bool) string {
 	if !strings.ContainsFunc(line, isStyle) {
 		return line
@@ -114,7 +114,7 @@ func ansi(line string, color bool) string {
 
 func isStyle(r rune) bool { return r >= styleStrong && r <= styleEnd }
 
-// paint wyróżnia napis, gdy wynik ma kolory; ucinać trzeba przed, nie po.
+// paint highlights a string when the result has colours; cutting has to happen before, not after.
 func (t *texter) paint(style rune, s string) string {
 	if !t.color || s == "" {
 		return s
@@ -122,7 +122,7 @@ func (t *texter) paint(style rune, s string) string {
 	return string(style) + s + string(styleEnd)
 }
 
-// paintAll wyróżnia każdy wiersz bloku.
+// paintAll highlights every line of the block.
 func (t *texter) paintAll(style rune, b block) block {
 	for i := range b {
 		b[i] = t.paint(style, b[i])
@@ -130,7 +130,7 @@ func (t *texter) paintAll(style rune, b block) block {
 	return b
 }
 
-// langState to stan pliku z językiem napisów biblioteki (TextOptions.Lang).
+// langState is the state of the file with the language of the library's strings (TextOptions.Lang).
 type langState struct {
 	staticState
 	lang string
@@ -138,68 +138,68 @@ type langState struct {
 
 func (s langState) loc() locale { return locale{lang: s.lang} }
 
-// block to prostokąt wierszy; żaden wiersz nie jest szerszy niż szerokość, którą element dostał.
+// block is a rectangle of lines; no line is wider than the width the element got.
 type block []string
 
-// textCtx mówi elementowi, gdzie stoi, jak ctx w odbiorcy HTML.
+// textCtx tells the element where it stands, like ctx in the HTML renderer.
 type textCtx struct {
-	fields bool // w siatce pól: etykietę rysuje siatka
-	row    bool // w wierszu: pole ma naturalną szerokość
-	fill   bool // w wierszu: pole z width="fill" dostało wolne miejsce i zajmuje całe w
+	fields bool // in a field grid: the grid draws the label
+	row    bool // in a row: the field has its natural width
+	fill   bool // in a row: the field with width="fill" got the free space and takes all of w
 }
 
 type texter struct {
 	st   state
 	g    *glyphs
-	page int   // szerokość całego wyniku: od niej zależy, czy etykiety idą nad pola
-	root *Node // element <form>
+	page int   // width of the whole result: on it depends whether labels go above the fields
+	root *Node // the <form> element
 	f    *Form
 
-	// Przypisy (ADR 0035 pkt 8): wartość, która nie mieści się w polu, kończy się wielokropkiem i numerem,
-	// a pełny tekst stoi pod formularzem. noted pamięta numer elementu, gdy rysuje się go drugi raz.
+	// Footnotes (ADR 0035 point 8): a value that does not fit in the field ends with an ellipsis and a number, and the
+	// full text stands under the form. noted remembers the element's number when it is drawn a second time.
 	notes   []footnote
 	noted   map[string]int
-	color   bool // wyróżnienia ANSI (TextOptions.Color)
-	allTabs bool // kopia całego formularza: wszystkie zakładki po kolei, nie tylko otwarta
+	color   bool // ANSI highlights (TextOptions.Color)
+	allTabs bool // a copy of the whole form: all tabs in order, not only the open one
 }
 
 type footnote struct{ path, text string }
 
-// glyphs to znaki według znaczenia (ADR 0035 pkt 6–7); kontrolka nie wybiera znaku sama.
+// glyphs are characters by meaning (ADR 0035 points 6–7); a control does not choose a character itself.
 type glyphs struct {
-	h, v, tl, tr, bl, br        string // ramka
-	dh, dv                      string // ramka przerywana (wyłączone, tylko do odczytu); dh to wzór powtarzany
-	offTrack                    string // tor wyłączonego suwaka
-	tagOff, tagReadOnly         string // znacznik stanu kontenera po prawej w górnej ramce
-	cross, teeDown, teeUp       string // skrzyżowania linii tabeli: ┼ ┬ ┴
+	h, v, tl, tr, bl, br        string // frame
+	dh, dv                      string // dashed frame (disabled, read-only); dh is the repeated pattern
+	offTrack                    string // track of a disabled slider
+	tagOff, tagReadOnly         string // state mark of a container on the right in the top frame
+	cross, teeDown, teeUp       string // crossings of grid lines: ┼ ┬ ┴
 	teeRight, teeLeft           string // ├ ┤
-	bullet                      string // pozycja listy
-	span                        string // zakres liczb: 1–6
-	date, time                  string // znacznik pola daty i godziny
-	barOn, barOff               string // pasek postępu
-	done                        string // etap zakończony
-	stageOpen, stageShut        string // etap bieżący: nawiasy
-	twigMid, twigEnd, twigPass  string // gałęzie drzewa: ├─ └─ │
-	tabOpen, tabShut            string // otwarta zakładka
-	open, shut, fill            string // pole w jednym wierszu
-	offOpen, offShut, offFill   string // pole wyłączone
-	drop                        string // znacznik listy rozwijanej
-	check, checked              string // pole wyboru
+	bullet                      string // list item
+	span                        string // number range: 1–6
+	date, time                  string // mark of a date and time field
+	barOn, barOff               string // progress bar
+	done                        string // finished stage
+	stageOpen, stageShut        string // current stage: brackets
+	twigMid, twigEnd, twigPass  string // tree branches: ├─ └─ │
+	tabOpen, tabShut            string // open tab
+	open, shut, fill            string // single-line field
+	offOpen, offShut, offFill   string // disabled field
+	drop                        string // mark of a drop-down list
+	check, checked              string // checkbox
 	offCheck, offChecked        string
-	radio, chosen               string // wybór jednego
+	radio, chosen               string // single choice
 	offRadio, offChosen         string
 	button, buttonEnd           string
-	primary, primaryEnd         string // przycisk domyślny
+	primary, primaryEnd         string // default button
 	offButton, offButtonEnd     string
-	title                       string // podkreślenie tytułu formularza
-	err                         string // przed komunikatem błędu
-	more                        string // wielokropek: tekst ucięty
-	track, knob, trackL, trackR string // suwak
-	collapsed, expanded         string // grupa zwijana
-	pick                        string // pozycja wybrana na liście otwartej
-	path                        string // między częściami ścieżki w przypisie
-	pm, ge, le, upTo, sep       string // wymaganie pomiaru: ± ≥ ≤ …, i odstęp między częściami licznika
-	up, down                    string // kierunek zmiany wskaźnika
+	title                       string // underline of the form's title
+	err                         string // before an error message
+	more                        string // ellipsis: text cut
+	track, knob, trackL, trackR string // slider
+	collapsed, expanded         string // collapsible group
+	pick                        string // item chosen in an open list
+	path                        string // between the parts of a path in a footnote
+	pm, ge, le, upTo, sep       string // measurement requirement: ± ≥ ≤ …, and the gap between the parts of a counter
+	up, down                    string // direction of the indicator's change
 }
 
 var asciiGlyphs = glyphs{
@@ -228,10 +228,10 @@ var unicodeGlyphs = glyphs{
 	collapsed: "▸", expanded: "▾", pick: "▸", path: " › ", pm: "±", ge: "≥", le: "≤", upTo: "…", sep: " · ", up: "↑", down: "↓",
 }
 
-// --- szerokość znaków i tekst ---
+// --- character width and text ---
 
-// cells to szerokość napisu w znakach pisma o stałej szerokości: znaki łączące 0, szerokie 2 (przybliżenie,
-// ADR 0035 „Konsekwencje”).
+// cells is the width of a string in characters of a fixed-width font: combining characters 0, wide ones 2
+// (approximation, ADR 0035 „Konsekwencje” – "Consequences").
 func cells(s string) int {
 	n := 0
 	for _, r := range s {
@@ -252,14 +252,14 @@ func runeCells(r rune) int {
 	return 1
 }
 
-// eol sprowadza końce wierszy CRLF i samotne CR do LF.
+// eol converts CRLF line endings and lone CRs to LF.
 var eol = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 
-// normalizeEOL to jedno miejsce w rdzeniu, które ujednolica końce wierszy tekstu od pliku albo programu
-// (mdedit ma własne, bo nie zna sform).
+// normalizeEOL is the one place in the core that unifies the line endings of text from a file or the program
+// (mdedit has its own, because it does not know sform).
 func normalizeEOL(s string) string { return eol.Replace(s) }
 
-// clean zamienia znaki sterujące na spacje; nowy wiersz zostaje.
+// clean replaces control characters with spaces; a newline stays.
 func clean(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '\n' {
@@ -274,13 +274,13 @@ func clean(s string) string {
 
 func spaces(n int) string { return strings.Repeat(" ", max(n, 0)) }
 
-// pad dopełnia napis spacjami do szerokości w; dłuższy ucina.
+// pad fills the string with spaces up to width w; it cuts a longer one.
 func (t *texter) pad(s string, w int) string {
 	s = t.cut(s, w)
 	return s + spaces(w-cells(s))
 }
 
-// cut ucina napis do szerokości w, z wielokropkiem na końcu.
+// cut cuts the string to width w, with an ellipsis at the end.
 func (t *texter) cut(s string, w int) string {
 	s = strings.ReplaceAll(clean(s), "\n", " ")
 	if cells(s) <= w {
@@ -307,7 +307,7 @@ func hardCut(s string, w int) string {
 	return b.String()
 }
 
-// wrap łamie tekst na wiersze szerokości najwyżej w: po słowach, za długie słowo dzieli.
+// wrap breaks text into lines of width at most w: by words, it splits a word that is too long.
 func wrap(text string, w int) []string {
 	w = max(w, 1)
 	var out []string
@@ -319,7 +319,7 @@ func wrap(text string, w int) []string {
 					out, line = append(out, line), ""
 				}
 				head := hardCut(word, w)
-				if head == "" { // znak szerszy niż cały wiersz
+				if head == "" { // a character wider than the whole line
 					head = string([]rune(word)[:1])
 				}
 				out, word = append(out, head), word[len(head):]
@@ -339,7 +339,7 @@ func wrap(text string, w int) []string {
 	return out
 }
 
-// --- składanie bloków ---
+// --- assembling blocks ---
 
 func width(b block) int {
 	w := 0
@@ -349,7 +349,7 @@ func width(b block) int {
 	return w
 }
 
-// side stawia bloki obok siebie; i-ty dostaje szerokość widths[i], a między nimi jest gap spacji.
+// side puts blocks side by side; the i-th gets width widths[i], and between them there are gap spaces.
 func (t *texter) side(blocks []block, widths []int, gap int) block {
 	height := 0
 	for _, b := range blocks {
@@ -370,7 +370,7 @@ func (t *texter) side(blocks []block, widths []int, gap int) block {
 	return out
 }
 
-// stack stawia bloki jeden pod drugim, z pustym wierszem między nimi; puste bloki pomija.
+// stack puts blocks one under another, with an empty line between them; it skips empty blocks.
 func stack(blocks ...block) block {
 	var out block
 	for _, b := range blocks {
@@ -385,7 +385,7 @@ func stack(blocks ...block) block {
 	return out
 }
 
-// inline układa krótkie kawałki jak słowa: obok siebie, a co się nie mieści, w następnym wierszu.
+// inline arranges short pieces like words: side by side, and what does not fit, on the next line.
 func (t *texter) inline(pieces []string, w, gap int) block {
 	var out block
 	line := ""
@@ -406,20 +406,21 @@ func (t *texter) inline(pieces []string, w, gap int) block {
 	return out
 }
 
-// frame obrysowuje wiersze ramką szerokości w, z podpisem w górnej krawędzi.
+// frame outlines the lines with a frame of width w, with a caption in the top edge.
 func (t *texter) frame(lines block, w int, caption string, dashed bool) block {
 	return t.framed(lines, w, caption, "", dashed)
 }
 
-// framed obrysowuje wiersze ramką szerokości w: podpis po lewej w górnej krawędzi, znacznik (tag) po prawej;
-// ramka przerywana powtarza wzór dh. Gdy miejsca brak, najpierw skraca się podpis, potem znika znacznik.
+// framed outlines the lines with a frame of width w: the caption on the left in the top edge, the mark (tag) on the
+// right; a dashed frame repeats the pattern dh. When there is no room, first the caption is shortened, then the
+// mark disappears.
 func (t *texter) framed(lines block, w int, caption, tag string, dashed bool) block {
 	w = max(w, 4)
 	h, v := t.g.h, t.g.v
 	if dashed {
 		h, v = t.g.dh, t.g.dv
 	}
-	run := func(n int) string { // odcinek linii długości n; wzór przerywany biegnie od lewego rogu
+	run := func(n int) string { // a line segment of length n; the dashed pattern runs from the left corner
 		return hardCut(strings.Repeat(h, n), n)
 	}
 	part := func(s string) string {
@@ -456,7 +457,7 @@ func (t *texter) framed(lines block, w int, caption, tag string, dashed bool) bl
 	return append(out, t.g.bl+run(w-2)+t.g.br)
 }
 
-// --- formularz i elementy ---
+// --- form and elements ---
 
 func (t *texter) form(n *Node, w int) block {
 	top, body := splitMasthead(n)
@@ -468,7 +469,7 @@ func (t *texter) form(n *Node, w int) block {
 	return stack(t.flow(top, w), head, t.arrange(body, w))
 }
 
-// flow rysuje elementy jeden pod drugim, jak strona.
+// flow draws the elements one under another, like a page.
 func (t *texter) flow(children []*Node, w int) block {
 	var parts []block
 	for _, ch := range children {
@@ -477,7 +478,7 @@ func (t *texter) flow(children []*Node, w int) block {
 	return stack(parts...)
 }
 
-// node rysuje element tak, jak on sam to opisał; kontrolkę z wartością opakowuje wspólne field.
+// node draws the element the way it described itself; the shared field wraps a control with a value.
 func (t *texter) node(n *Node, w int, c textCtx) block {
 	if !t.st.boolProp(n, "visible", true) {
 		return nil
@@ -491,10 +492,10 @@ func (t *texter) node(n *Node, w int, c textCtx) block {
 	case spec.container:
 		return t.flow(n.Children, w)
 	}
-	return block{t.cut("<"+n.Kind+">", w)} // element bez zaczepu; TestTextDrawsEveryElement nie dopuszcza takiego
+	return block{t.cut("<"+n.Kind+">", w)} // element without a hook; TestTextDrawsEveryElement does not allow one
 }
 
-// html daje odbiorcę HTML z tym samym stanem: zaczepy etykiety pytają przez niego o atrybuty.
+// html gives the HTML renderer with the same state: the label hooks ask it for attributes.
 func (t *texter) html() *renderer { return &renderer{st: t.st, root: t.root, tree: t.f} }
 
 func (t *texter) text(n *Node, key string) string {
@@ -502,10 +503,10 @@ func (t *texter) text(n *Node, key string) string {
 	return s
 }
 
-// label to etykieta, którą rysuje siatka pól albo pole; pusta, gdy kontrolka niesie ją sama.
+// label is the label drawn by the field grid or the field; empty when the control carries it itself.
 func (t *texter) label(n *Node) string {
 	spec := vocabulary[n.Kind]
-	if spec.render != nil { // kontener w siatce pól (wiersz): jego własny podpis
+	if spec.render != nil { // a container in the field grid (row): its own caption
 		return t.text(n, "caption")
 	}
 	if spec.label != nil {
@@ -520,7 +521,7 @@ func (t *texter) label(n *Node) string {
 	return label
 }
 
-// body to pole kontrolki z podpowiedzią i błędem pod nim, bez etykiety.
+// body is the control's field with the hint and the error under it, without the label.
 func (t *texter) body(n *Node, w int, c textCtx) block {
 	spec := vocabulary[n.Kind]
 	if spec.render != nil {
@@ -542,7 +543,7 @@ func (t *texter) body(n *Node, w int, c textCtx) block {
 	return b
 }
 
-// field rysuje kontrolkę z etykietą poza siatką pól: w wierszu obok pola, w bloku nad nim.
+// field draws a control with its label outside the field grid: in a row beside the field, in a block above it.
 func (t *texter) field(n *Node, w int, c textCtx) block {
 	label := t.label(n)
 	if c.row && label != "" {
@@ -557,7 +558,8 @@ func (t *texter) field(n *Node, w int, c textCtx) block {
 	return append(block(wrap(label, w)), b...)
 }
 
-// fieldWidth to szerokość pola w jednym wierszu: w siatce pól i w bloku całe miejsce, w wierszu naturalna.
+// fieldWidth is the width of a single-line field: in the field grid and in a block the whole space, in a row the
+// natural one.
 func (t *texter) fieldWidth(n *Node, w int, c textCtx) int {
 	switch {
 	case n.attrs["width"].Raw == "narrow":
@@ -568,8 +570,8 @@ func (t *texter) fieldWidth(n *Node, w int, c textCtx) int {
 	return w
 }
 
-// box rysuje pole w jednym wierszu szerokości w; right: tekst do prawej (liczby); mark stoi przy prawej
-// krawędzi (lista rozwijana). Pole tylko do odczytu to sam tekst.
+// box draws a single-line field of width w; right: text to the right (numbers); mark stands at the right edge
+// (drop-down list). A read-only field is just the text.
 func (t *texter) box(ct control, text string, w int, right bool, mark string) string {
 	if ct.readonly && ct.enabled {
 		return t.fit(ct.n, text, w)
@@ -584,7 +586,7 @@ func (t *texter) box(ct control, text string, w int, right bool, mark string) st
 	inner := max(w-cells(open)-cells(shut)-cells(mark), 1)
 	text = t.fit(ct.n, text, inner)
 	rest := strings.Repeat(fill, inner-cells(text))
-	style := styleEnd // bez wyróżnienia
+	style := styleEnd // without highlight
 	if !ct.enabled {
 		style = styleMuted
 	}
@@ -594,16 +596,16 @@ func (t *texter) box(ct control, text string, w int, right bool, mark string) st
 	return t.paintIf(style, open+text+rest+mark+shut)
 }
 
-// area rysuje pole na kilka wierszy: ramka, a w niej tekst zawinięty do lines wierszy.
+// area draws a multi-line field: a frame, and in it the text wrapped to lines lines.
 func (t *texter) area(ct control, text string, lines, w int) block {
 	lines, room := max(lines, 1), w-4
 	if ct.readonly && ct.enabled {
 		room = w
 	}
 	inner := wrap(text, room)
-	if len(inner) > lines { // tekstu jest więcej, niż pole pokazuje: wielokropek, numer i przypis
+	if len(inner) > lines { // there is more text than the field shows: ellipsis, number and footnote
 		inner = inner[:lines]
-		t.note(ct.n, text) // najpierw cała wartość: fit niżej dostaje już tylko ostatni wiersz
+		t.note(ct.n, text) // first the whole value: fit below gets only the last line
 		inner[lines-1] = t.fit(ct.n, inner[lines-1]+strings.Repeat(" ", room), room)
 	}
 	if ct.readonly && ct.enabled {
@@ -618,7 +620,7 @@ func (t *texter) area(ct control, text string, lines, w int) block {
 	return t.frame(inner, w, "", !ct.enabled)
 }
 
-// mark to znacznik pola wyboru albo wyboru jednego.
+// mark is the mark of a checkbox or a single choice.
 func (t *texter) mark(radio, on, enabled bool) string {
 	switch {
 	case radio && enabled && on:
@@ -639,11 +641,11 @@ func (t *texter) mark(radio, on, enabled bool) string {
 	return t.g.offCheck
 }
 
-// fit ucina wartość do szerokości w; gdy się nie mieści, kończy ją wielokropkiem z numerem przypisu, a pełny
-// tekst trafia pod formularz. Hasła nie ma w przypisach.
+// fit cuts the value to width w; when it does not fit, it ends it with an ellipsis and the footnote number, and the
+// full text goes under the form. A password is not in the footnotes.
 func (t *texter) fit(n *Node, text string, w int) string { return t.fitAt(n, "", text, w) }
 
-// fitAt to fit dla części elementu (komórka tabeli): sub dopisuje się do ścieżki przypisu.
+// fitAt is fit for a part of an element (a grid cell): sub is appended to the footnote's path.
 func (t *texter) fitAt(n *Node, sub, text string, w int) string {
 	flat := strings.ReplaceAll(clean(text), "\n", " ")
 	if cells(flat) <= w || n.attrs["secret"].Raw == "true" {
@@ -656,7 +658,8 @@ func (t *texter) fitAt(n *Node, sub, text string, w int) string {
 	return hardCut(flat, w-cells(tail)) + tail
 }
 
-// note zapisuje przypis elementu i zwraca jego numer; drugi rysunek tego samego elementu dostaje ten sam.
+// note records the element's footnote and returns its number; a second drawing of the same element gets the same
+// one.
 func (t *texter) note(n *Node, text string) int { return t.noteAt(n, "", text) }
 
 func (t *texter) noteAt(n *Node, sub, text string) int {
@@ -673,8 +676,8 @@ func (t *texter) noteAt(n *Node, sub, text string) int {
 	return len(t.notes)
 }
 
-// where to ścieżka elementu z podpisów, które widzi użytkownik: tytuł formularza, podpisy kontenerów
-// i etykieta pola (wersja „a”, Michał 2026-12-17). Kontener bez podpisu pomija.
+// where is the element's path made of the captions the user sees: the form's title, the captions of containers
+// and the field's label (version „a”, Michał 2026-12-17). It skips a container without a caption.
 func (t *texter) where(n *Node) string {
 	var parts []string
 	for x := n; x != nil; x = t.f.parent[x] {
@@ -688,7 +691,7 @@ func (t *texter) where(n *Node) string {
 	return strings.Join(parts, t.g.path)
 }
 
-// footnotes to przypisy pod formularzem: numer, ścieżka, a niżej pełny tekst w cudzysłowie, z wcięciem.
+// footnotes are the footnotes under the form: number, path, and below the full text in quotes, indented.
 func (t *texter) footnotes(w int) block {
 	var out block
 	for i, fn := range t.notes {
@@ -701,11 +704,11 @@ func (t *texter) footnotes(w int) block {
 	return out
 }
 
-// tabulate rysuje tabelę: nagłówek (może go nie być) i wiersze. Kolumny mają szerokość treści, a gdy całość się
-// nie mieści, najszersze zwężają się do najwyżej kilku znaków; kolumn, które nie zmieszczą się nawet wtedy,
-// nie ma. cell rysuje komórkę wiersza w danej szerokości (np. z przypisem); align: kolumna liczb do prawej, tak/nie
-// na środku. none to napis w pustej tabeli.
-// cellAlign to wyrównanie kolumny tabeli w tekście.
+// tabulate draws a table: a header (there may be none) and rows. The columns have the width of their content, and
+// when the whole does not fit, the widest narrow down to at most a few characters; columns that do not fit even
+// then are left out. cell draws a cell of a row in a given width (e.g. with a footnote); align: a number column to
+// the right, yes/no in the centre. none is the string in an empty table.
+// cellAlign is the alignment of a table column in text.
 type cellAlign int
 
 const (
@@ -722,7 +725,7 @@ func (t *texter) tabulate(head []string, rows [][]string, align []cellAlign, non
 	if cols == 0 {
 		return nil
 	}
-	cols = min(cols, max((w-1)/4, 1)) // każda kolumna to co najmniej znak treści, dwie spacje i kreska
+	cols = min(cols, max((w-1)/4, 1)) // every column is at least one character of content, two spaces and a bar
 	widths := make([]int, cols)
 	for j := range cols {
 		if j < len(head) {
@@ -737,9 +740,9 @@ func (t *texter) tabulate(head []string, rows [][]string, align []cellAlign, non
 	}
 	room := w - 1 - 3*cols
 	for j := range widths {
-		widths[j] = min(widths[j], max(room, 1)) // długa wartość nie wydłuża pętli niżej
+		widths[j] = min(widths[j], max(room, 1)) // a long value does not lengthen the loop below
 	}
-	for sum(widths) > room { // zwęża najszerszą kolumnę, aż całość się zmieści
+	for sum(widths) > room { // narrows the widest column until the whole fits
 		k := 0
 		for j := range widths {
 			if widths[j] > widths[k] {
@@ -812,10 +815,11 @@ func sum(xs []int) int {
 	return n
 }
 
-// msg to napis biblioteki w języku okna.
+// msg is a string of the library in the window's language.
 func (t *texter) msg(code string) string { return t.st.loc().msg(code) }
 
-// partLabel to podpis elementu, który nie jest polem (historia, podgląd pliku, tabela): osobny wiersz nad nim.
+// partLabel is the caption of an element that is not a field (history, file preview, grid): a separate line above
+// it.
 func (t *texter) partLabel(n *Node, key string, w int, b block) block {
 	if label := t.text(n, key); label != "" {
 		return append(block(wrap(label, w)), b...)
@@ -823,7 +827,7 @@ func (t *texter) partLabel(n *Node, key string, w int, b block) block {
 	return b
 }
 
-// paintIf to paint, w którym styleEnd znaczy „bez wyróżnienia”.
+// paintIf is paint in which styleEnd means „bez wyróżnienia” ("no highlight").
 func (t *texter) paintIf(style rune, s string) string {
 	if style == styleEnd {
 		return s

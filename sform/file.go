@@ -37,7 +37,7 @@ var extensionsRe = regexp.MustCompile(`^[a-z0-9]+(,[a-z0-9]+)*$`)
 
 func init() {
 	base := attrs(valueControl, map[string]attrSpec{"accept": textLit})
-	delete(base, "update") // plik idzie do programu zawsze od razu po wybraniu
+	delete(base, "update") // the file always goes to the program right after it is chosen
 	register("file", &element{
 		category: "fields",
 		doc:      "A field for choosing one file.",
@@ -63,7 +63,7 @@ func init() {
 		},
 		setValue: func(b *binding, n *Node, value any) error {
 			f, err := attachmentValue(n, value)
-			if err == nil && f.Data == nil && f.Load != nil { // pole trzyma same bajty
+			if err == nil && f.Data == nil && f.Load != nil { // the field holds only the bytes
 				f.Data, err = f.Load()
 			}
 			if err == nil {
@@ -77,8 +77,8 @@ func init() {
 	})
 }
 
-// attachmentValue czyta plik od programu (Window.Set): Attachment albo nil, czyli brak pliku. Z nazwy zostaje
-// sama nazwa, bez ścieżki.
+// attachmentValue reads a file from the program (Window.Set): Attachment or nil, that is no file. Of the name only
+// the base name stays, without a path.
 func attachmentValue(n *Node, value any) (Attachment, error) {
 	switch f := value.(type) {
 	case nil:
@@ -90,7 +90,8 @@ func attachmentValue(n *Node, value any) (Attachment, error) {
 	return Attachment{}, &Error{Code: CodeBadValue, Message: fmt.Sprintf("value of %s: a %T, want a sform.Attachment or nil", n.Key, value)}
 }
 
-// uploadFile przyjmuje plik. Listę rozszerzeń z pliku formularza sprawdza program, nie tylko okno wyboru.
+// uploadFile accepts a file. The list of extensions from the form file is checked by the program, not only by the
+// choice window.
 func uploadFile(b *binding, n *Node, name string, data []byte, loc locale) bool {
 	p := b.ext.(*File)
 	if p.ownError != "" && p.Error == p.ownError {
@@ -111,7 +112,7 @@ func checkAccept(p *parser, n *Node) {
 	}
 }
 
-// acceptList to lista rozszerzeń w zapisie okna wyboru plików.
+// acceptList is the list of extensions in the notation of the file choice window.
 func acceptList(n *Node) string {
 	if v := n.attrs["accept"].Raw; v != "" {
 		return "." + strings.ReplaceAll(v, ",", ",.")
@@ -119,7 +120,7 @@ func acceptList(n *Node) string {
 	return ""
 }
 
-// wrongType mówi, dlaczego plik o takiej nazwie nie pasuje do listy rozszerzeń; pusty tekst: pasuje.
+// wrongType says why a file with such a name does not fit the list of extensions; an empty text: it fits.
 func wrongType(n *Node, name string, loc locale) string {
 	v, ok := n.attrs["accept"]
 	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
@@ -132,7 +133,8 @@ func wrongType(n *Node, name string, loc locale) string {
 func inputFile(r *renderer, ct control) {
 	n := ct.n
 	r.tag("span", a("class", "sf-file"))
-	// Pole pliku nie niesie wartości jak inne kontrolki: treść idzie osobno, razem ze zdarzeniem zmiany.
+	// A file field does not carry a value like other controls: the content goes separately, together with the change
+	// event.
 	r.tag("input", a("type", "file"), a("id", ct.id), when(ct.named, a("data-sf-file", ct.key)),
 		opt("accept", acceptList(n)), opt("aria-label", ct.aria), on("disabled", !ct.enabled || ct.readonly),
 		when(ct.err != "", a("aria-invalid", "true")), when(ct.err != "", a("aria-describedby", ct.id+"-err")))
@@ -146,7 +148,7 @@ func inputFile(r *renderer, ct control) {
 	r.end("span")
 }
 
-// fileState to pytanie o plik, który program już ma; podgląd bez programu go nie zna.
+// fileState is the question about a file the program already has; a preview without a program does not know it.
 type fileState interface {
 	file(n *Node) (name string, size int)
 }
@@ -170,7 +172,8 @@ func byteSize(n int) string {
 	return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
 }
 
-// textFile: nazwa wybranego pliku w polu i przycisk wyboru; bez możliwości zmiany sama nazwa.
+// textFile: the name of the chosen file in the field and the choice button; without the possibility of change the
+// name alone.
 func textFile(t *texter, ct control, w int, c textCtx) block {
 	shown := ""
 	if f, ok := t.st.(fileState); ok {

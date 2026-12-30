@@ -33,7 +33,7 @@ func mustParseFile(t *testing.T, path string) *Form {
 	return form
 }
 
-// TestGalleryDataRoundTrip: dane przykładu wczytane do podglądu wracają z okna co do bajta (ADR 0061).
+// TestGalleryDataRoundTrip: example data loaded into the preview comes back from the window to the byte (ADR 0061).
 func TestGalleryDataRoundTrip(t *testing.T) { // REQ: DATA-001
 	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))
 	if len(samples) == 0 {
@@ -57,7 +57,8 @@ func TestGalleryDataRoundTrip(t *testing.T) { // REQ: DATA-001
 			t.Errorf("%s: %v", filepath.Base(dataPath), err)
 			continue
 		}
-		// Zapisy wyszukiwania podaje program na żądanie, więc okno ich nie zwraca; reszta wraca co do bajta.
+		// Lookup records are supplied by the program on request, so the window does not return them; the rest comes
+		// back to the byte.
 		want := src
 		finders := map[string]bool{}
 		for _, f := range form.Contract.Finders {
@@ -175,7 +176,7 @@ func TestLoadData(t *testing.T) { // REQ: DATA-003
 		{`<value name="Actions"><row><field name="Colour">red</field></row></value>`, CodeDataName},
 		{`<value name="Title"><item>a</item></value>`, CodeDataValue},
 		{`<value name="Kind">s</value>`, CodeDataValue},
-		{`<value name="Actions"><row><field name="action">x</field></row></value>`, CodeDataName}, // nazwy dokładnie, jak w schemacie
+		{`<value name="Actions"><row><field name="action">x</field></row></value>`, CodeDataName}, // names exactly as in the schema
 	}
 	for _, c := range bad {
 		d, err := ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data">` + "\n" + c.value + `</data>`))
@@ -215,7 +216,7 @@ type dataTarget struct {
 	Supplier Lookup[dataSupplier]
 }
 
-// Dane w strukturze programu Go: własne typy wierszy, pusta komórka jako nil, klucz drzewa programu zostaje.
+// Data in a Go program's struct: own row types, an empty cell as nil, the program's tree key stays.
 func TestDataInGoProgram(t *testing.T) { // REQ: DATA-003
 	form, err := Parse(strings.NewReader(`<form name="F">
   <edit name="Title"/>
@@ -273,7 +274,7 @@ func TestDataInGoProgram(t *testing.T) { // REQ: DATA-003
 	if got := string(dataBytes(t, w.Data())); got != src {
 		t.Errorf("got\n%s", got)
 	}
-	// Wpis pusty opróżnia kontrolkę, brak wpisu ją zostawia.
+	// An empty entry empties the control, a missing entry leaves it.
 	d, _ = ReadData(strings.NewReader(`<data xmlns="urn:polestorm:sform:data"><value name="Supplier"/><value name="Actions"/></data>`))
 	if err := w.LoadData(d); err != nil {
 		t.Fatal(err)
@@ -283,8 +284,8 @@ func TestDataInGoProgram(t *testing.T) { // REQ: DATA-003
 	}
 }
 
-// Podgląd bez danych rysuje z danych przykładowych (ADR 0061 pkt 17, wariant C): to, co pokazuje, to dokładnie
-// SampleData, a te same dane wczytane jawnie dają tę samą stronę.
+// A preview without data draws from the sample data (ADR 0061 point 17, variant C): what it shows is exactly
+// SampleData, and the same data loaded explicitly give the same page.
 // REQ: DATA-007
 func TestPreviewRunsOnSampleData(t *testing.T) {
 	samples, _ := filepath.Glob(filepath.Join("..", "cmd", "sformdemo", "gallery", "*.sform.xml"))

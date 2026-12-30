@@ -1,23 +1,23 @@
-// StormForm: skrypt strony połączonej z programem. Nie rysuje niczego sam: zbiera wartości, wysyła
-// zdarzenie i wstawia HTML, który przysłał program. Wygląd i treść kontrolek powstają tylko w Go.
+// StormForm: the script of a page connected to the program. It draws nothing itself: it collects the values, sends
+// the event and inserts the HTML the program sent. The look and content of controls are made only in Go.
 (function () {
   "use strict";
-  document.documentElement.removeAttribute("data-sf-noscript"); // skrypt działa: pasek o zablokowanym skrypcie znika
+  document.documentElement.removeAttribute("data-sf-noscript"); // the script runs: the bar about a blocked script disappears
   var form = document.querySelector("form[data-sform]");
   if (!form || !form.hasAttribute("data-token")) return;
 
   var token = form.getAttribute("data-token");
   var version = Number(form.getAttribute("data-version"));
   var status = document.querySelector(".sf-status");
-  var queue = Promise.resolve(); // zdarzenia idą po kolei
+  var queue = Promise.resolve(); // events go one after another
   var pending = 0;
   var busyTimer = null;
   var typingTimers = {};
-  // Punkty zaczepienia dla skryptów elementów: values dokłada wartości do wysyłki, applied może wskazać
-  // element, który po odpowiedzi programu ma dostać kursor.
+  // Hooks for element scripts: values adds values to what is sent, applied may point to
+  // the element that should get the cursor after the program response.
   var hooks = { values: [], applied: [], done: [] };
 
-  // Lista z polami wyboru: wartością jest lista zaznaczonych pozycji, po jednej w wierszu.
+  // A list with check boxes: the value is the list of checked items, one per line.
   function chosen(key) {
     var out = [];
     form.querySelectorAll("[data-sf-multi]").forEach(function (el) {
@@ -27,14 +27,14 @@
   }
 
   function current(el) {
-    var holder = el.closest("[data-sf-text]"); // kontrolka pokazuje co innego, niż znaczy, albo składa wartość z kilku pól
+    var holder = el.closest("[data-sf-text]"); // the control shows something other than what it means, or builds the value from several fields
     if (holder) return holder.getAttribute("data-sf-text");
     if (el.hasAttribute("data-sf-multi")) return chosen(el.getAttribute("data-sf-value"));
     return el.type === "checkbox" ? el.checked : el.value;
   }
 
-  // Bieżące wartości wszystkich kontrolek. Idą z każdym zdarzeniem, więc procedura w programie
-  // widzi to samo, co użytkownik.
+  // The current values of all controls. They go with every event, so the procedure in the program
+  // sees the same as the user.
   function values() {
     var out = {};
     form.querySelectorAll("[data-sf-value]").forEach(function (el) {
@@ -43,7 +43,7 @@
         if (el.checked) out[key] = el.value;
         else if (!(key in out)) out[key] = "";
       } else if (el.hasAttribute("data-sf-kept") && el.value === "") {
-        // Program trzyma wartość, której strona nie pokazuje; puste pole nie znaczy „wyczyść”.
+        // The program keeps a value the page does not show; an empty field does not mean "clear".
       } else {
         out[key] = current(el);
       }
@@ -52,8 +52,8 @@
     return out;
   }
 
-  // Ten sam formularz załadowany później w innym oknie przejmuje pracę; to okno pokazuje komunikat
-  // i przycisk powrotu. Okna tej samej przeglądarki dowiadują się o tym od razu.
+  // The same form loaded later in another window takes over the work; this window shows a message
+  // and a button to go back. Windows of the same browser learn of it at once.
   var view = document.documentElement.getAttribute("data-sf-view") || "";
   var notice = document.querySelector(".sf-notice");
   function showNotice(text, label, action) {
@@ -86,32 +86,32 @@
     status.hidden = false;
   }
 
-  // file: plik wybrany przez użytkownika; idzie razem ze zdarzeniem, w tym samym żądaniu.
-  // post wysyła żądanie poza kolejką zdarzeń (np. prośbę o przerwanie trwającej procedury).
+  // file: a file chosen by the user; it goes with the event, in the same request.
+  // post sends a request outside the event queue (e.g. a request to interrupt a running procedure).
   function post(path) {
     return fetch(path, { method: "POST", headers: { "X-Sform-Token": token } });
   }
 
-  // W trakcie długiego zdarzenia strona pyta program, czy procedura pokazała coś po drodze (postęp).
+  // During a long event the page asks the program whether the procedure has shown something on the way (progress).
   var liveTimer = null;
   var liveSeq = 0;
   function pollLive() {
     fetch("live?seq=" + liveSeq, { headers: { "X-Sform-Token": token } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (resp) {
-        if (!resp || pending === 0) return; // odpowiedź zdarzenia ma pierwszeństwo przed stanem pośrednim
+        if (!resp || pending === 0) return; // the event response takes precedence over the intermediate state
         liveSeq = resp.seq;
         (resp.nodes || []).forEach(function (patch) {
           var el = form.querySelector('[data-sf-node="' + patch.key + '"]');
           if (el) el.outerHTML = patch.html;
         });
       })
-      .catch(function () { /* następne pytanie spróbuje ponownie */ });
+      .catch(function () { /* the next poll will try again */ });
   }
 
-  // Między naciśnięciem a puszczeniem przycisku myszy odpowiedź czeka: podmieniony albo przesunięty w tym czasie
-  // element nie dostałby kliknięcia (np. wyjście z pola z błędem prosto na przycisk: komunikat znika i wszystko
-  // pod nim idzie w górę). Na liście i w tabeli czeka chwilę dłużej, bo może to być początek dwukliku.
+  // Between pressing and releasing the mouse button the response waits: an element replaced or moved in that time
+  // would not get the click (e.g. leaving a field with an error straight onto a button: the message disappears and
+  // everything below moves up). In a list and in a grid it waits a little longer, because it may be the start of a double click.
   var held = Promise.resolve();
   document.addEventListener("pointerdown", function (e) {
     var twice = e.target.closest && e.target.closest("[role=listbox],tr");
@@ -123,14 +123,14 @@
     });
   }, true);
 
-  // send zwraca obietnicę odpowiedzi programu (pustej, gdy zdarzenie zawiodło).
+  // send returns a promise of the program response (empty when the event failed).
   function send(event, button, file) {
     return queue = queue.then(function () {
       var sent = values();
       pending++;
-      if (button) button.disabled = true; // tylko przycisk, który uruchomił akcję
+      if (button) button.disabled = true; // only the button that started the action
       if (!busyTimer) {
-        // Wskaźnik dopiero po chwili, żeby przy szybkich odpowiedziach nic nie migało.
+        // The indicator only after a moment, so that nothing flickers with quick responses.
         busyTimer = setTimeout(function () {
           showStatus(status.getAttribute("data-busy"));
           if (!liveTimer) liveTimer = setInterval(pollLive, 300);
@@ -176,7 +176,7 @@
     });
   }
 
-  var quitted = false; // po zamknięciu aplikacji strona nie przyjmuje już odpowiedzi programu
+  var quitted = false; // after the application is closed the page no longer accepts program responses
 
   function closedNotice(c) {
     document.title = c.title;
@@ -199,15 +199,15 @@
     }
     if (resp.close) {
       quitted = true;
-      // App.QuitCloses: aplikacja zamknięta, okno też. Gdy przeglądarka nie pozwoli go zamknąć, strona mówi to
-      // zamiast formularza, bez drogi powrotu (program za chwilę może już nie działać).
+      // App.QuitCloses: the application is closed, so is the window. When the browser does not allow closing it, the page
+      // says so instead of the form, with no way back (the program may stop running in a moment).
       window.close();
       setTimeout(function () { closedNotice(resp.close); }, 300);
       return;
     }
     if (resp.go) {
-      // Program otworzył albo zamknął formularz: strona przechodzi pod jego adres.
-      // App.QuitCloses: bez nowego wpisu w historii, bo okno z jednym wpisem strona może potem zamknąć.
+      // The program opened or closed a form: the page goes to its address.
+      // App.QuitCloses: no new history entry, because the page can later close a window with one entry.
       if (document.documentElement.hasAttribute("data-sf-replace")) location.replace(resp.go);
       else location.assign(resp.go);
       return;
@@ -218,7 +218,7 @@
     var selection = null;
     try {
       if (active && typeof active.selectionStart === "number") selection = [active.selectionStart, active.selectionEnd];
-    } catch (e) { /* pola bez zaznaczenia tekstu */ }
+    } catch (e) { /* fields without text selection */ }
 
     if (resp.form) {
       form.outerHTML = resp.form;
@@ -227,10 +227,10 @@
     (resp.nodes || []).forEach(function (patch) {
       var el = form.querySelector('[data-sf-node="' + patch.key + '"]');
       if (!el) return;
-      // Użytkownik zdążył coś dopisać w tym polu po wysłaniu zdarzenia: jego tekst ma pierwszeństwo,
-      // a pole dostanie świeży stan przy następnym zdarzeniu.
+      // The user managed to type something in this field after the event was sent: their text takes precedence,
+      // and the field will get a fresh state at the next event.
       var a = document.activeElement;
-      // Pole, którego wartości strona nie wysłała (program trzyma ją u siebie), nie ma czego chronić.
+      // A field whose value the page did not send (the program keeps it) has nothing to protect.
       var k = a && a.getAttribute && a.getAttribute("data-sf-value");
       if (k && k in sent && el.contains(a) && String(current(a)) !== String(sent[k])) return;
       el.outerHTML = patch.html;
@@ -248,21 +248,21 @@
       moved.focus();
       if (moved.select) moved.select();
     } else if (activeId && (!document.activeElement || document.activeElement.id !== activeId)) {
-      // Podmiana elementu zabiera mu fokus; wraca tam, gdzie był.
+      // Replacing an element takes its focus away; focus returns to where it was.
       var again = document.getElementById(activeId);
       if (again && !again.disabled && !again.closest("[hidden]")) {
         again.focus();
-        if (selection) { try { again.setSelectionRange(selection[0], selection[1]); } catch (e) { /* jak wyżej */ } }
+        if (selection) { try { again.setSelectionRange(selection[0], selection[1]); } catch (e) { /* as above */ } }
       }
     }
     focusOn(resp.focus);
     if (resp.error) showStatus(resp.error, true);
   }
 
-  // Kursor w kontrolce wskazanej przez formularz albo program. Zwinięta grupa i zakładka, w których stoi,
-  // otwierają się; ukryta albo wyłączona kontrolka kursora nie dostaje.
+  // The cursor in the control pointed to by the form or the program. A collapsed group and a tab it stands in
+  // open; a hidden or disabled control does not get the cursor.
   function focusOn(key) {
-    // Strona w wyłączonej ramce (podgląd obok edytora) nie zabiera kursora temu, kto pisze obok.
+    // A page in an inactive frame (the preview beside the editor) does not take the cursor from whoever is typing beside it.
     if (window.frameElement && window.frameElement.inert) return;
     var node = key && form.querySelector('[data-sf-node="' + key + '"]');
     if (!node) return;
@@ -275,7 +275,7 @@
         return !el.disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
       });
     };
-    var all = usable("[aria-invalid=true]"); // najpierw pole do poprawy
+    var all = usable("[aria-invalid=true]"); // the field to correct first
     if (!all.length) all = usable("[data-sf-value],[role=combobox],[tabindex='0']");
     if (!all.length) all = usable("input,button");
     var to = all.filter(function (el) { return el.type === "radio" && el.checked; })[0] || all[0];
@@ -289,7 +289,7 @@
     return el.getAttribute("data-update") || form.getAttribute("data-update") || "commit";
   }
 
-  // commit: wartość idzie po zatwierdzeniu (Enter, opuszczenie pola, wybór z listy, zaznaczenie).
+  // commit: the value goes after it is committed (Enter, leaving the field, choosing from a list, checking).
   document.addEventListener("change", function (e) {
     var key = e.target.getAttribute && e.target.getAttribute("data-sf-value");
     if (!key || !form.contains(e.target)) return;
@@ -297,9 +297,9 @@
     send({ kind: "change", name: key });
   });
 
-  // typing: wartość idzie w trakcie pisania, z krótkim opóźnieniem.
+  // typing: the value goes while typing, with a short delay.
   document.addEventListener("input", function (e) {
-    // Użytkownik ruszył pole z wartością trzymaną przez program: od teraz liczy się to, co wpisał.
+    // The user touched a field whose value the program keeps: from now on what they typed counts.
     if (e.target.removeAttribute) e.target.removeAttribute("data-sf-kept");
     var key = e.target.getAttribute && e.target.getAttribute("data-sf-value");
     if (!key || !form.contains(e.target) || updateMode(e.target) !== "typing") return;
@@ -313,16 +313,16 @@
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
-  // Przycisk wewnątrz elementu, który sam obsługuje swoje zdarzenie (powiązania, przejścia obiegu): data-sf-act
-  // to klucz elementu, data-sf-arg treść zdarzenia.
+  // A button inside an element that handles its own event (links, lifecycle transitions): data-sf-act
+  // is the element key, data-sf-arg the event content.
   document.addEventListener("click", function (e) {
     var button = e.target.closest && e.target.closest("button[data-sf-act]");
     if (!button || !form.contains(button) || button.disabled) return;
     send({ kind: "element", name: button.getAttribute("data-sf-act"), arg: button.getAttribute("data-sf-arg") || "" }, button);
   });
 
-  // Element złożony z kilku pól (pomiary): data-sf-collect zbiera pola data-sf-part w jedną wartość JSON
-  // w data-sf-text, zanim rdzeń ją odczyta (faza przechwytywania). Każdy następny taki element używa tego samego.
+  // An element made of several fields (measurements): data-sf-collect gathers the data-sf-part fields into one JSON value
+  // in data-sf-text before the core reads it (capture phase). Every further such element uses the same.
   ["input", "change"].forEach(function (type) {
     document.addEventListener(type, function (e) {
       var box = e.target.closest && e.target.closest("[data-sf-collect]");
@@ -333,8 +333,8 @@
     }, true);
   });
 
-  // Zdarzenia wspólne (ADR 0045): kliknięcie, wejście, wyjście i najechanie idą tylko do elementów, których
-  // program słucha; ich listę formularz niesie w data-sf-on (klucz → zdarzenia).
+  // Common events (ADR 0045): click, enter, exit and hover go only to the elements the
+  // program listens to; the form carries their list in data-sf-on (key → events).
   var listenText = null, listenMap = {};
   function listening(key, kind) {
     var text = form.getAttribute("data-sf-on") || "";
@@ -344,7 +344,7 @@
     }
     return !!(listenMap[key] && listenMap[key].indexOf(kind) >= 0);
   }
-  // keysOf podaje klucze elementów, w których stoi el, od najbliższego.
+  // keysOf gives the keys of the elements el stands in, from the nearest.
   function keysOf(el) {
     var keys = [];
     for (var up = el && el.closest && el.closest("[data-sf-node],[data-sf-vis]"); up && form.contains(up);
@@ -358,9 +358,9 @@
     return keysOf(el).filter(function (key) { return listening(key, kind); })[0] || null;
   }
 
-  // Wejście i wyjście liczą się względem ostatniej kontrolki z kursorem w formularzu, jak w Delphi: przejście do
-  // innego okna albo kliknięcie w tło nie jest wyjściem, a podmiana elementu po odpowiedzi programu nie jest
-  // ani wyjściem, ani wejściem. Najpierw wyjścia od najbliższego, potem wejścia od najdalszego.
+  // Enter and exit count relative to the last control with the cursor in the form, as in Delphi: going to
+  // another window or clicking the background is not an exit, and replacing an element after a program response is
+  // neither an exit nor an enter. First the exits from the nearest, then the enters from the farthest.
   var focusKeys = [];
   document.addEventListener("focusin", function (e) {
     if (!form.contains(e.target)) return;
@@ -374,12 +374,12 @@
 
   document.addEventListener("click", function (e) {
     if (!form.contains(e.target) || (e.target.closest && e.target.closest("button[data-sf-button]"))) return;
-    if (e.target.tagName === "LABEL" && e.target.control) return; // kliknięcie przejdzie zaraz do pola
+    if (e.target.tagName === "LABEL" && e.target.control) return; // the click will reach the field in a moment
     var key = nearest(e.target, "click");
     if (key) send({ kind: "click", name: key });
   });
 
-  // Najechanie: mysz zatrzymana na elemencie przez pół sekundy, raz na każde wejście myszy.
+  // Hover: the mouse resting on an element for half a second, once per mouse entry.
   var hoverKey = null, hoverTimer = null;
   document.addEventListener("mouseover", function (e) {
     var key = form.contains(e.target) ? nearest(e.target, "hover") : null;
@@ -389,10 +389,10 @@
     if (key) hoverTimer = setTimeout(function () { send({ kind: "hover", name: key }); }, 500);
   });
 
-  // Enter w polu uruchamia przycisk domyślny, Esc przycisk anulowania, jak w oknie programu.
+  // Enter in a field triggers the default button, Esc the cancel button, as in a program window.
   document.addEventListener("keydown", function (e) {
-    // Element, który sam obsłużył klawisz (lista podpowiedzi, wiersz w edycji), zgłasza to przez preventDefault.
-    // Esc działa też bez fokusu w formularzu (zaraz po otwarciu okna, po kliknięciu w tło), jak w oknie programu.
+    // An element that handled the key itself (suggestion list, row in editing) reports this with preventDefault.
+    // Esc works also without focus in the form (right after the window opens, after a click on the background), as in a program window.
     var loose = e.target === document.body || e.target === document.documentElement;
     if (e.defaultPrevented || !(form.contains(e.target) || (loose && e.key === "Escape"))) return;
     var selector = null;
@@ -403,26 +403,26 @@
       selector = "button[data-default]";
     }
     if (!selector) return;
-    // Przycisk w ukrytym kontenerze (krok kreatora, który nie jest bieżący) się nie liczy.
+    // A button in a hidden container (a wizard step that is not current) does not count.
     var button = Array.prototype.find.call(form.querySelectorAll(selector + ":not([disabled]):not([hidden])"),
       function (b) { return !b.closest("[hidden]"); });
     if (!button) return;
     e.preventDefault();
-    if (button.hasAttribute("data-sf-act")) { // przycisk elementu (kreator): zdarzenie elementu
+    if (button.hasAttribute("data-sf-act")) { // an element's button (wizard): the element's event
       send({ kind: "element", name: button.getAttribute("data-sf-act"), arg: button.getAttribute("data-sf-arg") || "" }, button);
       return;
     }
     send({ kind: "click", name: button.getAttribute("data-sf-button") }, button);
   });
 
-  // Kopiowanie kontenera jako tekst (ADR 0035 pkt 13). Tekst składa program z wartościami, które strona wysyła
-  // razem z prośbą; do schowka trafia jeszcze w tym kliknięciu (obietnica w ClipboardItem), bo przeglądarka
-  // pozwala pisać do schowka tylko w odpowiedzi na gest. Bez schowka (np. zwykłe http z innej maszyny) tekst
-  // stoi zaznaczony w okienku do skopiowania skrótem.
+  // Copying a container as text (ADR 0035 point 13). The program builds the text from the values the page sends
+  // with the request; it reaches the clipboard still within this click (a promise in ClipboardItem), because the browser
+  // allows writing to the clipboard only in response to a gesture. Without a clipboard (e.g. plain http from another
+  // machine) the text stands selected in a popup, to be copied with a shortcut.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-sf-copy]");
     if (!b) return;
-    e.preventDefault(); // w nagłówku zwijanej grupy kliknięcie jej nie zwija
+    e.preventDefault(); // in the header of a collapsible group the click does not collapse it
     e.stopPropagation();
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     var width = Math.max(20, Math.min(120, Math.round(b.parentElement.getBoundingClientRect().width / (rem / 2))));
@@ -439,7 +439,7 @@
         status.hidden = true;
       }, 1500);
     }
-    function fallback() { text.then(showCopy, function () { /* błąd pokazał już send */ }); }
+    function fallback() { text.then(showCopy, function () { /* send has already shown the error */ }); }
     function showCopy(t) {
       var dialog = document.createElement("dialog"), area = document.createElement("textarea"), close = document.createElement("button");
       dialog.className = "sf-copy-dialog";
@@ -469,8 +469,8 @@
     }
   }, true);
 
-  // Stronę otwarto w trakcie procedury: pokazuje stan pośredni i prosi o końcowy (odpowiedź przyjdzie,
-  // gdy procedura się skończy; do tego czasu postęp pokazuje pollLive).
+  // The page was opened during a procedure: it shows the intermediate state and asks for the final one (the response
+  // comes when the procedure ends; until then pollLive shows the progress).
   if (document.documentElement.hasAttribute("data-sf-sync")) send({ kind: "sync", name: "" });
 
   focusOn(document.documentElement.getAttribute("data-sf-focus"));

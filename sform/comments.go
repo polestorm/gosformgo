@@ -8,10 +8,12 @@ import (
 	"time"
 )
 
-// Element <comments>: uwagi przeglądających (ADR 0056, „Dalej”): kto, kiedy, treść i czy uwaga jest załatwiona,
-// pod nimi pole nowej uwagi. Listę daje program; „Dodaj uwagę” woła onadd z tekstem w Comments.Draft (program
-// zapisuje uwagę i czyści szkic), „Oznacz jako załatwioną” woła onresolve z pozycją uwagi (indeksem w Items) w Comments.Chosen. Tak przegląd
-// dokumentu albo zmiany zostawia ślad, kto co zgłosił i jak to zamknięto.
+// Element <comments>: reviewers' remarks (ADR 0056, section „Dalej”, "Further"): who, when, the text and whether the
+// remark is resolved, below them a field for a new remark. The list comes from the program; „Dodaj uwagę” ("Add
+// remark") calls onadd with the text in Comments.Draft (the program saves the remark and clears the draft), „Oznacz
+// jako załatwioną” ("Mark as resolved") calls onresolve with the remark's position (its index in Items) in
+// Comments.Chosen. This way a review of a document or a change leaves a trace of who reported what and how it was
+// closed.
 
 //go:embed assets/comments.css
 var commentsCSS string
@@ -133,7 +135,7 @@ func renderComments(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textComments: uwaga od kreski, nagłówek z autorem, czasem i stanem, treść wcięta.
+// textComments: a remark starts with a rule, a header with the author, time and state, the text indented.
 func textComments(t *texter, n *Node, w int, c textCtx) block {
 	cs := of[Comments](t.st, n)
 	var out block

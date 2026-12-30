@@ -20,7 +20,7 @@ type ApprovalForm struct {
 
 	title     string
 	askReason bool
-	// check sprawdza hasło i zwraca komunikat dla użytkownika; nil znaczy, że okno o hasło nie pyta.
+	// check verifies the password and returns a message for the user; nil means the window does not ask for a password.
 	check func(password string) string
 }
 
@@ -36,7 +36,7 @@ func (f *ApprovalForm) Title() string      { return f.title }
 func (f *ApprovalForm) AsksReason() bool   { return f.askReason }
 func (f *ApprovalForm) AsksPassword() bool { return f.check != nil }
 
-// ApproveClick: dopóki pole ma komunikat, okno zostaje otwarte.
+// ApproveClick: as long as the field has a message, the window stays open.
 func (f *ApprovalForm) ApproveClick() {
 	if f.check != nil {
 		f.Password.Error = f.check(f.Password.Value)
@@ -44,13 +44,13 @@ func (f *ApprovalForm) ApproveClick() {
 	}
 }
 
-// approve pokazuje okno i mówi, czy użytkownik zatwierdził krok.
+// approve shows the window and tells whether the user approved the step.
 func approve(w *sform.Window, f *ApprovalForm, subject string) bool {
 	f.Subject.Text = subject
 	return w.ShowModal("ApprovalForm", f) == "approved"
 }
 
-// checkPassword zastępuje w przykładzie sprawdzenie hasła zalogowanej osoby.
+// checkPassword stands in, in the example, for checking the password of the logged-in person.
 func checkPassword(password string) string {
 	if password != "demo" {
 		return "To nie jest właściwe hasło"

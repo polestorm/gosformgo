@@ -6,10 +6,11 @@ import (
 	"strings"
 )
 
-// Element <chart> (ADR 0065): wykres, który tylko pokazuje dane. Plik mówi, co pokazać: rodzaj wykresu
-// i kolumny wiersza, z których pierwsza daje etykiety osi poziomej, a następne serie wartości. Wartość ma kształt
-// wartości tabeli (wiersze z polami), więc dokument danych i DataSchema obsługują ją bez niczego nowego. Krok 1:
-// bez rysunku od programu wykres pokazuje te same dane jako tabelę tylko do odczytu, na stronie i w tekście.
+// Element <chart> (ADR 0065): a chart that only shows data. The file says what to show: the kind of chart and
+// the columns of the row, of which the first gives the labels of the horizontal axis, and the next ones the series
+// of values. The value has the shape of a grid value (rows with fields), so the data document and DataSchema
+// handle it without anything new. Step 1: without a drawing from the program the chart shows the same data as a
+// read-only table, on the page and in text.
 
 //go:embed assets/chart.css
 var chartCSS string
@@ -25,16 +26,16 @@ type Chart[R any] struct {
 func (c *Chart[R]) rowsValue() reflect.Value { return reflect.ValueOf(&c.Rows).Elem() }
 func (c *Chart[R]) control() *Control        { return &c.Control }
 
-// chartBinding to to, co wiązanie musi wiedzieć o Chart[R] bez znajomości R.
+// chartBinding is what the binding must know about Chart[R] without knowing R.
 type chartBinding interface {
 	rowsValue() reflect.Value
 	control() *Control
 }
 
-// chartKinds to rodzaje wykresu; control to karta kontrolna z linią środkową i granicami.
+// chartKinds are the kinds of chart; control is a control chart with a centre line and limits.
 var chartKinds = []string{"bars", "line", "trend", "control"}
 
-// chartLimits to atrybuty karty kontrolnej.
+// chartLimits are the attributes of a control chart.
 var chartLimits = []string{"center", "lower", "upper"}
 
 var numberRef = attrSpec{kind: kindNumber, ref: true}
@@ -75,8 +76,8 @@ func init() {
 	})
 }
 
-// checkChart: kolumna wykresu tylko wskazuje pole, więc ma field, caption i zapis liczby; pierwsza to etykiety,
-// pozostałe to serie liczb.
+// checkChart: a chart column only points to a field, so it has field, caption and a number format; the first is
+// the labels, the rest are series of numbers.
 func checkChart(p *parser, n *Node) {
 	for _, col := range n.Children {
 		for key := range col.attrs {
@@ -97,7 +98,7 @@ func checkChart(p *parser, n *Node) {
 	if kind == "control" && len(n.Children) > 2 {
 		p.fail(n.Line, CodeConflict, "a control chart has one series")
 	}
-	// Serie są liczbami: szkielet i wiązanie wymagają liczby jak przy kolumnie z format.
+	// Series are numbers: the skeleton and the binding require a number as for a column with format.
 	for i := range p.contract.Grids {
 		if t := &p.contract.Grids[i]; t.Name == n.attrs["name"].Raw {
 			for j := 1; j < len(t.Columns); j++ {
@@ -143,7 +144,7 @@ func bindChart(field reflect.Value, name string, c Contract) (*binding, string) 
 	return &binding{ctl: ch.control(), ext: ch}, ""
 }
 
-// chartRows to wiersze wykresu; bez programu (plik bez wartości) nie ma żadnych.
+// chartRows are the rows of the chart; without a program (a file without a value) there are none.
 func chartRows(st state, n *Node) reflect.Value {
 	if rt, ok := st.(*Runtime); ok {
 		if b := rt.bound[n.Key]; b != nil {
@@ -155,7 +156,7 @@ func chartRows(st state, n *Node) reflect.Value {
 	return reflect.Value{}
 }
 
-// chartLimit to granica karty kontrolnej: stała z pliku albo liczba od programu w klamrach.
+// chartLimit is a limit of a control chart: a constant from the file or a number from the program in braces.
 func chartLimit(st state, n *Node, key string) (Decimal, bool) {
 	v, ok := n.attrs[key]
 	if !ok {
@@ -176,8 +177,8 @@ func chartLimit(st state, n *Node, key string) (Decimal, bool) {
 	return d, err == nil
 }
 
-// chartTable to tabela zastępcza: nagłówki kolumn i teksty komórek; out mówi, która wartość karty kontrolnej
-// wychodzi poza granice.
+// chartTable is the substitute table: column headers and cell texts; out says which value of the control chart
+// goes outside the limits.
 type chartTable struct {
 	head  []string
 	cells [][]string
@@ -225,7 +226,7 @@ func chartData(st state, n *Node) chartTable {
 	return t
 }
 
-// chartLimitsText to wiersz z granicami karty kontrolnej pod tabelą; pusty, gdy ich nie ma.
+// chartLimitsText is the line with the control chart limits under the table; empty when there are none.
 func chartLimitsText(st state, n *Node) string {
 	loc := st.loc()
 	var parts []string
@@ -291,7 +292,7 @@ func chartKind(n *Node) string {
 	return "bars"
 }
 
-// textChart: ta sama tabela w tekście; wartość poza granicami ma gwiazdkę.
+// textChart: the same table in text; a value outside the limits has an asterisk.
 func textChart(t *texter, n *Node, w int, c textCtx) block {
 	d := chartData(t.st, n)
 	rows := d.cells
@@ -313,7 +314,7 @@ func textChart(t *texter, n *Node, w int, c textCtx) block {
 	return t.partLabel(n, "caption", w, out)
 }
 
-// previewChart: wykres podglądu ma wiersze typu złożonego w czasie działania, jak kalendarz.
+// previewChart: the preview chart has rows of a type composed at run time, like the calendar.
 type previewChart struct {
 	Chart[struct{}]
 	all reflect.Value

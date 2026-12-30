@@ -33,8 +33,8 @@ func audit(answers map[string][2]string) map[string]any {
 	return map[string]any{"Audit": string(text)}
 }
 
-// Brak odpowiedzi i brak wymaganego komentarza wytyka dopiero przycisk domyślny, potem komunikat jest liczony
-// na bieżąco. Pytanie pominięte odpowiedzi nie potrzebuje.
+// A missing answer and a missing required comment are pointed out only by the default button; after that the
+// message is counted live. A skipped question needs no answer.
 // REQ: CTL-035
 func TestChecklist(t *testing.T) {
 	f := &auditTarget{}
@@ -80,7 +80,7 @@ func TestChecklistRefusesWhatThePageMayNotSend(t *testing.T) {
 	}
 	f.closed = true
 	c.get("/")
-	c.send("change", "Audit", audit(map[string][2]string{"a": {"nc", ""}})) // stan sprzed odświeżenia
+	c.send("change", "Audit", audit(map[string][2]string{"a": {"nc", ""}})) // state before the refresh
 	c.send("change", "Audit", audit(map[string][2]string{"a": {"nc", ""}}))
 	if f.Audit.Answers["a"].Value != "ok" {
 		t.Error("a closed list has changed")
@@ -112,7 +112,7 @@ func TestChecklistInTheFile(t *testing.T) {
 	}
 }
 
-// Ikonę dobiera znaczenie odpowiedzi; odpowiedź bez znaczenia zostaje przy kółku.
+// The icon is chosen by the meaning of the answer; an answer without a meaning stays with the circle.
 // REQ: CTL-035
 func TestChecklistIcons(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" caption="L" icons="true">
@@ -131,7 +131,7 @@ func TestChecklistIcons(t *testing.T) {
 	}
 }
 
-// Wyłączone i „tylko do odczytu” to dwa stany całego pola, także tam, gdzie przeglądarka zna tylko wyłączenie.
+// Disabled and "read-only" are two states of the whole field, also where the browser knows only disabling.
 // REQ: CTL-038
 func TestDisabledAndReadOnlyDiffer(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F">
@@ -152,7 +152,7 @@ func TestDisabledAndReadOnlyDiffer(t *testing.T) {
 	}
 }
 
-// Pytania i odpowiedzi stoją na stronie w kolejności z pliku, także gdy są w nim przemieszane.
+// Questions and answers stand on the page in the order of the file, also when they are mixed in it.
 // REQ: CTL-035
 func TestChecklistKeepsTheOrderOfTheFile(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><checklist name="A" caption="L">

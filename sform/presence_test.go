@@ -11,9 +11,10 @@ import (
 )
 
 // REQ: APP-016
-// TestLastPageClosed: z App.LastPageClosed strona dostaje adres strumienia obecności; program woła funkcję raz,
-// gdy zamknięto ostatnią stronę właściciela i nikt nie wrócił w czasie zwłoki. Powrót w czasie zwłoki (przeładowanie,
-// okno modalne) nie woła niczego, strony innego właściciela się nie liczą, a bez funkcji strony nic nie otwierają.
+// TestLastPageClosed: with App.LastPageClosed the page gets the address of the presence stream; the program calls the
+// function once, when the owner's last page was closed and nobody came back within the grace period. Coming back within
+// the grace period (a reload, a modal window) calls nothing, pages of another owner do not count, and without the
+// function the pages open nothing.
 func TestLastPageClosed(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="Main"><edit name="A" caption="A"/></form>`))
 	if err != nil {
@@ -49,14 +50,14 @@ func TestLastPageClosed(t *testing.T) {
 	if !strings.Contains(page.String(), `data-sf-presence="../../~presence"`) {
 		t.Fatal("the page lacks the address of the presence stream")
 	}
-	// stream otwiera strumień jak strona i zwraca, czym go zamknąć.
+	// stream opens the stream like a page and returns what to close it with.
 	stream := func(user string) func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		resp := get(ctx, user, "/~presence")
 		if ct := resp.Header.Get("Content-Type"); ct != "text/event-stream" {
 			t.Fatalf("the stream answers %d %s", resp.StatusCode, ct)
 		}
-		bufio.NewReader(resp.Body).ReadString('\n') // program już policzył stronę
+		bufio.NewReader(resp.Body).ReadString('\n') // the program has already counted the page
 		return func() { cancel(); resp.Body.Close() }
 	}
 	quiet := func(d time.Duration) {
@@ -71,10 +72,10 @@ func TestLastPageClosed(t *testing.T) {
 	first, second := stream("anna"), stream("anna")
 	other := stream("piotr")
 	first()
-	quiet(400 * time.Millisecond) // druga strona Anny jest otwarta
+	quiet(400 * time.Millisecond) // Anna's second page is open
 	second()
 	time.Sleep(30 * time.Millisecond)
-	reload := stream("anna") // przeładowanie w czasie zwłoki
+	reload := stream("anna") // a reload within the grace period
 	quiet(400 * time.Millisecond)
 	reload()
 	select {
@@ -85,7 +86,7 @@ func TestLastPageClosed(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("no LastPageClosed after the last page of anna closed")
 	}
-	quiet(400 * time.Millisecond) // raz, a strona Piotra dalej otwarta
+	quiet(400 * time.Millisecond) // once, and Piotr's page is still open
 	other()
 	if o := <-closed; o != "piotr" {
 		t.Errorf("LastPageClosed(%v), want piotr", o)

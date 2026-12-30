@@ -1,33 +1,33 @@
-# 0051 Dziennik debugowania: `<debug>`
+# 0051 Debug log: `<debug>`
 
-Status: przyjęta [U] · 2026-12-20
+Status: accepted [U] · 2026-12-20
 
-## Kontekst
+## Context
 
-Michał chce wskazać w formularzu miejsce, w które program (przede wszystkim slogic) dopisuje wiersze debugowania
-w wersji deweloperskiej, z wyglądem ekranu terminala.
+Michał wants to mark a place in the form where the program (above all slogic) appends debug lines in the
+development build, with the look of a terminal screen.
 
-## Decyzja
+## Decision
 
-1. **[U] Element `<debug lines="N"/>`** (Michał, 2026-12-20): nazywa funkcję, nie wygląd; `lines` to wysokość
-   w wierszach tekstu, jak `lines` pola tekstowego (domyślnie 8). Najwyżej jeden w formularzu, bez nazwy
-   i bez wartości dla programu.
-2. **[U] Widoczny tylko przy włączonym debugowaniu** (wariant A): `App.Debug = true` w programie, a w podglądzie
-   (`Preview`) zawsze. Bez tego elementu nie ma na stronie i nie zajmuje miejsca, więc ten sam plik służy wersji
-   deweloperskiej i produkcyjnej. Odrzucone: zawsze widoczny (trzeba by usuwać go przed wydaniem) i panel
-   dokładany sam do okien bez `<debug>` (wygląd, o który okno nie prosiło).
-3. **[U] Program pisze przez `Window.Debug(text)`**: każdy wiersz tekstu to wiersz dziennika, okno trzyma 500
-   ostatnich; przy wyłączonym debugowaniu nic się nie dzieje. Dziennik ma własną blokadę, więc można pisać także
-   poza zdarzeniem; wiersze pokazują się z odpowiedzią na następne zdarzenie.
-4. **[P] Wygląd odbiorcy HTML:** ciemne tło, zielone pismo o stałej szerokości, jednakowe w każdym motywie, żeby
-   dziennik nie mylił się z treścią; przewijanie do ostatniego wiersza; `role="log"`. Odbiorca tekstowy rysuje
-   nagłówek i ostatnie wiersze. Podgląd zapisuje w dzienniku wywołania procedur.
+1. **[U] Element `<debug lines="N"/>`** (Michał, 2026-12-20): it names the function, not the look; `lines` is the
+   height in lines of text, like `lines` of a text field (default 8). At most one in a form, without a name and
+   without a value for the program.
+2. **[U] Visible only with debugging turned on** (variant A): `App.Debug = true` in the program, and always in the
+   preview (`Preview`). Without it the element is not on the page and takes no space, so the same file serves the
+   development and production builds. Rejected: always visible (it would have to be removed before a release) and a
+   panel added by itself to windows without `<debug>` (a look the window did not ask for).
+3. **[U] The program writes through `Window.Debug(text)`**: each line of text is a log line, the window keeps the
+   last 500; with debugging off nothing happens. The log has its own lock, so it can also be written outside an
+   event; the lines appear with the response to the next event.
+4. **[P] Look in the HTML renderer:** dark background, green monospaced text, the same in every theme, so that the
+   log is not confused with content; scrolling to the last line; `role="log"`. The text renderer draws the header
+   and the last lines. The preview writes procedure calls to the log.
 
-5. **[U] Zwijany do jednego wiersza** (Michał, 2026-12-20): nagłówek „Dziennik debugowania” zwija i rozwija
-   dziennik jak zwijaną grupę (`<details>`, mechanizm `open`, ADR 0023); zwinięty to jeden wiersz z ostatnim
-   wpisem. Okno pamięta stan przy następnych zdarzeniach; na starcie dziennik jest rozwinięty.
+5. **[U] Collapsible to one line** (Michał, 2026-12-20): the header „Dziennik debugowania” ("Debug log") collapses
+   and expands the log like a collapsible group (`<details>`, the `open` mechanism, ADR 0023); collapsed, it is one
+   line with the last entry. The window remembers the state across later events; at start the log is expanded.
 
-## Skutki
+## Consequences
 
-`sform/debug.go`, `assets/debug.css`, `assets/debug.js`; `App.Debug`, `Window.Debug`; wymaganie CTL-054; galeria
+`sform/debug.go`, `assets/debug.css`, `assets/debug.js`; `App.Debug`, `Window.Debug`; requirement CTL-054; gallery
 `34-events`.

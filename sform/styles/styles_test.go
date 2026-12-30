@@ -14,7 +14,8 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Każdy krój ma pliki, licencję i zapisane pochodzenie z sumą; każdy plik jest użyty; arkusz nie wychodzi poza program.
+// Every font has files, a licence and a recorded origin with a checksum; every file is used; the style sheet does
+// not reach outside the program.
 // REQ: APP-019
 func TestFonts(t *testing.T) {
 	sources, err := fs.ReadFile(Fonts, "SOURCES.tsv")
@@ -49,7 +50,7 @@ func TestFonts(t *testing.T) {
 	}
 }
 
-// Styl jest całością: nazwa i podpisy, krój z pakietu tylko z regułą @font-face, pliki pod style/.
+// A style is a whole: name and captions, a font from the package only with an @font-face rule, files under style/.
 // REQ: APP-019
 func TestStyles(t *testing.T) {
 	seen := map[string]bool{}
@@ -67,7 +68,8 @@ func TestStyles(t *testing.T) {
 		if dark := strings.Contains(s.CSS, "color-scheme: dark"); dark != s.Dark {
 			t.Errorf("%s: Dark is %v, color-scheme says %v", s.Name, s.Dark, dark)
 		}
-		// Krój z pakietu, który styl wskazuje, ma regułę @font-face; reguł nie ma dla krojów, których nie wskazuje.
+		// A font from the package that a style points to has an @font-face rule; there are no rules for fonts it does not
+		// point to.
 		block := s.CSS[strings.Index(s.CSS, "[data-sf-theme"):]
 		for _, family := range FontFamilies() {
 			named := regexp.MustCompile(`--sf-(font|figures):[^;]*(^|[ ,"])` + regexp.QuoteMeta(family) + `("|,|;)`).MatchString(block)
@@ -87,7 +89,8 @@ func TestStyles(t *testing.T) {
 	}
 }
 
-// Program z Install podaje style: arkusz z regułami stylu, plik kroju pod style/, styl na liście w pasku.
+// A program with Install supplies the styles: a style sheet with the style's rules, the font file under style/,
+// the style in the list in the bar.
 // REQ: APP-019
 func TestInstall(t *testing.T) {
 	form, err := sform.Parse(strings.NewReader(`<form name="F"><appbar><themes/></appbar></form>`))
@@ -104,7 +107,7 @@ func TestInstall(t *testing.T) {
 	get := func(path string) (int, string, string) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest("GET", path, nil)
-		req.Host = "127.0.0.1" // okno lokalne odpowiada tylko na adres tej maszyny (K5)
+		req.Host = "127.0.0.1" // the local window answers only the address of this machine (K5)
 		rt.Handler().ServeHTTP(rec, req)
 		return rec.Code, rec.Header().Get("Content-Type"), rec.Body.String()
 	}
@@ -121,7 +124,7 @@ func TestInstall(t *testing.T) {
 		t.Errorf("font file: %d %s", code, kind)
 	}
 	for _, bad := range []string{"/style/SOURCES.tsv.missing", "/style/../styles.go", "/style/"} {
-		if code, _, _ := get(bad); code == 200 { // ../ przekierowuje sam ServeMux, bez pliku
+		if code, _, _ := get(bad); code == 200 { // ServeMux itself redirects ../, without a file
 			t.Errorf("%s: %d", bad, code)
 		}
 	}
@@ -130,7 +133,8 @@ func TestInstall(t *testing.T) {
 	}
 }
 
-// Czytelność każdego stylu według WCAG 2.2: tekst i komunikaty 4,5:1 na tle pola, akcent jako obrys 3:1.
+// Readability of every style by WCAG 2.2: text and messages 4.5:1 on the field background, the accent as an
+// outline 3:1.
 // REQ: APP-019
 func TestContrast(t *testing.T) {
 	for _, l := range looks {

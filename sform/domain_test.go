@@ -13,11 +13,11 @@ import (
 	"testing"
 )
 
-// TestDomainBoundary pilnuje granicy kontrolek dziedzinowych (ADR 0059): każda rejestruje się we własnym pliku
-// <nazwa>.go, żaden plik rdzenia nie korzysta z ich deklaracji, a one same sięgają do rdzenia tylko po to, co
-// wymienia testdata/domain-api.txt. Ta lista to spis tego, czego potrzebowałby osobny moduł dziedziny: zalążek API
-// rozszerzeń. Nowa pozycja to świadoma decyzja, bo poszerza przyszłe API; dopisuje ją `go test -run
-// TestDomainBoundary -update`, a przegląd zmiany ją ocenia.
+// TestDomainBoundary guards the boundary of the domain controls (ADR 0059): each registers itself in its own file
+// <name>.go, no core file uses their declarations, and they themselves reach into the core only for what
+// testdata/domain-api.txt lists. That list is an inventory of what a separate domain module would need: the seed of
+// an extension API. A new entry is a deliberate decision, because it widens the future API; it is added by `go test
+// -run TestDomainBoundary -update`, and the review of the change assesses it.
 func TestDomainBoundary(t *testing.T) {
 	fset := token.NewFileSet()
 	var files []*ast.File
@@ -60,8 +60,8 @@ func TestDomainBoundary(t *testing.T) {
 	}
 
 	fileOf := func(p token.Pos) string { return filepath.Base(fset.Position(p).Filename) }
-	// name opisuje obiekt pakietu tak, jak stoi na liście: deklaracja pakietu po nazwie, metoda i pole jako
-	// Typ.nazwa.
+	// name describes a package object as it stands on the list: a package declaration by name, a method and a field as
+	// Type.name.
 	name := func(o types.Object) string {
 		switch o := o.(type) {
 		case *types.Func:
@@ -81,7 +81,7 @@ func TestDomainBoundary(t *testing.T) {
 			continue
 		}
 		user, from := fileOf(id.Pos()), fileOf(o.Pos())
-		local := o.Parent() != nil && o.Parent() != pkg.Scope() // zmienna lokalna, parametr
+		local := o.Parent() != nil && o.Parent() != pkg.Scope() // local variable, parameter
 		switch {
 		case local || user == from:
 		case !domainFiles[user] && domainFiles[from]:

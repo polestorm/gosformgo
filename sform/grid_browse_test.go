@@ -84,7 +84,7 @@ func newList(t *testing.T, setup func(*listTarget)) (*liveClient, *listTarget) {
 	return c, target
 }
 
-// tell wysyła zdarzenie własne tabeli, tak jak skrypt strony.
+// tell sends the grid's own event, just as the page script does.
 func (c *liveClient) tell(grid, arg string) eventResponse {
 	c.t.Helper()
 	c.arg = arg
@@ -93,7 +93,7 @@ func (c *liveClient) tell(grid, arg string) eventResponse {
 
 var rowRe = regexp.MustCompile(`<tr data-sf-row="(\d+)"[^>]*><td>([^<]*)</td>`)
 
-// shown zwraca pierwsze komórki pokazanych wierszy tabeli Items, po kolei.
+// shown returns the first cells of the shown rows of the Items grid, in order.
 func shown(html string) []string {
 	html, _, _ = strings.Cut(html, `data-sf-grid="All"`)
 	var out []string
@@ -108,7 +108,7 @@ func TestBrowseGridShowsRowsOfTheSource(t *testing.T) {
 	c, _ := newList(t, nil)
 	page := c.get("/")
 	items, all, _ := strings.Cut(page, `data-sf-grid="All"`)
-	// Porządek początkowy z pliku (Data malejąco), strona 1 z 2; data-sf-row to numer wiersza w Rows.
+	// Initial order from the file (Data descending), page 1 of 2; data-sf-row is the row index in Rows.
 	if got := shown(page); !slices.Equal(got, []string{"alfa", "Delta", "Beta"}) {
 		t.Errorf("first page in the file's order: %v", got)
 	}
@@ -116,7 +116,7 @@ func TestBrowseGridShowsRowsOfTheSource(t *testing.T) {
 		`<caption>Faktury</caption>`,
 		`<th scope="col" class="sf-fill" aria-sort="none"><button type="button" class="sf-sort" data-sf-sort="Name">Nazwa</button></th>`,
 		`<th scope="col" class="sf-date" aria-sort="descending"><button type="button" class="sf-sort" data-sf-sort="Issued">Data</button></th>`,
-		`<th scope="col" class="sf-num">Kwota</th>`, // sortable="false": bez przycisku
+		`<th scope="col" class="sf-num">Kwota</th>`, // sortable="false": no button
 		`<tr data-sf-row="1" id="sf-ListForm-Items-row-1" tabindex="0"><td>alfa</td><td class="sf-date">05.12.2026</td><td class="sf-num">20</td><td class="sf-mark"><span class="sf-bool"><span class="sf-hidden-text">nie</span></span></td>`,
 		`<td class="sf-num">1500,50</td><td class="sf-mark"><span class="sf-bool" data-sf-on><span class="sf-hidden-text">tak</span></span></td>`,
 		`<span class="sf-pager-count">1–3 z 5</span>`,
@@ -128,14 +128,14 @@ func TestBrowseGridShowsRowsOfTheSource(t *testing.T) {
 			t.Errorf("the grid lacks %s", want)
 		}
 	}
-	// Akcja jest liczona dla każdego wiersza osobno: zapłaconych nie da się zapłacić.
+	// The action is computed for each row separately: paid ones cannot be paid.
 	if n := strings.Count(items, `data-sf-action="Pay">Zapłać</button>`); n != 1 {
 		t.Errorf("%d rows of the page can be paid, want 1", n)
 	}
 	if n := strings.Count(items, `data-sf-action="Pay" disabled>Zapłać</button>`); n != 2 {
 		t.Errorf("%d rows of the page cannot be paid, want 2", n)
 	}
-	// Tabela bez kolumn pokazuje wszystkie pola wiersza w ich kolejności; tu nie ma wierszy.
+	// A grid without columns shows all fields of the row in their order; here there are no rows.
 	for _, want := range []string{`<th scope="col" class="sf-num">ID</th><th scope="col">Name</th><th scope="col" class="sf-date">Issued</th>`, `class="sf-empty">Brak wierszy</td>`} {
 		if !strings.Contains(all, want) {
 			t.Errorf("the grid without columns lacks %s:\n%s", want, all)
@@ -161,19 +161,19 @@ func TestBrowseGridSortsAndPages(t *testing.T) {
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Beta", "alfa"}) || target.Items.Page() != 2 {
 		t.Errorf("second page: %v, page %d", got, target.Items.Page())
 	}
-	// Strona nie może prosić o to, czego formularz nie pozwala.
+	// The page cannot ask for what the form does not allow.
 	for _, arg := range []string{"sort:Amount", "sort:ID", "sort:Nobody", "page:9", "page:0", "page:x"} {
 		c.tell("Items", arg)
 	}
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Beta", "alfa"}) {
 		t.Errorf("a request the form does not allow changed the grid: %v", got)
 	}
-	// Program steruje tym samym: porządek, strona.
+	// The program controls the same things: order, page.
 	target.Items.SetSort("Amount", false)
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Delta", "alfa", "Epsilon"}) {
 		t.Errorf("sorted by the program: %v", got)
 	}
-	target.Items.GoTo(7) // za ostatnią: ostatnia istniejąca
+	target.Items.GoTo(7) // past the last one: the last existing one
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Gamma", "Beta"}) || target.Items.Page() != 2 {
 		t.Errorf("past the last page: %v, page %d", got, target.Items.Page())
 	}
@@ -194,8 +194,8 @@ func TestBrowseGridRowEvents(t *testing.T) {
 	if !slices.Equal(target.opened, []int{1}) || target.Items.Selected != 1 {
 		t.Errorf("open: %v, selected %d", target.opened, target.Items.Selected)
 	}
-	// Akcja: tylko na wierszu, dla którego jest dostępna; procedura dostaje numer wiersza.
-	c.tell("Items", "action:Pay:0") // już zapłacona
+	// Action: only on a row for which it is available; the procedure gets the row index.
+	c.tell("Items", "action:Pay:0") // already paid
 	c.tell("Items", "action:Pay:9")
 	c.tell("Items", "action:Nobody:1")
 	if len(target.paid) != 0 {
@@ -208,7 +208,7 @@ func TestBrowseGridRowEvents(t *testing.T) {
 	if h, ok := patch(resp, "Items"); !ok || !strings.Contains(h, `<td class="sf-mark"><span class="sf-bool" data-sf-on><span class="sf-hidden-text">tak</span></span></td><td class="sf-actions"><button type="button" class="sf-button" data-sf-action="Pay" disabled>`) {
 		t.Errorf("the grid should come back with the paid row: %+v", resp.Nodes)
 	}
-	// Tabela wyłączona przez program nie przyjmuje zdarzeń; ukryta kolumna znika.
+	// A grid disabled by the program does not accept events; a hidden column disappears.
 	target.locked, target.hidePaid = true, true
 	page := c.get("/")
 	if strings.Contains(page, "Zapłacona") || !strings.Contains(page, `data-sf-sort="Name" disabled>`) {
@@ -252,7 +252,7 @@ func TestBrowseGridWithASource(t *testing.T) {
 	if target.Items.Total() != 5 || len(target.Items.Rows) != 3 {
 		t.Errorf("total %d, rows held %d", target.Items.Total(), len(target.Items.Rows))
 	}
-	// Wskazanie wraca na ten sam rekord po ponownym pobraniu, choć zmienił miejsce.
+	// The selection returns to the same record after a new fetch, although it changed its place.
 	c.send("select", "Items", map[string]any{"Items": 2}) // Beta, ID 1
 	all = append(all, itemRow{6, "Nowa", day(9), Decimal{}, false})
 	target.Items.Refresh()
@@ -269,7 +269,7 @@ func TestBrowseGridWithASource(t *testing.T) {
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"Epsilon", "Gamma"}) || asked[len(asked)-1].Offset != 3 || target.Items.Selected != -1 {
 		t.Errorf("second page: %v, asked %+v", got, asked[len(asked)-1])
 	}
-	// Wiersze ubyły: strona za ostatnią cofa się do ostatniej. Błąd źródła widać w tabeli.
+	// Rows went away: a page past the last one goes back to the last one. A source error shows in the grid.
 	all = all[:2]
 	target.Items.Refresh()
 	if got := shown(c.get("/")); !slices.Equal(got, []string{"alfa", "Beta"}) || target.Items.Page() != 1 {
@@ -302,7 +302,7 @@ func TestBrowseGridContract(t *testing.T) {
 	if !rowArg["ItemOpen"] || !rowArg["ItemSelect"] || !rowArg["PayClick"] {
 		t.Errorf("grid and action procedures take the row: %v", rowArg)
 	}
-	// Kolumna, której nie ma w wierszu, albo typ, którego tabela nie umie pokazać: błąd wiązania.
+	// A column that is not in the row, or a type the grid cannot show: a binding error.
 	type shortRow struct{ Name string }
 	type oddRow struct {
 		Name   string

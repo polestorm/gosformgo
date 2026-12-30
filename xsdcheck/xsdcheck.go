@@ -83,7 +83,7 @@ func convert(e xsd.Error) *sform.Error {
 	return out
 }
 
-// codeOf daje najbliższy kod biblioteki dla błędu schematu.
+// codeOf gives the nearest library code for a schema error.
 func codeOf(e xsd.Error) string {
 	c := e.Code
 	switch {

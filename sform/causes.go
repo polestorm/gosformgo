@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// Element <causes>: analiza przyczyn metodą 5 × dlaczego (ADR 0056, „Dalej”). Program podaje problem
-// (Causes.Problem, np. opis niezgodności), użytkownik odpowiada na kolejne „Dlaczego?”. Następne pytanie pojawia
-// się, gdy poprzednie ma odpowiedź, najwyżej steps razy (domyślnie 5); ostatnia odpowiedź to przyczyna
-// źródłowa, którą element tak oznacza. Wartość to lista odpowiedzi w kolejności (Causes.Whys).
+// Element <causes>: root cause analysis by the 5 whys method (ADR 0056, section „Dalej”, "Further"). The program
+// gives the problem (Causes.Problem, e.g. a description of a nonconformity), the user answers successive
+// „Dlaczego?” ("Why?"). The next question appears when the previous one has an answer, at most steps times
+// (5 by default); the last answer is the root cause, which the element marks as such. The value is the list of
+// answers in order (Causes.Whys).
 
 //go:embed assets/causes.css
 var causesCSS string
@@ -84,7 +85,7 @@ func steps(n *Node) int {
 	return 5
 }
 
-// asked to liczba pytań na stronie: odpowiedziane i jedno puste za nimi, najwyżej steps.
+// asked is the number of questions on the page: the answered ones and one empty after them, at most steps.
 func asked(c *Causes, n *Node) int {
 	filled := len(c.Whys)
 	for filled > 0 && strings.TrimSpace(c.Whys[filled-1]) == "" {
@@ -93,8 +94,8 @@ func asked(c *Causes, n *Node) int {
 	return min(filled+1, steps(n))
 }
 
-// acceptCauses przyjmuje odpowiedzi ze strony: {"0": "…", "1": "…"}. Odpowiedzi ponad steps nie przechodzą,
-// puste na końcu odpadają.
+// acceptCauses accepts answers from the page: {"0": "…", "1": "…"}. Answers beyond steps do not pass, empty ones
+// at the end are dropped.
 func acceptCauses(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	sent, ok := decodeSent[map[string]string](values, n, seen)
 	if !ok {
@@ -118,7 +119,7 @@ func acceptCauses(rt *Runtime, n *Node, b *binding, values map[string]any, seen 
 	c.Whys = next
 	touched[n.Key] = true
 	if n.Key != rt.typing {
-		rt.force[n.Key] = true // następne pytanie i oznaczenie przyczyny źródłowej zależą od odpowiedzi
+		rt.force[n.Key] = true // the next question and the root cause mark depend on the answers
 	}
 	return []change{{n: n, row: -1}}
 }
@@ -176,7 +177,7 @@ func inputCauses(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textCauses: problem, potem pytania z numerem i odpowiedzią; przyczyna źródłowa oznaczona w nawiasie.
+// textCauses: the problem, then the questions with a number and an answer; the root cause marked in brackets.
 func textCauses(t *texter, ct control, w int, _ textCtx) block {
 	n := ct.n
 	c := of[Causes](t.st, n)

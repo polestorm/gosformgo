@@ -1,6 +1,6 @@
-// Pisanie w gotowym tekście (ADR 0027). Prawdą jest model: lista bloków, a w bloku znaki z wyróżnieniami. Klawisze
-// zmieniają model, a strona jest z niego rysowana, więc każda przeglądarka zachowuje się tak samo. Bloki są niezmienne:
-// zmiana tworzy nowy, dzięki czemu Cofnij to po prostu poprzednia lista. Zamianą na markdown zajmuje się program.
+// Writing in formatted text (ADR 0027). The model is the truth: a list of blocks, and in a block characters with marks. Keys
+// change the model, and the page is drawn from it, so every browser behaves the same. Blocks are immutable:
+// a change creates a new one, so Undo is simply the previous list. The program takes care of conversion to markdown.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -11,12 +11,12 @@
   var tags = [[BOLD, "strong"], [ITALIC, "em"], [STRIKE, "del"], [CODE, "code"]];
   var listOf = { bullets: "ul", numbers: "ol", tasks: "task" };
   var CLIP = "application/x-sform-text";
-  var states = {}; // identyfikator pola → stan
+  var states = {}; // field identifier → state
 
   // --- model ---
 
   function isList(b) { return b.k === "ul" || b.k === "ol" || b.k === "task"; }
-  function isRaw(b) { return b.k === "raw" || b.k === "table"; } // ramka; tabelę wklejoną zapisze program
+  function isRaw(b) { return b.k === "raw" || b.k === "table"; } // frame; the program will write a pasted table
   function isCode(b) { return b.k === "code"; }
   function isHead(b) { return /^h[1-6]$/.test(b.k); }
   function changed(b, by) { return Object.assign({}, b, { s: "" }, by); }
@@ -44,7 +44,7 @@
   function toWire(b) {
     return { k: b.k, d: b.d, x: !!b.x, n: b.n || 0, l: !!b.l, c: b.c || "", f: b.f || "", i: b.i || 0, s: b.s || "", g: b.g || "", e: b.e || 0, t: runs(b.t), r: b.r && b.r.map(function (row) { return row.map(runs); }) };
   }
-  // Treść bez pochodzenia: po niej poznajemy, że program odesłał to samo, co już widać.
+  // Content without origin: by it we recognise that the program sent back the same as what is already shown.
   function content(blocks) {
     return JSON.stringify(blocks.filter(function (b) { return b.k !== "p" || textOf(b).trim(); }).map(function (b) {
       return [b.k, b.d, !!b.x, b.f || "", isRaw(b) ? b.s || toWire(b).r : runs(b.t)];
@@ -55,7 +55,7 @@
   function collapsed(sel) { return sel.a.b === sel.f.b && sel.a.o === sel.f.o; }
   function at(b, o) { return { a: { b: b, o: o }, f: { b: b, o: o } }; }
 
-  // --- rysowanie ---
+  // --- drawing ---
 
   function fill(el, t) {
     runs(t).forEach(function (run) {
@@ -120,7 +120,7 @@
     root.toggleAttribute("data-empty", !!only && only.k === "p" && !only.t.length);
   }
 
-  // --- zaznaczenie: położenie w modelu to blok i liczba znaków przed kursorem ---
+  // --- selection: a position in the model is a block and the number of characters before the cursor ---
 
   function filler(node) { return node.nodeType === 1 && node.hasAttribute("data-fill"); }
 
@@ -166,7 +166,7 @@
     if (document.activeElement !== state.el) return;
     var a = toPage(state, state.sel.a), f = toPage(state, state.sel.f);
     getSelection().setBaseAndExtent(a[0], a[1], f[0], f[1]);
-    var caret = state.el.childNodes[state.sel.f.b]; // kursor zostaje w widocznej części
+    var caret = state.el.childNodes[state.sel.f.b]; // the cursor stays in the visible part
     if (caret) {
       var box = state.el.getBoundingClientRect(), range = document.createRange();
       range.setStart(f[0], f[1]);
@@ -190,7 +190,7 @@
     state.sel = { a: a, f: f };
   }
 
-  // Wciśnięte przyciski pokazują, co obowiązuje w miejscu kursora.
+  // Pressed buttons show what applies at the cursor position.
   function paint(state) {
     var frame = state.el.closest("[data-sf-markdown]"), focused = document.activeElement === state.el;
     var ends = ordered(state.sel), block = state.blocks[ends[0].b], m = focused ? marksHere(state) : 0;
@@ -205,12 +205,12 @@
     });
   }
 
-  // --- zmiany ---
+  // --- changes ---
 
-  // Porządek po każdej zmianie. Poziom listy nie może przeskoczyć o dwa, a punkty, które były obok siebie, zostają obok
-  // siebie; nagłówek ma jeden wiersz, kod nie ma wyróżnień, a pod ostatnią ramką i blokiem kodu zawsze da się pisać.
+  // Tidying after every change. A list level cannot jump by two, and items that were next to each other stay next to
+  // each other; a heading has one line, code has no marks, and below the last frame and code block one can always write.
   function tidy(blocks) {
-    var open = []; // poziomy otwartych list przed poprawką
+    var open = []; // levels of the open lists before the fix
     var out = blocks.map(function (b) {
       if (isHead(b) && b.t.some(function (c) { return c[0] === "\n"; })) return changed(b, { t: oneLine(b.t) });
       if (isCode(b) && b.t.some(function (c) { return c[1] || c[2]; })) return changed(b, { t: chars(textOf(b)) });
@@ -226,13 +226,13 @@
   }
   function oneLine(t) { return t.map(function (c) { return c[0] === "\n" ? [" ", c[1], c[2]] : c; }); }
 
-  // Powód, dla którego nic się nie stało; znika przy następnym ruchu.
+  // The reason why nothing happened; it disappears at the next move.
   function say(state, why) {
     var hint = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-hint");
     if (hint) hint.textContent = why ? hint.getAttribute("data-" + why) : "";
   }
 
-  // Wklejanie mówi tylko o tym, że przepadła treść albo zmieniły się numery; zgubiony krój i kolor widać.
+  // Pasting reports only that content was lost or numbers changed; a lost typeface and colour are visible anyway.
   function sayLost(state, lost) {
     var hint = state.el.closest("[data-sf-markdown]").querySelector(".sf-rich-hint");
     function word(name) { return hint.getAttribute("data-" + name); }
@@ -272,7 +272,7 @@
     show(state, step.blocks, step.sel);
   }
 
-  // Wycina fragment; blok na początku zostaje i przejmuje resztę ostatniego.
+  // Cuts out a piece; the block at the start stays and takes over the rest of the last one.
   function cut(blocks, from, to) {
     var first = blocks[from.b], last = blocks[to.b], out = copy(blocks), left;
     var tail = isRaw(last) ? [] : last.t.slice(to.o);
@@ -282,7 +282,7 @@
     return { blocks: out, b: from.b, o: isRaw(first) ? 0 : from.o };
   }
 
-  // Wyróżnienia, które dostanie następny wpisany znak.
+  // The marks the next typed character will get.
   function marksHere(state) {
     if (state.pending !== null) return state.pending;
     var ends = ordered(state.sel), t = state.blocks[ends[0].b].t, o = ends[0].o;
@@ -295,7 +295,7 @@
     return o > 0 ? t[o - 1][1] : t.length ? t[0][1] & ~CODE : 0;
   }
 
-  // Każdy znak zaznaczenia; funkcja może oddać nowy.
+  // Each character of the selection; the function may return a new one.
   function each(state, fn) {
     var ends = ordered(state.sel);
     return state.blocks.map(function (b, i) {
@@ -308,14 +308,14 @@
 
   function insert(state, text, kind) {
     var ends = ordered(state.sel), b = state.blocks[ends[0].b], o = ends[0].o, m, a = "";
-    if (collapsed(state.sel) && isRaw(b)) { // pisanie na wybranym fragmencie zaczyna akapit pod nim
+    if (collapsed(state.sel) && isRaw(b)) { // typing on a selected piece starts a paragraph under it
       var more = copy(state.blocks);
       more.splice(ends[0].b + 1, 0, fresh("p", chars(text)));
       return commit(state, more, at(ends[0].b + 1, text.length));
     }
     if (collapsed(state.sel) || isRaw(b)) {
       m = marksHere(state);
-      if (o > 0 && b.t[o] && b.t[o - 1][2] === b.t[o][2]) a = b.t[o][2]; // w środku odnośnika
+      if (o > 0 && b.t[o] && b.t[o - 1][2] === b.t[o][2]) a = b.t[o][2]; // inside a link
     } else {
       m = state.pending !== null ? state.pending : b.t[o] ? b.t[o][1] : 0;
       a = b.t[o] ? b.t[o][2] : "";
@@ -329,7 +329,7 @@
     if (text === " ") shorthand(state);
   }
 
-  // „- ”, „1. ”, „[] ” i „# ” na początku akapitu działają jak przycisk; Cofnij przywraca to, co wpisano.
+  // "- ", "1. ", "[] " and "# " at the start of a paragraph work like a button; Undo restores what was typed.
   function shorthand(state) {
     var p = state.sel.f, b = state.blocks[p.b];
     if (b.k !== "p") return;
@@ -351,25 +351,25 @@
     }
     if (isCode(b)) {
       var text = textOf(b), from = text.lastIndexOf("\n", r.o - 1) + 1, line = text.slice(from, r.o);
-      if (from > 0 && r.o === text.length && !line.trim()) { // pusty ostatni wiersz: wyjście z bloku
+      if (from > 0 && r.o === text.length && !line.trim()) { // an empty last line: leaving the block
         r.blocks.splice(r.b, 1, changed(b, { t: b.t.slice(0, from - 1) }), fresh());
         return commit(state, r.blocks, at(r.b + 1, 0));
       }
-      return insert(state, "\n" + /^[ \t]*/.exec(line)[0]); // następny wiersz zaczyna się tym samym wcięciem
+      return insert(state, "\n" + /^[ \t]*/.exec(line)[0]); // the next line starts with the same indent
     }
     var fence = b.k === "p" && collapsed(state.sel) && r.o === b.t.length && /^```([^`\s]*)$/.exec(textOf(b));
     if (fence) {
       r.blocks[r.b] = Object.assign(fresh("code"), { f: fence[1] });
       return commit(state, r.blocks, at(r.b, 0));
     }
-    if (isList(b) && !b.t.length) { // pusty punkt cofa się o poziom, a na pierwszym kończy listę
+    if (isList(b) && !b.t.length) { // an empty item moves back one level, and at the first level it ends the list
       r.blocks[r.b] = b.d ? changed(b, { d: b.d - 1 }) : fresh();
       return commit(state, r.blocks, at(r.b, 0));
     }
     var head = b.t.slice(0, r.o), tail = b.t.slice(r.o), next;
     if (isList(b)) next = { k: b.k, d: b.d, l: b.l, c: b.c, t: tail };
     else next = fresh(isHead(b) && tail.length ? b.k : "p", tail);
-    if (isHead(b) && !head.length && tail.length) { // przed nagłówkiem powstaje zwykły akapit
+    if (isHead(b) && !head.length && tail.length) { // a plain paragraph appears before the heading
       r.blocks.splice(r.b, 0, fresh());
       return commit(state, r.blocks, at(r.b + 1, 0));
     }
@@ -396,7 +396,7 @@
         from = toModel(state, range.startContainer, range.startOffset) || from;
         to = toModel(state, range.endContainer, range.endOffset) || to;
       }
-      if (from.b !== i) from = { b: i, o: 0 }; // słowo i wiersz kończą się na brzegu bloku
+      if (from.b !== i) from = { b: i, o: 0 }; // a word and a line end at the edge of the block
       if (to.b !== i) to = { b: i, o: b.t.length };
       if (from.o === to.o) { if (forward) to = { b: i, o: to.o + 1 }; else from = { b: i, o: from.o - 1 }; }
       var c = cut(blocks, from, to);
@@ -413,7 +413,7 @@
     }
     var j = forward ? i + 1 : i - 1, other = blocks[j];
     if (!other) return;
-    if (isRaw(other)) { // nietykalny fragment najpierw się zaznacza, usuwa go dopiero drugie naciśnięcie
+    if (isRaw(other)) { // an untouchable piece is selected first; only the second press deletes it
       pick(state, j);
       return;
     }
@@ -427,20 +427,20 @@
     say(state, "framed");
   }
 
-  // Wiersze bloku kodu jako akapity.
+  // The lines of a code block as paragraphs.
   function linesOf(b) {
     var out = textOf(b).split("\n").filter(function (line) { return line.trim(); }).map(function (line) { return fresh("p", chars(line.trim())); });
     return out.length ? out : [fresh()];
   }
 
-  // Bloki objęte zaznaczeniem; zaznaczenie do początku następnego bloku go nie obejmuje.
+  // The blocks covered by the selection; a selection up to the start of the next block does not cover that block.
   function span(state) {
     var ends = ordered(state.sel), last = ends[1].b;
     if (last > ends[0].b && ends[1].o === 0) last--;
     return { from: ends[0].b, to: last, blocks: state.blocks.slice(ends[0].b, last + 1) };
   }
 
-  // Przycisk „Kod”: w jednym wierszu wyróżnienie, w kilku jeden blok, a w bloku powrót do akapitów.
+  // The button „Kod” ("Code"): in one line a mark, in several lines one block, and in a block a return to paragraphs.
   function code(state) {
     var at_ = span(state), ends = ordered(state.sel), b = at_.blocks[0], more, blocks = copy(state.blocks);
     if (at_.blocks.some(isRaw)) return say(state, "untouched");
@@ -465,7 +465,7 @@
       if (isRaw(b)) return say(state, "framed");
       if (isCode(b)) return say(state, "in-code");
       if (state.pending !== null || !letter(b.t[o - 1]) || !letter(b.t[o])) {
-        state.pending = marksHere(state) ^ bit; // dotyczy tego, co zostanie wpisane
+        state.pending = marksHere(state) ^ bit; // applies to what will be typed
         return paint(state);
       }
       var from = o, to = o;
@@ -487,7 +487,7 @@
     var part = span(state);
     if (part.blocks.every(isRaw)) return say(state, part.blocks.length === 1 && collapsed(state.sel) ? "framed" : "untouched");
     var all = copy(state.blocks), sel = state.sel, from = part.from, last = part.to;
-    if (part.blocks.some(isCode)) { // wiersze kodu stają się osobnymi akapitami, a te punktami
+    if (part.blocks.some(isCode)) { // code lines become separate paragraphs, and those become items
       var more = Array.prototype.concat.apply([], part.blocks.map(function (b) { return isCode(b) ? linesOf(b) : [b]; }));
       all.splice.apply(all, [from, part.blocks.length].concat(more));
       last = from + more.length - 1;
@@ -508,7 +508,7 @@
     commit(state, blocks, sel);
   }
 
-  // Wcięcie punktu razem z tym, co jest pod nim. Oddaje false, gdy nie ma czego zmienić.
+  // Indents an item together with what is under it. Returns false when there is nothing to change.
   function indent(state, step) {
     var ends = ordered(state.sel), i = ends[0].b, last = ends[1].b, b = state.blocks[i];
     if (!isList(b)) return false;
@@ -521,7 +521,7 @@
     return true;
   }
 
-  // Tab w kodzie: wcięcie w miejscu kursora albo całych zaznaczonych wierszy, takie jak w reszcie bloku.
+  // Tab in code: an indent at the cursor or of whole selected lines, the same as in the rest of the block.
   function indentCode(state, back) {
     var ends = ordered(state.sel), i = ends[0].b, b = state.blocks[i], text = textOf(b), step = /^\t/m.test(text) ? "\t" : "  ";
     if (!back && collapsed(state.sel)) return insert(state, step);
@@ -534,7 +534,7 @@
       return back ? line.slice(-by) : step + line;
     }).join("\n");
     if (!sum) return;
-    if (back && to - from < -first) { out = ""; to = from - first; sum = 0; } // kursor stoi w samym wcięciu
+    if (back && to - from < -first) { out = ""; to = from - first; sum = 0; } // the cursor stands within the indent
     var blocks = copy(state.blocks), end = sum ? to + sum : from;
     blocks[i] = changed(b, { t: chars(text.slice(0, from) + out + text.slice(to)) });
     commit(state, blocks, { a: { b: i, o: Math.max(from, ends[0].o + first) }, f: { b: i, o: Math.max(from, end) } });
@@ -550,9 +550,9 @@
     else if (op === "heading" || listOf[op]) kindTo(state, op);
   }
 
-  // --- odnośniki ---
+  // --- links ---
 
-  // Odnośnik, w którym albo na brzegu którego stoi kursor, lub pierwszy w zaznaczeniu: jego granice i zapis.
+  // The link the cursor stands in or at the edge of, or the first one in the selection: its bounds and its notation.
   function linkAt(state) {
     var ends = ordered(state.sel), b = state.blocks[ends[0].b], o = ends[0].o, to = ends[1].b === ends[0].b ? ends[1].o : size(b), i;
     if (isRaw(b) || isCode(b)) return null;
@@ -565,7 +565,7 @@
     return { from: from, to: i, a: a };
   }
 
-  // Zamienia fragment bloku na odnośnik; pusty adres go zdejmuje. Wyróżnienia zostają, gdy tekst się nie zmienił.
+  // Turns a piece of a block into a link; an empty address removes it. Marks stay when the text did not change.
   function putLink(state, i, from, to, text, a) {
     var b = state.blocks[i], part = b.t.slice(from, to), blocks = copy(state.blocks);
     if (text === part.map(function (c) { return c[0]; }).join("").replace(/\n/g, " ")) part = part.map(function (c) { return [c[0], c[1], c[0] === "\n" ? "" : a]; });
@@ -593,7 +593,7 @@
       while (letter(b.t[to])) to++;
     }
     var text = b.t.slice(from, to).map(function (c) { return c[0]; }).join("").replace(/\n/g, " ");
-    // Zapis odnośnika to adres i, po odstępie, tytuł; tytuł zostaje.
+    // A link's notation is the address and, after a space, the title; the title stays.
     var parts = link ? /^(<[^>]*>|\S*)([^]*)$/.exec(link.a) : ["", "", ""], p = panelOf(state);
     state.link = { b: b, from: from, to: to, a: link ? link.a : "", shown: parts[1].replace(/^<|>$/g, ""), title: parts[2] };
     p.text.value = text;
@@ -607,7 +607,7 @@
     if (text) p.address.select();
   }
 
-  // Okienko staje pod zaznaczeniem, a gdy brakuje miejsca w oknie, nad nim. Zaznaczenie widać dalej, choć kursor je opuścił.
+  // The popup stands below the selection, or above it when the window lacks room. The selection stays visible, though the cursor left it.
   function place(state, box, i, from, to) {
     var a = toPage(state, { b: i, o: from }), f = toPage(state, { b: i, o: to }), range = document.createRange();
     range.setStart(a[0], a[1]);
@@ -631,7 +631,7 @@
 
   function saveLink(state, remove) {
     var p = panelOf(state), l = state.link, i = l ? state.blocks.indexOf(l.b) : -1, typed = p.address.value.trim();
-    if (i < 0) return closeLink(state, true); // tekst zmienił się w międzyczasie
+    if (i < 0) return closeLink(state, true); // the text changed in the meantime
     var a = remove ? "" : typed === l.shown ? l.a : sform.linkAddress(typed);
     if (!remove && !a) {
       p.why.textContent = p.why.getAttribute("data-bad");
@@ -647,7 +647,7 @@
     var p = panelOf(state), box = p.box;
     if (box._set) return;
     box._set = true;
-    // To nie są pola formularza, więc formularz ma o nich nie wiedzieć.
+    // These are not form fields, so the form must not know about them.
     ["input", "change"].forEach(function (type) { box.addEventListener(type, function (e) { e.stopPropagation(); }); });
     box.addEventListener("keydown", function (e) {
       if (e.isComposing) return;
@@ -661,7 +661,7 @@
     });
   }
 
-  // --- schowek ---
+  // --- clipboard ---
 
   function picked(state) {
     var ends = ordered(state.sel);
@@ -692,7 +692,7 @@
     return true;
   }
 
-  // Schowek własny, potem HTML z innego programu, na końcu sam tekst (tak wchodzi też Ctrl+Shift+V).
+  // Own clipboard first, then HTML from another program, finally plain text (Ctrl+Shift+V also comes in this way).
   function pastedBlocks(state, data, lost) {
     try {
       return inPlace(state, JSON.parse(data.getData(CLIP)).map(function (w) {
@@ -702,7 +702,7 @@
         b.i = 0; b.s = ""; b.g = ""; b.e = 0;
         return b;
       }));
-    } catch (err) { /* schowek z innego programu */ }
+    } catch (err) { /* clipboard from another program */ }
     var html = data.getData("text/html");
     if (html) {
       var got = sform.readClip(html);
@@ -716,7 +716,7 @@
     return inPlace(state, lines.map(function (line) { return fresh("p", chars(line)); }));
   }
 
-  // Goły tekst przejmuje wyróżnienie z miejsca kursora, akapity w liście stają się punktami, a wklejona lista jej podlistą.
+  // Bare text takes the marks at the cursor, paragraphs in a list become items, and a pasted list becomes its sublist.
   function inPlace(state, blocks) {
     var here = state.blocks[ordered(state.sel)[0].b], m = isRaw(here) ? 0 : marksHere(state);
     var text = blocks.every(function (b) { return b.k === "p"; });
@@ -737,12 +737,12 @@
 
   function pasteInto(state, data, lost) {
     var ends = ordered(state.sel);
-    if (isCode(state.blocks[ends[0].b])) { // w kodzie zostają puste wiersze i wcięcia
+    if (isCode(state.blocks[ends[0].b])) { // in code, empty lines and indents stay
       var text = data.getData("text/plain").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f]/g, "");
       if (text) insert(state, text);
       return;
     }
-    // Adres wklejony na zaznaczony tekst robi z niego odnośnik; na zaznaczony adres po prostu go zastępuje.
+    // An address pasted over selected text turns it into a link; over a selected address it simply replaces it.
     var url = data.getData("text/plain").trim(), one = state.blocks[ends[0].b];
     if (!collapsed(state.sel) && ends[0].b === ends[1].b && !isRaw(one) && /^(?:https?:\/\/|mailto:)\S+$/i.test(url) && sform.linkAddress(url)) {
       var over = textOf(one).slice(ends[0].o, ends[1].o);
@@ -757,13 +757,13 @@
       r.o = 0;
     }
     var first = more[0], last = more[more.length - 1], head = b.t.slice(0, r.o), tail = b.t.slice(r.o);
-    var empty = !b.t.length && !isList(b); // pusty akapit albo nagłówek ustępuje temu, co wklejone
+    var empty = !b.t.length && !isList(b); // an empty paragraph or heading gives way to what is pasted
     if (more.length === 1 && !isRaw(first) && (empty || !isCode(first) || textOf(first).indexOf("\n") < 0)) {
       r.blocks[r.b] = changed(empty ? first : b, { t: head.concat(first.t, tail) });
       return commit(state, r.blocks, at(r.b, r.o + first.t.length));
     }
     var out = [];
-    var apart = isRaw(first) || isCode(first) || isList(first) && !isList(b); // lista w środku akapitu zaczyna się pod nim
+    var apart = isRaw(first) || isCode(first) || isList(first) && !isList(b); // a list in the middle of a paragraph starts under it
     if (head.length || isRaw(first) || isCode(first)) {
       if (head.length) out.push(changed(b, { t: apart ? head : head.concat(first.t) }));
       if (apart) out.push(first);
@@ -771,15 +771,15 @@
     out = out.concat(more.slice(1, -1));
     if (more.length > 1) out.push(last);
     var end = out.length - 1, o = size(last);
-    if (isRaw(last)) { end++; o = 0; } // kursor staje pod ramką
+    if (isRaw(last)) { end++; o = 0; } // the cursor goes below the frame
     if (isRaw(last) || isCode(last)) { if (tail.length) out.push(fresh("p", tail)); } else out[end] = changed(last, { t: last.t.concat(tail) });
     r.blocks.splice.apply(r.blocks, [r.b, 1].concat(out));
     commit(state, r.blocks, at(r.b + end, o));
   }
 
-  // --- zdarzenia strony ---
+  // --- page events ---
 
-  // Pisownia z klawiszem martwym, klawiatury ekranowe i edytory wejścia zmieniają stronę same; po nich model czyta stronę.
+  // Dead-key typing, on-screen keyboards and input method editors change the page themselves; after them the model reads the page.
   function reread(state) {
     var pos = getSelection(), sel = null, blocks = [], nodes = Array.prototype.slice.call(state.el.childNodes);
     function read(el) {
@@ -804,7 +804,7 @@
     if (same && blocks.every(function (b, i) { return b === state.blocks[i]; })) return;
     if (pos.anchorNode && state.el.contains(pos.anchorNode)) {
       var was = state.blocks;
-      state.blocks = blocks; // położenie liczymy na stronie takiej, jaka jest teraz
+      state.blocks = blocks; // we compute the position on the page as it is now
       sel = { a: toModel(state, pos.anchorNode, pos.anchorOffset), f: toModel(state, pos.focusNode, pos.focusOffset) };
       state.blocks = was;
     }
@@ -818,7 +818,7 @@
     var type = e.inputType;
     if (type === "insertText" || type === "insertReplacementText") {
       var text = e.data !== null && e.data !== undefined ? e.data : e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
-      var range = type === "insertReplacementText" && e.getTargetRanges && e.getTargetRanges()[0]; // poprawka pisowni
+      var range = type === "insertReplacementText" && e.getTargetRanges && e.getTargetRanges()[0]; // a spelling correction
       if (range) state.sel = { a: toModel(state, range.startContainer, range.startOffset), f: toModel(state, range.endContainer, range.endOffset) };
       if (text) insert(state, text, "type");
     } else if (type === "insertParagraph") enter(state);
@@ -838,7 +838,7 @@
     readSel(state);
     if (!/^(?:Shift|Control|Alt|Meta|AltGraph)$/.test(e.key)) say(state);
     var key = e.key.toLowerCase(), ctrl = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-    if (ctrl && !e.altKey) { // AltGr to Ctrl i Alt razem, więc polskich liter to nie dotyczy
+    if (ctrl && !e.altKey) { // AltGr is Ctrl and Alt together, so this does not apply to Polish letters
       if (key === "z" || key === "y" && !mac) {
         e.preventDefault();
         if (key === "y" || e.shiftKey) undo(state, state.ahead, state.back); else undo(state, state.back, state.ahead);
@@ -848,16 +848,16 @@
       } else if (!e.shiftKey && key === "k") {
         e.preventDefault();
         openLink(state);
-      } else if (key === "u") e.preventDefault(); // podkreślenia markdown nie zna
+      } else if (key === "u") e.preventDefault(); // markdown has no underline
       return;
     }
     var p = state.sel.f, b = state.blocks[p.b];
     if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
       if (isCode(b) && state.sel.a.b === p.b) { e.preventDefault(); return indentCode(state, e.shiftKey); }
-      if (indent(state, e.shiftKey ? -1 : 1)) e.preventDefault(); // gdy nie ma czego wciąć, Tab idzie do następnego pola
+      if (indent(state, e.shiftKey ? -1 : 1)) e.preventDefault(); // when there is nothing to indent, Tab goes to the next field
     } else if (e.key === "ArrowRight" && !e.shiftKey && !e.altKey && !ctrl && collapsed(state.sel) && state.pending === null &&
         p.o > 0 && b.t[p.o - 1][1] & CODE && !(b.t[p.o] && b.t[p.o][1] & CODE)) {
-      state.pending = 0; // strzałka wychodzi z kodu
+      state.pending = 0; // the arrow leaves the code
       paint(state);
       e.preventDefault();
     } else if (isRaw(b) && collapsed(state.sel)) {
@@ -872,7 +872,7 @@
         showSel(state);
       }
     } else if (/^Arrow/.test(e.key) && !e.shiftKey && !e.altKey && !ctrl && collapsed(state.sel)) {
-      // Strzałka na brzegu bloku wybiera sąsiedni nietykalny fragment, zamiast go przeskoczyć.
+      // An arrow at the edge of a block selects the neighbouring untouchable piece instead of skipping it.
       var up = /Up|Left/.test(e.key), next = state.blocks[p.b + (up ? -1 : 1)];
       if (next && isRaw(next) && (up ? p.o === 0 : p.o === b.t.length)) {
         e.preventDefault();
@@ -888,7 +888,7 @@
     blocks = tidy(blocks);
     var state = { el: el, blocks: blocks, raws: raws, sel: at(0, 0), back: [], ahead: [], pending: null, last: "", time: 0, unsent: false };
     var was = states[el.id];
-    if (was && content(was.blocks) === content(blocks)) { // ten sam tekst narysowany od nowa: kursor i Cofnij zostają
+    if (was && content(was.blocks) === content(blocks)) { // the same text redrawn: the cursor and Undo stay
       ["blocks", "sel", "back", "ahead"].forEach(function (k) { state[k] = was[k]; });
       Object.assign(state.raws, was.raws);
       state.back_to = true;
@@ -898,7 +898,7 @@
     el.textContent = "";
     el.style.setProperty("--sf-rich-height", Number(el.getAttribute("data-sf-rich")) * 1.5 + 1 + "em");
     el.style.height = "var(--sf-rich-height)";
-    // Dopóki nikt nic nie zmienił, strona nie odsyła tekstu (data-sf-kept).
+    // As long as nobody has changed anything, the page does not send the text back (data-sf-kept).
     Object.defineProperty(el, "value", { configurable: true, get: function () {
       return el.hasAttribute("data-sf-kept") ? "" : "\u0001" + JSON.stringify(state.blocks.map(toWire));
     } });
@@ -963,7 +963,7 @@
     readSel(state);
     paint(state);
   });
-  // Okienko odnośnika zamyka się, gdy ktoś kliknie albo przejdzie poza nie; przełączenie okna programu go nie zamyka.
+  // The link popup closes when someone clicks or moves outside it; switching the program window does not close it.
   ["mousedown", "focusin"].forEach(function (type) {
     document.addEventListener(type, function (e) {
       document.querySelectorAll(".sf-rich-link:not([hidden])").forEach(function (box) {

@@ -12,7 +12,7 @@ import (
 //go:embed invoice.sform.xml
 var invoiceForm []byte
 
-// InvoiceProduct to zapis kartoteki towarów wskazywany w pozycji faktury; String jest tym, co widać w komórce.
+// InvoiceProduct is a record of the product register chosen in an invoice line; String is what the cell shows.
 type InvoiceProduct struct {
 	Code, Name, Unit, VatRate string
 	Price                     sform.Decimal
@@ -29,7 +29,7 @@ var invoiceProducts = []InvoiceProduct{
 	{"KSI-01", "Podręcznik użytkownika", "szt.", "5", sform.NewDecimal(6900, 2)},
 }
 
-// FindProducts szuka towarów po fragmencie kodu albo nazwy.
+// FindProducts finds products by a part of the code or the name.
 func (f *InvoiceForm) FindProducts(text string) []InvoiceProduct {
 	text = strings.ToLower(strings.TrimSpace(text))
 	var out []InvoiceProduct
@@ -44,7 +44,7 @@ func (f *InvoiceForm) FindProducts(text string) []InvoiceProduct {
 // InvoiceLine is one row of the grid Lines: plain data, named like the controls in the columns.
 type InvoiceLine struct {
 	Product  InvoiceProduct
-	priced   string // kod towaru, z którego wzięto cenę
+	priced   string // code of the product the price was taken from
 	Quantity sform.Decimal
 	Unit     string
 	NetPrice sform.Decimal
@@ -93,7 +93,7 @@ func (f *InvoiceForm) FormShow() {
 
 func (f *InvoiceForm) MaxIssueDate() time.Time { return time.Now() }
 
-// InvoiceCustomer to zapis kartoteki nabywców pokazywany w polu wyboru.
+// InvoiceCustomer is a record of the customer register shown in the lookup field.
 type InvoiceCustomer struct {
 	ID              int
 	Name, NIP, City string
@@ -108,8 +108,8 @@ var invoiceCustomers = []InvoiceCustomer{
 	{11, "Kormoran Meble", "7390207757", "Olsztyn"}, {12, "Łąka i Synowie", "9462068994", "Lublin"},
 }
 
-// Kartoteka ma więcej nabywców, niż rozwijana lista pokazuje naraz (20), żeby było co przeglądać w oknie
-// (browse="dialog"). Nazwy i numery są zmyślone.
+// The register has more customers than the drop-down list shows at once (20), so that there is something to browse in
+// the window (browse="dialog"). The names and numbers are made up.
 func init() {
 	cities := []string{"Warszawa", "Kraków", "Poznań", "Gdańsk", "Lublin", "Wrocław", "Szczecin"}
 	for _, first := range []string{"Mewa", "Nord", "Orzeł", "Perła", "Rondo", "Sokół", "Tęcza", "Wisła"} {
@@ -120,7 +120,7 @@ func init() {
 	}
 }
 
-// findCustomers szuka nabywców po fragmencie nazwy, NIP-u albo miasta.
+// findCustomers finds customers by a part of the name, the NIP or the city.
 func findCustomers(text string) []InvoiceCustomer {
 	text = strings.ToLower(strings.TrimSpace(text))
 	var out []InvoiceCustomer
@@ -150,7 +150,7 @@ func (f *InvoiceForm) IsForeignCurrency() bool {
 	return f.Currency.Value != "" && f.Currency.Value != "PLN"
 }
 
-// RequiresSplitPayment: uproszczenie na potrzeby demonstracji (sam próg kwoty brutto w złotych).
+// RequiresSplitPayment: a simplification for the demonstration (only the threshold of the gross amount in zloty).
 func (f *InvoiceForm) RequiresSplitPayment() bool {
 	return !f.IsForeignCurrency() && f.gross.Cmp(splitPaymentLimit) > 0
 }
@@ -159,11 +159,11 @@ var splitPaymentLimit = sform.NewDecimal(15000, 0)
 
 func (f *InvoiceForm) CurrencyChange() { f.Rate.Clear() }
 
-// LineChange dostaje numer wiersza, w którym użytkownik coś zmienił.
+// LineChange gets the number of the row in which the user changed something.
 func (f *InvoiceForm) LineChange(row int) {
 	line := &f.Lines.Rows[row]
 	if p := line.Product; p.Code != line.priced {
-		// Wskazany inny towar: cena, jednostka i stawka przychodzą z kartoteki, dalej można je zmienić.
+		// A different product was chosen: price, unit and rate come from the register; they can still be changed.
 		line.priced, line.NetPrice = p.Code, p.Price
 		if p.Code != "" {
 			line.Unit, line.VatRate = p.Unit, p.VatRate
@@ -172,22 +172,23 @@ func (f *InvoiceForm) LineChange(row int) {
 	f.recalculate()
 }
 
-// LineNew wypełnia nowy wiersz wartościami domyślnymi (przycisk „Dodaj” rysuje sama tabela).
+// LineNew fills a new row with default values (the grid itself draws the button „Dodaj”, "Add").
 func (f *InvoiceForm) LineNew(row int) {
 	f.Lines.Rows[row] = newLine()
 	f.recalculate()
 }
 
-// LineDelete: o usunięciu decyduje program; tu usuwa wiersz i przelicza sumy.
+// LineDelete: the program decides on deletion; here it deletes the row and recalculates the totals.
 func (f *InvoiceForm) LineDelete(row int) {
 	f.Lines.Remove(row)
 	f.recalculate()
 }
 
-// LinesCancel: użytkownik cofnął zmiany w wierszu albo jego dodanie, więc sumy trzeba policzyć od nowa.
+// LinesCancel: the user undid the changes in a row or its addition, so the totals must be calculated again.
 func (f *InvoiceForm) LinesCancel() { f.recalculate() }
 
-// SaveClick: nabywcę, datę i towar w każdej pozycji sprawdziła już biblioteka, bo plik mówi, że są wymagane.
+// SaveClick: the library has already checked the customer, the date and the product in each line, because the file
+// says they are required.
 func (f *InvoiceForm) SaveClick() {
 	f.Status.Visible = true
 	f.Status.Text = fmt.Sprintf("Zapisano fakturę %s, %d poz., brutto %s %s.", f.Number.Value, len(f.Lines.Rows), strings.Replace(f.GrossTotal.Value.String(), ".", ",", 1), f.Currency.Value)
@@ -202,8 +203,8 @@ func (f *InvoiceForm) CancelClick() {
 	f.FormShow()
 }
 
-// recalculate liczy wartości pozycji i podsumowanie na liczbach dziesiętnych, bez błędów zaokrągleń
-// binarnych: wartość pozycji i VAT pozycji są zaokrąglane do groszy, a sumy są sumami groszy.
+// recalculate computes the line values and the summary in decimal numbers, without binary rounding errors: the line
+// value and the line VAT are rounded to grosze, and the totals are sums of grosze.
 func (f *InvoiceForm) recalculate() {
 	var net, vat sform.Decimal
 	hundred := sform.NewDecimal(100, 0)

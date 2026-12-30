@@ -1,6 +1,6 @@
 <form name="StatesForm" caption="Wyłączone i tylko do odczytu" width="wide">
-  <!-- Wyłączone (enabled) jest blade; tylko do odczytu (readonly) ma zwykły tekst, bo jest po to, żeby go czytać.
-       Stan daje grupa: obejmuje wszystko, co w niej stoi, także przyciski (ADR 0034). -->
+  <!-- Disabled (enabled) is pale; read-only (readonly) has normal text, because it is there to be read. The group
+       gives the state: it covers everything inside it, buttons too (ADR 0034). -->
   <row>
     <check name="On" caption="Włączone" value="true"/>
     <check name="Locked" caption="Tylko do odczytu"/>

@@ -6,8 +6,8 @@ import (
 	"strconv"
 )
 
-// Element <transfer>: dwa panele, „Dostępne” i „Wybrane”. Użytkownik przenosi pozycje między nimi, a przy
-// ordered="true" układa też kolejność wybranych (ADR 0020).
+// The <transfer> element: two panels, „Dostępne” ("Available") and „Wybrane” ("Chosen"). The user moves items
+// between them, and with ordered="true" also arranges the order of the chosen ones (ADR 0020).
 
 //go:embed assets/transfer.css
 var transferCSS string
@@ -62,7 +62,7 @@ func init() {
 	})
 }
 
-// split dzieli pozycje na wybrane i dostępne.
+// split divides the items into chosen and available.
 func (p *Transfer) split(all []Item, ordered bool) (chosen, available []Item) {
 	known, picked := map[string]Item{}, map[string]bool{}
 	for _, it := range all {
@@ -136,7 +136,7 @@ func transferEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	for i, it := range chosen {
 		p.Values[i] = it.Value
 	}
-	if !ordered { // dołożone pozycje wracają na swoje miejsce w kolejności wszystkich
+	if !ordered { // added items return to their place in the order of all items
 		chosen, _ = p.split(all, false)
 		for i, it := range chosen {
 			p.Values[i] = it.Value
@@ -159,7 +159,7 @@ func inputTransfer(r *renderer, ct control) {
 		r.esc(loc.msg(side))
 		r.end("span")
 		if side == "available" && ct.enabled && r.lit(n, "filterable") == "true" {
-			// Szuka strona, wśród pozycji, które już ma; program dowiaduje się dopiero o przeniesieniu.
+			// The page searches, among the items it already has; the program learns only about the move.
 			r.tag("input", a("type", "search"), a("class", "sf-input sf-list-filter"), a("id", id+"-filter"), a("data-sf-filter", id),
 				a("autocomplete", "off"), a("spellcheck", "false"), a("placeholder", loc.msg("search")), a("aria-label", loc.msg("search")+": "+loc.msg(side)), a("aria-controls", id))
 			r.b.WriteString("\n")
@@ -189,12 +189,13 @@ func inputTransfer(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textTransfer: dwie ramki, „dostępne” i „wybrane”, obok siebie, gdy się mieszczą, inaczej jedna pod drugą.
+// textTransfer: two frames, „dostępne” ("available") and „wybrane” ("chosen"), side by side when they fit,
+// otherwise one under the other.
 func textTransfer(t *texter, ct control, w int, c textCtx) block {
 	p := of[Transfer](t.st, ct.n)
 	ordered := ct.n.attrs["ordered"].Raw == "true"
 	chosen, available := p.split(t.st.items(ct.n), ordered)
-	tall := max(len(chosen), len(available)) // oba panele mają tę samą wysokość, jak na stronie
+	tall := max(len(chosen), len(available)) // both panels have the same height, as on the page
 	panel := func(side string, items []Item, width int) block {
 		lines := make(block, 0, tall)
 		for i, it := range items {

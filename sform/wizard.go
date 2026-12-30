@@ -7,15 +7,16 @@ import (
 	"strconv"
 )
 
-// Element <wizard> i jego kroki <page> (nazwa <step> należy do stopni skali w <matrix>) (ADR 0057): kreator jest jedyną treścią okna, stoi prawie na cały ekran na
-// szarym tle jak okno modalne. Części stałe rysuje biblioteka, tak samo w każdym kreatorze: licznik „Krok 2 z 4”
-// i ścieżkę etapów (to samo stageList co <stages>), tytuł, opis i ikonę kroku, obszar kroku, stopkę z nazwą
-// i wersją programu, odnośnikiem i przyciskami Wstecz, Dalej, Zakończ, Anuluj.
+// The <wizard> element and its steps <page> (the name <step> belongs to the scale steps in <matrix>) (ADR 0057):
+// the wizard is the only content of the window, it stands almost full screen on a grey background like a modal
+// window. The library draws the fixed parts, the same in every wizard: the counter „Krok 2 z 4” ("Step 2 of 4")
+// and the path of stages (the same stageList as <stages>), the title, description and icon of the step, the step
+// area, a footer with the program's name and version, a link and the buttons Back, Next, Finish, Cancel.
 //
-// Na stronie stoją wszystkie widoczne kroki, a bieżący jest jedynym nieukrytym: przejście to zwykła zmiana
-// widoczności kontenera, a pól innych kroków nie widać, więc nie są sprawdzane ani zmieniane. Każdy krok niesie
-// swój nagłówek i stopkę, żeby po przejściu nic poza widocznością nie musiało się zmieniać. Dalej sprawdza pola
-// bieżącego kroku, Zakończ też, i dopiero wtedy woła program.
+// All visible steps stand on the page, and the current one is the only one not hidden: a move is an ordinary change
+// of a container's visibility, and the fields of other steps are not visible, so they are neither checked nor
+// changed. Every step carries its own header and footer, so that after a move nothing but visibility has to
+// change. Next checks the fields of the current step, Finish too, and only then calls the program.
 
 //go:embed assets/wizard.css
 var wizardCSS string
@@ -71,12 +72,12 @@ func init() {
 		attrs:    attrs(iconAttr, layoutAttrs, map[string]attrSpec{"name": required(name), "caption": required(textRef), "hint": textRef, "visible": boolRef}),
 		children: []string{"@flow"}, container: true, region: true,
 		goType: panelType, bind: bindPanel,
-		render:   func(r *renderer, n *Node, c ctx) { r.arrange(n, c) }, // krok rysuje kreator; sam nie stoi nigdzie indziej
+		render:   func(r *renderer, n *Node, c ctx) { r.arrange(n, c) }, // the wizard draws the step; it does not stand anywhere else by itself
 		drawText: func(t *texter, n *Node, w int, _ textCtx) block { return t.arrange(n, w) },
 	})
 }
 
-// steps to kroki, które program w tej chwili pokazuje, w kolejności pliku.
+// steps are the steps the program shows at this moment, in the file's order.
 func wizardSteps(st state, n *Node) []*Node {
 	var out []*Node
 	for _, s := range n.Children {
@@ -87,7 +88,7 @@ func wizardSteps(st state, n *Node) []*Node {
 	return out
 }
 
-// current daje numer bieżącego kroku wśród widocznych; krok ukryty albo nieznany to pierwszy.
+// current gives the index of the current step among the visible ones; a hidden or unknown step means the first.
 func current(steps []*Node, name string) int {
 	return max(slices.IndexFunc(steps, func(s *Node) bool { return s.attrs["name"].Raw == name }), 0)
 }
@@ -99,7 +100,7 @@ func inside(root, n *Node) bool {
 	return slices.ContainsFunc(root.Children, func(ch *Node) bool { return inside(ch, n) })
 }
 
-// wizardEvent: back, next, finish, cancel, a z klawiatury Enter (Dalej albo Zakończ) i Esc (Anuluj).
+// wizardEvent: back, next, finish, cancel, and from the keyboard Enter (Next or Finish) and Esc (Cancel).
 func wizardEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	w := b.ext.(*Wizard)
 	steps := wizardSteps(rt, n)
@@ -122,7 +123,7 @@ func wizardEvent(rt *Runtime, n *Node, b *binding, arg string) {
 			}
 		}
 	case "cancel":
-		// Przy wpisanych danych najpierw pytanie (ADR 0057, ADR 0040); odmowa, domyślna, zostawia kreator.
+		// With entered data, first a question (ADR 0057, ADR 0040); refusal, the default, keeps the wizard.
 		if rt.dirty.Load() && !rt.ask(Question{Text: rt.locale().msg("discard")}, "") {
 			return
 		}
@@ -131,8 +132,8 @@ func wizardEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 }
 
-// moveWizard pyta program (onstep) i przechodzi do kroku z To, o ile to krok widoczny; kursor staje w pierwszym
-// polu nowego kroku.
+// moveWizard asks the program (onstep) and moves to the step in To, provided it is a visible step; the cursor
+// stands in the first field of the new step.
 func (rt *Runtime) moveWizard(n *Node, w *Wizard, to *Node) {
 	w.To = to.attrs["name"].Raw
 	callOn(rt, n, "onstep")
@@ -151,7 +152,7 @@ func (rt *Runtime) moveWizard(n *Node, w *Wizard, to *Node) {
 	}
 }
 
-// wizardBlocked: po onfinish któreś pole ma komunikat programu, więc okno zostaje otwarte.
+// wizardBlocked: after onfinish some field has a message of the program, so the window stays open.
 func (rt *Runtime) wizardBlocked() bool {
 	for _, b := range rt.bound {
 		if b.ctl != nil && b.ctl.Error != "" {
@@ -161,7 +162,7 @@ func (rt *Runtime) wizardBlocked() bool {
 	return false
 }
 
-// wizardLink: odnośnik kreatora z atrybutów albo, bez nich, odnośnik programu (App.HelpLink).
+// wizardLink: the wizard's link from the attributes or, without them, the program's link (App.HelpLink).
 func wizardLink(st state, n *Node) WebLink {
 	var l WebLink
 	if rt, ok := st.(*Runtime); ok && rt.app != nil {
@@ -192,9 +193,9 @@ func renderWizard(r *renderer, n *Node, c ctx) {
 	link := wizardLink(r.st, n)
 	r.tag("div", a("class", "sf-wizard"), a("data-sf-node", n.Key))
 	r.b.WriteString("\n")
-	// Na stronie stoi każdy krok z pliku, także ten, który program teraz ukrywa: pokaże go później samą zmianą
-	// widoczności. Nagłówek (licznik, ścieżka) i stopka (przyciski) zależą od tego, które kroki są widoczne, więc
-	// są częściami podmienianymi osobno (part); pola kroku zostają nietknięte.
+	// Every step from the file stands on the page, also the one the program now hides: it will show it later with a
+	// mere change of visibility. The header (counter, path) and the footer (buttons) depend on which steps are visible,
+	// so they are parts replaced separately (part); the fields of the step stay untouched.
 	for _, s := range n.Children {
 		i := slices.Index(steps, s)
 		shown := i >= 0 && i == at
@@ -264,7 +265,8 @@ func renderWizard(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textWizard: licznik i ścieżka etapów, tytuł i opis kroku, pola bieżącego kroku, stopka z przyciskami.
+// textWizard: the counter and the path of stages, the title and description of the step, the fields of the
+// current step, a footer with buttons.
 func textWizard(t *texter, n *Node, w int, _ textCtx) block {
 	steps := wizardSteps(t.st, n)
 	at := current(steps, of[Wizard](t.st, n).Step)

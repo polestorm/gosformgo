@@ -1,33 +1,35 @@
-# 0005 Zachowanie: zapis zwrotny, walidacja, opóźnienie, własny skrypt
+# 0005 Behaviour: write-back, validation, latency, own script
 
-Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+Status: **accepted** · 2026-12-14, extended until 2026-12-15 (conversation between the owner and Claude, session "GUI")
 
-Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
-**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
-(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+Markers: **[U]** agreed with the owner, **[P]** Claude's proposal without explicit confirmation,
+**[O]** open. Point numbers are shared by ADR 0002–0006 and come from the original record of the agreements
+(`docs/adr/README.md`); a reference to "point 19" means the same in every file.
 
-## Decyzje
+## Decisions
 
-23. **[U] Wiązanie zwrotne bez zdarzeń.** Kontrolka edytowalna sama oddaje wartość do Go. Zdarzenie `onchange`
-    odpala się w tym samym momencie, po zapisaniu wartości; potem program ponownie wylicza właściwości w klamrach.
-24. **[U] Dwa tryby aktualizacji:** `commit` (domyślny: Enter albo opuszczenie pola tekstowego, od razu przy
-    polu wyboru, liście, dacie z kalendarza) i `typing` (opt-in: przy każdej zmianie, z krótkim opóźnieniem
-    odbiorcy; wyszukiwarka, filtr). Atrybut `update` na `form` jako wartość domyślna, na kontrolce jako wyjątek.
-    Wzorce: `UpdateSourceTrigger` w WPF, `incremental` w XForms.
-25. **[U] Bez trybu „po Wyślij”.** Zastępuje go kopia robocza: wartości trafiają do struktury formularza,
-    a do modelu przenosi je dopiero procedura „Zapisz”; „Anuluj” je porzuca.
-26. **[U] Walidacja.** Ograniczenia deklaratywne w sform (`required`, `min`, `max`, `maxlength`, `format`, `mask`)
-    są danymi, nie wyrażeniami. Komunikaty do nich pochodzą z jednego katalogu biblioteki, nie z formularza.
-    Reguły między polami i biznesowe to metody w Go zwracające błąd dla pola o danej nazwie. Bez `onerror`
-    i bez warunków w pliku. Rozstrzyga zawsze Go; odbiorca może sprawdzić coś wcześniej dla wygody.
-27. **[U] Opóźnienie odpowiedzi.** Nie wyłączamy wszystkich kontrolek na czas odpowiedzi; blokada w oknie nie
-    jest zabezpieczeniem, niedopuszczalne zmiany odrzuca Go. Zdarzenia jednego formularza obsługiwane po kolei,
-    każde z numerem stanu, na którym powstało. Blokowany jest tylko przycisk, który uruchomił akcję.
-    Wskaźnik pracy dopiero po ok. 0,2–0,3 s. Szczegóły wyjdą w pracy, zwłaszcza zdalnej.
+23. **[U] Write-back binding without events.** An editable control hands its value to Go by itself. The `onchange`
+    event fires at the same moment, after the value is stored; then the program recomputes the properties in braces.
+24. **[U] Two update modes:** `commit` (default: Enter or leaving a text field, immediately for a
+    checkbox, a list, a date from the calendar) and `typing` (opt-in: on every change, with a short renderer
+    delay; search box, filter). The attribute `update` on `form` as the default, on a control as an exception.
+    Models: `UpdateSourceTrigger` in WPF, `incremental` in XForms.
+25. **[U] No "on Submit" mode.** A working copy replaces it: values go into the form structure,
+    and only the "Save" procedure moves them into the model; "Cancel" discards them.
+26. **[U] Validation.** Declarative constraints in sform (`required`, `min`, `max`, `maxlength`, `format`, `mask`)
+    are data, not expressions. Their messages come from one catalogue of the library, not from the form.
+    Cross-field and business rules are methods in Go returning an error for the field with a given name. No
+    `onerror` and no conditions in the file. Go always decides; the renderer may check something earlier for
+    convenience.
+27. **[U] Response latency.** We do not disable all controls for the time of the response; a lock in the window is
+    not a safeguard, Go rejects inadmissible changes. Events of one form are handled in order,
+    each with the number of the state it arose on. Only the button that started the action is blocked.
+    A busy indicator only after about 0.2–0.3 s. Details will emerge in the work, especially remote work.
 
-27a. **[U] Własny skrypt strony, bez HTMX** (decyzja z 2026-12-14). Odbiorca przeglądarkowy odświeża zmienione
-    kontrolki własnym małym skryptem (`assets/sform.js`), który niczego nie rysuje, tylko wstawia HTML z Go.
-    Powody: brak zależności, reguły specyficzne dla sform (numer stanu, niepodmienianie pola, w którym użytkownik
-    pisze, Enter na przycisk domyślny), jedno miejsce prawdy w Go. HTMX może działać na tej samej stronie poza
-    formularzem; wewnątrz formularza atrybutów `hx-*` nie ma, bo słownik jest zamknięty, a stan ma jednego
-    właściciela. Sposób odświeżania to wewnętrzna sprawa odbiorcy i nie dotyczy pliku formularza ani kodu procedur.
+27a. **[U] Own page script, no HTMX** (decision of 2026-12-14). The browser renderer refreshes changed
+    controls with its own small script (`assets/sform.js`), which draws nothing, it only inserts HTML from Go.
+    Reasons: no dependency, rules specific to sform (state number, not replacing the field in which the user
+    is typing, Enter on the default button), one source of truth in Go. HTMX may work on the same page outside the
+    form; inside the form there are no `hx-*` attributes, because the vocabulary is closed and the state has one
+    owner. The way of refreshing is an internal matter of the renderer and does not concern the form file nor the
+    procedure code.

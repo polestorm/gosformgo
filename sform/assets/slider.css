@@ -1,6 +1,6 @@
-/* Suwak (as="slider"): linia, uchwyt, podziałka albo nazwy stanów, wartość obok. */
+/* Slider (as="slider"): the line, the handle, the scale or the state names, the value beside it. */
 .sf-slider { --thumb: 1.15rem; display: flex; align-items: flex-start; gap: 0.75rem; min-height: var(--sf-control); line-height: 1.75rem; }
-.sf-slider::before { content: "\200b"; width: 0; margin-right: -0.75rem; } /* linia pisma dla etykiety: na wysokości uchwytu, nie podziałki */
+.sf-slider::before { content: "\200b"; width: 0; margin-right: -0.75rem; } /* baseline for the label: at the height of the handle, not of the scale */
 .sf-slider-line { flex: 0 1 24rem; min-width: 0; }
 .sf-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 1.75rem; margin: 0; background: none; border-radius: var(--sf-radius); cursor: pointer; }
 .sf-range::-webkit-slider-runnable-track { height: 0.2rem; border-radius: 1rem; background: var(--sf-muted); }
@@ -8,7 +8,7 @@
 .sf-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: calc(0.1rem - var(--thumb) / 2); border: 2px solid var(--sf-accent); border-radius: 50%; background: var(--sf-accent); }
 .sf-range::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 2px solid var(--sf-accent); border-radius: 50%; background: var(--sf-accent); }
 .sf-range:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
-/* Nic nie wybrano: uchwyt jest pusty, a obok stoi napis. */
+/* Nothing chosen: the handle is empty, and a text stands beside it. */
 .sf-slider[data-empty] .sf-range::-webkit-slider-thumb { border: 2px dashed var(--sf-muted); background: var(--sf-surface); }
 .sf-slider[data-empty] .sf-range::-moz-range-thumb { border: 2px dashed var(--sf-muted); background: var(--sf-surface); }
 .sf-range[aria-invalid="true"]::-webkit-slider-thumb { border-color: var(--sf-err); }
@@ -24,12 +24,12 @@
 .sf-slider-clear:hover { color: var(--sf-text); background: color-mix(in srgb, var(--sf-accent) 18%, transparent); }
 .sf-slider[data-empty] .sf-slider-clear { visibility: hidden; }
 
-/* Podziałka zaczyna się i kończy pod środkiem uchwytu. */
+/* The scale starts and ends under the middle of the handle. */
 .sf-slider-ticks { display: block; width: calc(100% - var(--thumb)); height: 1.7rem; margin: 0 calc(var(--thumb) / 2); overflow: visible; font-size: 0.85rem; }
 .sf-slider-ticks line { stroke: var(--sf-muted); }
 .sf-slider-ticks text { fill: var(--sf-muted); font-variant-numeric: tabular-nums; }
 
-/* Nazwy stanów mają równe kolumny, a linia idzie od środka pierwszej do środka ostatniej. */
+/* State names have equal columns, and the line runs from the middle of the first to the middle of the last. */
 .sf-slider-named .sf-range { width: calc(100% - 100% / var(--n) + var(--thumb)); margin-inline: auto; }
 .sf-slider-stops { display: flex; font-size: 0.9rem; line-height: 1.3; }
 .sf-slider-stop { flex: 1 1 0; min-width: 0; padding: 0 0.2rem; text-align: center; color: var(--sf-muted); overflow-wrap: break-word; cursor: pointer; }
@@ -41,7 +41,7 @@
 .sf-slider-n2 { --n: 2; } .sf-slider-n3 { --n: 3; } .sf-slider-n4 { --n: 4; } .sf-slider-n5 { --n: 5; } .sf-slider-n6 { --n: 6; } .sf-slider-n7 { --n: 7; }
 .sf-slider-n8 { --n: 8; } .sf-slider-n9 { --n: 9; } .sf-slider-n10 { --n: 10; } .sf-slider-n11 { --n: 11; } .sf-slider-n12 { --n: 12; }
 
-/* Pionowo: początek skali na dole. */
+/* Vertical: the start of the scale at the bottom. */
 .sf-slider-up { align-items: center; }
 .sf-slider-up .sf-slider-line { --high: 11rem; display: flex; flex: 0 0 auto; align-items: center; height: var(--high); }
 .sf-slider-up .sf-range { writing-mode: vertical-lr; direction: rtl; width: 1.75rem; height: 100%; margin: 0; }

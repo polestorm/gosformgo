@@ -85,7 +85,7 @@ func TestLookupInAlwaysEditedCell(t *testing.T) {
 	if strings.Count(page, "sf-lookup-list") != 1 || !strings.Contains(page, `data-sf-pick="1"><td>A2</td><td>Paleta</td></tr>`) {
 		t.Errorf("the list should open in one cell, in the columns of the file")
 	}
-	// Numer z listy otwartej w innej komórce ani spoza listy nie wybiera niczego.
+	// An index from a list open in another cell, or from outside the list, chooses nothing.
 	for _, arg := range []string{"look-pick:0.Product:1", "look-pick:1.Product:0", "look-pick:9.Product:0", "look-find:1.Note:x", "look-pick:x", "look-"} {
 		c.tell("Lines", arg)
 	}
@@ -100,7 +100,7 @@ func TestLookupInAlwaysEditedCell(t *testing.T) {
 	if page = c.get("/"); !strings.Contains(page, `value="Paleta"`) || strings.Contains(page, "sf-lookup-list") {
 		t.Error("the cell shows the record and the list is gone")
 	}
-	// Przycisk zatwierdza zmieniony wiersz; wyczyszczona komórka wymagana go wstrzymuje.
+	// A button posts the changed row; a cleared required cell holds it back.
 	c.send("click", "Save", map[string]any{"Lines": -1, "Lines.1.Product": "podrzucone"})
 	if target.saved != 1 || !slices.Equal(target.posted, []int{1}) || target.Lines.Rows[1].Product.Code != "A2" {
 		t.Errorf("saved %d, posted %v, row %+v", target.saved, target.posted, target.Lines.Rows[1])
@@ -138,7 +138,7 @@ func TestLookupInEditedRow(t *testing.T) {
 	if strings.Contains(c.get("/"), "sf-lookup-list") {
 		t.Error("a locked cell took an event")
 	}
-	// Ta sama procedura obsługuje samodzielne pole.
+	// The same procedure serves a standalone field.
 	c.tell("Main", "find:Ton")
 	c.tell("Main", "pick:0")
 	if target.Main.Row.Code != "B1" {
@@ -159,7 +159,7 @@ func TestLookupColumnContract(t *testing.T) {
 	}
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Product" type="lookup" source="FindProducts"><column field="Code"/><column field="Gone"/></column><column field="Code"/></grid></form>`))
 	if err != nil {
-		t.Fatal(err) // pole zapisu może nazywać się jak pole wiersza
+		t.Fatal(err) // a record field may be named like a row field
 	}
 	skeleton, err := form.Contract.Skeleton("x")
 	if err != nil || !strings.Contains(skeleton, "func (f *F) FindProducts(text string) []FTProduct { return nil }") ||
@@ -175,8 +175,8 @@ func TestLookupColumnContract(t *testing.T) {
 	}
 }
 
-// Kolumna bez source przechodzi sprawdzenie pliku i trafia do kontraktu z pustą nazwą; program w Go dostaje
-// błąd przy starcie, a podgląd bez programu podstawia findera sam (ADR 0013 pkt 10).
+// A column without source passes the file check and reaches the contract with an empty name; a Go program gets
+// an error at start, and a preview without a program supplies the finder itself (ADR 0013 point 10).
 // REQ: CTL-015
 func TestLookupColumnWithoutSource(t *testing.T) {
 	src := `<form name="F"><grid name="T" editable="true" editing="always"><column field="Product" type="lookup"><column field="Code"/></column></grid></form>`

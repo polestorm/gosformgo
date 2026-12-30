@@ -12,8 +12,9 @@ type buttonLinesTarget struct {
 func (*buttonLinesTarget) Click()        {}
 func (*buttonLinesTarget) Label() string { return "X|Y" }
 
-// Napis przycisku nie łamie się sam; „|” w podpisie z pliku łamie go na życzenie autora, „||” to sam znak, a podpis
-// od programu (klamra) zostaje, jak jest. Odbiorca tekstowy składa wiersze spacją (ADR 0041 pkt 10).
+// A button's text does not wrap by itself; "|" in a caption from the file breaks it at the author's wish, "||" is
+// the character itself, and a caption from the program (braces) stays as it is. The text renderer joins the lines
+// with a space (ADR 0041 point 10).
 // REQ: CTL-079
 func TestButtonCaptionBreaks(t *testing.T) {
 	const src = `<form name="F"><buttons>

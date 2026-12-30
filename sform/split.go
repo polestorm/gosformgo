@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// Element <split>: dwie części obok siebie z granicą, którą użytkownik przesuwa, jak TSplitter w Delphi
-// (ADR 0039). Typowy układ „lista po lewej, szczegóły po prawej”. Gdzie stoi granica, pamięta egzemplarz tym
-// samym mechanizmem co otwartą zakładkę (ADR 0023), więc z pinezką i magazynem ustawień przechodzi też na
-// następne otwarcia. W wąskim oknie części stoją jedna pod drugą.
+// The <split> element: two parts side by side with a boundary the user moves, like TSplitter in Delphi (ADR 0039).
+// The typical layout „lista po lewej, szczegóły po prawej” ("list on the left, details on the right"). The instance
+// remembers where the boundary stands with the same mechanism as the open tab (ADR 0023), so with the pin and a
+// settings store it carries over to the next openings as well. In a narrow window the parts stand one under the
+// other.
 
 //go:embed assets/split.css
 var splitBaseCSS string
@@ -18,13 +19,13 @@ var splitBaseCSS string
 //go:embed assets/split.js
 var splitJS string
 
-// Granica stoi w procentach szerokości, co splitStep, od splitMin do 100-splitMin.
+// The boundary stands in percent of the width, every splitStep, from splitMin to 100-splitMin.
 const (
 	splitMin  = 20
 	splitStep = 5
 )
 
-// splitStarts to miejsca startowe z pliku: ile szerokości dostaje pierwsza część.
+// splitStarts are the start positions from the file: how much of the width the first part gets.
 var splitStarts = map[string]int{"narrow": 30, "half": 50, "wide": 70}
 
 func init() {
@@ -56,7 +57,7 @@ func init() {
 	})
 }
 
-// splitAt: procent szerokości pierwszej części; użytkownik ma pierwszeństwo przed plikiem.
+// splitAt: percent of the width of the first part; the user takes precedence over the file.
 func splitAt(st state, n *Node) int {
 	if v, err := strconv.Atoi(st.opened(n)); err == nil {
 		return v
@@ -78,7 +79,7 @@ func renderSplit(r *renderer, n *Node, c ctx) {
 	r.b.WriteString("\n")
 	for i, ch := range n.Children {
 		if i == 1 {
-			// Granica: element do przesuwania myszą i klawiaturą (wzorzec ARIA „window splitter”).
+			// Boundary: an element to move with the mouse and the keyboard (ARIA pattern „window splitter”).
 			r.tag("div", a("class", "sf-split-bar"), a("role", "separator"), a("tabindex", "0"),
 				a("aria-orientation", "vertical"), a("aria-valuemin", strconv.Itoa(splitMin)),
 				a("aria-valuemax", strconv.Itoa(100-splitMin)), a("aria-valuenow", strconv.Itoa(size)),
@@ -92,8 +93,8 @@ func renderSplit(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// splitCSS: szerokości dla każdego miejsca granicy. Strona nie może mieć stylu w atrybucie (CSP), więc
-// miejsce niesie data-sf-size, a arkusz zna wszystkie dozwolone wartości.
+// splitCSS: widths for every boundary position. The page may not have style in an attribute (CSP), so the
+// position carries data-sf-size, and the style sheet knows all allowed values.
 func splitCSS() string {
 	var b strings.Builder
 	b.WriteString(splitBaseCSS)
@@ -103,8 +104,8 @@ func splitCSS() string {
 	return b.String()
 }
 
-// textSplit: części obok siebie w proporcji granicy, gdy obie mieszczą najmniejszą szerokość kolumny paneli;
-// inaczej jedna pod drugą, jak w wąskim oknie.
+// textSplit: parts side by side in the proportion of the boundary, when both fit the smallest panel column width;
+// otherwise one under the other, as in a narrow window.
 func textSplit(t *texter, n *Node, w int, c textCtx) block {
 	var parts []*Node
 	for _, ch := range n.Children {

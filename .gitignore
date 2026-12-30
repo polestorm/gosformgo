@@ -1,8 +1,8 @@
 .DS_Store
 /.claude/*
 !/.claude/CLAUDE.md
-# wyniki robocze narzędzi
+# working output of tools
 /out/
 
-# binarka demo budowana lokalnie (go build w cmd/sformdemo)
+# demo binary built locally (go build in cmd/sformdemo)
 /cmd/sformdemo/sformdemo

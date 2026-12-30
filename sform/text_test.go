@@ -13,10 +13,10 @@ import (
 	"unicode/utf8"
 )
 
-// Przykłady z galerii, które odbiorca tekstowy rysuje w etapie 1 (ADR 0035).
+// Gallery examples the text renderer draws in stage 1 (ADR 0035).
 // REQ: TXT-001
-// TestTextGolden rysuje każdy przykład galerii z danymi podglądu (tymi, które pokazuje /play/), w dwóch
-// szerokościach i obu zestawach znaków, ze stałą chwilą zamiast zegara.
+// TestTextGolden draws every gallery example with the preview data (the ones /play/ shows), in two widths and
+// both character sets, with a fixed moment instead of the clock.
 func TestTextGolden(t *testing.T) {
 	was := clock
 	clock = func() time.Time { return time.Date(2026, 12, 17, 10, 0, 0, 0, time.Local) }
@@ -81,7 +81,7 @@ func TestTextGolden(t *testing.T) {
 }
 
 // REQ: TXT-007
-// TestTextDrawsEveryElement: każdy element, który może stać w treści albo być kontrolką, rysuje się tekstem sam.
+// TestTextDrawsEveryElement: every element that may stand in the content or be a control draws itself as text.
 func TestTextDrawsEveryElement(t *testing.T) {
 	for kind, spec := range vocabulary {
 		if (spec.flow || spec.control) && spec.drawText == nil && spec.drawTextInput == nil {
@@ -90,8 +90,8 @@ func TestTextDrawsEveryElement(t *testing.T) {
 	}
 }
 
-// checkText sprawdza tekst formularza w kilku szerokościach: żaden wiersz nie jest za szeroki, a w ASCII
-// znak spoza ASCII pochodzi tylko z tekstu formularza. Woła go checkForm, więc także FuzzForm i losowe formularze.
+// checkText checks the text of a form in several widths: no line is too wide, and in ASCII a non-ASCII character
+// comes only from the form's text. checkForm calls it, so FuzzForm and random forms do too.
 func checkText(form *Form, xml string) string {
 	allowed := map[rune]bool{}
 	for _, r := range xml {
@@ -107,11 +107,11 @@ func checkText(form *Form, xml string) string {
 			allowed[r] = true
 		}
 	}
-	rt, _ := Preview{Bools: Preview{}.Defaults(form)}.Run(form) // formularz, którego program nie zbuduje, rysuje się tylko z pliku
+	rt, _ := Preview{Bools: Preview{}.Defaults(form)}.Run(form) // a form the program cannot build is drawn from the file only
 	for _, w := range []int{0, 1, minTextWidth, 27 + len(xml)%60, 120, 61} {
 		for _, uni := range []bool{false, true} {
 			out := form.text(staticState{&Values{}, form}, TextOptions{Width: w, Unicode: uni})
-			if rt != nil && w%2 == 1 { // okno z danymi podglądu, w części szerokości
+			if rt != nil && w%2 == 1 { // a window with preview data, in some of the widths
 				out = rt.text(TextOptions{Width: w, Unicode: uni})
 			}
 			if w == 61 && !uni {
@@ -157,7 +157,7 @@ func TestTextWidth(t *testing.T) {
 			t.Errorf("%s: %s", form.Contract.FormName, msg)
 		}
 	}
-	// Długie słowa, szerokie znaki i znaki łączące w polu, które ledwie się mieści.
+	// Long words, wide characters and combining characters in a field that barely fits.
 	xml := `<form name="Wide" caption="Ｗｉｄｅ ｔｉｔｌｅ 文字文字文字文字文字文字文字文字文字文字文字文字文字文字">
     <group caption="Bardzo-długie-słowo-bez-spacji-które-trzeba-podzielić-na-kawałki">
       <group as="area" layout="horizontal">
@@ -196,7 +196,7 @@ func TestTextResponsive(t *testing.T) {
 	draw := func(w int) []string {
 		return strings.Split(form.text(staticState{&Values{}, form}, TextOptions{Width: w}), "\n")
 	}
-	// Dwie kolumny po co najmniej 18rem (36 znaków) i odstęp: 74 znaki.
+	// Two columns of at least 18rem (36 characters) each and a gap: 74 characters.
 	if wide := draw(74); !strings.Contains(wide[0], "Lewa") || !strings.Contains(wide[0], "Prawa") {
 		t.Errorf("at 74 characters the groups should stand side by side:\n%s", strings.Join(wide, "\n"))
 	}
@@ -204,7 +204,8 @@ func TestTextResponsive(t *testing.T) {
 	if strings.Contains(narrow[0], "Prawa") {
 		t.Errorf("at 73 characters the groups should stand one under another:\n%s", strings.Join(narrow, "\n"))
 	}
-	// Od 34rem (68 znaków) etykieta stoi obok pola, poniżej idzie nad pole, jak przy wąskiej stronie.
+	// From 34rem (68 characters) the label stands beside the field, below that it goes above the field, as on a
+	// narrow page.
 	if !strings.Contains(narrow[1], "Nazwa") || !strings.Contains(narrow[1], "[") {
 		t.Errorf("at 73 characters the label should stand next to the field:\n%s", strings.Join(narrow, "\n"))
 	}
@@ -213,7 +214,7 @@ func TestTextResponsive(t *testing.T) {
 	}
 }
 
-// Liczby układu z layout.go są tymi samymi liczbami, których używa arkusz.
+// The layout numbers from layout.go are the same numbers the style sheet uses.
 // REQ: TXT-004
 func TestLayoutMatchesStylesheet(t *testing.T) {
 	css := Stylesheet()
@@ -256,8 +257,8 @@ func TestTextStates(t *testing.T) {
 	}
 }
 
-// Wartość, która się nie mieści, nie zmienia kształtu formularza: pole kończy się wielokropkiem z numerem,
-// a pełny tekst stoi w przypisie pod formularzem, ze ścieżką z podpisów.
+// A value that does not fit does not change the shape of the form: the field ends with an ellipsis and a number,
+// and the full text stands in a footnote under the form, with a path made of captions.
 // REQ: TXT-006
 func TestTextFootnotes(t *testing.T) {
 	const tmpl = `<form name="Order%[5]s" caption="Zamówienie">
@@ -294,7 +295,7 @@ func TestTextFootnotes(t *testing.T) {
 	}
 	for _, want := range []string{
 		"...[1]]", "...[2]", "...[3]", "[tak_", "[1] Zamówienie > Dodatkowe > Uwagi:",
-		"[2] Zamówienie > Dodatkowe > Opis:", "rampy.\n    Klient prosi" /* przypis ma całą wartość, z podziałem wierszy */, "[3] Zamówienie > Bare:", `    "Klient prosi`, "rampy.\"",
+		"[2] Zamówienie > Dodatkowe > Opis:", "rampy.\n    Klient prosi" /* the footnote has the whole value, with line breaks */, "[3] Zamówienie > Bare:", `    "Klient prosi`, "rampy.\"",
 	} {
 		if !strings.Contains(full, want) {
 			t.Errorf("no %q in\n%s", want, full)
@@ -305,7 +306,7 @@ func TestTextFootnotes(t *testing.T) {
 	}
 }
 
-// Wiersz zwęża pola, zanim przeniesie którekolwiek niżej, jak flex na stronie.
+// A row narrows the fields before it moves any of them lower, like flex on a page.
 // REQ: TXT-004
 func TestTextRowShrinks(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="RowShrink"><row>
@@ -322,8 +323,8 @@ func TestTextRowShrinks(t *testing.T) {
 	}
 }
 
-// Grupa wyłączona albo tylko do odczytu ma ramkę przerywaną i znacznik stanu po prawej; grupa w wyłączonej
-// też jest wyłączona, a wyłączenie wygrywa z „tylko do odczytu”.
+// A disabled or read-only group has a dashed frame and a state mark on the right; a group inside a disabled one is
+// disabled too, and disabled wins over „tylko do odczytu” ("read-only").
 // REQ: TXT-005
 func TestTextGroupState(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="GroupState">
@@ -353,8 +354,9 @@ func TestTextGroupState(t *testing.T) {
 }
 
 // REQ: TXT-008
-// TestTextColor: kolory ANSI wyróżniają tytuł, podpisy, błędy i wyłączone kontrolki, ale nie zmieniają układu:
-// tekst bez kodów jest taki sam jak bez kolorów, a każdy wiersz z kodem wraca na końcu do zwykłego pisma.
+// TestTextColor: ANSI colours highlight the title, captions, errors and disabled controls, but do not change the
+// layout: the text without codes is the same as without colours, and every line with a code returns to normal
+// type at its end.
 func TestTextColor(t *testing.T) {
 	type colorForm struct {
 		Name Edit
@@ -400,8 +402,8 @@ func TestTextColor(t *testing.T) {
 var sgr = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
 // REQ: TXT-009
-// TestRuntimeServesText: okno oddaje swój obraz tekstowy pod adresem text, w szerokości i zestawie znaków
-// z adresu, bez kolorów; tylko dla tej maszyny, jak strona.
+// TestRuntimeServesText: the window serves its text picture at the address text, in the width and character set
+// from the address, without colours; only for this machine, like the page.
 func TestRuntimeServesText(t *testing.T) {
 	type textForm struct{ Name Edit }
 	form, err := Parse(strings.NewReader(`<form name="Served" caption="Okno"><edit name="Name" caption="Nazwa"/></form>`))

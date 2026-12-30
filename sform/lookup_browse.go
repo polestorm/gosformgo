@@ -7,16 +7,17 @@ import (
 	"strings"
 )
 
-// Przeglądanie listy wyboru w oknie (ADR 0013 pkt 9, opt-in browse="dialog"). Rozwijana lista pokazuje najwyżej
-// 20 zapisów; gdy program znalazł więcej, na jej końcu stoi „Pokaż wszystkie (N)…”, a przycisk „…” obok
-// strzałki (albo Ctrl+Enter) otwiera okno od razu. Okno to zwykły formularz z RegisterDialog (jak Ask), z tabelą przeglądową o kolumnach listy:
-// sortowanie, filtry kolumn i strony robi tabela. Rejestruje je sam element, gdy formularz trafia do App; bez
-// App (podgląd, samo Bind) pole działa jak bez browse.
+// Browsing a picker list in a window (ADR 0013 point 9, opt-in browse="dialog"). The drop-down list shows at most
+// 20 records; when the program found more, "Pokaż wszystkie (N)…" (show all) stands at its end, and the "…" button
+// next to the arrow (or Ctrl+Enter) opens the window at once. The window is an ordinary form from RegisterDialog (like
+// Ask), with a browse grid with the list's columns: the grid does the sorting, the column filters and the pages. The
+// element registers them itself when the form reaches App; without App (preview, Bind alone) the field works as without
+// browse.
 
-// browsePage to liczba wierszy na stronie tabeli w oknie.
+// browsePage is the number of rows per page of the grid in the window.
 const browsePage = 15
 
-// lookupBrowser to okno przeglądania dla zapisu R.
+// lookupBrowser is the browse window for record R.
 type lookupBrowser[R any] struct {
 	Rows                  Grid[R]
 	Choose, Cancel, Clear Button
@@ -33,15 +34,15 @@ func (b *lookupBrowser[R]) ClearText() string  { return b.clear }
 func (b *lookupBrowser[R]) Clearable() bool    { return b.clearable }
 func (b *lookupBrowser[R]) Picked() bool       { return b.Rows.Current() != nil }
 
-// Show: okno otwiera się na stronie wskazanego wiersza (strona ustawiona wcześniej wróciłaby do pierwszej przy
-// przywróceniu układu tabeli).
+// Show: the window opens on the page of the selected row (a page set earlier would go back to the first one when
+// the grid layout is restored).
 func (b *lookupBrowser[R]) Show() {
 	if b.Rows.Selected >= 0 {
 		b.Rows.GoTo(b.Rows.Selected/browsePage + 1)
 	}
 }
 
-// RowsOpen: dwuklik albo Enter w wierszu wybiera go od razu.
+// RowsOpen: a double click or Enter in a row chooses it at once.
 func (b *lookupBrowser[R]) RowsOpen(row int) {
 	b.Rows.Selected = row
 	b.Window.CloseWith("ok")
@@ -55,7 +56,7 @@ func (l *Lookup[R]) browser(rows reflect.Value, caption string, required bool, l
 	found, _ := rows.Interface().([]R)
 	d := &lookupBrowser[R]{Rows: Grid[R]{Rows: found, Selected: -1}, caption: caption, choose: loc.msg("browse-choose"),
 		cancel: loc.msg("browse-cancel"), clear: loc.msg("browse-clear"), clearable: l.Chosen && !required}
-	// Wybrany już zapis jest wskazany, a tabela otwiera się na jego stronie.
+	// The record already chosen is selected, and the grid opens on its page.
 	d.Rows.Selected = chosenIndex(rows, reflect.ValueOf(&l.Row).Elem(), l.Chosen)
 	return d
 }
@@ -68,13 +69,13 @@ func (l *Lookup[R]) browsed(d any) (reflect.Value, bool) {
 	return reflect.ValueOf(cur).Elem(), true
 }
 
-// browseName to nazwa okna przeglądania pola: osobna dla każdego pola, bo kolumny są jego.
+// browseName is the name of a field's browse window: separate for each field, because the columns are its own.
 func browseName(form *Form, n *Node) string {
 	return "SformBrowse" + form.Contract.FormName + n.attrs["name"].Raw
 }
 
-// browserSource składa plik okna: tabela z kolumnami listy i dwa przyciski. Podpis kolumny w klamrach należy do
-// programu formularza, nie do okna, więc kolumna dostaje wtedy nazwę pola.
+// browserSource assembles the window's file: a grid with the list's columns and two buttons. A column caption in
+// braces belongs to the form's program, not to the window, so the column then gets the field name.
 func browserSource(form *Form, n *Node) string {
 	attr := func(s string) string {
 		var b strings.Builder
@@ -104,7 +105,7 @@ func browserSource(form *Form, n *Node) string {
 	return b.String()
 }
 
-// lookupDialogs to zaczep dialogs elementu: pole z browse="dialog" dostaje swoje okno przeglądania.
+// lookupDialogs is the element's dialogs hook: a field with browse="dialog" gets its browse window.
 func lookupDialogs(a *App, form *Form, n *Node, b *binding) error {
 	if n.attrs["browse"].Raw != "dialog" || b == nil {
 		return nil
@@ -120,7 +121,8 @@ func lookupDialogs(a *App, form *Form, n *Node, b *binding) error {
 	return lb.registerBrowser(a, browse)
 }
 
-// chosenIndex to numer wybranego zapisu na liście albo -1. Zapis porównujemy całością, bo jego typ zna program.
+// chosenIndex is the index of the chosen record in the list, or -1. We compare the record as a whole, because the
+// program knows its type.
 func chosenIndex(rows, row reflect.Value, chosen bool) int {
 	if !chosen || !rows.IsValid() {
 		return -1
@@ -133,14 +135,14 @@ func chosenIndex(rows, row reflect.Value, chosen bool) int {
 	return -1
 }
 
-// canBrowse mówi, czy pole może otworzyć okno przeglądania: ma browse="dialog" i stoi w oknie programu (App).
+// canBrowse tells whether the field can open a browse window: it has browse="dialog" and stands in a program window (App).
 func canBrowse(s state, n *Node) bool {
 	rt, ok := s.(*Runtime)
 	return ok && n.attrs["browse"].Raw == "dialog" && rt.app != nil && rt.app.classes[browseName(rt.form, n)] != nil
 }
 
-// browseRecords otwiera okno przeglądania ze wszystkim, co program znalazł dla tekstu; wybrany wiersz wybiera
-// zapis w polu.
+// browseRecords opens the browse window with everything the program found for the text; the selected row chooses
+// the record in the field.
 func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed func()) {
 	if len(text) > 200 || !canBrowse(rt, n) {
 		return
@@ -153,7 +155,7 @@ func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed 
 	d := lb.browser(findRecords(rt, n, text, lb.find), caption, rt.boolProp(n, "required", false), rt.locale())
 	result := rt.showModal(browseName(rt.form, n), []any{d})
 	if result == "clear" {
-		// Pole nieobowiązkowe: „Wyczyść wybór” działa jak skasowanie tekstu w polu.
+		// A non-mandatory field: "Wyczyść wybór" (clear the choice) works like deleting the text in the field.
 		if _, was := lb.chosen(); was {
 			lb.clear()
 			changed()
@@ -169,8 +171,8 @@ func browseRecords(rt *Runtime, n *Node, lb lookupBinding, text string, changed 
 	}
 }
 
-// moreRow dopisuje na końcu rozwijanej listy wiersz „Pokaż wszystkie (N)…”, gdy program znalazł więcej, niż lista
-// pokazuje, a pole umie otworzyć okno przeglądania.
+// moreRow appends the "Pokaż wszystkie (N)…" (show all) row at the end of the drop-down list, when the program found
+// more than the list shows and the field can open a browse window.
 func moreRow(r *renderer, ct control, st lookupState, columns int) {
 	if ct.grid != nil || !canBrowse(r.st, ct.n) || st.total <= st.found.Len() {
 		return

@@ -5,11 +5,11 @@ import (
 	"slices"
 )
 
-// Co jest otwarte: wybrana zakładka i rozwinięte grupy (ADR 0023). Przełącza strona, od razu i bez czekania na
-// program, a egzemplarz to pamięta, więc widok wraca po oknie modalnym i po odświeżeniu strony. Pinezka
-// przenosi go do następnego otwarcia formularza. Program niczego tu nie ustawia, poza SetFocus.
+// What is open: the chosen tab and the expanded groups (ADR 0023). The page switches them, at once and without
+// waiting for the program, and the instance remembers it, so the view comes back after a modal window and after a
+// page refresh. The pin carries it over to the next opening of the form. The program sets nothing here, except SetFocus.
 
-// openEvent zapisuje, co użytkownik otworzył. Nie jest to zmiana danych, więc nie woła żadnej procedury.
+// openEvent records what the user opened. This is not a data change, so it calls no procedure.
 func (rt *Runtime) openEvent(key, value string) {
 	if n := rt.form.byKey[key]; n != nil {
 		rt.setOpened(n, value)
@@ -29,7 +29,7 @@ func (rt *Runtime) setOpened(n *Node, value string) {
 func (rt *Runtime) opened(n *Node) string { return rt.open[n.Key] }
 func (staticState) opened(*Node) string   { return "" }
 
-// opening wylicza elementy, które trzeba otworzyć, żeby było widać kontrolkę, i stan każdego z nich.
+// opening lists the elements that must be opened for the control to be visible, and the state of each of them.
 func (f *Form) opening(key string) (nodes []*Node, values []string) {
 	var walk func(n *Node) bool
 	walk = func(n *Node) bool {
@@ -50,7 +50,7 @@ func (f *Form) opening(key string) (nodes []*Node, values []string) {
 	return nodes, values
 }
 
-// reveal otwiera wszystko, w czym stoi kontrolka. Strona robi to sama, gdy stawia w niej kursor.
+// reveal opens everything the control stands in. The page does this itself when it puts the cursor in it.
 func (rt *Runtime) reveal(key string) {
 	nodes, values := rt.form.opening(key)
 	for i, n := range nodes {
@@ -58,7 +58,7 @@ func (rt *Runtime) reveal(key string) {
 	}
 }
 
-// firstFocus to kontrolka z atrybutu focus. Nie zmienia widoku, który użytkownik już sobie ustawił.
+// firstFocus is the control from the focus attribute. It does not change the view the user has already set.
 func (rt *Runtime) firstFocus() string {
 	key := rt.form.Root.attrs["focus"].Raw
 	nodes, values := rt.form.opening(key)

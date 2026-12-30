@@ -1,5 +1,5 @@
-/* Ramka przewijana w bok. Pasek przewijania bywa niewidoczny (macOS) albo daleko na dole, więc o schowanych
-   kolumnach mówi cień na całej wysokości i strzałka, która zostaje na ekranie przy przewijaniu strony. */
+/* A frame that scrolls sideways. The scroll bar may be invisible (macOS) or far down, so hidden columns are shown
+   by a shadow over the whole height and an arrow that stays on screen while the page scrolls. */
 .sf-scroll { position: relative; }
 .sf-scroll-area { overflow-x: auto; scroll-padding-right: var(--sf-edge, 0); }
 .sf-scroll:first-child > .sf-scroll-area { border-radius: var(--sf-radius) var(--sf-radius) 0 0; }

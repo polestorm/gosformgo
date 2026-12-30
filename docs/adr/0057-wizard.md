@@ -1,31 +1,30 @@
-# 0057 Kreator `<wizard>`: części stałe i zachowanie z biblioteki (rozeznanie)
+# 0057 Wizard `<wizard>`: fixed parts and behaviour from the library (survey)
 
-Status: **przyjęte i wdrożone** · 2026-12-21, zatwierdzone przez Michała 2026-12-22 (całość **[U]**, z pytaniem przy
-Anuluj).
+Status: **accepted and implemented** · 2026-12-21, approved by Michał 2026-12-22 (all of it **[U]**, with the
+question at Cancel).
 
-## Kontekst
+## Context
 
-STUDIO szykuje kreator importu bazy (wybór tabel, master-detail, podział długich formularzy) i zapytało, czy sform ma
-kreator z krokami Dalej/Wstecz. Nie ma: są karty (`layout="tabbed"`, ADR 0046), a `<stages>` tylko pokazuje etap.
-Pierwsza propozycja: układ `layout="steps"` na kontenerze. Michał (2026-12-21): zastanówmy się, co dałby osobny
-wizard, co może mieć w standardzie, a co trzeba by dorobić; zwykle oprócz przycisków są nagłówek, opis pod nim, obszar
-własnych kontrolek i stopka z nazwą programu i odnośnikiem; wizard dałby elementy stałe, które każdy kreator
-pokazuje tak samo.
+STUDIO is preparing a database import wizard (choosing tables, master-detail, splitting long forms) and asked whether
+sform has a wizard with Next/Back steps. It does not: there are tabs (`layout="tabbed"`, ADR 0046), and `<stages>`
+only shows the stage. The first proposal: the layout `layout="steps"` on a container. Michał (2026-12-21): let us
+think about what a separate wizard would give, what it could have as standard, and what would have to be added;
+usually, besides the buttons, there is a header, a description below it, an area for own controls and a footer with
+the program name and a link; a wizard would give fixed elements that every wizard shows the same way.
 
-Wzór: kontrolka kreatora DevExpress VCL (`TdxWizardControl`), czytana tylko z dokumentacji producenta, bez kodu:
-nagłówek strony (tytuł, opis, obrazek), pasek tytułu wspólny dla stron (styl Aero), znak wodny z boku (styl
-Wizard 97), obszar przycisków Wstecz, Dalej, Anuluj, Zakończ, Pomoc z własnymi przyciskami i polem informacji
-(napis albo odnośnik), strony ukrywane (`PageVisible`), zdarzenie przed zmianą strony z możliwością odmowy,
-zdarzenie kliknięcia przycisku; Zakończ i Anuluj nie mają tam działania domyślnego, Wstecz i Dalej mają; przejścia
-z animacją.
+Model: the DevExpress VCL wizard control (`TdxWizardControl`), read only from the vendor's documentation, without
+code: a page header (title, description, image), a title bar shared by the pages (Aero style), a watermark at the
+side (Wizard 97 style), a button area Back, Next, Cancel, Finish, Help with custom buttons and an information field
+(text or link), hidden pages (`PageVisible`), an event before the page change with the possibility of refusal, a
+button click event; Finish and Cancel have no default action there, Back and Next do; transitions with animation.
 
-## Osobny element zamiast układu
+## A separate element instead of a layout
 
-Układ `layout="steps"` daje tylko przełączanie dzieci. Nagłówek z opisem, stopka, przyciski i zdarzenia kreatora
-musiałyby wtedy wisieć na zwykłym kontenerze jako atrybuty, które w innych układach nic nie znaczą. Kreator to inny
-kontrakt niż karty: ma bieżący krok, kolejność, sprawdzanie przed przejściem i zakończenie. Osobny element mówi to
-wprost, a części stałe rysuje biblioteka, więc każdy kreator w każdym programie wygląda i działa tak samo. Karty
-zostają układem.
+The layout `layout="steps"` gives only switching between children. The header with description, the footer, the
+buttons and the wizard events would then have to hang on an ordinary container as attributes that mean nothing in
+other layouts. A wizard is a different contract from tabs: it has a current step, an order, checking before moving on
+and finishing. A separate element says this directly, and the library draws the fixed parts, so every wizard in every
+program looks and works the same. Tabs remain a layout.
 
 ```xml
 <form name="ImportWizard" caption="Import bazy">
@@ -46,98 +45,104 @@ zostają układem.
 </form>
 ```
 
-## Co kreator ma w standardzie (biblioteka, bez kodu programu)
+## What the wizard has as standard (library, no program code)
 
-1. **Nagłówek kroku**: tytuł (`caption` kroku `<page>`), opis pod nim (`hint` kroku), ikona (`icon`), ten sam układ w każdym
-   kreatorze.
-2. **Postęp**: „Krok 2 z 4” i ścieżka etapów jak w `<stages>` (to samo `stageList`), kroki ukryte nie liczą się.
-   Kliknąć w etap można tylko wstecz (do kroku już przejścia), nie w przód.
-3. **Obszar kroku**: dowolne kontrolki; układ jak w każdym kontenerze (ADR 0046).
-4. **Stopka**: po lewej nazwa i wersja programu (`App.Name`, `App.Version`, jak w `<appbar>`) i odnośnik (`link`,
-   `linkcaption`; odpowiednik pola informacji), po prawej przyciski Wstecz, Dalej, Zakończ (na ostatnim kroku
-   zamiast Dalej), Anuluj; Pomoc tylko przy `onhelp`.
-5. **Zachowanie**:
-   - Wstecz jest wyłączone na pierwszym kroku, Zakończ pojawia się na ostatnim widocznym;
-   - Dalej najpierw sprawdza pola bieżącego kroku (ADR 0019, te same komunikaty co przy przycisku domyślnym)
-     i dopiero potem woła `onstep`; Wstecz nie sprawdza, żeby dało się cofnąć z błędnym polem;
-   - Zakończ sprawdza wszystkie widoczne kroki i woła `onfinish`, pole z błędem otwiera swój krok (jak karta,
+1. **Step header**: title (`caption` of the `<page>` step), description below it (`hint` of the step), icon
+   (`icon`), the same layout in every wizard.
+2. **Progress**: „Krok 2 z 4” ("Step 2 of 4") and the stage path as in `<stages>` (the same `stageList`); hidden steps
+   do not count. A stage can be clicked only backwards (to a step already passed), not forwards.
+3. **Step area**: any controls; layout as in every container (ADR 0046).
+4. **Footer**: on the left the program name and version (`App.Name`, `App.Version`, as in `<appbar>`) and a link
+   (`link`, `linkcaption`; the counterpart of the information field), on the right the buttons Back, Next, Finish
+   (on the last step instead of Next), Cancel; Help only with `onhelp`.
+5. **Behaviour**:
+   - Back is disabled on the first step, Finish appears on the last visible one;
+   - Next first checks the fields of the current step (ADR 0019, the same messages as with the default button) and
+     only then calls `onstep`; Back does not check, so that one can go back with an erroneous field;
+   - Finish checks all visible steps and calls `onfinish`; a field with an error opens its step (like a tab,
      ADR 0023);
-   - Anuluj przy wpisanych danych najpierw pyta „Odrzucić wpisane dane?” (ADR 0040, domyślna odmowa zostawia
-     kreator), potem woła `oncancel` i zamyka okno;
-   - Enter to Dalej albo Zakończ (przycisk domyślny), Esc to Anuluj; po przejściu kursor stoi w pierwszym polu kroku;
-   - krok z `visible` w klamrach jest pomijany w obie strony, gdy program mówi „nie” (np. powiązania bez relacji).
-6. **Program** (strona Go): `Wizard{Step string; To string; Control}`; przed przejściem `onstep` widzi bieżący krok
-   i docelowy (`To`), może odmówić komunikatem (`UserError`) albo przekierować (`To` na inny krok), np. pominąć
-   krok na podstawie wybranych tabel; po przejściu program może wypełnić następny krok (lista tabel ze skryptu).
-   `Window.Get`/`Set` dla programu bez struktury (ADR 0047).
-7. **Odbiorca tekstowy**: nagłówek, „Krok 2 z 4”, pola kroku, stopka z przyciskami w wierszu.
+   - Cancel, when data has been entered, first asks „Odrzucić wpisane dane?” ("Discard the entered data?") (ADR 0040,
+     the default refusal keeps the wizard), then calls `oncancel` and closes the window;
+   - Enter is Next or Finish (the default button), Esc is Cancel; after a move the cursor stands in the first field of
+     the step;
+   - a step with `visible` in braces is skipped in both directions when the program says "no" (e.g. links without
+     relations).
+6. **Program** (the Go side): `Wizard{Step string; To string; Control}`; before a move `onstep` sees the current step
+   and the target (`To`), it can refuse with a message (`UserError`) or redirect (`To` to another step), e.g. skip a
+   step based on the chosen tables; after a move the program can fill the next step (the list of tables from the
+   script). `Window.Get`/`Set` for a program without a struct (ADR 0047).
+7. **Text renderer**: header, „Krok 2 z 4” ("Step 2 of 4"), the step fields, a footer with the buttons on one line.
 
-## Czego nie dajemy (wygląd albo program)
+## What we do not provide (look or program)
 
-- Znak wodny z boku, obraz tła nagłówka, animacja przejść, styl Aero albo Wizard 97: to wygląd, wybiera go motyw
-  (ADR 0052), nie plik formularza.
-- Własne przyciski w stopce: na razie nie; gdy będą potrzebne, jako `<button>` w `<wizard>` poza krokami.
-- Kreator w kreatorze i kreator obok innych kontrolek w oknie: nie (pkt „Okno kreatora”).
+- A watermark at the side, a header background image, transition animation, Aero or Wizard 97 style: that is the
+  look, chosen by the theme (ADR 0052), not by the form file.
+- Custom buttons in the footer: not for now; when needed, as `<button>` in `<wizard>` outside the steps.
+- A wizard in a wizard and a wizard next to other controls in a window: no (point "Wizard window").
 
-## Okno kreatora
+## Wizard window
 
-**[U] `<wizard>` jest jedyną treścią okna** (Michał, 2026-12-21: „jedyna treść okna”). Poza nim w `<form>` nic nie
-stoi (także `<appbar>` i `<menu>`: kreator to okno zadania, nie okno programu); stopka kreatora jest stopką okna,
-a Zakończ i Anuluj zwracają wynik okna jak w oknach dialogowych (ADR 0022), więc `ShowAndWait` daje wynik kreatora.
+**[U] `<wizard>` is the only content of the window** (Michał, 2026-12-21: „jedyna treść okna” – "the only content of
+the window"). Nothing else stands in `<form>` outside it (also not `<appbar>` and `<menu>`: a wizard is a task window,
+not a program window); the wizard footer is the window footer, and Finish and Cancel return the window result as in
+dialog windows (ADR 0022), so `ShowAndWait` gives the wizard result.
 
-**[U] Okno „prawie na cały ekran”** (Michał, tamże: „z marginesami, ale w tle może być szaro jak w oknach
-modalnych (confirm…)”): kreator stoi jak okno modalne (`sf-modal`, szare tło) w ramce na prawie całą szerokość
-i wysokość okna przeglądarki, z marginesem dookoła; stopka przyklejona do dołu ramki, obszar kroku przewija się
-sam, gdy krok jest dłuższy niż ekran. Szerokość bierze to samo, co `width="full"` w oknie modalnym (ADR 0046
-pkt 13). Odbiorca tekstowy rysuje kreator na całą szerokość terminala.
+**[U] A window "almost full screen"** (Michał, ibid.: „z marginesami, ale w tle może być szaro jak w oknach modalnych
+(confirm…)” – "with margins, but the background can be grey as in modal windows (confirm…)"): the wizard stands like a
+modal window (`sf-modal`, grey background) in a frame of almost the full width and height of the browser window, with
+a margin around it; the footer is stuck to the bottom of the frame, the step area scrolls by itself when the step is
+longer than the screen. The width takes the same as `width="full"` in a modal window (ADR 0046 point 13). The text
+renderer draws the wizard across the full width of the terminal.
 
-## Co trzeba dorobić w rdzeniu
+## What has to be added in the core
 
-- sprawdzanie pól tylko w poddrzewie kroku (dziś `validate` obejmuje cały formularz albo tabelę);
-- bieżący krok w stanie okna: ten sam mechanizm co otwarta karta (`open.go`), żeby kreator wracał do kroku po
-  odświeżeniu strony;
-- wspólne rysowanie stopki z nazwą programu z `<appbar>` (`appbar.go`), bez kopiowania;
-- przycisk Zakończ i Anuluj jako przyciski okna (wynik okna modalnego, ADR 0022), żeby `ShowAndWait` zwracało wynik
-  kreatora.
+- checking fields only in the step's subtree (today `validate` covers the whole form or a grid);
+- the current step in the window state: the same mechanism as the open tab (`open.go`), so that the wizard returns to
+  the step after the page is refreshed;
+- shared drawing of the footer with the program name from `<appbar>` (`appbar.go`), without copying;
+- the Finish and Cancel buttons as window buttons (modal window result, ADR 0022), so that `ShowAndWait` returns the
+  wizard result.
 
-## Odnośnik w stopce
+## Link in the footer
 
-**[U] Oba, domyślnie odnośnik programu, atrybut kreatora go zastępuje** (Michał, 2026-12-21). Program podaje
-`App.HelpLink` (adres i napis, np. „Pomoc”), który stoi w stopce każdego kreatora obok nazwy i wersji programu.
-Kreator z atrybutem `link` (adres, stały albo w klamrach) i `linkcaption` (napis) pokazuje swój odnośnik zamiast
-odnośnika programu; sam `linkcaption` bez `link` zmienia tylko napis. Bez jednego i drugiego stopka nie ma
-odnośnika. Adres otwiera się w nowej karcie przeglądarki (w oknie programu: w przeglądarce systemu).
+**[U] Both, by default the program's link, the wizard attribute replaces it** (Michał, 2026-12-21). The program gives
+`App.HelpLink` (address and text, e.g. „Pomoc” – "Help"), which stands in the footer of every wizard next to the
+program name and version. A wizard with the attribute `link` (address, fixed or in braces) and `linkcaption` (text)
+shows its own link instead of the program's; `linkcaption` alone without `link` changes only the text. Without either,
+the footer has no link. The address opens in a new browser tab (in a program window: in the system browser).
 
-## Pytania otwarte
+## Open questions
 
-1. ~~Jedyna treść okna czy element obok innych?~~ Rozstrzygnięte: jedyna treść, okno prawie na cały ekran na
-   szarym tle (wyżej).
-2. ~~Odnośnik w stopce: z atrybutu czy wspólny?~~ Rozstrzygnięte: oba (punkt „Odnośnik w stopce”).
-3. ~~Postęp: zawsze czy z wyborem?~~ Rozstrzygnięte: **[U]** zawsze ścieżka etapów i „Krok N z M”, bez atrybutu
-   (Michał, 2026-12-21: „zgoda”); każdy kreator pokazuje postęp tak samo.
+1. ~~The only content of the window, or an element next to others?~~ Resolved: the only content, a window almost full
+   screen on a grey background (above).
+2. ~~Link in the footer: from an attribute or shared?~~ Resolved: both (point "Link in the footer").
+3. ~~Progress: always or optional?~~ Resolved: **[U]** always the stage path and „Krok N z M” ("Step N of M"), without
+   an attribute (Michał, 2026-12-21: „zgoda” – "agreed"); every wizard shows progress the same way.
 
-## Wdrożenie (2026-12-21)
+## Implementation (2026-12-21)
 
-`wizard.go`, `assets/wizard.css`, przykład `cmd/sformdemo/gallery/qms-9-wizard.sform.xml` (grupa „QMS: do
-zatwierdzenia” na `/play/`), wymaganie CTL-068, testy `TestWizard`, `TestWizardInTheFile`. Rozstrzygnięcia przy
-wdrożeniu (**[U]**, zatwierdzone przez Michała 2026-12-22: „poza tym zgoda”):
+`wizard.go`, `assets/wizard.css`, example `cmd/sformdemo/gallery/qms-9-wizard.sform.xml` (group „QMS: do
+zatwierdzenia” – "QMS: for approval" on `/play/`), requirement CTL-068, tests `TestWizard`, `TestWizardInTheFile`.
+Resolutions during implementation (**[U]**, approved by Michał 2026-12-22: „poza tym zgoda” – "otherwise agreed"):
 
-- krok to **`<page>`**, nie `<step>`: `<step>` to już stopień skali w `<matrix>`; nazwa jak strony w kreatorze
-  DevExpress. Krok ma `name` (pole `sform.Panel` w programie, jak nazwana grupa), `caption` (wymagany), `hint`,
-  `icon`, `visible`, `layout`;
-- na stronie stoją wszystkie kroki z pliku, także te, które program w tej chwili ukrywa, a bieżący jest jedynym
-  nieukrytym; przejście to zmiana widoczności kontenera, którą rdzeń już przesyła, a pola kroków ukrytych nie są
-  sprawdzane ani zmieniane. Każdy krok niesie swój nagłówek i stopkę. Licznik, ścieżka i przyciski zależą od tego,
-  które kroki są widoczne, więc nagłówek i stopka są **częściami** (`renderer.part`, klucz `krok#head`/`krok#foot`):
-  serwer zdarzeń podmienia je jak liście, gdy się zmienią, a pól kroku nie rusza. Dzięki temu krok ukryty przy
-  pierwszym rysowaniu, który program pokaże w `onstep`, ma od razu nagłówek, pola i przyciski (zgłoszenie STUDIO
-  z 2026-12-21: wcześniej jego sekcji nie było na stronie i kreator zostawał pustą ramką);
-- `Wizard{Step, To}`: `onstep` widzi krok docelowy w `To`, może go zmienić albo wyczyścić (zostaje na miejscu);
-- Zakończ woła `onfinish` i zamyka okno z wynikiem `finish`, chyba że po procedurze któreś pole ma komunikat
-  programu; Anuluj woła `oncancel` i zamyka z wynikiem `cancel`; gdy strona przysłała jakąś zmianę (ten sam znacznik co przy
-  „Od nowa”), najpierw pyta tekstem `discard` z języka programu, bez pola „Nie pokazuj więcej” (2026-12-22, prośba
-  Michała); kreator, w którym nic nie wpisano, zamyka się bez pytania;
-- reguła „jedyna treść okna” jest ogólna: element z `window: true` w rejestrze (grupa dzieci `@window` w `<form>`),
-  błąd w wierszu `<form>`, jak w schemacie XSD 1.1;
-- Enter i Esc pomijają przyciski w ukrytych krokach i wołają zdarzenie elementu, gdy przycisk ma `data-sf-act`
-  (`sform.js`); zamknięcie okna to wspólne `closeWith` z przyciskiem `result` (`runtime.go`).
+- a step is **`<page>`**, not `<step>`: `<step>` is already a scale step in `<matrix>`; the name as for pages in the
+  DevExpress wizard. A step has `name` (a `sform.Panel` field in the program, like a named group), `caption`
+  (required), `hint`, `icon`, `visible`, `layout`;
+- all steps from the file are on the page, including those the program hides at the moment, and the current one is
+  the only one not hidden; a move is a change of the container's visibility, which the core already sends, and the
+  fields of hidden steps are neither checked nor changed. Each step carries its own header and footer. The counter,
+  the path and the buttons depend on which steps are visible, so the header and footer are **parts**
+  (`renderer.part`, key `krok#head`/`krok#foot`): the event server replaces them like leaves when they change, and
+  does not touch the step fields. Thanks to this, a step hidden at the first drawing, which the program shows in
+  `onstep`, has its header, fields and buttons at once (STUDIO report of 2026-12-21: earlier its section was not on
+  the page and the wizard remained an empty frame);
+- `Wizard{Step, To}`: `onstep` sees the target step in `To`, can change it or clear it (it stays in place);
+- Finish calls `onfinish` and closes the window with the result `finish`, unless after the procedure some field has a
+  program message; Cancel calls `oncancel` and closes with the result `cancel`; when the page has sent some change
+  (the same marker as for „Od nowa” – "Start over"), it first asks with the text `discard` from the program language,
+  without the field „Nie pokazuj więcej” ("Do not show again") (2026-12-22, Michał's request); a wizard in which
+  nothing was entered closes without asking;
+- the rule "the only content of the window" is general: an element with `window: true` in the registry (child group
+  `@window` in `<form>`), the error on the `<form>` line, as in the XSD 1.1 schema;
+- Enter and Esc skip buttons in hidden steps and call the element's event when the button has `data-sf-act`
+  (`sform.js`); closing the window is the shared `closeWith` with the `result` button (`runtime.go`).

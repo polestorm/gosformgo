@@ -1,40 +1,44 @@
-# 0033 Sprawdzanie pisowni
+# 0033 Spell checking
 
-Status: kierunek przyjęty (Michał, 2026-12-17: wariant przeglądarkowy, opt-in, przełącznik dla użytkownika), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-17: browser variant, opt-in, a switch for the user), details [P]
 
-## Kontekst
+## Context
 
-Pola z tekstem (jedno- i wielowierszowe, pole z formatowaniem) mają podkreślać błędy pisowni. Własny słownik (Hunspell w Go,
-podpowiedzi, podkreślenia rysowane na stronie) to tygodnie pracy, a przeglądarka robi to sama: Chrome na Windows słownikiem
-systemu, gdzie indziej pobranym słownikiem Hunspell, w języku z atrybutu `lang` strony (`App` go ustawia).
+Text fields (single- and multi-line, the field with formatting) must underline spelling errors. An own dictionary
+(Hunspell in Go, suggestions, underlines drawn on the page) is weeks of work, and the browser does it by itself: Chrome
+on Windows with the system dictionary, elsewhere with a downloaded Hunspell dictionary, in the language from the page's
+`lang` attribute (`App` sets it).
 
-## Decyzja
+## Decision
 
-1. **[U] Pisownię sprawdza przeglądarka.** Biblioteka nie ma słownika ani podpowiedzi; mówi tylko, gdzie sprawdzać (`spellcheck`).
-2. **[U] Opt-in.** Bez atrybutu formularz jest niesprawdzany (`spellcheck="false"` na `<form>`, dziedziczą go pola). Do tej pory
-   przeglądarka sprawdzała pola wielowierszowe sama; teraz robi to tylko na życzenie.
-3. **[P] Dwa atrybuty na `<form>`:** `spelling="true"` włącza sprawdzanie, `spellingswitch="true"` daje użytkownikowi przełącznik
-   w nagłówku okna („Sprawdzaj pisownię”, obok pinezki). `spelling` mówi wtedy, jaki jest stan, zanim użytkownik coś wybierze.
-   Michał proponował nazwy `checkspelling` i `checkspellingswitchvisible`; skrócone, bo `visible` mówi o wyglądzie, a chodzi
-   o to, czy użytkownik może zmieniać ustawienie. Jeden atrybut z listą (np. `on|off|user-on|user-off`) odrzucony: dwa niezależne
-   tak/nie czyta się łatwiej, a wszystkie cztery połączenia mają sens.
-4. **[P] Pole się wyłącza, nie włącza:** `<edit spelling="false">` (kod wyrobu, symbol). Pole z formatem (NIP, e-mail, kod
-   pocztowy…), hasło oraz pola wyszukiwania (lista wyboru, filtr tabeli, dwa panele) nie są sprawdzane nigdy.
-5. **[P] Pole z formatowaniem ma własny przełącznik na pasku**, gdy formularz daje przełącznik. Wybór pola ma pierwszeństwo przed
-   wyborem dla formularza; pole bez własnego wyboru idzie za formularzem.
-6. **[P] Wybór pamięta egzemplarz, a z magazynem ustawień (`App.Settings`) także następne otwarcia**, bez pinezki: to ustawienie
-   użytkownika, nie widok. Przełącza strona, od razu i bez rysowania od nowa (jak zakładki, ADR 0023); program tylko zapisuje.
-   Zdarzenie `spelling` niczego nie wywołuje i nie zmienia wersji strony.
-7. **[P] Ograniczenie przeglądarki:** po wyłączeniu podkreślenia znikają od razu (strona zmienia atrybut samego pola, bo Chrome nie
-   reaguje na zmianę u przodka). Po włączeniu Chrome podkreśla tekst dopiero wtedy, gdy użytkownik coś w nim zmieni; wymusić
-   tego strona nie umie bez psucia historii cofania.
+1. **[U] The browser checks spelling.** The library has no dictionary and no suggestions; it only says where to check
+   (`spellcheck`).
+2. **[U] Opt-in.** Without the attribute the form is not checked (`spellcheck="false"` on `<form>`, fields inherit it).
+   Until now the browser checked multi-line fields by itself; now it does so only on request.
+3. **[P] Two attributes on `<form>`:** `spelling="true"` turns checking on, `spellingswitch="true"` gives the user a
+   switch in the window header ("Sprawdzaj pisownię" – "Check spelling", next to the pin). `spelling` then says what
+   the state is before the user chooses anything. Michał proposed the names `checkspelling` and
+   `checkspellingswitchvisible`; they were shortened, because `visible` speaks about the look, while the point is
+   whether the user can change the setting. One attribute with a list (e.g. `on|off|user-on|user-off`) was rejected:
+   two independent yes/no values read more easily, and all four combinations make sense.
+4. **[P] A field turns off, not on:** `<edit spelling="false">` (product code, symbol). A field with a format (NIP,
+   e-mail, postal code…), a password and search fields (lookup list, grid filter, two panels) are never checked.
+5. **[P] The field with formatting has its own switch on the toolbar**, when the form provides a switch. The field's
+   choice takes precedence over the choice for the form; a field without its own choice follows the form.
+6. **[P] The instance remembers the choice, and with a settings store (`App.Settings`) also the next openings**,
+   without the pin: it is a user setting, not a view. The page switches, at once and without redrawing (like tabs,
+   ADR 0023); the program only saves. The `spelling` event does not call anything and does not change the page version.
+7. **[P] A browser limitation:** after turning off, the underlines disappear at once (the page changes the attribute of
+   the field itself, because Chrome does not react to a change on an ancestor). After turning on, Chrome underlines the
+   text only when the user changes something in it; the page cannot force this without breaking the undo history.
 
-8. **[U] Edytor gotowego tekstu (`App.RichText`) ma przycisk, ale nie podkreśla błędów** (stan na 2026-12-17). Edytor sam wstawia
-   każdy znak i rysuje akapit od nowa, a Chrome sprawdza tylko tekst wpisany przez siebie. Zmianę odłożono; opis w
-   `open-questions.md`.
+8. **[U] The finished-text editor (`App.RichText`) has the button but does not underline errors** (state as of
+   2026-12-17). The editor inserts every character itself and redraws the paragraph, and Chrome checks only text typed
+   through itself. The change was postponed; description in `open-questions.md`.
 
-## Czego to nie obejmuje
+## What this does not cover
 
-- Własnego słownika, słownika firmowego (nazwy wyrobów, terminy QMS) i sprawdzania przy zapisie po stronie programu. Gdyby były
-  potrzebne, potrzebny jest Hunspell napisany z opisu formatu (czysty rodowód) i słownik z licencją do sprawdzenia (SJP.PL).
-- Wyboru języka sprawdzania innego niż język okna.
+- An own dictionary, a company dictionary (product names, QMS terms) and checking on save on the program side. Should
+  they be needed, a Hunspell written from the format description (clean provenance) and a dictionary with a licence to
+  check (SJP.PL) are needed.
+- Choosing a checking language other than the window language.

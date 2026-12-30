@@ -8,9 +8,9 @@ var scrollCSS string
 //go:embed assets/scroll.js
 var scrollJS string
 
-// scrollArea rysuje treść, która może być szersza od formularza, w ramce przewijanej w bok (tabela, drzewo, plan
-// miesiąca). Po stronie, po której coś się schowało, strona odsłania cień i strzałkę; program o tym nie wie, bo
-// szerokość zna tylko przeglądarka.
+// scrollArea draws content that may be wider than the form in a frame that scrolls sideways (grid, tree, month
+// plan). On the side where something is hidden, the page reveals a shadow and an arrow; the program does not know
+// about it, because only the browser knows the width.
 func (r *renderer) scrollArea(n *Node, content func()) {
 	loc := r.st.loc()
 	r.tag("div", a("class", "sf-scroll"), a("data-sf-scroll", n.Key))

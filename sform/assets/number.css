@@ -1,4 +1,4 @@
-/* Liczba ze strzałkami góra/dół (as="spinner"). */
+/* A number with up/down arrows (as="spinner"). */
 .sf-spin { position: relative; display: inline-block; max-width: 100%; }
 .sf-spin > .sf-input { padding-right: 1.9rem; }
 .sf-spin-up, .sf-spin-down { position: absolute; right: 1px; width: 1.5rem; height: calc(var(--sf-control) / 2 - 1px); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; border-left: 1px solid var(--sf-line); }

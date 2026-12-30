@@ -1,4 +1,4 @@
-// Postęp: przycisk przerwania nie czeka w kolejce zdarzeń, bo ma dotrzeć do procedury, która właśnie trwa.
+// Progress: the interrupt button does not wait in the event queue, because it must reach the procedure that is running.
 (function () {
   "use strict";
   var sform = window.sform;

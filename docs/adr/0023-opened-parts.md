@@ -1,26 +1,26 @@
-# 0023 Otwarta zakładka i zwinięta grupa
+# 0023 Open tab and collapsed group
 
-Status: kierunek przyjęty (Michał, 2026-12-16; pinezka według ADR 0011 pkt 16 [U]), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-16; pin according to ADR 0011 point 16 [U]), details [P]
 
-## Kontekst
+## Context
 
-Co jest otwarte, wiedziała tylko strona. Okno modalne to osobna strona (ADR 0010 pkt 4), więc po każdym `Ask` formularz
-wracał na pierwszą zakładkę i rozwijał zwinięte grupy. To samo robiło odświeżenie.
+Only the page knew what was open. A modal window is a separate page (ADR 0010 point 4), so after every `Ask` the form
+returned to the first tab and expanded collapsed groups. A refresh did the same.
 
-## Decyzja
+## Decision
 
-1. **[P] Przełącza strona, pamięta egzemplarz.** Kliknięcie działa od razu, a strona wysyła krótkie zdarzenie `open`.
-   Nie jest ono zmianą danych: nie woła procedur i nie zmienia numeru stanu.
-2. **[P] Jeden mechanizm dla wszystkich takich elementów** (`open.go`): element podaje tylko, jakie stany są możliwe
-   (`opens`) i w jakim widać dane dziecko (`reveal`). Dziś korzystają z niego `<tabs>` i `<group collapsible>`.
-3. **[U] Pinezka przenosi ten stan do następnego otwarcia** formularza, a „ustawienia domyślne” go zapominają. [P] Pinezkę
-   dostaje przez to każdy formularz z zakładkami albo zwijaną grupą, gdy program ma magazyn ustawień.
-4. **[P] Program otwiera zakładkę przez `SetFocus`** na kontrolce, która w niej stoi. Osobnej metody nie ma.
-5. **[P] `focus` z pliku nie odciąga od widoku użytkownika**: gdy kontrolka stoi w innej zakładce niż wybrana, kursor
-   nie idzie nigdzie.
-6. **[P] Gdy otwarta zakładka znika, otwiera się pierwsza widoczna.**
+1. **[P] The page switches, the instance remembers.** A click works at once, and the page sends a short `open` event.
+   It is not a data change: it does not call procedures and does not change the state number.
+2. **[P] One mechanism for all such elements** (`open.go`): an element only states which states are possible
+   (`opens`) and in which one a given child is visible (`reveal`). Today `<tabs>` and `<group collapsible>` use it.
+3. **[U] The pin carries this state to the next opening** of the form, and "default settings" forget it. [P] As a
+   result every form with tabs or a collapsible group gets the pin when the program has a settings store.
+4. **[P] The program opens a tab with `SetFocus`** on a control that stands in it. There is no separate method.
+5. **[P] `focus` from the file does not pull the user away from their view**: when the control stands in a tab other
+   than the selected one, the cursor goes nowhere.
+6. **[P] When the open tab disappears, the first visible one opens.**
 
-## Ograniczenie
+## Limitation
 
-Element bez `name` zapamiętuje się według miejsca w pliku. Po zmianie pliku formularza pinezka może otworzyć inną
-zakładkę niż przedtem; `name` temu zapobiega.
+An element without `name` is remembered by its position in the file. After the form file changes, the pin may open a
+different tab than before; `name` prevents this.

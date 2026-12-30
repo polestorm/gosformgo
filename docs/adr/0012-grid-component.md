@@ -1,14 +1,15 @@
-# 0012 Komponent tabeli: zapis, kontrakt i etapy
+# 0012 Grid component: notation, contract and stages
 
-Status: **przyjęte; etap 4a wykonany** · 2026-12-15 (nazwy atrybutów ustalone z Michałem; punkty 2 i 9–15,
-zaproponowane przez Claude'a, Michał potwierdził tego samego dnia po wykonaniu 4a)
+Status: **accepted; stage 4a done** · 2026-12-15 (attribute names agreed with Michał; points 2 and 9–15,
+proposed by Claude, Michał confirmed on the same day after 4a was done)
 
-Rozwija ADR 0004 pkt 19 (tabela to osobny komponent, kolumny opt-in) i ADR 0011 pkt 15–16 (stan tabeli,
-pinezka).
+Extends ADR 0004 point 19 (the grid is a separate component, columns opt-in) and ADR 0011 points 15–16 (grid state,
+pin).
 
-[U] Element nazywał się `<table>`, a typ programu `Table[R]`; od 2026-12-19 są to `<grid>` i `Grid[R]` (ADR 0044).
+[U] The element was called `<table>`, and the program type `Table[R]`; since 2026-12-19 they are `<grid>` and
+`Grid[R]` (ADR 0044).
 
-## Zapis w pliku
+## Notation in the file
 
 ```xml
 <grid name="Invoices" sortable="true" pagesize="50" onopen="InvoiceOpen" onselect="InvoiceSelect">
@@ -19,141 +20,147 @@ pinezka).
 </grid>
 ```
 
-1. **[U] `<grid name="X"/>` bez kolumn** pokazuje wszystkie kolumny źródła w jego kolejności (jak `TDBGrid`
-   bez zdefiniowanych kolumn). `<column field="…">` wybiera kolumnę źródła; formularz decyduje o prezentacji,
-   źródło o danych; typu w pliku nie ma. Kolumna, której nie ma w źródle, to błąd wiązania.
-2. **[U] Tytuł kolumny to `label`**, jak przy polach (tekst opisujący wartość); `caption` zostaje dla tabeli,
-   przycisków i akcji. Bez `label` tytułem jest nazwa pola.
-3. **[U] `<action>`** to akcja na wierszu, rysowana jako przycisk w wierszu.
-4. **[U] Reguła nazw: możliwość użytkownika kończy się na `-able`, stan początkowy ma osobny atrybut.** Stan
-   bez możliwości jest stały. Możliwość podana na `<grid>` jest domyślna dla kolumn, a kolumna może ją
-   wyłączyć (`…="false"`). Brak atrybutu to stan domyślny; wartości `none` nie ma.
+1. **[U] `<grid name="X"/>` without columns** shows all columns of the source in its order (like a `TDBGrid`
+   without defined columns). `<column field="…">` chooses a source column; the form decides about presentation,
+   the source about data; there is no type in the file. A column that is not in the source is a binding error.
+2. **[U] The column title is `label`**, as for fields (text describing a value); `caption` remains for the grid,
+   buttons and actions. Without `label` the title is the field name.
+3. **[U] `<action>`** is an action on a row, drawn as a button in the row.
+4. **[U] Naming rule: a user capability ends in `-able`, the initial state has a separate attribute.** A state
+   without the capability is fixed. A capability given on `<grid>` is the default for the columns, and a column may
+   switch it off (`…="false"`). No attribute means the default state; there is no `none` value.
 
-   | Poziom | Możliwości | Stan |
+   | Level | Capabilities | State |
    |---|---|---|
-   | tabela i kolumna | `sortable`, `filterable`, `resizable`, `hideable`, `movable`, `editable` | `sorted="asc\|desc"`, `width`, `visible`, `readonly` |
-   | tylko tabela | `insertable`, `deletable`, `multiselect`, `dragselect`, `nextonenter` | `pagesize`, `enabled` |
+   | grid and column | `sortable`, `filterable`, `resizable`, `hideable`, `movable`, `editable` | `sorted="asc\|desc"`, `width`, `visible`, `readonly` |
+   | grid only | `insertable`, `deletable`, `multiselect`, `dragselect`, `nextonenter` | `pagesize`, `enabled` |
 
-5. **[U] Filtr początkowy nie jest zapisywany w pliku** (byłby wyrażeniem): ustawia go program albo samo
-   źródło. W pliku jest tylko `filterable`.
-6. **[U] `visible` należy do programu i pliku, ukrycie przez użytkownika jest jego ustawieniem.** Kolumny
-   ukrytej przez program użytkownik nie pokaże, nawet przy `hideable`.
-7. **[U] (Od 2026-12-18 przypadek ogólnej reguły z ADR 0043: możliwość jest stała, chyba że stoi w `var` albo w klamrach.)** `editable`, `insertable`, `deletable` mówią, co formularz dopuszcza; `readonly` i `enabled` to stan
-   od programu**, który ma ostatnie słowo (`readonly="{Signed}"`). Dodanie i usunięcie wiersza wykonuje
-   program (`oninsert`, `ondelete`). Rodzaj edytora wynika z typu pola; kontrolkę w kolumnie zapisuje się
-   tylko, gdy trzeba ją dobrać. `focusable` nie ma: Tab chodzi po komórkach edytowalnych, strzałki po
-   wszystkich.
-8. **[U] Kilka kolumn z `sorted`:** pierwszeństwo ma kolejność kolumn w pliku.
+5. **[U] The initial filter is not written in the file** (it would be an expression): the program or the source
+   itself sets it. The file holds only `filterable`.
+6. **[U] `visible` belongs to the program and the file, hiding by the user is the user's setting.** The user will
+   not show a column hidden by the program, even with `hideable`.
+7. **[U] (Since 2026-12-18 a case of the general rule from ADR 0043: a capability is fixed unless it stands in `var`
+   or in braces.)** `editable`, `insertable`, `deletable` say what the form allows; `readonly` and `enabled` are
+   state from the program**, which has the last word (`readonly="{Signed}"`). The program performs adding and
+   removing a row (`oninsert`, `ondelete`). The kind of editor follows from the field type; a control in a column is
+   written only when it has to be chosen. There is no `focusable`: Tab moves over editable cells, the arrows over
+   all of them.
+8. **[U] Several columns with `sorted`:** the order of the columns in the file takes precedence.
 
-## Strona programu
+## Program side
 
-9. **[U] Rozwijamy istniejące `<grid>` i `sform.Grid[R]`**, zamiast pisać drugi element. W 4a tabela jest
-   albo przeglądowa (kolumny z `field` albo bez kolumn), albo edytowalna po staremu (kontrolka w kolumnie);
-   4c je łączy.
-10. **[U] Pliki w pakiecie `sform` z przedrostkiem `grid`**, nie osobny pakiet Go; wydzielenie wymaga
-    publicznego API rejestracji elementów i może przyjść później bez zmiany formatu.
-11. **[U] Dwa źródła:** `Rows` w pamięci (tabela sama sortuje i stronicuje) albo `Source func(Query) ([]R, int,
-    error)`, które oddaje jedną stronę i liczbę wszystkich wierszy. Przy `Source` w `Rows` jest bieżąca strona.
-12. **[U] Klucz wiersza to pole ze znacznikiem `sform:"key"`**; po ponownym pobraniu strony wskazanie wraca na
-    wiersz o tym samym kluczu. Bez klucza wskazanie po pobraniu znika.
-13. **[U] Numerowane strony** (`pagesize`), nie „pokaż więcej”.
-14. **[U] Zdarzenia tabeli i akcji dostają numer wiersza**, jak dotychczasowe `onchange`: `onopen(row int)`,
-    `onselect(row int)`, `onclick(row int)` akcji. `Current()` to wiersz wskazany; `Row()` to wiersz, którego
-    dotyczy właśnie rysowana albo wykonywana akcja (dla `enabled="{CanSend}"` liczonego osobno dla wiersza).
-15. **[U] Sortowanie w pamięci porównuje teksty bez znajomości alfabetu** (biblioteka standardowa nie ma
-    porządku języka); kto potrzebuje polskiej kolejności, sortuje w źródle.
+9. **[U] We extend the existing `<grid>` and `sform.Grid[R]`**, instead of writing a second element. In 4a a grid is
+   either a browse grid (columns with `field` or without columns) or editable the old way (a control in a column);
+   4c joins them.
+10. **[U] Files in the package `sform` with the prefix `grid`**, not a separate Go package; splitting it out requires
+    a public API for registering elements and may come later without changing the format.
+11. **[U] Two sources:** `Rows` in memory (the grid sorts and pages by itself) or `Source func(Query) ([]R, int,
+    error)`, which returns one page and the number of all rows. With `Source`, `Rows` holds the current page.
+12. **[U] The row key is a field with the tag `sform:"key"`**; after the page is fetched again, the pointer returns to
+    the row with the same key. Without a key the pointer disappears after fetching.
+13. **[U] Numbered pages** (`pagesize`), not "show more".
+14. **[U] Grid and action events get the row number**, like the existing `onchange`: `onopen(row int)`,
+    `onselect(row int)`, `onclick(row int)` of an action. `Current()` is the pointed row; `Row()` is the row
+    concerned by the action being drawn or performed right now (for `enabled="{CanSend}"` computed separately per
+    row).
+15. **[U] In-memory sorting compares texts without knowledge of the alphabet** (the standard library has no
+    language ordering); whoever needs Polish ordering sorts in the source.
 
-## Etapy
+## Stages
 
-| Etap | Zakres |
+| Stage | Scope |
 |---|---|
-| 4a | przeglądanie: oba źródła, kolumny opt-in, format według typu, wskazanie, akcje, `onopen`, `onselect`, `pagesize`, `sortable`, `sorted` |
-| 4b | `filterable`; magazyn ustawień; `resizable`, `hideable`, `movable`; pinezka i ustawienia domyślne (ADR 0011 pkt 15–16) |
-| 4c | edycja: `editable`, `insertable`, `deletable`; zastępuje dzisiejszy zapis z obowiązkową kontrolką w kolumnie |
-| 4d | `multiselect`, wiersz podsumowania, eksport CSV |
+| 4a | browsing: both sources, opt-in columns, format by type, pointer, actions, `onopen`, `onselect`, `pagesize`, `sortable`, `sorted` |
+| 4b | `filterable`; settings store; `resizable`, `hideable`, `movable`; pin and default settings (ADR 0011 points 15–16) |
+| 4c | editing: `editable`, `insertable`, `deletable`; replaces today's notation with a mandatory control in the column |
+| 4d | `multiselect`, summary row, CSV export |
 
-## Uzupełnienie 2026-12-15: filtr (etap 4b, część pierwsza)
+## Addendum 2026-12-15: filter (stage 4b, part one)
 
-16. **[U] Filtr kolumny.** `filterable` daje pod nagłówkami wiersz filtrów. Kolumna ma najwyżej jeden warunek;
-    warunki różnych kolumn łączy „i”. Rodzaje warunków zależą od typu pola:
+16. **[U] Column filter.** `filterable` gives a row of filters below the headers. A column has at most one condition;
+    conditions of different columns are joined by "and". The kinds of conditions depend on the field type:
 
-    | typ pola | warunki |
+    | field type | conditions |
     |---|---|
-    | tekst | zawiera, nie zawiera, równe, różne od, zaczyna się od, kończy się na, puste, niepuste |
-    | liczba | równe, różne od, <, ≤, >, ≥, od–do |
-    | data | jak liczba (liczą się dni), do tego puste i niepuste |
-    | tak/nie | lista: wszystkie, tak, nie |
+    | text | contains, does not contain, equal, different from, starts with, ends with, empty, not empty |
+    | number | equal, different from, <, ≤, >, ≥, from–to |
+    | date | as number (days count), plus empty and not empty |
+    | yes/no | list: all, yes, no |
 
-    Tekst porównujemy bez rozróżniania wielkości liter. Warunek idzie do programu po Enterze, wyjściu z pola
-    albo zmianie rodzaju warunku; puste pole go zdejmuje. Wartość, której nie da się odczytać, daje komunikat
-    przy polu, a poprzedni warunek zostaje. Źródło dostaje warunki w `Query.Filters` z wartością już w typie
-    pola (`string`, `Decimal`, `time.Time`, `bool`) i samo przekłada je na zapytanie; wiersze z pamięci
-    filtruje tabela. Program ma `SetFilter`, `ClearFilter`, `Filters`.
-17. **[U] Czego z GoGridGo nie przenosimy teraz** (przejrzane 2026-12-15, tylko do odczytu): wyboru z listy
-    wartości kolumny z licznikami (wymaga od źródła drugiego zapytania, o wartości unikatowe; kandydat na 4d),
-    surowego LIKE ze znakami `%` i `_` (to składnia bazy, nie zamiar), filtra w adresie strony (stan trzyma
-    egzemplarz formularza, ADR 0011) i budowania SQL (sform nie zna bazy; robi to źródło).
+    We compare text without distinguishing letter case. The condition goes to the program after Enter, leaving the
+    field or changing the kind of condition; an empty field removes it. A value that cannot be read gives a message
+    at the field, and the previous condition stays. The source gets the conditions in `Query.Filters` with the value
+    already in the field type (`string`, `Decimal`, `time.Time`, `bool`) and translates them into a query by itself;
+    the grid filters in-memory rows. The program has `SetFilter`, `ClearFilter`, `Filters`.
+17. **[U] What we do not carry over from GoGridGo now** (reviewed 2026-12-15, read only): choosing from a list of
+    column values with counters (requires a second query from the source, for unique values; a candidate for 4d),
+    raw LIKE with the characters `%` and `_` (that is database syntax, not an intent), the filter in the page
+    address (the form instance holds the state, ADR 0011) and building SQL (sform does not know the database; the
+    source does that).
 
-## Uzupełnienie 2026-12-15: układ kolumn i ustawienia użytkownika (etap 4b, część druga)
+## Addendum 2026-12-15: column layout and user settings (stage 4b, part two)
 
-18. **[U] Magazyn ustawień to interfejs w `App.Settings`** (zgoda Michała z 2026-12-15): `Load(owner, form)`
-    i `Save(owner, form, data)`; dane są dla programu nieprzezroczyste, puste znaczą „zapomnij”. Biblioteka
-    daje `FileSettings(dir)`: katalog na właściciela (skrót jego klucza) i plik na formularz. Zapis w
-    przeglądarce odrzucony: ustawienia nie szłyby za użytkownikiem, a o stanie decydowałaby strona.
-19. **[U] Układ kolumn.** `resizable`: krawędź nagłówka da się przeciągnąć. `hideable` i `movable`: lista
-    „Kolumny” nad tabelą (pole wyboru i strzałki, działa z klawiatury), a `movable` także przeciągnięcie
-    nagłówka na inny. Ostatniej widocznej kolumny nie da się ukryć. O `visible` nadal decyduje program:
-    kolumny, którą ukrył, użytkownik nie pokaże. Szerokość nadaje skrypt strony, bo strona nie dopuszcza
-    stylów w atrybutach (CSP).
-20. **[U] Co i kiedy jest zapisywane.** Układ (kolejność, ukryte kolumny, szerokości) zapisuje się po każdej
-    zmianie. Stan widoku (porządek i filtr) tylko przy włączonej pinezce, też po każdej zmianie, a nie przy
-    zamknięciu formularza: wynik jest ten sam, a nie ginie, gdy egzemplarz wygaśnie. Zapis odtwarzany jest
-    przez te same sprawdzenia co zdarzenia strony, więc ustawienia z dawnej wersji formularza nie zrobią
-    niczego, na co obecna nie pozwala. Odstępstwa od ADR 0011 pkt 15–16, potwierdzone przez Michała 2026-12-15: domyślne sortowanie
-    należy do stanu widoku (pinezka), nie do układu; „Ustawienia domyślne” są widoczne zawsze, gdy jest
-    pinezka, a nie tylko wtedy, gdy coś zapamiętano; opt-out to atrybut formularza `pin="false"`; rozmiar
-    strony nie jest ustawieniem użytkownika.
+18. **[U] The settings store is an interface in `App.Settings`** (Michał's consent of 2026-12-15): `Load(owner, form)`
+    and `Save(owner, form, data)`; the data is opaque to the program, empty means "forget". The library
+    gives `FileSettings(dir)`: a directory per owner (a hash of their key) and a file per form. Storing in the
+    browser rejected: the settings would not follow the user, and the page would decide about the state.
+19. **[U] Column layout.** `resizable`: the header edge can be dragged. `hideable` and `movable`: a
+    „Kolumny” ("Columns") list above the grid (checkbox and arrows, works from the keyboard), and `movable` also
+    dragging a header onto another. The last visible column cannot be hidden. The program still decides about
+    `visible`: the user will not show a column it hid. The page script sets the width, because the page does not
+    allow styles in attributes (CSP).
+20. **[U] What is saved and when.** The layout (order, hidden columns, widths) is saved after every
+    change. The view state (order and filter) only with the pin switched on, also after every change, and not on
+    closing the form: the result is the same, and it is not lost when the instance expires. The saved data is
+    restored through the same checks as page events, so settings from an old version of the form will not do
+    anything the current one does not allow. Deviations from ADR 0011 points 15–16, confirmed by Michał on
+    2026-12-15: default sorting belongs to the view state (pin), not to the layout; „Ustawienia domyślne” ("Default
+    settings") are visible always when there is a pin, not only when something was remembered; the opt-out is the
+    form attribute `pin="false"`; the page size is not a user setting.
 
-## Uzupełnienie 2026-12-15: edycja w tabeli (etap 4c)
+## Addendum 2026-12-15: editing in the grid (stage 4c)
 
-Kontrakt przedstawiony Michałowi i przyjęty 2026-12-15 („zgoda” na pięć decyzji: tryb domyślny, nazwy zdarzeń,
-usuwanie, stary zapis, zatwierdzanie w trybie `always`).
+The contract presented to Michał and accepted on 2026-12-15 („zgoda” – "agreed" – to five decisions: the default
+mode, event names, deleting, the old notation, committing in `always` mode).
 
-21. **[U] Jeden zapis tabeli.** Kolumna zawsze wskazuje pole wiersza (`field` jest wymagane), a `editable`
-    pozwala je zmieniać. Dawny zapis z nazwaną kontrolką w kolumnie (`<column><edit name="Name"/></column>`)
-    jest usunięty.
-22. **[U] Dwa tryby:** `editing="row"` (domyślny; jeden wiersz naraz zamienia się w pola, wejście przez F2,
-    dwuklik, Enter albo przycisk „Edytuj”) i `editing="always"` (pola przez cały czas; bez `sortable`,
-    `filterable` i `pagesize`).
-23. **[U] Zdarzenia jak w zbiorze danych Delphi:** `onnewrow(row)`, `onchange(row)`, `onpost(row)`,
-    `ondelete(row)`. Zatwierdzenie nie udaje się, gdy wymagana komórka jest pusta albo wiersz ma błąd po
-    `onpost`. [P] `onpost` jest wołane dopiero wtedy, gdy pola wymagane są wypełnione.
-24. **[U] Usuwanie:** bez `ondelete` tabela usuwa wiersz sama; z `ondelete` decyduje program (woła `Remove`
-    albo nie, np. po `Ask`).
-    Nowy, niezatwierdzony wiersz znika bez `ondelete`, bo program jeszcze go nie przyjął.
-    **[U] Cofanie wiersza także przy `editing="always"`** (zgłoszenie Michała z 2026-12-15: z nowego wiersza
-    z pustym polem wymaganym nie było wyjścia). Wiersz nowy albo zmieniony ma „Zatwierdź” i „Anuluj”
-    zamiast „Usuń”; Esc też cofa. [P] Po cofnięciu tabela woła `oncancel` (bez numeru wiersza), żeby program przeliczył np. sumy.
-    [P] Błąd w jednym wierszu nie wstrzymuje usunięcia innego. Na zatwierdzenie może czekać kilka wierszy naraz
-    i przycisk formularza sprawdza wszystkie.
-    **[U] Przejście w edycję niczego nie przesuwa** (Michał, 2026-12-15): kolumny, wiersze i przyciski zostają na
-    miejscu. [P] Przyciski wiersza to ikony z podpowiedzią, w stałym miejscu na dwie: „Edytuj” zamienia się
-    w „Zatwierdź”, a „Usuń” w „Anuluj”; akcje programu zostają przyciskami z tekstem i nie znikają w edycji.
-    **[U] Wartość tak/nie wygląda w komórce jak pole zaznaczenia**, także poza edycją; słowo „tak” albo „nie”
-    zostaje dla czytnika ekranu.
-    **[U] Zapis daty w tekście** (komórki, podsumowania, listy zapisów; Michał, 2026-12-15) ustala program:
-    `App.DateFormat`, układ z pakietu `time`, np. `02.01.2006`. [P] Bez ustawienia decyduje język okna, a dla
-    języków spoza listy zapis ISO. Pole daty w edycji rysuje przeglądarka według ustawień użytkownika i strona
-    nie ma na to wpływu. Formatu nie ma w pliku formularza, bo to zwyczaj całego programu.
-25. **[U] Zatwierdzanie bez przycisku:** wyjście z wiersza i każdy przycisk formularza najpierw zatwierdzają
-    wiersz; gdy ma błąd, przycisk nie działa, a wiersz zostaje wskazany. Tak samo inne zdarzenia tej tabeli
-    (strona, porządek, filtr), poza zmianą układu kolumn.
-26. **[U] `editable` jest domyślnie wyłączone** (rekomendacja Claude'a po pytaniu Michała, potwierdzona 2026-12-15):
-    samo `<grid name="Lines"/>` działa i pokazuje wiersze, a zapomniany atrybut daje tabelę tylko do odczytu,
-    nie tabelę, w której każdy może zmieniać dane. To ta sama reguła opt-in co przy `sortable` i `filterable`.
-    Z `editable="true"` reszta ma wartości domyślne: tryb `row`, edytory z typów pól.
-27. **[U] Edytor kolumny: zapis C** (decyzja Michała z 2026-12-15, po porównaniu trzech zapisów). Wszystko
-    stoi na kolumnie jako atrybuty, bez elementu w środku:
+21. **[U] One grid notation.** A column always points to a row field (`field` is required), and `editable`
+    allows changing it. The former notation with a named control in a column (`<column><edit name="Name"/></column>`)
+    is removed.
+22. **[U] Two modes:** `editing="row"` (default; one row at a time turns into fields, entered through F2,
+    double click, Enter or the „Edytuj” ("Edit") button) and `editing="always"` (fields all the time; without
+    `sortable`, `filterable` and `pagesize`).
+23. **[U] Events as in a Delphi dataset:** `onnewrow(row)`, `onchange(row)`, `onpost(row)`,
+    `ondelete(row)`. Committing fails when a required cell is empty or the row has an error after
+    `onpost`. [P] `onpost` is called only when the required fields are filled.
+24. **[U] Deleting:** without `ondelete` the grid removes the row itself; with `ondelete` the program decides (calls
+    `Remove` or not, e.g. after `Ask`).
+    A new, uncommitted row disappears without `ondelete`, because the program has not accepted it yet.
+    **[U] Undoing a row also with `editing="always"`** (Michał's report of 2026-12-15: there was no way out of a new
+    row with an empty required field). A new or changed row has „Zatwierdź” ("Commit") and „Anuluj” ("Cancel")
+    instead of „Usuń” ("Delete"); Esc undoes too. [P] After undoing the grid calls `oncancel` (without a row
+    number), so that the program can recompute e.g. sums.
+    [P] An error in one row does not stop deleting another. Several rows can wait for committing at once,
+    and a form button checks them all.
+    **[U] Entering editing moves nothing** (Michał, 2026-12-15): columns, rows and buttons stay in
+    place. [P] Row buttons are icons with a tooltip, in a fixed place for two: „Edytuj” ("Edit") turns into
+    „Zatwierdź” ("Commit"), and „Usuń” ("Delete") into „Anuluj” ("Cancel"); program actions stay buttons with text
+    and do not disappear in editing.
+    **[U] A yes/no value looks like a checkbox in the cell**, also outside editing; the word „tak” or „nie”
+    ("yes" or "no") stays for the screen reader.
+    **[U] The date notation in text** (cells, summaries, lists of records; Michał, 2026-12-15) is set by the program:
+    `App.DateFormat`, a layout from the package `time`, e.g. `02.01.2006`. [P] Without the setting the window
+    language decides, and for languages outside the list the ISO notation. The browser draws the date field in
+    editing according to the user's settings, and the page has no influence on it. The format is not in the form
+    file, because it is a custom of the whole program.
+25. **[U] Committing without a button:** leaving a row and every form button first commit the
+    row; when it has an error, the button does not work, and the row stays pointed. The same goes for other events
+    of this grid (page, order, filter), except changing the column layout.
+26. **[U] `editable` is off by default** (Claude's recommendation after Michał's question, confirmed 2026-12-15):
+    plain `<grid name="Lines"/>` works and shows the rows, and a forgotten attribute gives a read-only grid,
+    not a grid in which anyone can change the data. This is the same opt-in rule as for `sortable` and `filterable`.
+    With `editable="true"` the rest has default values: mode `row`, editors from the field types.
+27. **[U] Column editor: notation C** (Michał's decision of 2026-12-15, after comparing three notations). Everything
+    stands on the column as attributes, without an element inside:
 
     ```xml
     <column field="Name" label="Nazwa" required="true"/>
@@ -161,55 +168,56 @@ usuwanie, stary zapis, zatwierdzanie w trybie `always`).
     <column field="Unit" label="J.m." type="choice" source="Units"/>
     ```
 
-    `type` nazywa rodzaj edytora (`edit`, `number`, `date`, `check`, `choice`, `lookup`) i jest potrzebne tylko wtedy,
-    gdy kolumna ma opcje zależne od rodzaju (`decimals`, `min`, `max`, `maxlength`, `format`, `source`…);
-    parser sprawdza je regułami tej kontrolki, a szkielet zna typ pola. Bez `type` edytor wynika z typu pola
-    w programie (tekst, `Decimal`, data, tak/nie; inne typy są tylko pokazywane), a z opcji edytora wolno
-    napisać tylko `required`. Opcja bez wymaganego `type` to błąd pliku z podpowiedzią, którego rodzaju
-    potrzebuje. Lista z pozycjami w pliku ma `<item>` wprost w kolumnie z `type="choice"`.
+    `type` names the kind of editor (`edit`, `number`, `date`, `check`, `choice`, `lookup`) and is needed only
+    when the column has kind-dependent options (`decimals`, `min`, `max`, `maxlength`, `format`, `source`…);
+    the parser checks them with the rules of that control, and the skeleton knows the field type. Without `type` the
+    editor follows from the field type in the program (text, `Decimal`, date, yes/no; other types are only shown),
+    and of the editor options only `required` may be written. An option without the required `type` is a file error
+    with a hint about which kind it needs. A list with items in the file has `<item>` directly in the column with
+    `type="choice"`.
 
-    Odrzucone: A (opcje na kolumnie bez `type`: parser nie wie, czy `min="0"` to liczba, czy błędna data,
-    a szkielet nie zna typu pola) i B (kontrolka bez nazwy w środku kolumny: w pełni sprawdzalne nawet w XSD
-    1.0, ale rozwlekłe i z atrybutami w dwóch miejscach). Znany koszt C: lista atrybutów kolumny zależy od
-    wartości `type`, czego XSD 1.0 nie wyrazi (XSD 1.1 tak, przez `xs:alternative` albo `xs:assert`). Dziś
-    plik sprawdza parser, nie schemat (ADR 0004 pkt 22 zostaje propozycją); przy powrocie do XSD trzeba
-    sprawdzić, czy `goxsdgo` obsługuje te konstrukcje.
-28. **[P] Pozostałe szczegóły wykonania.** (a) Pole ze znacznikiem `sform:"key"` nie jest edytowalne.
-    (b) Wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona by go schowały. (c) Enter i dwuklik
-    otwierają wiersz, gdy tabela ma `onopen`, a w przeciwnym razie zaczynają edycję; F2 zawsze edytuje.
+    Rejected: A (options on the column without `type`: the parser does not know whether `min="0"` is a number or a
+    wrong date, and the skeleton does not know the field type) and B (a control without a name inside the column:
+    fully checkable even in XSD 1.0, but verbose and with attributes in two places). The known cost of C: the list
+    of the column's attributes depends on the value of `type`, which XSD 1.0 cannot express (XSD 1.1 can, through
+    `xs:alternative` or `xs:assert`). Today the parser checks the file, not the schema (ADR 0004 point 22 remains a
+    proposal); when returning to XSD one must check whether `goxsdgo` supports these constructs.
+28. **[P] Remaining implementation details.** (a) A field with the tag `sform:"key"` is not editable.
+    (b) A row in editing is visible also when the filter or the page would hide it. (c) Enter and double click
+    open the row when the grid has `onopen`, and otherwise start editing; F2 always edits.
 
-## Uzupełnienie 2026-12-15: podsumowanie i zaznaczanie wielu wierszy (etap 4d)
+## Addendum 2026-12-15: summary and selecting many rows (stage 4d)
 
-Zakres 4d ustalony z Michałem 2026-12-15: tylko te dwie rzeczy, obie opt-in. Eksport do CSV i wybór z listy
-wartości w filtrze to cechy tabel wynikowych; czekają na próbę na ksefbridge.
+Scope of 4d agreed with Michał on 2026-12-15: only these two things, both opt-in. Export to CSV and choosing from a
+list of values in the filter are features of result grids; they wait for the trial on ksefbridge.
 
-29. **[U] Wiersz podsumowania:** `summary="sum|count|min|max|avg"` na kolumnie. [P] Tabela z wierszami
-    w pamięci liczy podsumowanie sama ze wszystkich wierszy po filtrze (nie tylko z pokazanej strony). Tabela
-    ze źródłem widzi jedną stronę, więc wartości podaje program w `Grid.Totals` (pole → wartość). Suma nie ma
-    podpisu, pozostałe rodzaje mają („Liczba 5”). `min` i `max` działają też dla dat; `sum` i `avg` tylko dla
-    liczb. Średnia ma tyle miejsc, ile `decimals` kolumny, a bez niego dwa.
-30. **[U] Zaznaczanie wielu wierszy:** `multiselect="true"` na tabeli dodaje kolumnę pól wyboru z polem
-    „wszystkie” w nagłówku. [P] Program czyta `Checked() []int` i ustawia `SetChecked(...)`; zmiana zaznaczenia
-    idzie do programu od razu (zdarzenie `select`), żeby przyciski z `enabled="{HasChecked}"` reagowały.
-    Akcje na zaznaczonych to zwykłe przyciski formularza. Zaznaczenie jest niezależne od wiersza wskazanego
-    (`Selected`). „Wszystkie” dotyczy wierszy pokazanej strony; przy tabeli ze źródłem zaznaczenie znika po
-    zmianie strony, bo numery wierszy dotyczą jednej strony.
-31. **[U] Zaznaczanie przeciągnięciem:** `dragselect="true"` (tylko z `multiselect`) pozwala zaznaczyć albo odznaczyć
-    kilka wierszy, przeciągając po nich wciśniętą myszą w dół lub w górę; o tym, czy zaznacza, decyduje pierwszy
-    wiersz, a cofnięcie myszy przywraca wiersze, z których zeszła. Program dostaje jedno zdarzenie po puszczeniu.
-    Dotyk zostawiamy przewijaniu. Wzór zachowania: `PullFocusing` w siatkach DevExpress.
-32. **[U] Enter do następnej komórki:** `nextonenter="true"` przenosi Enterem do kolejnego pola wiersza, a w ostatnim
-    zatwierdza wiersz. [P] Gdy pola są otwarte zawsze, kursor idzie potem do następnego wiersza; wiersz z błędem go
-    nie puszcza. Enter na otwartej liście pola wyboru nadal wybiera z listy.
-33. **[U] „Dodaj” to ikona w nagłówku kolumny przycisków**, nad ikonami wierszy, z podpowiedzią. [P] Kolumna
-    przycisków stoi przy prawej krawędzi, gdy szeroką tabelę trzeba przewijać w bok; w oknie węższym niż 40 rem
-    przewija się z resztą, bo zasłoniłaby dane.
-34. **[P] Komórka poza edycją pokazuje to, co jej edytor** (2026-12-15, karta niezgodności): kolumna `type="choice"`
-    etykietę pozycji, a `type="date"` sam dzień. W tabeli z wierszami w pamięci filtr i porządek takiej kolumny też
-    dotyczą etykiet, także filtr ustawiony przez program. Tabela ze źródłem dostaje w `Query` tekst wpisany przez
-    użytkownika, więc etykiety rozpoznaje program.
-35. **[U] Widać, że kolumny się schowały** (Michał, 2026-12-16): pasek przewijania bywa niewidoczny (macOS) albo daleko na
-    dole. [P] Brzeg, za którym są dalsze kolumny, ma cień na całej wysokości i strzałkę, która przewija, a w podpowiedzi
-    wymienia schowane kolumny; przy przewijaniu strony strzałka zostaje na ekranie. Działa bez atrybutu, tak samo
-    w `<tree>` i `<calendar>` (`scroll.go`). Przewinięcie zostaje po odpowiedzi programu, a „Kolumny” i pasek stron
-    nie przewijają się z tabelą.
+29. **[U] Summary row:** `summary="sum|count|min|max|avg"` on a column. [P] A grid with rows
+    in memory computes the summary by itself from all rows after the filter (not only from the shown page). A grid
+    with a source sees one page, so the program gives the values in `Grid.Totals` (field → value). The sum has no
+    caption, the other kinds have one („Liczba 5” – "Count 5"). `min` and `max` also work for dates; `sum` and
+    `avg` only for numbers. The average has as many places as the column's `decimals`, and without it two.
+30. **[U] Selecting many rows:** `multiselect="true"` on a grid adds a column of checkboxes with an
+    "all" box in the header. [P] The program reads `Checked() []int` and sets `SetChecked(...)`; a change of the
+    selection goes to the program at once (the `select` event), so that buttons with `enabled="{HasChecked}"` react.
+    Actions on the selected rows are ordinary form buttons. The selection is independent of the pointed row
+    (`Selected`). "All" concerns the rows of the shown page; for a grid with a source the selection disappears after
+    changing the page, because row numbers concern one page.
+31. **[U] Selecting by dragging:** `dragselect="true"` (only with `multiselect`) allows selecting or deselecting
+    several rows by dragging over them with the mouse button pressed, down or up; the first row decides whether it
+    selects, and moving the mouse back restores the rows it left. The program gets one event on release.
+    We leave touch to scrolling. Model of the behaviour: `PullFocusing` in DevExpress grids.
+32. **[U] Enter to the next cell:** `nextonenter="true"` moves with Enter to the next field of the row, and in the
+    last one commits the row. [P] When the fields are always open, the cursor then goes to the next row; a row with
+    an error does not let it go. Enter on an open list of a choice field still chooses from the list.
+33. **[U] "Add" is an icon in the header of the button column**, above the row icons, with a tooltip. [P] The button
+    column stands at the right edge when a wide grid has to be scrolled sideways; in a window narrower than 40 rem
+    it scrolls with the rest, because it would cover the data.
+34. **[P] A cell outside editing shows what its editor shows** (2026-12-15, nonconformity report): a column
+    `type="choice"` the label of the item, and `type="date"` the day only. In a grid with rows in memory the filter
+    and the order of such a column also concern the labels, also a filter set by the program. A grid with a source
+    gets in `Query` the text typed by the user, so the program recognises the labels.
+35. **[U] It is visible that columns are hidden** (Michał, 2026-12-16): the scroll bar is sometimes invisible (macOS)
+    or far at the bottom. [P] The edge beyond which there are further columns has a shade over its whole height and
+    an arrow that scrolls, and in its tooltip lists the hidden columns; when the page scrolls the arrow stays on
+    screen. It works without an attribute, the same in `<tree>` and `<calendar>` (`scroll.go`). The scroll position
+    stays after the program's response, and „Kolumny” ("Columns") and the page bar do not scroll with the grid.

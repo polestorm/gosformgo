@@ -8,32 +8,32 @@ import (
 	"time"
 )
 
-// Obecność stron (ADR 0053): program na komputerze użytkownika chce wiedzieć, że zamknięto ostatnie okno aplikacji.
-// Strona z App.LastPageClosed trzyma otwarte żądanie pod presencePath (strumień zdarzeń, który nic nie niesie);
-// program liczy takie żądania według właściciela. Gdy licznik spadnie do zera i przez presenceGrace nikt nie wróci
-// (przeładowanie, przejście do okna modalnego, ponowne połączenie po uśpieniu), program woła LastPageClosed.
+// Presence of pages (ADR 0053): a program on the user's computer wants to know that the last window of the application
+// was closed. A page with App.LastPageClosed keeps an open request under presencePath (an event stream that carries
+// nothing); the program counts such requests by owner. When the counter drops to zero and nobody comes back within
+// presenceGrace (a reload, a move to a modal window, a reconnect after sleep), the program calls LastPageClosed.
 
-// presencePath to adres strumienia obecności, względem korzenia programu.
+// presencePath is the address of the presence stream, relative to the program root.
 const presencePath = "~presence"
 
 const (
 	defaultPresenceGrace = 5 * time.Second
-	presenceKeepAlive    = 30 * time.Second // pusty komentarz, żeby pośrednik nie uznał połączenia za martwe
+	presenceKeepAlive    = 30 * time.Second // an empty comment, so that a proxy does not consider the connection dead
 )
 
-// presence liczy otwarte strony według klucza właściciela.
+// presence counts open pages by owner key.
 type presence struct {
 	mu    sync.Mutex
-	grace time.Duration // 0: defaultPresenceGrace (testy skracają)
+	grace time.Duration // 0: defaultPresenceGrace (tests shorten it)
 	pages map[string]*openPages
 }
 
 type openPages struct {
 	n     int
-	timer *time.Timer // czeka, czy ktoś wróci po zamknięciu ostatniej strony
+	timer *time.Timer // waits whether someone comes back after the last page was closed
 }
 
-// servePresence trzyma strumień, dopóki strona go nie zamknie.
+// servePresence holds the stream until the page closes it.
 func (a *App) servePresence(w http.ResponseWriter, r *http.Request, owner ownerInfo) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
@@ -44,8 +44,8 @@ func (a *App) servePresence(w http.ResponseWriter, r *http.Request, owner ownerI
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-store")
 	rc := http.NewResponseController(w)
-	rc.SetWriteDeadline(time.Time{}) // WriteTimeout serwera nie przerywa strumienia; bez obsługi błąd nic nie znaczy
-	fmt.Fprint(w, "retry: 1000\n\n") // po zerwaniu przeglądarka wraca po sekundzie, w czasie presenceGrace
+	rc.SetWriteDeadline(time.Time{}) // the server's WriteTimeout does not break the stream; without support the error means nothing
+	fmt.Fprint(w, "retry: 1000\n\n") // after a break the browser comes back after a second, within presenceGrace
 	if rc.Flush() != nil {
 		return
 	}

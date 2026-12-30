@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// Element <lifecycle>: obieg zapisu (ADR 0056 pkt 2). Etapy jak w <stages> (pozycje <item> albo source), bieżący
-// stan w Lifecycle.State, a pod nimi przejścia dozwolone teraz, które podaje program (Lifecycle.Moves). Reguł obiegu
-// kontrolka nie zna: kliknięcie przejścia zapisuje jego wartość w Lifecycle.Chosen i woła onmove; to program
-// zmienia stan, pyta o powód (Window.Ask) i dopisuje wpis do <history>.
+// The <lifecycle> element: the workflow of a record (ADR 0056 point 2). Stages as in <stages> (<item> entries or
+// source), the current state in Lifecycle.State, and under them the transitions allowed now, which the program gives
+// (Lifecycle.Moves). The control does not know the workflow rules: a click on a transition writes its value into
+// Lifecycle.Chosen and calls onmove; the program changes the state, asks for a reason (Window.Ask) and adds an
+// entry to <history>.
 
 //go:embed assets/lifecycle.css
 var lifecycleCSS string
@@ -60,7 +61,7 @@ func init() {
 			if items := staticItems(n); len(items) > 1 {
 				l.State = items[1].Value
 			} else {
-				l.State = "2" // druga z przykładowych pozycji źródła
+				l.State = "2" // the second of the sample items of the source
 			}
 			return l
 		},
@@ -69,7 +70,7 @@ func init() {
 	})
 }
 
-// lifecycleEvent: move:<wartość> wybiera przejście, jeśli program je teraz dopuszcza.
+// lifecycleEvent: move:<value> chooses a transition, if the program allows it now.
 func lifecycleEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	l := b.ext.(*Lifecycle)
 	value, ok := strings.CutPrefix(arg, "move:")
@@ -104,7 +105,7 @@ func renderLifecycle(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textLifecycle: etapy jak w <stages>, pod nimi przejścia w nawiasach kwadratowych.
+// textLifecycle: stages as in <stages>, with the transitions in square brackets under them.
 func textLifecycle(t *texter, n *Node, w int, c textCtx) block {
 	l := of[Lifecycle](t.st, n)
 	out := t.stagePath(t.st.items(n), l.State, w)

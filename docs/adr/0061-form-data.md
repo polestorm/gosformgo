@@ -1,100 +1,108 @@
-# 0061. Dane formularza w XML
+# 0061. Form data in XML
 
-Data: 2026-12-22. Stan: zapis przyjęty [U] (Michał, 2026-12-22); krok 1 wdrożony, punkty 9–15 przyjęte [U] (Michał, 2026-12-22); punkty 3, 4, 6 i 7 też przyjęte; pkt 17 przyjęty i wdrożony; `<data>` w `<form>` (pkt 16) wycofany 2026-12-23.
+Date: 2026-12-22. State: notation accepted [U] (Michał, 2026-12-22); step 1 implemented, points 9–15 accepted [U] (Michał, 2026-12-22); points 3, 4, 6 and 7 also accepted; point 17 accepted and implemented; `<data>` in `<form>` (point 16) withdrawn 2026-12-23.
 
-## Kontekst
+## Context
 
-Plik formularza opisuje szablon: kontrolki, układ, nazwy, procedury. Wartości trzyma program w strukturze Go, a na
-`/play/` podstawiają je zaczepy `preview` zapisane w Go w kodzie kontrolek. Michał zauważył, że w przykładach widać
-co innego niż w pliku: dane są gdzie indziej i nie mają żadnego zapisu poza typami Go.
+A form file describes a template: controls, layout, names, procedures. The program keeps the values in a Go struct,
+and on `/play/` they are filled in by the `preview` hooks written in Go in the controls' code. Michał noticed that the
+examples show something different from the file: the data is elsewhere and has no notation apart from Go types.
 
-Rozróżnienie, które z tego wyszło:
+The distinction that came out of this:
 
-1. **dane kontrolek, które mają miejsce w szablonie**: pole `Title`, data `Due`, tabela `Actions`;
-2. **dane dynamiczne bez miejsca w szablonie**: zestaw kafelków `<tiles>`, pozycje `<links>`, które daje program
-   w całości.
+1. **data of controls that have a place in the template**: the field `Title`, the date `Due`, the grid `Actions`;
+2. **dynamic data without a place in the template**: the set of tiles `<tiles>`, the entries of `<links>`, which the
+   program gives in full.
 
-## Do czego potrzebny jest zapis danych
+## What a data notation is needed for
 
-- przykłady, które pokazują programistom, co i jak formularz przechowuje;
-- programy bez bazy danych;
-- tymczasowe przechowanie stanu formularza (szkic, powrót do pracy);
-- wymiana danych, gdyby była potrzebna;
-- ogólnie: zobaczenie w jednym miejscu wszystkiego, czego formularz potrzebuje do narysowania i wypełnienia.
+- examples that show programmers what the form stores and how;
+- programs without a database;
+- temporary storage of form state (a draft, returning to work);
+- data exchange, should it be needed;
+- in general: seeing in one place everything the form needs to be drawn and filled in.
 
-## Decyzja
+## Decision
 
-1. **[U] Zapis to XML**, nie JSON, YAML, TOML ani INI. Powody Michała:
-   - dane zwykle pisze i czyta automat, więc wygoda ręcznego pisania nie jest kluczowa;
-   - XML sprawdzamy już schematami XSD (`xsdcheck`, goxsdgo), a dane w programach o wysokim poziomie zaufania też
-     warto sprawdzać; nie trzeba szukać walidatora JSON;
-   - XML jest opisowy: widać, co jest czym, bez niedomówień i miejsca na własne interpretacje;
-   - szablon i dane mogą kiedyś stać w jednym pliku (np. w przykładach, jako opcja), a wspólny zapis to ułatwia.
-   Dodatkowo: schemat danych da się wygenerować z formularza, więc każda wartość jest sprawdzana w swoim typie
-   (`xs:date`, `xs:decimal`, wartości pozycji wyboru); biblioteka standardowa Go czyta XML (K8).
-2. **[U] Szablon i dane osobno.** Dane to zawsze osobny plik (element `<data>` w pliku formularza wycofany, pkt 16). Wartości nie wpisujemy w atrybuty
-   szablonu (`value`): element stały i wpisywany mają być rozdzielone, jak na dłoni.
-3. **[U] Dane nie powtarzają szablonu** (Michał, 2026-12-22). Dokument danych zna nazwy i wartości; rodzaj kontrolki i typ wartości bierze
-   z formularza, jedynego źródła tego, co jest.
-4. **[U] Zasady wartości** (Michał, 2026-12-22): kwoty i liczby jako tekst dziesiętny z kropką (`1250.00`, ADR 0008); data i czas w ISO
-   8601; wybór jako `value` pozycji, nie podpis; pusta wartość to brak wpisu, nie zero; tabela to wiersze z polami
-   kolumn, drzewo to wiersze z wierszami w środku; wybór zapisu (`<lookup>`) to zapis z polami kolumn.
+1. **[U] The notation is XML**, not JSON, YAML, TOML or INI. Michał's reasons:
+   - data is usually written and read by a machine, so convenience of writing by hand is not key;
+   - we already check XML with XSD schemas (`xsdcheck`, goxsdgo), and data in high-trust programs is also worth
+     checking; there is no need to look for a JSON validator;
+   - XML is descriptive: you can see what is what, with nothing left unsaid and no room for own interpretations;
+   - the template and the data may some day stand in one file (e.g. in examples, as an option), and a shared notation
+     makes that easier.
+   In addition: the data schema can be generated from the form, so every value is checked in its own type
+   (`xs:date`, `xs:decimal`, values of choice items); the Go standard library reads XML (K8).
+2. **[U] Template and data separately.** Data is always a separate file (the `<data>` element in the form file was
+   withdrawn, point 16). We do not write values into template attributes (`value`): the fixed element and the entered
+   one must be separated, plain to see.
+3. **[U] The data does not repeat the template** (Michał, 2026-12-22). The data document knows names and values; it
+   takes the kind of control and the value type from the form, the single source of what exists.
+4. **[U] Value rules** (Michał, 2026-12-22): amounts and numbers as decimal text with a dot (`1250.00`, ADR 0008); date
+   and time in ISO 8601; a choice as the item's `value`, not the caption; an empty value is a missing entry, not zero;
+   a grid is rows with column fields, a tree is rows with rows inside; a record choice (`<lookup>`) is a record with
+   column fields.
 
-5. **[U] Element ogólny `<value name="…">`** (Michał, 2026-12-22), nie element nazwany jak pole (`<Title>`). Zmiana
-   nazwy pola (np. `LastName` na `FamilyName`) zmienia wtedy wartość atrybutu, a nie strukturę dokumentu i jego
-   schematu; nazwy z obcych baz danych, które nie są poprawnymi nazwami elementów XML (spacje, kropki, cyfra na
-   początku), są poprawną wartością atrybutu. Typ każdej wartości sprawdza XSD 1.1 przez przypisanie typu według
-   warunku (`xs:alternative` z testem `@name = '…'`), które obsługuje goxsdgo z goxpath3go.
+5. **[U] A general element `<value name="…">`** (Michał, 2026-12-22), not an element named like the field
+   (`<Title>`). Renaming a field (e.g. `LastName` to `FamilyName`) then changes an attribute value, not the structure
+   of the document and its schema; names from foreign databases that are not valid XML element names (spaces, dots, a
+   leading digit) are a valid attribute value. The type of every value is checked by XSD 1.1 through conditional type
+   assignment (`xs:alternative` with the test `@name = '…'`), which goxsdgo with goxpath3go supports.
 
-6. **[U] Plik danych to `*.sdata.xml`** (Michał, 2026-12-22). **[U] Przestrzeń nazw obejmuje tylko dane**: kontener
-   `<data>` deklaruje ją jako domyślną, więc należą do niej `<value>` i to, co w środku (`<field>`, `<row>`), a nic
-   poza nim. Dokument danych to zawsze osobny plik (pkt 16).
-   **[U]** (Michał, 2026-12-22) Adres przestrzeni: `urn:polestorm:sform:data` (nazwa, nie adres w sieci, niezależna od domeny).
-7. **[U] Pola tabeli, drzewa i wyboru zapisu** (Michał, 2026-12-22) jako `<field name="…">`, z tego samego powodu co `<value name>`:
-   kolumny z obcych baz mają nazwy, które nie są nazwami elementów XML.
+6. **[U] The data file is `*.sdata.xml`** (Michał, 2026-12-22). **[U] The namespace covers only the data**: the
+   container `<data>` declares it as the default, so `<value>` and what is inside it (`<field>`, `<row>`) belong to it,
+   and nothing outside it. The data document is always a separate file (point 16).
+   **[U]** (Michał, 2026-12-22) The namespace address: `urn:polestorm:sform:data` (a name, not a network address,
+   independent of the domain).
+7. **[U] Fields of a grid, a tree and a record choice** (Michał, 2026-12-22) as `<field name="…">`, for the same reason
+   as `<value name>`: columns from foreign databases have names that are not XML element names.
 
-8. **[U] Pierwszy krok: dane przykładów galerii w osobnych plikach `*.sdata.xml`** (Michał, 2026-12-22), a strona
-   `/play/` pokazuje oba pliki: formularz i dane, w dwóch kartach edytora.
+8. **[U] First step: the data of the gallery examples in separate `*.sdata.xml` files** (Michał, 2026-12-22), and the
+   `/play/` page shows both files: the form and the data, in two editor tabs.
 
-## Wdrożenie, krok 1 (2026-12-22, Claude pod nieobecność Michała; punkty 9–15 przyjęte tego samego dnia)
+## Implementation, step 1 (2026-12-22, Claude in Michał's absence; points 9–15 accepted the same day)
 
-Decyzje podjęte przy pisaniu kodu, do przeglądu:
+Decisions taken while writing the code, for review:
 
-9. **[U] Kształt wartości bez opisu w rejestrze** (przyjęty przez Michała 2026-12-22). Wynika z pola kontrolki w Go, jednakowo dla każdej kontrolki
-   (`sform/data_window.go`), więc nowa kontrolka nie potrzebuje niczego, żeby mieć dane:
-   - wybór zapisu (`<lookup>`): pola wybranego zapisu (`<field>`), brak wpisu, gdy nic nie wybrano;
-   - tabela i kalendarz: wiersze (`<row>`) z polami kolumn; drzewo: wiersze z wierszami dzieci w środku, bez pola
-     rodzica (wynika z zagnieżdżenia), a klucz zapisu tylko wtedy, gdy jest polem programu, nie służbowym;
-   - kontrolka z jedną wartością (`Value`, `Values`, `Text`): tekst albo lista `<item>`;
-   - każda inna (`<tiles>`, `<links>`, `<causes>`, `<progress>`, `<matrix>` …): swoje pola jako `<field>`, nazwane
-     małymi literami jak atrybuty (`items`, `state`, `problem`); lista zapisów w polu to `<row>`, lista tekstów
-     `<item>`, mapa (`<checklist>`) pola nazwane kluczami. Przykład: `<value name="Quality"><field name="items">
-     <row>…</row></field></value>`. Dłuższe niż przy tabeli, ale bez niedomówień: nazwa pola mówi, co to jest.
-   Opis w rejestrze (pierwotnie „do ustalenia”) okazał się niepotrzebny do czytania i zapisu; wróci, gdy powstanie
-   schemat danych generowany z formularza (pkt 15).
-10. **[U] Wartości od programu w tym samym dokumencie** (przyjęte przez Michała 2026-12-22): wartości w klamrach i listy `source` to też `<value name>`,
-    bo nazwy formularza są jednym zbiorem (kolizję odrzuca parser, `sform.name-conflict`). Lista to wiersze z polami
-    `value`, `caption`, `disabled`, `hint`; zapisy, które znajduje wybór zapisu, to wiersze pod nazwą jego źródła.
-    Zapisy wyszukiwania noszą nazwę źródła (`source`), a w kolumnie tabeli bez źródła `Tabela.Kolumna`; wybór zapisu
-    bez źródła nie ma ich w danych, bo jego nazwę nosi wybrany zapis. `Window.Data` ich nie zwraca: program podaje
-    je na żądanie, dla wpisanego tekstu, więc nie da się ich wyliczyć.
-    Dzięki temu jeden plik niesie wszystko, czego formularz potrzebuje do narysowania (rozróżnienie z kontekstu:
-    dane kontrolek i dane bez miejsca w szablonie). Działający program podaje te wartości sam, więc
-    `Window.LoadData` je pomija; korzysta z nich podgląd.
-11. **[U] Atrybut `at` na `<data>`** (przyjęty przez Michała 2026-12-22): chwila, na którą wartości są aktualne (ISO 8601). Podgląd liczy od niej terminy
-    (`duedays`) i pokazuje miesiąc kalendarza, więc przykład wygląda tak samo każdego dnia, a nie starzeje się
-    (wcześniej dane podglądu liczyły się od dziś). `Window.Data` wpisuje dzisiejszą chwilę okna;
-    `Window.LoadData` pomija `at`, bo działający program liczy terminy od prawdziwego dnia. Atrybut jest
-    nieobowiązkowy: bez niego podgląd liczy od zegara.
-12. **[U] Wartość pusta** (przyjęta przez Michała 2026-12-22): tekst pusty, fałsz, zero całkowite, pusta lista i nil nie trafiają do zapisu; kwota 0
-    (`Decimal`) jest wartością i trafia. Brak wpisu w `LoadData` zostawia kontrolkę, jak jest; wpis pusty
-    (`<value name="X"/>`) ją opróżnia. W podglądzie z danymi kontrolka bez wpisu jest pusta: przykład pokazuje
-    dokładnie to, co w pliku.
-13. **[U] Plik binarny** (`<file>`, `<files>`, `<viewer>`; przyjęte przez Michała 2026-12-22): treść w base64 po
-    76 znaków w wierszu (RFC 2045), przy czytaniu odstępy się pomija. Tekst z końcami wierszy zapisuje się zwykłymi
-    końcami wierszy, nie `&#xA;`.
-    **[U] Treść pliku na końcu dokumentu** (wariant Michała nr 4 z odsyłaczem, 2026-12-22). W miejscu pliku stoi
-    pusty element z odsyłaczem i rozmiarem, treść jest w `<content id>` po wszystkich `<value>`:
+9. **[U] The shape of a value without a description in the registry** (accepted by Michał 2026-12-22). It follows from
+   the control's field in Go, the same for every control (`sform/data_window.go`), so a new control needs nothing to
+   have data:
+   - record choice (`<lookup>`): the fields of the chosen record (`<field>`), no entry when nothing was chosen;
+   - grid and calendar: rows (`<row>`) with column fields; tree: rows with child rows inside, without a parent field
+     (it follows from the nesting), and the record key only when it is a program field, not an internal one;
+   - a control with a single value (`Value`, `Values`, `Text`): text or a list of `<item>`;
+   - any other (`<tiles>`, `<links>`, `<causes>`, `<progress>`, `<matrix>` …): its fields as `<field>`, named in lower
+     case like attributes (`items`, `state`, `problem`); a list of records in a field is `<row>`, a list of texts
+     `<item>`, a map (`<checklist>`) fields named by the keys. Example: `<value name="Quality"><field name="items">
+     <row>…</row></field></value>`. Longer than for a grid, but with nothing left unsaid: the field name says what it
+     is.
+   A description in the registry (originally "to be decided") turned out to be unnecessary for reading and writing; it
+   will come back when a data schema generated from the form is created (point 15).
+10. **[U] Values from the program in the same document** (accepted by Michał 2026-12-22): values in braces and
+    `source` lists are also `<value name>`, because the form's names are one set (the parser rejects a collision,
+    `sform.name-conflict`). A list is rows with the fields `value`, `caption`, `disabled`, `hint`; the records a
+    record choice finds are rows under the name of its source. Search records carry the name of the source
+    (`source`), and in a grid column without a source `Tabela.Kolumna` (Table.Column); a record choice without a
+    source does not have them in the data, because the chosen record carries its name. `Window.Data` does not return
+    them: the program gives them on request, for the entered text, so they cannot be enumerated.
+    Thanks to this one file carries everything the form needs to be drawn (the distinction from the context: control
+    data and data without a place in the template). A running program gives these values itself, so `Window.LoadData`
+    skips them; the preview uses them.
+11. **[U] Attribute `at` on `<data>`** (accepted by Michał 2026-12-22): the moment at which the values are current (ISO
+    8601). The preview counts due dates (`duedays`) from it and shows the calendar month, so the example looks the same
+    every day and does not age (earlier the preview data counted from today). `Window.Data` writes the window's present
+    moment; `Window.LoadData` skips `at`, because a running program counts due dates from the real day. The attribute
+    is optional: without it the preview counts from the clock.
+12. **[U] Empty value** (accepted by Michał 2026-12-22): empty text, false, integer zero, an empty list and nil do not
+    go into the notation; an amount of 0 (`Decimal`) is a value and goes in. A missing entry in `LoadData` leaves the
+    control as it is; an empty entry (`<value name="X"/>`) empties it. In a preview with data, a control without an
+    entry is empty: the example shows exactly what is in the file.
+13. **[U] Binary file** (`<file>`, `<files>`, `<viewer>`; accepted by Michał 2026-12-22): the content in base64 at 76
+    characters per line (RFC 2045); when reading, whitespace is skipped. Text with line ends is written with ordinary
+    line ends, not `&#xA;`.
+    **[U] File content at the end of the document** (Michał's variant no. 4 with a reference, 2026-12-22). In the
+    place of the file stands an empty element with a reference and a size, the content is in `<content id>` after all
+    `<value>`:
 
     ```xml
     <row><field name="name">sample.pdf</field><field name="data" contentref="c1" size="912"/></row>
@@ -104,53 +112,58 @@ Decyzje podjęte przy pisaniu kodu, do przeglądu:
     </content>
     ```
 
-    Rozważane: tylko początek treści z wielokropkiem (nie da się odtworzyć danych), całość w polu jak wcześniej
-    (pola po pliku giną w base64), osobny plik na treść (trzeba nosić kilka plików). Odsyłacz zostawia część
-    czytaną przez człowieka zwartą, a dane pełne w jednym pliku. Szczegóły:
-    - nazwa `contentref` (wybór Claude'a wśród propozycji Michała: `contentref`, `ref`, `dref`, `contentid`): łączy
-      się z `<content id>` i nie myli z `refs` formularza;
-    - `size` to liczba bajtów treści; przy czytaniu musi się zgadzać (kontrola uciętej treści), a osoba czytająca
-      widzi rozmiar bez rozwijania base64;
-    - ta sama treść jest zapisana raz, a wszystkie miejsca wskazują jeden `<content>`; numery `c1`, `c2`… w kolejności
-      pierwszego użycia, więc zapis jest stały co do bajta (w przykładzie podglądu pliku 9 KB zamiast 15 KB);
-    - przy czytaniu błędem jest: odsyłacz bez treści, treść bez odsyłacza, `id` dwa razy, `contentref` bez `size`
-      albo odwrotnie, tekst w elemencie z odsyłaczem, `<value>` po `<content>`, rozmiar niezgodny z treścią;
-    - schemat danych pilnuje tego samego: `xs:key` na `<content id>`, `xs:keyref` na `contentref`, asercja
-      „oba albo żaden” na `contentref` i `size`;
-    - limit dokumentu (8 MiB) zostaje, więc załączniki mieszczą się do ok. 6 MB łącznie; na większe pliki przyda się
-      później `<content id href="…">` wskazujący plik obok (wariant 3) bez zmiany wartości formularza.
-14. **[U] API** (przyjęte przez Michała 2026-12-22): `ReadData`, `Data.WriteTo` (stały układ: te same wartości dają te same bajty), `Window.Data`,
-    `Window.LoadData`, `Preview.Data`; kody błędów `sform.data`, `sform.data-name`, `sform.data-value`,
-    `sform.data-too-big`; limit 8 MiB i 32 poziomy zagnieżdżenia.
+    Considered: only the start of the content with an ellipsis (the data cannot be reconstructed), the whole in the
+    field as before (fields after the file get lost in base64), a separate file for the content (several files have to
+    be carried around). The reference keeps the part read by a human compact, and the full data in one file. Details:
+    - the name `contentref` (Claude's choice among Michał's proposals: `contentref`, `ref`, `dref`, `contentid`): it
+      connects with `<content id>` and is not confused with the form's `refs`;
+    - `size` is the number of bytes of the content; when reading it must match (a check for truncated content), and a
+      person reading sees the size without expanding the base64;
+    - the same content is written once, and all places point to one `<content>`; the numbers `c1`, `c2`… in order of
+      first use, so the notation is stable to the byte (in the file preview example 9 KB instead of 15 KB);
+    - when reading, the following are errors: a reference without content, content without a reference, `id` twice,
+      `contentref` without `size` or the other way round, text in an element with a reference, `<value>` after
+      `<content>`, a size that does not match the content;
+    - the data schema guards the same: `xs:key` on `<content id>`, `xs:keyref` on `contentref`, the assertion "both or
+      neither" on `contentref` and `size`;
+    - the document limit (8 MiB) stays, so attachments fit up to about 6 MB in total; for larger files a
+      `<content id href="…">` pointing to a file alongside (variant 3) will be useful later, without changing the form
+      values.
+14. **[U] API** (accepted by Michał 2026-12-22): `ReadData`, `Data.WriteTo` (stable layout: the same values give the
+    same bytes), `Window.Data`, `Window.LoadData`, `Preview.Data`; error codes `sform.data`, `sform.data-name`,
+    `sform.data-value`, `sform.data-too-big`; a limit of 8 MiB and 32 levels of nesting.
 
-15. **[U] Schemat danych generowany z formularza** (przyjęty przez Michała 2026-12-22) (`DataSchema`, `sform dataschema`): XSD 1.1 w przestrzeni danych;
-    `<value>` i `<field>` dostają typ według `@name` przez `xs:alternative`, ostatnia alternatywa to `xs:error`
-    (nieznana nazwa), `xs:unique` pilnuje nazw wartości. Typy proste: `text`, `bool` (`true|false`), `integer`,
-    `decimal` (cyfry z kropką), `moment` (data albo data z czasem ISO), `binary` (pusty element z `contentref`
-    i `size`, oba albo żaden; treść w `<content id>` na końcu, `xs:key`/`xs:keyref` pilnują, że odsyłacz trafia
-    w istniejącą treść, a identyfikator się nie powtarza; pkt 13); wybór z pozycjami w pliku
-    zawęża wartość do nich. Typy wynikają z pól Go tak jak zapis (pkt 9), więc schemat i `Window.Data` mówią to
-    samo; nazwy wartości i pól porównują dokładnie schemat i czytanie danych (`Window.LoadData`, `Preview.Data`):
-    inna wielkość liter to błąd `sform.data-name` (Michał, 2026-12-22: „tak, dokładnie”; wcześniej czytanie
-    przyjmowało różnicę wielkości liter i nazwę pola Go). Ogólny,
-    stały schemat samej budowy dokumentu okazał się zbędny: generowany sprawdza więcej, a budowę i tak pilnuje
-    `ReadData`. Sprawdzenie: test `TestDataSchema` w module `xsdcheck` (goxsdgo) na danych całej galerii.
-    Polecenie `sform data` wypisuje dane wymyślone przez podgląd (punkt wyjścia nowego pliku), a `sform check
-    FORMULARZ DANE` sprawdza dane według formularza.
+15. **[U] Data schema generated from the form** (accepted by Michał 2026-12-22) (`DataSchema`, `sform dataschema`):
+    XSD 1.1 in the data namespace; `<value>` and `<field>` get a type by `@name` through `xs:alternative`, the last
+    alternative is `xs:error` (unknown name), `xs:unique` guards the value names. Simple types: `text`, `bool`
+    (`true|false`), `integer`, `decimal` (digits with a dot), `moment` (date or date with time, ISO), `binary` (an empty
+    element with `contentref` and `size`, both or neither; the content in `<content id>` at the end, `xs:key`/
+    `xs:keyref` guard that the reference hits existing content and that the identifier does not repeat; point 13); a
+    choice with items in the file narrows the value to them. The types follow from the Go fields just like the notation
+    (point 9), so the schema and `Window.Data` say the same; the names of values and fields are compared exactly by the
+    schema and by reading data (`Window.LoadData`, `Preview.Data`): a different letter case is the error
+    `sform.data-name` (Michał, 2026-12-22: „tak, dokładnie” – "yes, exactly"; earlier reading accepted a difference in
+    letter case and the Go field name). A general, fixed schema of the document structure alone turned out to be
+    unnecessary: the generated one checks more, and `ReadData` guards the structure anyway. Check: the test
+    `TestDataSchema` in the `xsdcheck` module (goxsdgo) on the data of the whole gallery.
+    The command `sform data` prints the data made up by the preview (the starting point of a new file), and `sform
+    check FORMULARZ DANE` (FORM DATA) checks the data against the form.
 
-## Do ustalenia
+## To be decided
 
-16. `<data>` wewnątrz `<form>` (pkt 2 i 6): przyjęte 2026-12-22 i wdrożone w b90ccc2, **[U] wycofane** (Michał,
-    2026-12-23): „wolę w tym miejscu przewidywalność kontra wygodę; każdy format niesie tylko jeden typ danych”.
-    Dwie drogi do tego samego to kolejne miejsce do decydowania, a zysk wygody jest mały. Patrząc na pliki, widać od
-    razu, czy są wartości: jest `Okno.sdata.xml` albo go nie ma. Plik formularza to tylko definicja, wartości są
-    zawsze w osobnym `*.sdata.xml`; z wycofaniem znika `Form.Data` i błąd `sform.conflict` dla pary „`<data>`
-    w formularzu i plik danych”. Wymaganie DATA-008 usunięte (numeru nie używamy ponownie);
-17. Zaczepy `preview` dla formularzy bez pliku danych (STUDIO, nowe formularze): **[U] wariant C** (Michał,
-    2026-12-22). Wymyślanie zostaje, ale jako generator dokumentu danych: `Preview.SampleData` daje dane przykładowe,
-    a `Preview.Run` bez `Data` najpierw je tworzy i rysuje z nich, więc podgląd ma jedną drogę, zawsze przez dane.
-    To, co widać, jest dokumentem, który można zapisać jako pierwszy `*.sdata.xml` (tak robi `sform data`).
-    Odrzucone: A (bez zmian, wymyślone wartości jako druga, ukryta droga) i B (bez wymyślania: nowy formularz pusty,
-    `sform data` bez szkicu). Zaczepy dalej tworzą też pole właściwego typu. Zapisów wyboru zapisu (`<lookup>`)
-    okno nie zwraca, więc w danych przykładowych ich nie ma, a podgląd bez danych bierze je z zaczepu jak dotąd.
-    Test: `TestPreviewRunsOnSampleData` (DATA-007) na całej galerii.
+16. `<data>` inside `<form>` (points 2 and 6): accepted 2026-12-22 and implemented in b90ccc2, **[U] withdrawn**
+    (Michał, 2026-12-23): „wolę w tym miejscu przewidywalność kontra wygodę; każdy format niesie tylko jeden typ
+    danych” ("here I prefer predictability over convenience; each format carries only one type of data"). Two ways to
+    the same thing are one more place to make decisions, and the gain in convenience is small. Looking at the files,
+    you can see at once whether there are values: there is `Okno.sdata.xml` or there is not. The form file is only a
+    definition, the values are always in a separate `*.sdata.xml`; with the withdrawal, `Form.Data` and the error
+    `sform.conflict` for the pair "`<data>` in the form and a data file" disappear. Requirement DATA-008 removed (we do
+    not reuse the number);
+17. `preview` hooks for forms without a data file (STUDIO, new forms): **[U] variant C** (Michał, 2026-12-22). Making
+    up values stays, but as a generator of a data document: `Preview.SampleData` gives sample data, and `Preview.Run`
+    without `Data` first creates it and draws from it, so the preview has one path, always through data. What you see
+    is a document that can be saved as the first `*.sdata.xml` (that is what `sform data` does). Rejected: A (no
+    change, made-up values as a second, hidden path) and B (no making up: a new form empty, `sform data` without a
+    draft). The hooks also still create a field of the right type. The window does not return the records of a record
+    choice (`<lookup>`), so they are not in the sample data, and a preview without data takes them from the hook as
+    before. Test: `TestPreviewRunsOnSampleData` (DATA-007) on the whole gallery.

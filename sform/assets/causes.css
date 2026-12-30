@@ -1,9 +1,9 @@
-/* 5 × dlaczego: problem w ramce u góry, pytania numerowane pod nim, przyczyna źródłowa oznaczona. */
+/* 5 × why: the problem in a frame at the top, numbered questions under it, the root cause marked. */
 .sf-causes-problem { margin-bottom: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--sf-line); border-left: 4px solid var(--sf-err);
   border-radius: 6px; background: var(--sf-surface); }
 .sf-causes-tag { margin-right: 0.5rem; font-weight: 600; }
 .sf-causes ol { margin: 0; padding: 0; list-style: none; counter-reset: why; display: grid; gap: 0.4rem; }
-/* Wiersz jest siatką, więc numer listy znika; licznik stawia go przed pytaniem. */
+/* The row is a grid, so the list number disappears; a counter puts it before the question. */
 .sf-why-ask::before { counter-increment: why; content: counter(why) ". "; }
 .sf-why { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; }
 .sf-why-ask { color: var(--sf-muted); }

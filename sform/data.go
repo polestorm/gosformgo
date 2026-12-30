@@ -16,11 +16,12 @@ import (
 	"time"
 )
 
-// Dane formularza osobno od szablonu (ADR 0061): plik *.sdata.xml z elementem <data> w przestrzeni nazw
-// DataNamespace. Dokument zna tylko nazwy i wartości; rodzaj kontrolki i typ wartości bierze z formularza.
-// Wartość to tekst, lista <item>, zapis z polami <field> albo lista wierszy <row>; wiersz drzewa trzyma swoje
-// dzieci jako <row> w środku. Treść pliku leży na końcu dokumentu w <content id>, a wartość wskazuje ją
-// atrybutem contentref i podaje rozmiar w size (ADR 0061 pkt 13): część czytana przez człowieka zostaje zwarta.
+// Form data separate from the template (ADR 0061): a *.sdata.xml file with a <data> element in the namespace
+// DataNamespace. The document knows only names and values; the kind of control and the type of value come from the
+// form. A value is text, a list of <item>, a record with <field> fields or a list of <row> rows; a tree row keeps
+// its children as <row> inside. The file content lies at the end of the document in <content id>, and the value
+// points to it with the contentref attribute and gives the size in size (ADR 0061 point 13): the part read by a
+// human stays compact.
 
 // DataNamespace is the namespace of a form data document (*.sdata.xml): its root <data> and everything in it.
 const DataNamespace = "urn:polestorm:sform:data"
@@ -65,7 +66,7 @@ type DataValue struct {
 	Bytes []byte
 	Line  int
 
-	ref  string // contentref przed rozwiązaniem
+	ref  string // contentref before resolving
 	size int64
 }
 
@@ -123,9 +124,9 @@ func (r *dataReader) fail(line int, code, format string, args ...any) {
 	r.errs = append(r.errs, &Error{Code: code, Line: line, Message: fmt.Sprintf(format, args...)})
 }
 
-// dataNode to element dokumentu danych przed rozpoznaniem, czym jest.
+// dataNode is an element of a data document before it is recognised what it is.
 type dataNode struct {
-	name     string // nazwa elementu: data, value, field, row, item
+	name     string // element name: data, value, field, row, item
 	attrs    map[string]string
 	text     strings.Builder
 	children []*dataNode
@@ -232,7 +233,7 @@ func (r *dataReader) read() *Data {
 	return d
 }
 
-// dataContent to treść pliku z <content id> na końcu dokumentu.
+// dataContent is the content of a file from <content id> at the end of the document.
 type dataContent struct {
 	id    string
 	bytes []byte
@@ -263,7 +264,7 @@ func (r *dataReader) content(n *dataNode) {
 	r.order = append(r.order, c)
 }
 
-// resolve wpisuje treść plików do wartości, które ją wskazują.
+// resolve puts the content of files into the values that point to it.
 func (r *dataReader) resolve(vs []DataValue) {
 	for i := range vs {
 		v := &vs[i]
@@ -301,7 +302,7 @@ func (r *dataReader) noText(n *dataNode) {
 	}
 }
 
-// value czyta <value>, <field> albo <row>: tekst albo dzieci jednego rodzaju.
+// value reads <value>, <field> or <row>: text or children of one kind.
 func (r *dataReader) value(n *dataNode, named bool) DataValue {
 	v := DataValue{Line: n.line}
 	if named {
@@ -364,7 +365,7 @@ func (r *dataReader) value(n *dataNode, named bool) DataValue {
 	return v
 }
 
-// field czyta pole wartości złożonej albo wiersza; nazwa powtórzona w tym samym miejscu to błąd.
+// field reads a field of a compound value or of a row; a name repeated in the same place is an error.
 func (r *dataReader) field(n *dataNode, seen map[string]bool) DataValue {
 	f := r.value(n, true)
 	if seen[f.Name] {
@@ -374,7 +375,7 @@ func (r *dataReader) field(n *dataNode, seen map[string]bool) DataValue {
 	return f
 }
 
-// rowOf czyta wiersz: pola i, w drzewie, wiersze dzieci po polach.
+// rowOf reads a row: the fields and, in a tree, the child rows after the fields.
 func (r *dataReader) rowOf(n *dataNode) DataValue {
 	r.attrs(n)
 	r.noText(n)
@@ -413,7 +414,7 @@ func (d *Data) WriteTo(w io.Writer) (int64, error) {
 			dw.value("value", v, 1)
 		}
 		for i, c := range dw.contents {
-			// Po 76 znaków w wierszu, jak w poczcie (RFC 2045); przy czytaniu odstępy się pomija.
+			// 76 characters per line, as in mail (RFC 2045); spaces are skipped when reading.
 			fmt.Fprintf(&b, "  <content id=\"c%d\">\n", i+1)
 			s := base64.StdEncoding.EncodeToString(c)
 			for len(s) > 76 {
@@ -428,8 +429,8 @@ func (d *Data) WriteTo(w io.Writer) (int64, error) {
 	return int64(n), err
 }
 
-// escapeData zapisuje tekst w XML; koniec wiersza zostaje zwykłym końcem wiersza, żeby dłuższy tekst dało się
-// czytać w pliku. Nieprawidłowe znaki XML zastępuje U+FFFD, jak encoding/xml.
+// escapeData writes text in XML; a line end stays a plain line end, so that a longer text can be read in the file.
+// Invalid XML characters are replaced with U+FFFD, like encoding/xml.
 func escapeData(s string) string {
 	var b bytes.Buffer
 	for _, line := range strings.SplitAfter(s, "\n") {
@@ -442,15 +443,15 @@ func escapeData(s string) string {
 	return b.String()
 }
 
-// dataWriter zapisuje wartości i zbiera treść plików na koniec dokumentu: numery c1, c2… w kolejności
-// pierwszego użycia, ta sama treść raz.
+// dataWriter writes the values and collects the file contents at the end of the document: numbers c1, c2… in the
+// order of first use, the same content once.
 type dataWriter struct {
 	b        *strings.Builder
 	ids      map[string]string
 	contents [][]byte
 }
 
-// ref to atrybuty odsyłacza do treści pliku.
+// ref is the attributes of a reference to a file content.
 func (w *dataWriter) ref(content []byte) string {
 	id, ok := w.ids[string(content)]
 	if !ok {
@@ -478,7 +479,7 @@ func (w *dataWriter) value(tag string, v DataValue, depth int) {
 		}
 		b.WriteString(indent + "</" + tag + ">\n")
 	case len(v.Fields) > 0 || len(v.Rows) > 0:
-		// Wiersz z samymi polami prostymi mieści się w jednym wierszu pliku.
+		// A row with simple fields only fits in one line of the file.
 		flat := tag == "row" && len(v.Rows) == 0
 		for _, f := range v.Fields {
 			flat = flat && len(f.Fields) == 0 && len(f.Rows) == 0 && len(f.Items) == 0 && !strings.Contains(f.Text, "\n")
@@ -510,13 +511,14 @@ func (w *dataWriter) value(tag string, v DataValue, depth int) {
 	}
 }
 
-// Zamiana wartości Go na zapis i z powrotem. Pola zapisu pasują po nazwie albo po znaczniku sform (date,
-// until); pola służbowe z podkreśleniem na końcu (klucz wiersza, rodzic) nie trafiają do zapisu.
+// Converting Go values to the written form and back. Record fields match by name or by the sform tag (date,
+// until); service fields with an underscore at the end (row key, parent) do not go into the written form.
 
 var byteSliceType = reflect.TypeFor[[]byte]()
 
-// dataName to nazwa pola struktury w zapisie: pole biblioteki pisze się małymi literami jak atrybut, pole
-// zapisu programu albo pliku tak, jak się nazywa; pole służbowe nazwą swojego znacznika albo wcale.
+// dataName is the name of a struct field in the written form: a library field is written in lower case like an
+// attribute, a field of a program or file record as it is named; a service field by the name of its tag or not at
+// all.
 func dataName(t reflect.Type, f reflect.StructField) (string, bool) {
 	if !f.IsExported() || f.Anonymous || f.Type.Kind() == reflect.Func || f.Type.Kind() == reflect.Chan {
 		return "", false
@@ -534,7 +536,7 @@ func dataName(t reflect.Type, f reflect.StructField) (string, bool) {
 	return f.Name, true
 }
 
-// encodeData zapisuje wartość Go; false, gdy jest pusta.
+// encodeData writes a Go value; false when it is empty.
 func encodeData(v reflect.Value) (DataValue, bool) {
 	switch {
 	case v.Kind() == reflect.Pointer:
@@ -604,7 +606,7 @@ func encodeData(v reflect.Value) (DataValue, bool) {
 	return DataValue{}, false
 }
 
-// dataText zapisuje wartość prostą: tekst, tak/nie, liczbę, Decimal, datę.
+// dataText writes a simple value: text, yes/no, a number, Decimal, a date.
 func dataText(v reflect.Value) (string, bool) {
 	switch {
 	case v.Type() == decimalType:
@@ -628,7 +630,7 @@ func dataText(v reflect.Value) (string, bool) {
 		if v.Bool() {
 			return "true", true
 		}
-		return "", true // fałsz to wartość pusta
+		return "", true // false is an empty value
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		if v.Int() == 0 {
 			return "", true
@@ -638,7 +640,7 @@ func dataText(v reflect.Value) (string, bool) {
 	return "", false
 }
 
-// plainDecimal: liczba zapisana cyframi z kropką, bez odstępów i przecinków (ADR 0061 pkt 4).
+// plainDecimal: a number written in digits with a point, without spaces and commas (ADR 0061 point 4).
 func plainDecimal(s string) bool {
 	s = strings.TrimPrefix(s, "-")
 	whole, frac, dot := strings.Cut(s, ".")
@@ -648,7 +650,7 @@ func plainDecimal(s string) bool {
 	return digits(whole) && (!dot || digits(frac))
 }
 
-// decodeData wpisuje zapis do wartości Go.
+// decodeData puts the written form into a Go value.
 func decodeData(dv *DataValue, v reflect.Value, what string) error {
 	bad := func(format string, args ...any) error {
 		return &Error{Code: CodeDataValue, Line: dv.Line, Message: what + ": " + fmt.Sprintf(format, args...)}
@@ -772,7 +774,7 @@ func decodeData(dv *DataValue, v reflect.Value, what string) error {
 	return nil
 }
 
-// decodeFields wpisuje pola zapisu do struktury; pole, którego struktura nie ma, jest błędem.
+// decodeFields puts the fields of a record into a struct; a field the struct does not have is an error.
 func decodeFields(dv *DataValue, v reflect.Value, what string) error {
 	t := v.Type()
 	for i := range dv.Fields {
@@ -788,8 +790,8 @@ func decodeFields(dv *DataValue, v reflect.Value, what string) error {
 	return nil
 }
 
-// fieldIndex szuka pola po nazwie w zapisie, dokładnie tak, jak je zapisuje Window.Data i opisuje schemat danych
-// (ADR 0061 pkt 15, Michał 2026-12-22); inna wielkość liter albo nazwa pola Go to błąd.
+// fieldIndex looks up a field by name in the written form, exactly as Window.Data writes it and the data schema
+// describes it (ADR 0061 point 15, Michał 2026-12-22); a different case or the name of a Go field is an error.
 func fieldIndex(t reflect.Type, name string) int {
 	for i := range t.NumField() {
 		if got, ok := dataName(t, t.Field(i)); ok && got == name {

@@ -5,11 +5,11 @@ import (
 	"strings"
 )
 
-// Puste komórki liczby i daty (ADR 0050): pole wiersza może być wskaźnikiem na liczbę albo datę, a nil znaczy
-// „pusto”. Zwykła liczba nie ma takiego stanu (pusta komórka to 0), więc program, dla którego pusta liczba nie jest
-// zerem, bierze *sform.Decimal, *int64, *time.Time itd. Siatka programu bez struktury Go buduje wiersz z takich pól.
+// Empty number and date cells (ADR 0050): a row field may be a pointer to a number or a date, and nil means "empty". A
+// plain number has no such state (an empty cell is 0), so a program for which an empty number is not zero takes
+// *sform.Decimal, *int64, *time.Time etc. The grid of a program without a Go struct builds the row from such fields.
 
-// emptiable mówi, czy wskaźnik na ten typ może stać w wierszu jako komórka, która bywa pusta.
+// emptiable tells whether a pointer to this type can stand in a row as a cell that can be empty.
 func emptiable(t reflect.Type) bool {
 	if t == decimalType || t == timeType {
 		return true
@@ -22,7 +22,7 @@ func emptiable(t reflect.Type) bool {
 	return false
 }
 
-// valueType to typ wartości komórki: wskaźnik na liczbę albo datę zamienia na sam typ.
+// valueType is the type of the cell value: it turns a pointer to a number or a date into the type itself.
 func valueType(t reflect.Type) reflect.Type {
 	if t.Kind() == reflect.Pointer && emptiable(t.Elem()) {
 		return t.Elem()
@@ -30,7 +30,7 @@ func valueType(t reflect.Type) reflect.Type {
 	return t
 }
 
-// filled daje wartość komórki bez wskaźnika; ok == false, gdy komórka jest pusta (nil).
+// filled gives the cell value without the pointer; ok == false when the cell is empty (nil).
 func filled(v reflect.Value) (reflect.Value, bool) {
 	if v.Kind() == reflect.Pointer && emptiable(v.Type().Elem()) {
 		if v.IsNil() {
@@ -41,7 +41,7 @@ func filled(v reflect.Value) (reflect.Value, bool) {
 	return v, true
 }
 
-// showCell to tekst komórki z edytorem: pusta komórka nie ma tekstu.
+// showCell is the text of a cell with an editor: an empty cell has no text.
 func showCell(codec *cellCodec, f reflect.Value, cell *Node, loc locale) string {
 	v, ok := filled(f)
 	if !ok {
@@ -50,7 +50,7 @@ func showCell(codec *cellCodec, f reflect.Value, cell *Node, loc locale) string 
 	return codec.show(v, cell, loc)
 }
 
-// readCell wpisuje do komórki to, co wpisał użytkownik: w komórce, która bywa pusta, pusty tekst to nil.
+// readCell writes into the cell what the user typed: in a cell that can be empty, empty text is nil.
 func readCell(codec *cellCodec, f reflect.Value, raw string, cell *Node, loc locale) bool {
 	if f.Kind() == reflect.Pointer && emptiable(f.Type().Elem()) {
 		if strings.TrimSpace(raw) == "" {

@@ -1,6 +1,7 @@
 <form name="ImportWizard" caption="Import bazy">
-  <!-- Kreator jest jedyną treścią okna. Licznik, ścieżkę etapów, tytuł i opis kroku, stopkę z nazwą programu,
-       odnośnikiem i przyciskami rysuje biblioteka; Dalej sprawdza pola bieżącego kroku. -->
+  <!-- The wizard is the only content of the window. The library draws the counter, the stage path, the step title and
+       description, and the footer with the program name, link and buttons; Dalej ("Next") checks the fields of the
+       current step. -->
   <wizard name="Import" onstep="StepChanging" onfinish="ImportFinish" linkcaption="Pomoc do importu" link="https://example.com/help/import">
     <page name="Source" caption="Źródło" hint="Wskaż, skąd wziąć opis bazy." icon="data">
       <choice name="From" caption="Opis bazy" as="radio" value="script">

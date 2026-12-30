@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Element <history>: co, kiedy i kto zrobił z zapisem (ADR 0030).
+// The <history> element: what was done to a record, when and by whom (ADR 0030).
 
 //go:embed assets/history.css
 var historyCSS string
@@ -38,7 +38,7 @@ func (h *History) Add(e Entry) {
 	h.Entries = append(h.Entries, e)
 }
 
-// historyRecent to liczba wpisów widocznych od razu; starsze są zwinięte.
+// historyRecent is the number of entries visible at once; older ones are collapsed.
 const historyRecent = 20
 
 func init() {
@@ -83,7 +83,7 @@ func renderHistory(r *renderer, n *Node, _ ctx) {
 	r.end("div")
 }
 
-// entries rysuje wpisy dzień po dniu.
+// entries draws the entries day by day.
 func (r *renderer) entries(list []Entry) {
 	loc := r.st.loc()
 	day := ""
@@ -155,7 +155,7 @@ func (r *renderer) change(c Change) {
 	r.end("li")
 }
 
-// textHistory: wpisy od najnowszego, pogrupowane w dni; starsze zwinięte jak na stronie.
+// textHistory: entries from the newest, grouped in days; older ones collapsed as on the page.
 func textHistory(t *texter, n *Node, w int, c textCtx) block {
 	entries := slices.Clone(of[History](t.st, n).Entries)
 	slices.Reverse(entries)

@@ -8,8 +8,8 @@ import (
 )
 
 // REQ: CTL-053
-// TestEmptyCells: wskaźnik na liczbę albo datę w wierszu siatki to komórka, która bywa pusta: nil nie ma tekstu,
-// przy rosnącym porządku stoi na końcu, nie liczy się do sumy, a wyczyszczona komórka liczby daje nil, nie 0.
+// TestEmptyCells: a pointer to a number or a date in a grid row is a cell that can be empty: nil has no text,
+// in ascending order it stands at the end, it does not count towards the sum, and a cleared number cell gives nil, not 0.
 func TestEmptyCells(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T" sortable="true" editable="true">
   <column field="Name" caption="Nazwa"/>
@@ -60,8 +60,8 @@ func fieldTypeOf[R any](name string) reflect.Type {
 }
 
 // REQ: CTL-053
-// TestProgramEmptyCells: program bez struktury Go dostaje i podaje nil dla pustej liczby (ADR 0050); pusta komórka
-// wymaganej kolumny nie przechodzi zapisu, a wartość wpisana przez program zdejmuje ten komunikat od razu.
+// TestProgramEmptyCells: a program without a Go struct gets and gives nil for an empty number (ADR 0050); an empty cell
+// of a required column does not pass posting, and a value written by the program removes that message at once.
 func TestProgramEmptyCells(t *testing.T) {
 	s := &shop{records: map[string]map[string]any{"FV/1": {"Name": "Cegła", "Qty": int64(1), "Price": nil, "Value": nil}}}
 	var posted []Args
@@ -84,7 +84,7 @@ func TestProgramEmptyCells(t *testing.T) {
 	if len(posted) != 0 || !strings.Contains(gridHTML(c.page(), "Items"), "Wypełnij to pole") {
 		t.Errorf("an empty required number should not be posted: %v", posted)
 	}
-	// Cenę wpisuje program: komunikat biblioteki, który przestał być prawdą, znika od razu.
+	// The program writes the price: a library message that stopped being true disappears at once.
 	c.send("change", "Search", map[string]any{"Search": "89"})
 	if page := gridHTML(c.page(), "Items"); strings.Contains(page, "Wypełnij to pole") || !strings.Contains(page, "89") {
 		t.Errorf("a price set by the program should take the message away:\n%s", page)

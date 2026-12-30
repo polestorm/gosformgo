@@ -38,7 +38,8 @@ func TestFiles(t *testing.T) {
 	c := &liveClient{t: t, srv: srv}
 	c.token = tokenRe.FindStringSubmatch(c.get("/"))[1]
 
-	// Kilka plików naraz: zły nie przeszkadza pozostałym, a powód odmowy zostaje do następnego wyboru.
+	// Several files at once: a bad one does not hinder the others, and the reason for the refusal stays until the next
+	// choice.
 	c.tell("Scans", "pick:")
 	c.upload("Scans", "zły.exe", []byte("x"))
 	c.upload("Scans", "umowa <1>.pdf", []byte("%PDF-1"))
@@ -75,7 +76,7 @@ func TestFiles(t *testing.T) {
 		!strings.HasPrefix(h.Get("Content-Disposition"), "inline") || h.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("open a pdf: %d %v %q", code, h, body)
 	}
-	// Plik, w którym przeglądarka mogłaby coś wykonać, jest tylko pobierany.
+	// A file in which the browser could execute something is only downloaded.
 	target.Other.Items = []Attachment{{Name: "strona.html", Data: []byte("<script>")},
 		{Name: "a.txt", Size: 2048, Load: func() ([]byte, error) { return []byte("treść"), nil }},
 		{Name: "b.txt", Load: func() ([]byte, error) { return nil, errors.New("brak sieci") }}}
@@ -91,7 +92,7 @@ func TestFiles(t *testing.T) {
 	if code, _, _ := open("name=Other&i=2"); code != 500 {
 		t.Errorf("a failed Load: %d", code)
 	}
-	// SVG jest pokazywany, ale otwarty wprost nie wykona skryptu ani nie sięgnie na zewnątrz (CTL-078).
+	// SVG is shown, but opened directly it will not run a script or reach outside (CTL-078).
 	target.Other.Items = append(target.Other.Items, Attachment{Name: "schemat.svg", Data: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)})
 	c.get("/")
 	if _, h, _ := open("name=Other&i=3"); h.Get("Content-Type") != "image/svg+xml" || !strings.HasPrefix(h.Get("Content-Disposition"), "inline") ||
@@ -107,7 +108,7 @@ func TestFiles(t *testing.T) {
 		}
 	}
 
-	// Usuwanie: nazwa musi zgadzać się z numerem.
+	// Deletion: the name must match the number.
 	c.tell("Scans", "remove:0:skan.png")
 	c.tell("Scans", "remove:7:skan.png")
 	if len(target.Scans.Items) != 2 {
@@ -117,7 +118,7 @@ func TestFiles(t *testing.T) {
 	if len(target.Scans.Items) != 1 || target.Scans.Items[0].Name != "skan.png" || target.changes != 3 {
 		t.Errorf("after removing: %+v, changes %d", target.Scans.Items, target.changes)
 	}
-	// Tylko do odczytu: otwierać wolno, dokładać i usuwać nie.
+	// Read-only: opening is allowed, adding and deleting are not.
 	target.locked = true
 	if page = c.get("/"); strings.Contains(page, `data-sf-unfile="Scans"`) || strings.Contains(page, `data-sf-files="Scans"`) {
 		t.Error("a read-only list offers changes")
@@ -127,7 +128,7 @@ func TestFiles(t *testing.T) {
 	if code, _, _ := open("name=Scans&i=0"); code != 200 || len(target.Scans.Items) != 1 {
 		t.Errorf("read-only: open %d, items %d", code, len(target.Scans.Items))
 	}
-	// Plików z ukrytej grupy strona nie dostanie.
+	// The page will not get files from a hidden group.
 	target.gone = true
 	c.get("/")
 	if code, _, _ := open("name=Scans&i=0"); code != 404 {

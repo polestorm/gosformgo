@@ -7,34 +7,36 @@ import (
 	"strings"
 )
 
-// Pytanie przed czynnością (ADR 0040): confirm="…" na tym, co się klika (przycisk, pozycja menu, przycisk paska),
-// confirmdelete="…" na liście plików i tabeli, przed usunięciem. Pyta biblioteka, oknem Ask, zanim zawoła
-// cokolwiek z programu, więc program (w Go czy w języku skryptowym) nie potrzebuje do tego kodu.
+// Confirmation question (ADR 0040): confirm="…" on what is clicked (button, menu item, toolbar button),
+// confirmdelete="…" on the file list and the grid, before deleting. The library asks, with the Ask window, before
+// it calls anything of the program, so the program (in Go or in a scripting language) needs no code for it.
 //
-// confirmskip="true" (ADR 0040 pkt 6–9) dokłada do okna pole „Nie pokazuj więcej tego komunikatu”: zaznaczone
-// razem z „Tak” zapamiętuje zgodę właściciela w ustawieniach aplikacji (App.Settings, klucz appSettings), a czynność
-// askagain albo Window.AskAgain przywraca wszystkie pytania.
+// confirmskip="true" (ADR 0040 points 6–9) adds to the window the field „Nie pokazuj więcej tego komunikatu”
+// ("Do not show this message again"): checked together with „Tak” ("Yes") it remembers the owner's consent in the
+// application settings (App.Settings, key appSettings), and the askagain action or Window.AskAgain restores all
+// the questions.
 
-// Odpowiedzi (ADR 0040 pkt 12–14): confirmanswers wybiera parę z języka programu (yesno domyślnie, okcancel),
-// a confirmyes i confirmno podają własny tekst zgody albo odmowy, każdy osobno. Domyślna zostaje odmowa.
+// Answers (ADR 0040 points 12–14): confirmanswers chooses a pair from the program's language (yesno by default,
+// okcancel), and confirmyes and confirmno give an own text of the consent or the refusal, each separately. The
+// default stays the refusal.
 
-// confirmOptions to atrybuty, które mają sens tylko przy pytaniu.
+// confirmOptions are the attributes that make sense only with a question.
 var confirmOptions = map[string]attrSpec{
 	"confirmskip": boolLit, "confirmanswers": enum("yesno", "okcancel"), "confirmyes": textRef, "confirmno": textRef,
 }
 
-// confirmAttrs to atrybuty pytania przed kliknięciem; confirmDeleteAttrs przed usunięciem.
+// confirmAttrs are the attributes of the question before a click; confirmDeleteAttrs before deletion.
 var (
 	confirmAttrs       = attrs(map[string]attrSpec{"confirm": textRef}, confirmOptions)
 	confirmDeleteAttrs = attrs(map[string]attrSpec{"confirmdelete": textRef}, confirmOptions)
 )
 
-// askAgainAction to czynność standardowa, którą wykonuje sama biblioteka: przywraca pytania pominięte przez
-// właściciela. Program nie dostaje jej w Action.
+// askAgainAction is the standard action that the library performs itself: it restores the questions skipped by
+// the owner. The program does not get it in Action.
 const askAgainAction = "askagain"
 
-// checkConfirm: opcje pytania mają sens tylko przy pytaniu, a zgoda i odmowa muszą się różnić, bo odpowiedź
-// to tekst wybranego przycisku.
+// checkConfirm: the question options make sense only with a question, and consent and refusal must differ, because
+// the answer is the text of the chosen button.
 func (p *parser) checkConfirm(n *Node) {
 	_, ask := n.attrs["confirm"]
 	_, del := n.attrs["confirmdelete"]
@@ -97,25 +99,25 @@ const (
 	ReplyCancel              // Cancel of "yesnocancel": neither yes nor no
 )
 
-// questionKinds to rodzaje okna pytania i znaczenie (tone) notatki z tekstem, od którego motyw bierze kolor
-// i rysunek.
+// questionKinds are the kinds of question window and the meaning (tone) of the note with the text, from which the
+// theme takes the colour and the picture.
 var questionKinds = map[string]string{"info": "info", "warning": "warning", "error": "danger", "question": "neutral", "delete": "warning"}
 
-// withDefaults: rodzaj "delete" uzupełnia to, czego program nie podał: pytanie, a przy zestawie "yesno" (także przy
-// Reason) napisy zgody i odmowy (ADR 0040 pkt 25). Inne rodzaje zostają bez zmian.
+// withDefaults: the kind "delete" fills in what the program did not give: the question, and with the set "yesno"
+// (also with Reason) the texts of consent and refusal (ADR 0040 point 25). Other kinds stay unchanged.
 func (q Question) withDefaults(loc locale) Question {
 	if q.Kind != "delete" {
 		return q
 	}
 	q.Text = cmp.Or(q.Text, loc.msg("delete-question"))
-	if q.Answers == "" || q.Answers == "yesno" { // wybrany zestaw, np. "okcancel", zostaje przy swoich napisach
+	if q.Answers == "" || q.Answers == "yesno" { // a chosen set, e.g. "okcancel", stays with its own texts
 		q.Yes = cmp.Or(q.Yes, loc.msg("delete-yes"))
 		q.No = cmp.Or(q.No, loc.msg("delete-no"))
 	}
 	return q
 }
 
-// consentIcon: ikona przycisku zgody; przy usuwaniu kosz, inaczej znaczek zatwierdzenia.
+// consentIcon: the icon of the consent button; a bin for deletion, otherwise the confirm mark.
 func (q Question) consentIcon() string {
 	if q.Kind == "delete" {
 		return "delete"
@@ -123,8 +125,8 @@ func (q Question) consentIcon() string {
 	return "confirm"
 }
 
-// questionTone: znaczenie notatki okna pytania. Rodzaj pusty albo nieznany nie zostawia okna bez rysunku (ADR 0040
-// pkt 21): komunikat z jednym przyciskiem to informacja, każde inne okno to pytanie.
+// questionTone: the meaning of the question window's note. An empty or unknown kind does not leave the window
+// without a picture (ADR 0040 point 21): a message with one button is information, every other window a question.
 func questionTone(kind string, answers int) string {
 	if t, ok := questionKinds[kind]; ok {
 		return t
@@ -135,21 +137,23 @@ func questionTone(kind string, answers int) string {
 	return "neutral"
 }
 
-// ask zadaje pytanie oknem Ask; skip to klucz zgody na stałe, pusty bez pola „Nie pokazuj więcej”. Bez App
-// (podgląd, samo Bind) okna nie ma i odpowiedź to zgoda.
+// ask asks a question with the Ask window; skip is the key of permanent consent, empty without the field
+// „Nie pokazuj więcej” ("Do not show again"). Without App (preview, Bind alone) there is no window and the answer
+// is consent.
 func (rt *Runtime) ask(q Question, skip string) bool { return rt.askThen(q, skip, nil) }
 
-// askThen pyta jak ask; then, gdy nie jest nil, biegnie przy zgodzie jeszcze w zdarzeniu odpowiedzi, na stronie okna
-// pytania (page), zanim procedura, która pyta, ruszy dalej. Wtedy askThen zwraca false: zgodę już obsłużono.
-// Zgoda pytania zadanego wcześniej na stałe nie otwiera okna i zwraca true.
+// askThen asks like ask; then, when not nil, runs on consent still in the answer event, on the page of the question
+// window (page), before the procedure that asks continues. Then askThen returns false: the consent was already
+// handled. Consent to a question given earlier for good opens no window and returns true.
 func (rt *Runtime) askThen(q Question, skip string, then func(page *Runtime)) bool {
 	a, shown := rt.choose(q, skip, then)
 	return a == ReplyYes && !(shown && then != nil)
 }
 
-// choose pokazuje okno pytania i oddaje odpowiedź; shown mówi, czy okno było (bez App i przy zgodzie na stałe
-// go nie ma, a odpowiedź to zgoda). Przyciski stoją od zgody do bezpiecznej odpowiedzi, która jest ostatnia
-// i domyślna (A1); porzucone okno to ta sama bezpieczna odpowiedź, a przy samym „OK” zgoda.
+// choose shows the question window and returns the answer; shown says whether there was a window (without App and
+// with permanent consent there is none, and the answer is consent). The buttons stand from the consent to the safe
+// answer, which is the last one and the default (A1); an abandoned window is the same safe answer, and with a lone
+// "OK" consent.
 func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a Reply, shown bool) {
 	loc := rt.locale()
 	q = q.withDefaults(loc)
@@ -165,7 +169,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 		yes, no = "OK", cancel
 	}
 	yes, no, cancel = cmp.Or(q.Yes, yes), cmp.Or(q.No, no), cmp.Or(q.Cancel, cancel)
-	var answers, icons []string // od bezpiecznej (A1, domyślna) do zgody; ikony według roli (ADR 0040 pkt 22)
+	var answers, icons []string // from the safe one (A1, the default) to the consent; icons by role (ADR 0040 point 22)
 	safe := ReplyNo
 	consent := q.consentIcon()
 	switch q.Answers {
@@ -178,7 +182,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 	}
 	seen := map[string]bool{}
 	for _, t := range answers {
-		if seen[t] { // odpowiedź to tekst przycisku: dwóch jednakowych nie da się rozróżnić
+		if seen[t] { // the answer is the button's text: two identical ones cannot be told apart
 			return safe, false
 		}
 		seen[t] = true
@@ -190,7 +194,7 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 			return
 		}
 		if skip != "" && f.Skip.Value {
-			rt.app.skip(owner, skip) // od razu: yes może zakończyć program
+			rt.app.skip(owner, skip) // at once: yes may end the program
 		}
 		if then != nil {
 			then(page)
@@ -211,14 +215,15 @@ func (rt *Runtime) choose(q Question, skip string, then func(page *Runtime)) (a 
 	return safe, true
 }
 
-// confirmed mówi, czy czynność może iść dalej: bez atrybutu tak; z nim decyduje użytkownik w oknie z odpowiedziami
-// „Tak” i „Nie” albo wybranymi (domyślnie odmowa, żeby Enter nie potwierdzał odruchowo). Bez App (podgląd, samo
-// Bind) okna nie ma i czynność idzie bez pytania. Pytanie, na które właściciel zgodził się na stałe, nie pada.
+// confirmed says whether the action may go on: without the attribute yes; with it the user decides in a window with the
+// answers „Tak” ("Yes") and „Nie” ("No") or chosen ones (refusal by default, so that Enter does not confirm by reflex).
+// Without App (preview, Bind alone) there is no window and the action goes without a question. A question the owner
+// agreed to for good is not asked.
 func (rt *Runtime) confirmed(n *Node, key string) bool { return rt.confirmedAbout(n, key, "") }
 
-// confirmedAbout pyta jak confirmed i pokazuje pod pytaniem, czego ono dotyczy (subject, np. nazwę usuwanego
-// pliku), bo tekst pytania z pliku tego nie wie: pada, zanim program cokolwiek dostanie (ADR 0040 pkt 20).
-// Klucz zgody na stałe od subject nie zależy.
+// confirmedAbout asks like confirmed and shows under the question what it is about (subject, e.g. the name of the
+// file being deleted), because the question text from the file does not know it: it is asked before the program
+// gets anything (ADR 0040 point 20). The key of permanent consent does not depend on subject.
 func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 	if _, ok := n.attrs[key]; !ok {
 		return true
@@ -228,11 +233,12 @@ func (rt *Runtime) confirmedAbout(n *Node, key, subject string) bool {
 	return rt.ask(q, skip)
 }
 
-// question czyta pytanie z atrybutów elementu; skip to klucz zgody na stałe albo "" bez confirmskip.
+// question reads the question from the element's attributes; skip is the key of permanent consent or "" without
+// confirmskip.
 func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
 	q = Question{Answers: n.attrs["confirmanswers"].Raw, Kind: "question"}
 	if key == "confirmdelete" {
-		q.Kind = "delete" // ton ostrzeżenia: usunięcia nie cofnie żadne „Wstecz” (ADR 0040 pkt 21, 25)
+		q.Kind = "delete" // warning tone: no "Back" undoes a deletion (ADR 0040 points 21, 25)
 	}
 	q.Text, _ = rt.textProp(n, key)
 	q.Yes, _ = rt.textProp(n, "confirmyes")
@@ -243,9 +249,9 @@ func (rt *Runtime) question(n *Node, key string) (q Question, skip string) {
 	return q, skip
 }
 
-// askedAgain: czynność askagain przywraca pytania i mówi o tym krótko oknem z „OK”.
+// askedAgain: the askagain action restores the questions and says so briefly with a window with "OK".
 func (rt *Runtime) askedAgain() {
-	if rt.app == nil { // bez App (podgląd, samo Bind) nie ma czego przywracać
+	if rt.app == nil { // without App (preview, Bind alone) there is nothing to restore
 		return
 	}
 	rt.app.AskAgain(rt.settingsOwner())
@@ -254,10 +260,11 @@ func (rt *Runtime) askedAgain() {
 	}
 }
 
-// questionKey: pytanie to formularz, element (nazwa; element bez nazwy stoi pod pustą), rodzaj pytania i zapis
-// pytania oraz odpowiedzi w pliku. Tekst w klamrach to nazwa pola programu, nie wartość, więc zgoda nie zależy od
-// tego, co program wstawia; zmiana stałego tekstu pytania albo odpowiedzi w pliku to inne pytanie i pada od nowa.
-// Odpowiedzi dochodzą do klucza tylko wtedy, gdy plik je podaje, więc zgody sprzed pkt 12 zostają ważne.
+// questionKey: a question is the form, the element (its name; an element without a name stands under an empty
+// one), the kind of question and how the question and answers are written in the file. Text in braces is the name
+// of a program field, not a value, so consent does not depend on what the program puts in; a change of the fixed
+// text of the question or the answers in the file is a different question and is asked anew. The answers enter the
+// key only when the file gives them, so consents from before point 12 stay valid.
 func (rt *Runtime) questionKey(n *Node, key string) string {
 	parts := []string{rt.formName(), n.attrs["name"].Raw, key, n.attrs[key].Raw}
 	for _, opt := range []string{"confirmanswers", "confirmyes", "confirmno"} {

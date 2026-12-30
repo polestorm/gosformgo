@@ -2,12 +2,13 @@ package sform
 
 import "strconv"
 
-// Sprawdzanie pisowni (ADR 0033) robi przeglądarka, słownikiem języka strony. Formularz mówi, czy jest włączone
-// (spelling) i czy użytkownik może je przełączać (spellingswitch); pole może się z niego wyłączyć (spelling="false"),
-// a pole z formatem, hasło i wyszukiwanie nie są sprawdzane nigdy. Wybór użytkownika pamięta egzemplarz, a przy
-// magazynie ustawień także następne otwarcia. Klucz "" to cały formularz, klucz kontrolki to jedno pole z paskiem.
+// The browser does the spell checking (ADR 0033), with the dictionary of the page's language. The form says
+// whether it is on (spelling) and whether the user may switch it (spellingswitch); a field may opt out of it
+// (spelling="false"), and a formatted field, a password and a search are never checked. The instance remembers
+// the user's choice, and with a settings store the next openings as well. The key "" is the whole form, the key of
+// a control is one field with a toolbar.
 
-// spellingSwitch mówi, czy użytkownik dostaje przełącznik.
+// spellingSwitch reports whether the user gets a switch.
 func spellingSwitch(f *Form) bool { return f.Root.attrs["spellingswitch"].Raw == "true" }
 
 func (rt *Runtime) spelling(key string) (on, set bool) {
@@ -17,7 +18,7 @@ func (rt *Runtime) spelling(key string) (on, set bool) {
 
 func (staticState) spelling(string) (on, set bool) { return false, false }
 
-// formSpelling to stan całego formularza: wybór użytkownika albo atrybut.
+// formSpelling is the state of the whole form: the user's choice or the attribute.
 func formSpelling(st state, root *Node) bool {
 	if on, set := st.spelling(""); set {
 		return on
@@ -25,7 +26,7 @@ func formSpelling(st state, root *Node) bool {
 	return root.attrs["spelling"].Raw == "true"
 }
 
-// fieldSpelling to atrybut spellcheck pola z tekstem; pusty, gdy pole dziedziczy stan formularza.
+// fieldSpelling is the spellcheck attribute of a text field; empty when the field inherits the form's state.
 func fieldSpelling(st state, n *Node) string {
 	if format := n.attrs["format"].Raw; format != "" && format != "markdown" || n.attrs["secret"].Raw == "true" || n.attrs["spelling"].Raw == "false" {
 		return "false"
@@ -36,7 +37,7 @@ func fieldSpelling(st state, n *Node) string {
 	return ""
 }
 
-// spellingEvent zapisuje wybór użytkownika. Strona przełącza się sama, od razu; program niczego nie rysuje.
+// spellingEvent saves the user's choice. The page switches itself, at once; the program draws nothing.
 func (rt *Runtime) spellingEvent(key, arg string) {
 	on, err := strconv.ParseBool(arg)
 	if err != nil || !spellingSwitch(rt.form) {

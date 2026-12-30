@@ -42,7 +42,7 @@ func TestHintsAndDisabledItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target.Format.Value = "ubl" // program może ustawić pozycję wyłączoną; strona nie
+	target.Format.Value = "ubl" // the program can set an item as disabled; the page cannot
 	srv := httptest.NewServer(rt.Handler())
 	t.Cleanup(srv.Close)
 	c := &liveClient{t: t, srv: srv}

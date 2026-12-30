@@ -1,5 +1,5 @@
-/* StormForm: jedyny arkusz dla formularzy renderowanych do HTML. Plik formularza nie niesie wyglądu;
-   wszystko, co widać, jest tutaj. Rozmiary są względne, więc okno skaluje się z rozmiarem tekstu. */
+/* StormForm: the only stylesheet for forms rendered to HTML. The form file carries no look;
+   everything that is visible is here. Sizes are relative, so the window scales with the text size. */
 :root {
   --sf-bg: #f4f6fa;
   --sf-surface: #ffffff;
@@ -11,16 +11,16 @@
   --sf-err: #b91c1c;
   --sf-ok: #15803d;
   --sf-warn: #d97706;
-  --sf-warn-text: #b85c00; /* tekst w kolorze ostrzeżenia: pomarańcz, nie brąz, z kontrastem do czytania */
+  --sf-warn-text: #b85c00; /* text in the warning colour: orange, not brown, with enough contrast to read */
   --sf-info: #0369a1;
   --sf-radius: 0.375rem;
   --sf-control: 2.25rem;
   --sf-gap: 0.75rem;
-  /* Wyłączone: blade, ale jeszcze czytelne. Liczy się z kolorów motywu, więc motyw nie musi go podawać. */
+  /* Disabled: pale, but still readable. It is computed from the theme colours, so the theme need not provide it. */
   --sf-off: color-mix(in srgb, var(--sf-muted) 50%, var(--sf-bg));
   --sf-off-line: color-mix(in srgb, var(--sf-line) 55%, var(--sf-bg));
-  /* Podpowiedź w pustym polu (placeholder): wyraźnie jaśniejsza od wpisanego tekstu, żeby pole nie wyglądało na
-     wypełnione; jak --sf-off liczy się z kolorów motywu. */
+  /* The hint in an empty field (placeholder): clearly lighter than typed text, so that the field does not look
+     filled in; like --sf-off it is computed from the theme colours. */
   --sf-placeholder: color-mix(in srgb, var(--sf-muted) 65%, var(--sf-surface));
   --sf-font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -48,14 +48,14 @@
 .sf-form [hidden] { display: none !important; }
 .sf-title { font-size: 1.4rem; line-height: 1.25; margin: 0 0 1rem; }
 
-/* Odstęp między kolejnymi elementami w każdym kontenerze. */
+/* The gap between successive elements in every container. */
 .sf-form > * + *, .sf-tab-panel > * + *, .sf-group > * + * { margin-top: var(--sf-gap); }
 
-/* Siatka pól: etykieta, kontrolka. Etykieta stoi na linii pisma pola, więc podpowiedź i błąd pod nim jej nie
-   przesuwają. */
+/* Field grid: label, control. The label stands on the field's baseline, so the hint and the error under the field do
+   not move it. */
 .sf-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sf-gap) 1rem; align-items: first baseline; }
 .sf-field { display: contents; }
-/* Odcinek pól bez żadnego tytułu: jedna kolumna, pola równo z tym, co pod nimi (ADR 0046 pkt 12). */
+/* A run of fields without any caption: one column, the fields lined up with what is below them (ADR 0046 point 12). */
 .sf-fields.sf-untitled { grid-template-columns: minmax(0, 1fr); }
 .sf-label-top { align-self: start; padding-top: 0.4rem; }
 .sf-req { color: var(--sf-err); }
@@ -67,24 +67,24 @@
 .sf-cell.sf-w-narrow { flex: 0 0 8rem; }
 .sf-control.sf-w-narrow, .sf-block.sf-w-narrow { max-width: 8rem; }
 
-/* Podpis nad częścią, która tylko pokazuje (etapy, historia). */
+/* A caption above a part that only shows (stages, history). */
 .sf-part-label { margin-bottom: 0.4rem; font-weight: 600; }
 
-/* Znaczenia (tone): element bierze z nich kolor jako --tone. */
+/* Meanings (tone): an element takes its colour from them as --tone. */
 .sf-tone-neutral { --tone: var(--sf-muted); } .sf-tone-info { --tone: var(--sf-info); } .sf-tone-success { --tone: var(--sf-ok); }
-/* Ostrzeżenie jest jasne, żeby nie mylić go z błędem: na wypełnionym polu stoi ciemny znak (--tone-on), a tekst w tym
-   kolorze bierze --sf-warn-text, który każdy styl podaje sam: wyraźny pomarańcz (odcień ok. 30°, daleko od czerwieni
-   błędu), nie mieszanka z kolorem tekstu, bo ta wychodziła brązowa. */
+/* A warning is light so that it is not mistaken for an error: on a filled box stands a dark sign (--tone-on), and text
+   in this colour takes --sf-warn-text, which each style provides itself: a clear orange (hue about 30°, far from the
+   red of an error), not a mix with the text colour, because that came out brown. */
 .sf-tone-warning { --tone: var(--sf-warn); --tone-on: #1c1400; --tone-text: var(--sf-warn-text, var(--sf-warn)); } .sf-tone-danger { --tone: var(--sf-err); }
 
-/* Kontrolki. */
+/* Controls. */
 .sf-input {
   width: 100%; min-height: var(--sf-control); padding: 0.3rem 0.6rem; font: inherit; color: inherit;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
 .sf-input:focus-visible, .sf-button:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
-/* „Tylko do odczytu” ma zwykły tekst, bo jest po to, żeby go czytać; brakuje mu tylko tła pola. Wyłączone blednie razem
-   z etykietą, traci tło i ma inny wskaźnik myszy. */
+/* "Read-only" has normal text, because it is there to be read; it only lacks the field background. Disabled fades
+   together with its label, loses the background and has a different mouse pointer. */
 .sf-input[readonly], .sf-readonly .sf-input:disabled { color: var(--sf-text); background: var(--sf-bg); border-color: var(--sf-line); cursor: default; opacity: 1; }
 .sf-input:disabled { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); cursor: not-allowed; opacity: 1; }
 .sf-disabled :is(.sf-label, .sf-req, .sf-unit) { color: var(--sf-off); }
@@ -98,9 +98,9 @@
 
 .sf-group { margin-inline: 0; padding: 1rem 1.25rem; border: 1px solid var(--sf-line); border-radius: var(--sf-radius); background: var(--sf-surface); }
 .sf-group > legend { padding: 0 0.4rem; font-weight: 600; }
-/* Kontener wyłączony: podpis przygaszony, jak w Delphi; zawartość przygasza się sama (kontrolki są wyłączone). */
+/* Disabled container: the caption dimmed, as in Delphi; the content dims by itself (the controls are disabled). */
 .sf-group[data-sf-off] > legend, .sf-group[data-sf-off] > summary { color: var(--sf-off); }
-/* Kopiowanie jako tekst: ikona po prawej w górnej krawędzi kontenera, naprzeciw podpisu (ADR 0035 pkt 13). */
+/* Copy as text: an icon on the right in the top edge of the container, opposite the caption (ADR 0035 point 13). */
 .sf-form, .sf-group, .sf-tab-panel { position: relative; }
 .sf-copy {
   position: absolute; top: 0; right: 0.75rem; transform: translateY(-50%); z-index: 1; display: inline-flex; padding: 0.2rem 0.3rem;
@@ -109,14 +109,14 @@
 .sf-copy .sf-svg { margin: 0; }
 .sf-copy:hover, .sf-copy:focus-visible { color: var(--sf-text); border-color: var(--sf-muted); }
 .sf-copy.sf-copied { color: var(--sf-accent); }
-.sf-form > .sf-copy { top: 0.2rem; right: 1rem; transform: none; } /* przy tytule okna */
-.sf-modal .sf-form > .sf-copy { top: 0.6rem; right: 0.6rem; } /* okno modalne: w rogu karty, z odstępem od ramki */
+.sf-form > .sf-copy { top: 0.2rem; right: 1rem; transform: none; } /* by the window title */
+.sf-modal .sf-form > .sf-copy { top: 0.6rem; right: 0.6rem; } /* modal window: in the corner of the card, with a gap from the frame */
 .sf-copy-dialog { max-width: min(92vw, 64rem); color: var(--sf-text); background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
 .sf-copy-dialog textarea { display: block; width: 100%; min-width: min(80vw, 40rem); margin: 0.75rem 0; font: 0.85rem/1.2 ui-monospace, Menlo, Consolas, monospace; white-space: pre; color: inherit; background: var(--sf-bg); }
 .sf-note { color: var(--sf-muted); }
-:where(.sf-note) { margin-block: 0; } /* słabsze od odstępu między elementami kontenera */
+:where(.sf-note) { margin-block: 0; } /* weaker than the gap between the container's elements */
 
-/* Ikona obok podpisu: rozmiar i kolor bierze z tekstu. */
+/* An icon beside the caption: it takes size and colour from the text. */
 .sf-svg { width: 1.15em; height: 1.15em; margin-right: 0.45em; vertical-align: -0.22em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .sf-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
@@ -125,21 +125,21 @@
   min-height: var(--sf-control); padding: 0.3rem 1.1rem; font: inherit; color: var(--sf-text); cursor: pointer;
   background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius);
 }
-/* Napis przycisku nie łamie się sam; wiersze z „|” w podpisie (ADR 0041 pkt 10) stoją blokiem obok ikony. */
+/* A button's text does not wrap by itself; lines from "|" in the caption (ADR 0041 point 10) stand as a block beside the icon. */
 .sf-lines { display: inline-block; vertical-align: middle; text-align: center; white-space: nowrap; }
 .sf-button:has(> .sf-lines) > .sf-svg { vertical-align: middle; }
 .sf-primary { color: var(--sf-accent-text); background: var(--sf-accent); border-color: var(--sf-accent); font-weight: 600; }
-/* Opóźnienie: naciśnięty przycisk jest wyłączony na czas odpowiedzi programu i nie ma przy tym migać. */
+/* Delay: a pressed button is disabled while the program responds, and it must not flicker meanwhile. */
 .sf-button:disabled { color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); cursor: not-allowed; transition: color 0s 0.25s, background 0s 0.25s, border-color 0s 0.25s; }
 
-/* Wąskie okno: etykieta nad kontrolką. */
+/* Narrow window: the label above the control. */
 @media (max-width: 34rem) {
   .sf-fields:not(.sf-fixed) { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .sf-fields:not(.sf-fixed) > .sf-field > .sf-control, .sf-fields:not(.sf-fixed) > .sf-field > .sf-row { margin-bottom: 0.5rem; }
   .sf-fields:not(.sf-fixed) .sf-label-top { padding-top: 0; }
 }
 
-/* Błąd przy kontrolce i stan połączenia z programem. */
+/* The error at a control and the state of the connection to the program. */
 .sf-unit { color: var(--sf-muted); }
 .sf-collapsible > summary { font-weight: 600; cursor: pointer; }
 .sf-collapsible[open] > summary { margin-bottom: var(--sf-gap); }
@@ -160,15 +160,15 @@
 .sf-status[hidden] { display: none; }
 .sf-status-error { color: var(--sf-err); border-color: var(--sf-err); }
 
-/* Okno modalne: formularz jako karta na przyciemnionym tle; formularza pod spodem nie widać. */
+/* Modal window: the form as a card on a darkened background; the form underneath is not visible. */
 .sf-modal, .sf-page:has(> .sf-form > .sf-wizard) { min-height: 100vh; display: grid; place-items: start center; background: color-mix(in srgb, var(--sf-text) 35%, var(--sf-bg)); }
 .sf-modal .sf-form {
   width: min(32rem, calc(100% - 2rem)); margin: 12vh 0 2rem; padding: 1.25rem 1.5rem; background: var(--sf-surface);
   border: 1px solid var(--sf-line); border-radius: calc(var(--sf-radius) * 2); box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
 }
 
-/* Strona bez skryptu (zablokowany, np. NoScript, albo niewczytany): pasek z prośbą o zezwolenie i wyblakły formularz,
-   który nie udaje, że działa. Oznaczenie data-sf-noscript zdejmuje sform.js. */
+/* A page without its script (blocked, e.g. NoScript, or not loaded): a bar asking for permission and a faded form
+   that does not pretend to work. sform.js removes the marker data-sf-noscript. */
 .sf-noscript { display: none; }
 [data-sf-noscript] .sf-noscript {
   display: block; position: sticky; top: 0; z-index: 20; margin: 0 auto 0.75rem; padding: 0.6rem 0.9rem; max-width: 44rem;
@@ -176,8 +176,8 @@
 }
 [data-sf-noscript] .sf-form, [data-sf-noscript] .sf-window-tools { opacity: 0.45; pointer-events: none; }
 
-/* App.ModalOverForm (ADR 0010 pkt 10): pod kartą nieruchomy obraz formularza, który otworzył okno, w osobnym
-   dokumencie, i półprzezroczysty cień; siłę cienia ustawia motyw zmienną --sf-modal-shade. */
+/* App.ModalOverForm (ADR 0010 point 10): under the card a still image of the form that opened the window, in a separate
+   document, and a semi-transparent shade; the theme sets the shade strength with the variable --sf-modal-shade. */
 .sf-modal.sf-over { background: var(--sf-bg); }
 .sf-backdrop { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .sf-modal.sf-over::before { content: ""; position: fixed; inset: 0; z-index: 1; background: rgb(0 0 0 / var(--sf-modal-shade, 0.35)); }
@@ -186,46 +186,46 @@
 .sf-modal.sf-over > .sf-window-tools { position: relative; z-index: 3; }
 .sf-still { pointer-events: none; user-select: none; }
 
-/* Okno pytania (ask.go): „Nie pokazuj więcej” w stopce pod przyciskami, za kreską od tekstu pytania do ostatniego
-   przycisku i mniejszym tekstem, jak pole weryfikacji okna zadań Windows; wąskie okno i długie odpowiedzi nie
-   zabierają przyciskom miejsca. */
+/* Question window (ask.go): „Nie pokazuj więcej” ("Do not show again") in a footer under the buttons, behind a line
+   running from the question text to the last button and in smaller text, like the verification box of a Windows task
+   dialog; a narrow window and long answers do not take space from the buttons. */
 .sf-form[data-sform="SformAsk"] > .sf-fields:has(> [data-sf-node="Skip"]:not([hidden])) {
   margin: 1rem 0 -0.5rem; padding: 0.7rem 0 0; border-top: 1px solid var(--sf-line); font-size: 0.85rem; color: var(--sf-muted);
 }
 .sf-form[data-sform="SformAsk"] > .sf-fields:not(:has(> [data-sf-node="Skip"]:not([hidden]))) { display: none; }
 
-/* Rodzaj okna pytania (Question.Kind, confirm.go): znaczenie notatki z tekstem daje kolor, a obok tekstu stoi
-   rysunek rodzaju z zestawu ikon (Lucide): informacja, ostrzeżenie, błąd, pytanie. */
+/* Kind of the question window (Question.Kind, confirm.go): the meaning of the note with the text gives the colour, and
+   beside the text stands the drawing of the kind from the icon set (Lucide): information, warning, error, question. */
 .sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] { display: flex; gap: 0.75rem; align-items: center; color: var(--sf-text); }
 .sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"]::before {
   content: ""; flex: none; width: 2rem; height: 2rem; background: var(--tone);
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat;
 }
-/* Rysunek przychodzi z serwera okna (icon/…, obok sform.css), bo strona nie wpuszcza obrazów data: (CSP). */
+/* The drawing comes from the window's server (icon/…, beside sform.css), because the page does not let in data: images (CSP). */
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-info::before { -webkit-mask-image: url("icon/info.svg"); mask-image: url("icon/info.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-warning::before { -webkit-mask-image: url("icon/warning.svg"); mask-image: url("icon/warning.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-danger::before { -webkit-mask-image: url("icon/error.svg"); mask-image: url("icon/error.svg"); }
 .sf-form[data-sform="SformAsk"] .sf-note[data-sf-node="Subject"] { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 1.25rem; }
-.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] + .sf-note[data-sf-node="Subject"] { padding-left: 2.75rem; } /* pod tekstem, nie pod rysunkiem */
+.sf-form[data-sform="SformAsk"] .sf-note[class*="sf-tone-"] + .sf-note[data-sf-node="Subject"] { padding-left: 2.75rem; } /* under the text, not under the drawing */
 .sf-form[data-sform="SformAsk"] .sf-note.sf-tone-neutral::before { -webkit-mask-image: url("icon/help.svg"); mask-image: url("icon/help.svg"); }
 
-/* Pasek komunikatów okna (inne okno, wygaśnięcie), narzędzia okna i strona zastępcza. */
+/* The window's message bar (another window, expiry), the window tools and the substitute page. */
 .sf-notice {
   position: sticky; top: 0; z-index: 2; margin: 0 auto 0.75rem; padding: 0.5rem 0.75rem; max-width: 44rem;
   background: var(--sf-surface); border: 1px solid var(--sf-accent); border-radius: var(--sf-radius);
 }
 .sf-notice[hidden] { display: none; }
 .sf-window-tools { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0 auto 0.5rem; max-width: 72rem; }
-/* Przełącznik nagłówka (pinezka, pisownia): włączony ma kolor akcentu. */
+/* A header switch (pin, spelling): when on, it has the accent colour. */
 .sf-window-tools [aria-pressed="true"] { border-color: var(--sf-accent); color: var(--sf-accent); }
 .sf-form[inert] { opacity: 0.5; }
 a.sf-button { display: inline-flex; align-items: center; text-decoration: none; }
 
-/* Podpowiedź w pustym polu idzie za motywem; domyślna szarość przeglądarki ginie na ciemnym tle. */
+/* The hint in an empty field follows the theme; the browser's default grey gets lost on a dark background. */
 .sf-form ::placeholder { color: var(--sf-placeholder); opacity: 1; }
-/* Układ dzieci kontenera (ADR 0046). Rząd: bez width="fill" dzieci dzielą szerokość po równo i zawijają się poniżej
-   najmniejszej szerokości kolumny; z width="fill" pozostałe biorą tyle, ile potrzebują. Stały układ (sf-fixed) się nie
-   zawija: gdy brakuje miejsca, przeglądarka przewija stronę w bok. */
+/* Layout of a container's children (ADR 0046). Row: without width="fill" the children share the width equally and wrap
+   below the smallest column width; with width="fill" the others take as much as they need. A fixed layout (sf-fixed)
+   does not wrap: when space runs out, the browser scrolls the page sideways. */
 .sf-hz { display: flex; flex-wrap: wrap; gap: var(--sf-gap); align-items: flex-start; }
 .sf-hz > .sf-hz-item { flex: 1 1 18rem; min-width: 0; }
 .sf-hz.sf-hz-fill > .sf-hz-item { flex: 0 1 auto; }
@@ -237,34 +237,35 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 .sf-hz-item > .sf-group, .sf-hz-item > .sf-area { margin: 0; }
 .sf-hz-item > .sf-cell { display: flex; }
 .sf-form:has(.sf-hz) { max-width: 72rem; }
-/* Obszar: bez ramki, tytuł nad treścią. */
+/* Area: no frame, the caption above the content. */
 .sf-area > * + * { margin-top: var(--sf-gap); }
 .sf-area-caption, .sf-area.sf-collapsible > summary { font-weight: 600; }
-/* Tytuł nad polem w kolumnie tytułów (captions="above" albo pole szerokie z natury): pole bierze cały wiersz. */
+/* A caption above the field in the caption column (captions="above" or a field wide by nature): the field takes the whole row. */
 .sf-field.sf-above { display: block; grid-column: 1 / -1; }
 .sf-field.sf-above > .sf-label { display: block; margin-bottom: 0.25rem; }
 .sf-cell.sf-above { flex-direction: column; align-items: stretch; gap: 0.25rem; }
-/* Termin na dacie (due): ile zostało, z tonem jak notatka. */
+/* A due date (due): how much time is left, with a tone like a note. */
 .sf-due { color: var(--sf-muted); font-size: 0.9rem; white-space: nowrap; }
 .sf-due:is(.sf-tone-warning, .sf-tone-danger) { color: var(--tone-text, var(--tone)); font-weight: 600; }
 
-/* Formularz na całą szerokość okna (width="full"): rośnie razem z oknem, z marginesem po bokach. Rośnie to, co ma
-   z tego pożytek (tabela, podział, rząd grup, kalendarz); kolumna pól zachowuje szerokość zwykłego formularza, bo
-   pole edycji na 2000 px trudno czytać. Pasek narzędzi okna i komunikat stoją w tej samej linii co formularz. */
+/* A form across the whole window width (width="full"): it grows with the window, with a margin at the sides. What
+   gains from it grows (grid, split, row of groups, calendar); the field column keeps the width of an ordinary form,
+   because an edit field 2000 px wide is hard to read. The window toolbar and the message line up with the form. */
 .sf-form.sf-full { max-width: none; margin: 1rem 0; padding: 0 1.5rem; }
 .sf-form.sf-full .sf-fields { max-width: 42rem; }
 .sf-page:has(> .sf-form.sf-full) > :is(.sf-window-tools, .sf-notice) { max-width: none; margin-inline: 1.5rem; }
 .sf-modal .sf-form.sf-full { width: calc(100vw - 3rem); max-width: none; }
 
-/* Treść poza widokiem (ADR 0060). W programie, w którym ukryta treść jest ryzykiem, przewijany obszar musi to
-   pokazać, choć macOS chowa paski przewijania do czasu przewijania.
-   1. Pasek zawsze widoczny: Chrome, Edge i Safari porzucają pasek nakładany, gdy strona opisze jego wygląd. Nie
-      używamy scrollbar-color ani scrollbar-width, bo Chrome od wersji 121 pomija wtedy ::-webkit-scrollbar i wraca do
-      paska nakładanego. App.SystemScrollbars (data-sf-scrollbars="system") zostawia paski systemowi.
-   2. Cień przy krawędzi, za którą jest jeszcze treść, w każdej przeglądarce (także w Firefoksie, gdzie paska nie da
-      się utrwalić): tło przewija się razem z treścią i zasłania cień, gdy dojdzie się do końca. Przewijane obszary
-      w pionie są wymienione tutaj; nowy dopisz do listy, a gdy ma inne tło niż --sf-surface, ustaw --sf-scroll-bg.
-      Ramka tabeli przewijana w bok ma własny cień i strzałki (scroll.css). */
+/* Content out of view (ADR 0060). In a program in which hidden content is a risk, a scrolling area must show it,
+   although macOS hides scroll bars until one scrolls.
+   1. Scroll bar always visible: Chrome, Edge and Safari drop the overlay scroll bar when the page describes its look.
+      We do not use scrollbar-color or scrollbar-width, because from version 121 Chrome then ignores
+      ::-webkit-scrollbar and goes back to the overlay bar. App.SystemScrollbars (data-sf-scrollbars="system") leaves
+      the scroll bars to the system.
+   2. A shadow at the edge beyond which there is more content, in every browser (also in Firefox, where the bar cannot
+      be made permanent): the background scrolls with the content and covers the shadow when the end is reached. The
+      vertically scrolling areas are listed here; add a new one to the list, and when its background differs from
+      --sf-surface, set --sf-scroll-bg. A grid frame that scrolls sideways has its own shadow and arrows (scroll.css). */
 :is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar { width: 11px; height: 11px; }
 :is(.sf-page:not([data-sf-scrollbars="system"]) *, html:has(> .sf-page:not([data-sf-scrollbars="system"])))::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--sf-text) 35%, transparent) padding-box; border: 3px solid transparent; border-radius: 6px;
@@ -291,11 +292,12 @@ a.sf-button { display: inline-flex; align-items: center; text-decoration: none; 
 .sf-page .sf-wizard-body { --sf-scroll-pad: 1rem; }
 .sf-page .sf-document { --sf-scroll-pad: 0.75rem; }
 .sf-page .sf-list { --sf-scroll-pad: 0.2rem; }
-/* Tam, gdzie przeglądarka zna animację sterowaną przewijaniem (Chrome, Edge, Safari), cień leży nad treścią, więc nie
-   zasłaniają go pola i listy z własnym tłem przy krawędzi. Pojawia się po pierwszych 2 rem przewijania (górny)
-   i znika na ostatnich 2 rem (dolny); obszar bez przewijania nie ma osi czasu, więc cienia nie ma. Pole pisania
-   w gotowym tekście (.sf-rich) zostaje przy cieniu w tle: jego ::before to podpowiedź pustego pola. Przyklejony
-   element liczy się od krawędzi wewnętrznego odstępu obszaru, więc cień przesuwa się o ten odstęp (--sf-scroll-pad). */
+/* Where the browser knows scroll-driven animation (Chrome, Edge, Safari), the shadow lies over the content, so fields
+   and lists with their own background at the edge do not cover it. It appears after the first 2 rem of scrolling
+   (top) and disappears over the last 2 rem (bottom); an area without scrolling has no timeline, so there is no
+   shadow. The formatted-text field (.sf-rich) keeps the shadow in the background: its ::before is the empty-field
+   hint. A sticky element is placed from the edge of the area's padding, so the shadow shifts by that padding
+   (--sf-scroll-pad). */
 @supports (animation-timeline: scroll()) {
   .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log) { background-image: none; }
   .sf-page :is(.sf-wizard-body, .sf-document, .sf-list, .sf-lookup-list, .sf-debug-log)::before,

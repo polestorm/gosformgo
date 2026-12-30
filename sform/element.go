@@ -9,26 +9,27 @@ import (
 	"strings"
 )
 
-// Rejestr elementów formatu. Każdy element (kontrolka albo kontener) opisuje się sam w swoim pliku i wpisuje
-// tu przez register; rdzeń (parser, odbiorca HTML, wiązanie, szkielet) zna tylko ten opis i nie wymienia
-// żadnego elementu z nazwy poza <form> (ADR 0004 pkt 19a). Docelowo słownik ma też postać schematu XSD (pkt 22).
+// The registry of the format's elements. Each element (control or container) describes itself in its own file and
+// enters itself here through register; the core (parser, HTML renderer, binding, skeleton) knows only this
+// description and names no element apart from <form> (ADR 0004 point 19a). Eventually the vocabulary also has the
+// form of an XSD schema (point 22).
 
 type kind int
 
 const (
-	kindText   kind = iota // dowolny tekst
+	kindText   kind = iota // any text
 	kindBool               // true | false
-	kindInt                // liczba całkowita nieujemna
-	kindNumber             // liczba
-	kindDate               // data ISO: 2026-01-31
-	kindEnum               // jedna z nazwanych wartości
-	kindName               // nazwa deklarowana przez formularz (pole)
-	kindEvent              // nazwa procedury zdarzenia
-	kindSource             // nazwa źródła pozycji
-	kindList               // lista nazwanych wartości rozdzielonych spacjami, każda najwyżej raz; pusta też
+	kindInt                // non-negative integer
+	kindNumber             // number
+	kindDate               // ISO date: 2026-01-31
+	kindEnum               // one of the named values
+	kindName               // a name declared by the form (field)
+	kindEvent              // name of an event procedure
+	kindSource             // name of an item source
+	kindList               // list of named values separated by spaces, each at most once; empty too
 )
 
-// refType to typ wartości, którą program podaje pod nazwą w klamrach.
+// refType is the type of the value that the program supplies under a name in braces.
 func (k kind) refType() string {
 	switch k {
 	case kindBool:
@@ -44,156 +45,161 @@ func (k kind) refType() string {
 type attrSpec struct {
 	kind     kind
 	enum     []string
-	ref      bool // czy dopuszcza {Nazwa}
+	ref      bool // whether it allows {Name}
 	required bool
-	inherit  inheritMode // czy kontener przekazuje atrybut w dół (inherit.go)
-	max      int         // największa liczba całkowita (kindInt); 0 to bez górnej granicy
+	inherit  inheritMode // whether a container passes the attribute down (inherit.go)
+	max      int         // the largest integer (kindInt); 0 means no upper limit
 }
 
-// labelMode mówi, jak kontrolka z wartością nosi etykietę.
+// labelMode says how a control with a value carries its label.
 type labelMode int
 
 const (
-	labelFor   labelMode = iota // <label for="…"> przy kontrolce
-	labelOwn                    // kontrolka sama niesie etykietę
-	labelGroup                  // grupa pól: nazwa grupy jako tekst z identyfikatorem
+	labelFor   labelMode = iota // <label for="…"> at the control
+	labelOwn                    // the control carries the label itself
+	labelGroup                  // group of fields: the group name as text with an identifier
 )
 
-// element to wszystko, co rdzeń wie o jednym elemencie formatu. Pola funkcyjne są opcjonalne: brak znaczy
-// „zachowanie wspólne”. To odpowiednik klasy bazowej z metodami wirtualnymi, tyle że w drugą stronę: rdzeń
-// woła element, a element korzysta z pomocników rdzenia.
+// element is everything the core knows about one element of the format. The function fields are optional: absence
+// means "the shared behaviour". It is the equivalent of a base class with virtual methods, only the other way
+// round: the core calls the element, and the element uses the core's helpers.
 type element struct {
 	// Format.
 	attrs     map[string]attrSpec
-	container bool     // przekazuje w dół atrybuty dziedziczone (inherit.go) i sam je przyjmuje
-	children  []string // nazwy elementów; "@flow", "@control", "@top", "@bottom" i "@window" oznaczają grupy
-	// root: plik zaczyna się od tego elementu (formularz).
+	container bool     // passes inherited attributes down (inherit.go) and accepts them itself
+	children  []string // element names; "@flow", "@control", "@top", "@bottom" and "@window" denote groups
+	// root: the file starts with this element (the form).
 	root bool
-	// ownsState: biblioteka sama zmienia widoczność elementu (pasek postępu), więc nie pilnuje jej var.
+	// ownsState: the library itself changes the element's visibility (progress bar), so var does not guard it.
 	ownsState bool
-	// top: element stoi na samej górze formularza, przed resztą treści, najwyżej raz (menu, pasek narzędzi).
+	// top: the element stands at the very top of the form, before the rest of the content, at most once (menu,
+	// toolbar).
 	top bool
-	// masthead: element stoi nad tytułem formularza, jako pierwszy na stronie (pasek aplikacji).
+	// masthead: the element stands above the form title, as the first on the page (app bar).
 	masthead bool
-	// bottom: element stoi na samym dole formularza, po całej treści, najwyżej raz (pasek stanu).
+	// bottom: the element stands at the very bottom of the form, after all the content, at most once (status bar).
 	bottom bool
-	text   bool // element ma treść tekstową
-	flow   bool // może stać wprost w formularzu, zakładce i grupie
-	window bool // wypełnia okno sam: jedyne dziecko formularza (kreator, ADR 0057)
-	// domain: kontrolka dziedzinowa (np. "qms"), nie ogólna (ADR 0059). Rdzeń jej nie zna, a ona korzysta tylko
-	// z zestawu pomocników, który byłby API modułu dziedziny (TestDomainBoundary); pusty to słownik podstawowy.
+	text   bool // the element has text content
+	flow   bool // may stand directly in a form, a tab and a group
+	window bool // fills the window by itself: the only child of the form (wizard, ADR 0057)
+	// domain: a domain control (e.g. "qms"), not a general one (ADR 0059). The core does not know it, and it uses only
+	// the set of helpers that would be the API of a domain module (TestDomainBoundary); empty means the basic
+	// vocabulary.
 	domain string
-	// category: grupa elementu w palecie edytora (categories, ADR 0042 pkt 8); pusta dla części innych elementów
-	// (kolumna, pozycja, strona kreatora) i dla formularza.
+	// category: the element's group in the editor palette (categories, ADR 0042 point 8); empty for parts of other
+	// elements (column, item, wizard page) and for the form.
 	category string
-	control  bool // kontrolka z wartością
-	rowScope bool // nazwy w środku należą do wiersza, a procedura dostaje numer wiersza
-	// plainEvents: procedury elementu z rowScope, które nie dostają numeru wiersza.
+	control  bool // a control with a value
+	rowScope bool // names inside belong to the row, and the procedure gets the row number
+	// plainEvents: procedures of an element with rowScope that do not get the row number.
 	plainEvents []string
-	// dialogs rejestruje okna, które element otwiera sam (przeglądanie listy wyboru), gdy formularz trafia do App.
+	// dialogs registers the windows that the element opens itself (browsing a choice list) when the form goes to App.
 	dialogs func(a *App, form *Form, n *Node, b *binding) error
-	// innerNames: nazwy w środku nie należą ani do formularza, ani do wiersza tabeli (kolumny listy zapisów).
+	// innerNames: names inside belong neither to the form nor to a grid row (the columns of a record list).
 	innerNames bool
-	// rowFields: pola, które szkielet dopisuje do struktury wiersza poza kolumnami.
+	// rowFields: fields that the skeleton adds to the row struct besides the columns.
 	rowFields string
-	// record: wartością pola wiersza jest zapis (struktura), a nie tekst, liczba czy data.
+	// record: the value of a row field is a record (a struct), not text, a number or a date.
 	record bool
 	check  func(p *parser, n *Node)
-	// asserts: reguły elementu w XPath 2.0 dla schematu XSD 1.1 (assert.go); te same, które sprawdza check.
-	// formAsserts: reguły formularza (np. najwyżej jeden <debug>), stawiane na elemencie głównym.
+	// asserts: the element's rules in XPath 2.0 for the XSD 1.1 schema (assert.go); the same ones that check checks.
+	// formAsserts: form rules (e.g. at most one <debug>), placed on the root element.
 	asserts, formAsserts []AssertInfo
-	// doc: opis elementu dla edytorów i schematu (po angielsku, jedno–dwa zdania, bez znaczników); docs: opisy
-	// atrybutów własnych elementu i doprecyzowania wspólnych (klucz "atrybut" albo "atrybut=wartość"), ważniejsze
-	// niż opis wspólny z attrDocs (docs.go).
+	// doc: the element's description for editors and the schema (in English, one or two sentences, without markup);
+	// docs: descriptions of the element's own attributes and refinements of shared ones (key "attribute" or
+	// "attribute=value"), more important than the shared description from attrDocs (docs.go).
 	doc  string
 	docs map[string]string
-	// defaults: wartość atrybutu z listy, gdy plik jej nie podaje (as="field"); tylko do opisu w słowniku, zachowanie
-	// ustala kod elementu. Atrybut dziedziczony ma ją tylko na elemencie głównym: niżej brak znaczy „jak kontener”.
+	// defaults: the value of an attribute from the list when the file does not give it (as="field"); only for the
+	// description in the vocabulary, the behaviour is set by the element's code. An inherited attribute has it only
+	// on the root element: lower down absence means "as the container".
 	defaults map[string]string
 
-	// Strona programu.
-	goType    reflect.Type             // typ pola w strukturze programu; nil, gdy element nie ma nazwy
-	boolValue bool                     // wartość to prawda/fałsz, w pozostałych kontrolkach tekst
-	cell      *cellCodec               // wartość jako pole wiersza, gdy nie jest tekstem
-	bind      func(field any) *binding // field to wskaźnik na pole typu goType
+	// The program side.
+	goType    reflect.Type             // field type in the program's struct; nil when the element has no name
+	boolValue bool                     // the value is true/false, in the other controls text
+	cell      *cellCodec               // the value as a row field, when it is not text
+	bind      func(field any) *binding // field is a pointer to a field of type goType
 	bindField func(field reflect.Value, name string, c Contract) (*binding, string)
-	fieldType func(c Contract, name string) string // typ pola w szkielecie, gdy nie wynika z goType
+	fieldType func(c Contract, name string) string // field type in the skeleton, when it does not follow from goType
 	init      func(b *binding, n *Node, s staticState)
-	// Atrybut, którego kopię init kładzie w polu programu (tekst komórki paska, wciśnięcie przycisku paska):
-	// setAttr przenosi tam zmianę z Control.Set, a getAttr oddaje Control.Get to, co pole trzyma teraz, bo
-	// program w Go zmienia pole wprost.
+	// An attribute whose copy init puts in a program field (the text of a status bar cell, the pressed state of a
+	// toolbar button): setAttr carries a change from Control.Set there, and getAttr gives Control.Get what the field
+	// holds now, because a Go program changes the field directly.
 	setAttr func(b *binding, attr, raw string)
 	getAttr func(b *binding, attr string) (string, bool)
-	attach  func(rt *Runtime, n *Node, b *binding)        // po związaniu: element dostaje dostęp do okna
-	valid   func(rt *Runtime, n *Node, value string) bool // czy program przyjmie taką wartość ze strony
-	// Sprawdzanie wartości: problem dostaje niepusty zapis wartości, empty mówi o wartości, która nie jest
-	// tekstem, a complete o elemencie złożonym (tabela) przed przyciskiem domyślnym.
+	attach  func(rt *Runtime, n *Node, b *binding)        // after binding: the element gets access to the window
+	valid   func(rt *Runtime, n *Node, value string) bool // whether the program accepts such a value from the page
+	// Checking values: problem gets a non-empty written value, empty is about a value that is not text, and complete
+	// about a compound element (grid) before the default button.
 	problem  func(rt *Runtime, n *Node, value string) string
 	empty    func(b *binding) bool
-	need     string // kod komunikatu o braku wartości; pusty: „Wypełnij to pole”
+	need     string // message code for a missing value; empty: „Wypełnij to pole” ("Fill in this field")
 	complete func(rt *Runtime, n *Node, b *binding) bool
-	// Tekst w komórce: tidy zamienia wpis na to, co dostaje program, pretty odwrotnie.
+	// Text in a cell: tidy turns the entry into what the program gets, pretty the other way round.
 	tidy   func(n *Node, raw string) string
 	pretty func(n *Node, value string) string
-	// title podaje nazwę, pod którą użytkownik zna wartość (etykieta pozycji); pokazuje ją komórka poza edycją.
+	// title gives the name under which the user knows the value (the item label); a cell shows it outside editing.
 	title func(rt *Runtime, n *Node, value string) string
-	// said podaje wartość do migawki (snapshot.go), gdy nie jest zwykłym tekstem; false: nie porównuje się jej.
+	// said gives the value for the snapshot (snapshot.go) when it is not plain text; false: it is not compared.
 	said func(rt *Runtime, n *Node, b *binding) (SnapshotField, bool)
-	// refs to nazwy kontrolek i części formularza, do których element się odwołuje; muszą w nim być.
+	// refs are the names of controls and form parts the element refers to; they must be in it.
 	refs   func(n *Node) []string
-	refTo  []string // rodzaje elementów, na które wolno wskazać; puste: dowolny
+	refTo  []string // kinds of elements that may be pointed to; empty: any
 	accept func(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change
-	event  func(rt *Runtime, n *Node, b *binding, arg string) // zdarzenie własne elementu (kind "element")
-	// Ustawienia użytkownika (ADR 0011 pkt 15–16): keep oddaje układ i stan widoku do zapamiętania, restore
-	// je przywraca (bez układu: wraca do pliku), settable mówi, czy w tym elemencie jest co ustawić.
+	event  func(rt *Runtime, n *Node, b *binding, arg string) // the element's own event (kind "element")
+	// User settings (ADR 0011 points 15–16): keep gives the layout and view state to remember, restore restores them
+	// (without a layout: back to the file), settable says whether there is anything to set in this element.
 	keep     func(rt *Runtime, n *Node, b *binding) (layout, view any)
 	restore  func(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
 	settable func(n *Node) bool
-	// Element, który pokazuje tylko część treści (zakładki, zwijana grupa): opens mówi, czy taki stan jest
-	// możliwy, a reveal podaje stan, w którym widać dane dziecko.
+	// An element that shows only part of its content (tabs, collapsible group): opens says whether such a state is
+	// possible, and reveal gives the state in which a given child is visible.
 	opens  func(n *Node, value string) bool
 	reveal func(n, child *Node) string
-	// Układ (ADR 0046): region staje w trybie auto obok innych takich, compound to pole złożone z kilku kontrolek
-	// (stoi w kolumnie tytułów), a tabBody rysuje treść elementu jako kartę, bez własnej ramki i tytułu.
+	// Layout (ADR 0046): region stands in auto mode next to other such ones, compound is a field made of several
+	// controls (it stands in the title column), and tabBody draws the element's content as a tab, without its own
+	// frame and title.
 	region      bool
 	compound    bool
 	tabBody     func(r *renderer, n *Node, c ctx)
 	tabBodyText func(t *texter, n *Node, w int) block
-	// attrsFor zastępuje attrs, gdy lista atrybutów zależy od wartości innego atrybutu (rodzaj edytora
-	// kolumny); attrHint dopowiada, czego brakuje, gdy atrybut nie jest dozwolony.
+	// attrsFor replaces attrs when the list of attributes depends on the value of another attribute (the editor kind
+	// of a column); attrHint adds what is missing when an attribute is not allowed.
 	attrsFor func(raw []xml.Attr) map[string]attrSpec
 	attrHint func(key string) string
-	// after działa po procedurach zmian i przed kliknięciem przycisku; false wstrzymuje kliknięcie.
+	// after runs after the change procedures and before a button click; false holds the click back.
 	after     func(rt *Runtime, n *Node, b *binding, click bool) bool
-	aside     bool // nazwany element w tabeli, który nie jest polem wiersza
-	clickable bool // kliknięcie woła onclick
-	// ownEventsOnly: element ma tylko własne zdarzenia, bez wspólnych z ADR 0045 (menu, pasek narzędzi i stanu, akcja wiersza).
+	aside     bool // a named element in a grid that is not a row field
+	clickable bool // a click calls onclick
+	// ownEventsOnly: the element has only its own events, without the shared ones of ADR 0045 (menu, toolbar and status
+	// bar, row action).
 	ownEventsOnly bool
-	// press działa po kliknięciu dostępnego elementu, przed onclick (np. przycisk przełączany zmienia stan).
+	// press runs after a click on an available element, before onclick (e.g. a toggle button changes its state).
 	press  func(rt *Runtime, n *Node, b *binding)
-	noCell bool // kontrolka nie może stać w kolumnie tabeli
-	// upload przyjmuje plik przysłany razem ze zdarzeniem zmiany; false znaczy, że plik odrzucono.
+	noCell bool // the control cannot stand in a grid column
+	// upload accepts a file sent together with a change event; false means the file was rejected.
 	upload func(b *binding, n *Node, name string, data []byte, loc locale) bool
-	// download oddaje i-ty plik elementu, gdy użytkownik go otwiera.
+	// download gives the element's i-th file when the user opens it.
 	download func(b *binding, i int) (Attachment, bool)
-	// getValue i setValue to wartość dla Window.Get i Window.Set (atrybut "value"), gdy nie jest polem Value
-	// ani Text (np. plik jako Attachment); nil znaczy brak wartości.
+	// getValue and setValue are the value for Window.Get and Window.Set (attribute "value") when it is neither the
+	// Value nor the Text field (e.g. a file as Attachment); nil means no value.
 	getValue func(b *binding) any
 	setValue func(b *binding, n *Node, value any) error
 
-	// preview zwraca wskaźnik na pole z przykładowymi danymi, gdy formularz działa bez programu (Preview).
+	// preview returns a pointer to the field with sample data when the form runs without a program (Preview).
 	preview func(p *previewer, n *Node) any
 
-	// Odbiorca HTML.
-	leaf   bool // HTML elementu jest jednostką, którą serwer zdarzeń podmienia
+	// The HTML renderer.
+	leaf   bool // the element's HTML is a unit that the event server replaces
 	render func(r *renderer, n *Node, c ctx)
-	input  func(r *renderer, ct control) // sam element z wartością; etykietę i błąd dokłada rdzeń
+	input  func(r *renderer, ct control) // the element with a value only; the core adds the label and the error
 	label  func(r *renderer, n *Node) (mode labelMode, top bool)
 	css    string
-	js     string // fragment skryptu strony; korzysta z window.sform
+	js     string // a fragment of the page script; it uses window.sform
 
-	// Odbiorca tekstowy (text.go, ADR 0035): drawText rysuje cały element w szerokości w, drawTextInput samo
-	// pole kontrolki z wartością (etykietę, podpowiedź i błąd dokłada rdzeń).
+	// The text renderer (text.go, ADR 0035): drawText draws the whole element in width w, drawTextInput only the field
+	// of a control with a value (the core adds the label, the hint and the error).
 	drawText      func(t *texter, n *Node, w int, c textCtx) block
 	drawTextInput func(t *texter, ct control, w int, c textCtx) block
 }
@@ -208,7 +214,7 @@ func register(name string, e *element) {
 	vocabulary[name] = e
 }
 
-// allows mówi, czy element może zawierać element child.
+// allows says whether the element may contain the element child.
 func (e *element) allows(child string) bool {
 	ch := vocabulary[child]
 	for _, c := range e.children {
@@ -219,7 +225,7 @@ func (e *element) allows(child string) bool {
 	return false
 }
 
-// fragments składa fragmenty arkusza albo skryptu elementów w stałej kolejności.
+// fragments assembles the style sheet or script fragments of the elements in a fixed order.
 func fragments(pick func(*element) string) string {
 	var names []string
 	for name, e := range vocabulary {
@@ -248,16 +254,16 @@ var (
 	event   = attrSpec{kind: kindEvent}
 )
 
-// intUpTo to liczba całkowita z górną granicą: atrybut, którego wartość rysunek powtarza (wiersze, miejsca po
-// przecinku), nie może kazać serwerowi pracować bez końca.
+// intUpTo is an integer with an upper limit: an attribute whose value the drawing repeats (lines, decimal places)
+// must not make the server work without end.
 func intUpTo(max int) attrSpec { return attrSpec{kind: kindInt, max: max} }
 
 func enum(values ...string) attrSpec { return attrSpec{kind: kindEnum, enum: values} }
 
-// names to atrybut z listą wartości z values, np. tools="copy clear".
+// names is an attribute with a list of values from values, e.g. tools="copy clear".
 func names(values ...string) attrSpec { return attrSpec{kind: kindList, enum: values} }
 
-// badNames sprawdza listę wartości atrybutu names; pusty wynik znaczy, że lista jest dobra.
+// badNames checks the list of values of a names attribute; an empty result means the list is good.
 func badNames(as attrSpec, raw string) string {
 	seen := map[string]bool{}
 	for _, w := range strings.Fields(raw) {
@@ -281,13 +287,13 @@ func attrs(groups ...map[string]attrSpec) map[string]attrSpec {
 	return out
 }
 
-// Stan wspólny każdej kontrolki i kontenera.
+// The state shared by every control and container.
 var stateAttrs = map[string]attrSpec{"name": name, "visible": boolRef}
 
-// Wskazówki układu: opt-in, tylko nazwane wartości (ustalenia, pkt 4).
+// Layout hints: opt-in, named values only (agreed decisions, point 4).
 var hints = map[string]attrSpec{"width": enum("narrow", "wide", "fill")}
 
-// Atrybuty wspólne kontrolek z wartością.
+// Attributes shared by controls with a value.
 var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
 	"caption":  textRef,
 	"hint":     textRef,
@@ -299,7 +305,7 @@ var valueControl = attrs(stateAttrs, hints, map[string]attrSpec{
 	"captions": captionsAttr,
 })
 
-// Typ wspólny nazwanych kontenerów po stronie programu.
+// The type shared by named containers on the program side.
 var panelType = reflect.TypeFor[Panel]()
 
 func bindPanel(field any) *binding { return &binding{ctl: &field.(*Panel).Control} }
@@ -326,9 +332,9 @@ func init() {
 		attrs: map[string]attrSpec{
 			"name": required(name), "caption": textRef, "oncreate": event, "onshow": event, "update": down(enum("commit", "typing")),
 			"startover": boolLit, "pin": boolLit, "focus": textLit, "spelling": boolLit, "spellingswitch": boolLit,
-			"width":    enum("wide", "full"), // wide: miejsce na szeroką tabelę; full: cała szerokość okna (pola zachowują swoją)
+			"width":    enum("wide", "full"), // wide: room for a wide grid; full: the whole width of the window (fields keep theirs)
 			"copyable": boolLit,
-			"events":   enum("by-name"), // brak onclick znaczy {Name}Click (opt-in)
+			"events":   enum("by-name"), // no onclick means {Name}Click (opt-in)
 			"layout":   enum(layouts...), "fixed": fixedAttr, "captions": captionsAttr,
 		},
 		children: []string{"@top", "@flow", "@bottom", "@window"}, container: true, root: true,
@@ -342,7 +348,8 @@ func init() {
 	})
 }
 
-// splitMasthead oddziela elementy znad tytułu od reszty dzieci formularza; reszta to płytka kopia węzła.
+// splitMasthead separates the elements above the title from the other children of the form; the rest is a shallow
+// copy of the node.
 func splitMasthead(n *Node) (head []*Node, rest *Node) {
 	cp := *n
 	cp.Children = nil

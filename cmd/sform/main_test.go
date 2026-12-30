@@ -8,7 +8,7 @@ import (
 )
 
 // REQ: TXT-009
-// TestTextCommand: polecenie text rysuje plik w podanej szerokości i zestawie znaków; kolory tylko na życzenie.
+// TestTextCommand: the text command draws a file in the given width and character set; colours only on request.
 func TestTextCommand(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "order.sform.xml")
 	if err := os.WriteFile(path, []byte(`<form name="Order" caption="Zamówienie"><edit caption="Uwagi" value="{Note}"/></form>`), 0o644); err != nil {
@@ -43,8 +43,8 @@ func TestTextCommand(t *testing.T) {
 }
 
 // REQ: DATA-006
-// TestDataCommands: data wypisuje dane podglądu, check sprawdza dokument danych według formularza,
-// dataschema daje schemat XSD 1.1 danych.
+// TestDataCommands: data prints the preview data, check checks a data document against the form, dataschema
+// gives the XSD 1.1 schema of the data.
 func TestDataCommands(t *testing.T) {
 	dir := t.TempDir()
 	form := filepath.Join(dir, "f.sform.xml")

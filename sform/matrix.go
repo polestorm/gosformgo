@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Element <matrix>: ocena z dwóch skal naraz, np. ryzyko z prawdopodobieństwa i skutku (ADR 0031).
+// The <matrix> element: an assessment on two scales at once, e.g. risk from likelihood and impact (ADR 0031).
 
 //go:embed assets/matrix.css
 var matrixCSS string
@@ -17,7 +17,7 @@ var matrixCSS string
 //go:embed assets/matrix.js
 var matrixJS string
 
-const maxCells = 12 // szersza siatka nie mieści się na ekranie
+const maxCells = 12 // a wider grid does not fit on the screen
 
 // Matrix is the program side of <matrix>: Row and Column hold the values of the two steps, one of <rows> and
 // one of <columns>, that the user has chosen together. Both are empty as long as nothing is chosen.
@@ -95,21 +95,21 @@ func init() {
 
 type gridLevel struct{ value, label, tone string }
 
-// matrixCells to macierz z pliku, w jego kolejności.
+// matrixCells is the matrix from the file, in its order.
 type matrixCells struct {
 	rowLabel, colLabel string
 	rows, cols         []Item
-	levels             [][]gridLevel // poziom każdego pola; puste, gdy macierz ich nie ma
+	levels             [][]gridLevel // the level of each cell; empty when the matrix has none
 }
 
-// matrixCell to jedno pole: pozycje na obu skalach i poziom.
+// matrixCell is one cell: positions on both scales and the level.
 type matrixCell struct {
 	g        *matrixCells
 	row, col Item
 	level    gridLevel
 }
 
-// scaleOf zwraca stopnie jednej skali i jej nazwę.
+// scaleOf returns the steps of one scale and its name.
 func scaleOf(n *Node, kind string) (steps []*Node, label string) {
 	for _, c := range childrenOf(n, kind) {
 		return c.Children, c.attrs["caption"].Raw
@@ -156,7 +156,7 @@ func (g *matrixCells) at(i, j int) matrixCell {
 	return matrixCell{g, g.rows[i], g.cols[j], g.levels[i][j]}
 }
 
-// cell znajduje pole po wartościach z obu skal; false, gdy którejś nie ma w pliku.
+// cell finds a cell by the values from both scales; false when one of them is not in the file.
 func (g *matrixCells) cell(row, col string) (matrixCell, bool) {
 	i := slices.IndexFunc(g.rows, func(it Item) bool { return it.Value == row })
 	j := slices.IndexFunc(g.cols, func(it Item) bool { return it.Value == col })
@@ -166,8 +166,8 @@ func (g *matrixCells) cell(row, col string) (matrixCell, bool) {
 	return g.at(i, j), true
 }
 
-// text to wybór słowami: pod siatką, w czytniku ekranu i w historii zmian. Nazwy skal są potrzebne, bo samo
-// „Tak, Nie” nic nie mówi.
+// text is the choice in words: under the grid, in the screen reader and in the change history. The scale names are
+// needed, because "Tak, Nie" (yes, no) alone says nothing.
 func (c matrixCell) text() string {
 	step := func(scale string, it Item) string {
 		if scale == "" {
@@ -182,7 +182,7 @@ func (c matrixCell) text() string {
 	return text
 }
 
-// sent to zapis pola, którym posługuje się strona.
+// sent is the notation of a cell that the page uses.
 func (c matrixCell) sent() string {
 	text, _ := json.Marshal([2]string{c.row.Value, c.col.Value})
 	return string(text)
@@ -231,7 +231,7 @@ func checkMatrix(p *parser, n *Node) {
 	}
 }
 
-// acceptMatrix przyjmuje ze strony pole siatki albo pusty tekst, który cofa wybór.
+// acceptMatrix accepts from the page a grid cell or an empty text, which takes back the choice.
 func acceptMatrix(_ *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	raw, ok := values[n.Key].(string)
 	if !ok || !seen.editable[n.Key] {
@@ -273,7 +273,7 @@ func inputMatrix(r *renderer, ct control) {
 	r.tag("div", a("class", "sf-matrix"), a("id", ct.id), a("role", "radiogroup"), when(ct.aria == "", a("aria-labelledby", ct.id+"-label")),
 		opt("aria-label", ct.aria), opt("aria-describedby", ct.describedBy()), a("data-sf-text", value), a("data-none", none))
 	r.b.WriteString("\n")
-	// Tabela służy układowi: pełną nazwę pola, z obiema skalami, niesie samo pole.
+	// The table serves the layout: the cell itself carries its full name, with both scales.
 	r.tag("div", a("class", "sf-matrix-scroll"))
 	r.tag("table", a("role", "presentation"))
 	r.tag("thead")
@@ -339,7 +339,8 @@ func inputMatrix(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textMatrix: siatka z nagłówkami obu skal; wybrane pole ma zaznaczony znacznik, pod siatką słowny opis wyboru.
+// textMatrix: a grid with the headers of both scales; the chosen cell has its mark set, under the grid a description of
+// the choice in words.
 func textMatrix(t *texter, ct control, w int, c textCtx) block {
 	g := readMatrix(ct.n)
 	var chosen matrixCell
@@ -364,7 +365,7 @@ func textMatrix(t *texter, ct control, w int, c textCtx) block {
 	}
 	out := t.tabulate(head, rows, nil, "", w, func(i, j, width int) string { return t.cut(rows[i][j], width) })
 	if g.colLabel != "" && len(out) > 0 {
-		// Skala kolumn stoi nad kolumnami: od pierwszego rozgałęzienia górnej krawędzi.
+		// The column scale stands above the columns: from the first branching of the top edge.
 		top := strings.TrimPrefix(out[0], t.g.tl)
 		at := cells(t.g.tl) + cells(top[:strings.Index(top, t.g.teeDown)]) + 2
 		out = append(block{t.cut(spaces(at)+g.colLabel, w)}, out...)

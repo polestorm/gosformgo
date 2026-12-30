@@ -1,74 +1,83 @@
-# 0041 Czynności standardowe: `type` na przycisku
+# 0041 Standard actions: `type` on a button
 
-Status: przyjęta [U] · 2026-12-18
+Status: accepted [U] · 2026-12-18
 
-## Kontekst
+## Context
 
-Sesja SLOGIC (język skryptowy dla formularzy, `goslogicgo`, ADR 0001 tam pkt 36–37) poprosiła o atrybut, którym
-przycisk nazywa czynność standardową, jak `type="submit"` w HTML: plik mówi zamiar, a skrypt nie ma o przycisku
-ani wiersza. Michał wybrał nazwę `type` i chce „rzeczy popularne uprościć” (zamiar zamiast kodu, jak ADR 0040).
-Czynności uzgodniła z SLOGIC sesja SFORM (2026-12-18); decyzje potwierdził Michał.
+The SLOGIC session (the scripting language for forms, `goslogicgo`, its ADR 0001 points 36–37) asked for an attribute
+by which a button names a standard action, like `type="submit"` in HTML: the file states the intent, and the script
+has not a single line about the button. Michał chose the name `type` and wants to „rzeczy popularne uprościć” ("simplify
+popular things"; intent instead of code, as in ADR 0040). The SFORM session agreed the actions with SLOGIC
+(2026-12-18); Michał confirmed the decisions.
 
-## Decyzja
+## Decision
 
-1. **[U] `type="…"` na `<button>`, `<menuitem>` i `<tool>`**: czynność nie zależy od tego, co ją uruchomiło.
-   Zamknięta lista na v0.1.0: `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` (później być może
-   `refresh`). Zamykanie okna zostaje przy `result`.
-2. **[U] Nazwa `type`, mimo że na `<column>` znaczy rodzaj edytora** (Michał, 2026-12-18): znaczenie wynika
-   z elementu, jak w HTML (`type` na `<input>` i na `<button>`). XSD 1.0 deklaruje atrybuty osobno dla każdego
-   elementu, więc schemat opisze oba znaczenia.
-3. **[U] Reguły biblioteki przed czynnością:** `save` wymaga poprawnego formularza (pola obowiązkowe, granice,
-   formaty; jak przycisk domyślny), więc w procedurze programu, np. `before save` w slogic, pole obowiązkowe jest na
-   pewno wypełnione; `cancel` nie sprawdza pól (jak `cancel="true"`); `delete`, `new` i nawigacja nie sprawdzają
-   pól, a o niezapisanych zmianach decyduje program. To rozstrzyga pytanie otwarte „który przycisk wymaga
-   poprawnego formularza”.
-4. **[U] `type` i `onclick` na jednym elemencie to błąd** (`sform.conflict`): czynność albo procedura. Dodatki
-   obsługuje program (w slogic `before`/`after`). `events="by-name"` pomija elementy z `type`.
-5. **[U] Program w Go wykonuje czynności jedną metodą formularza `Action(a sform.Action)`** ze stałymi
-   `ActionSave` itd. Metoda o nazwie czynności (`Save()`) zderzałaby się z polem przycisku `Save Button`.
-   `Bind` sprawdza metodę przy starcie (K3), kontrakt podaje ją jako `Handler{Name: "Action", Action: true}`,
-   szkielet ją pisze, podgląd zapisuje wywołanie z nazwą czynności. Czynność zgłasza błąd pola jak każda procedura.
-6. **[P] Kolejność przy kliknięciu:** dostępność elementu, sprawdzenie formularza (dla `save`), pytanie `confirm`
-   (ADR 0040), `press` (przycisk przełączany), `Action`, zamknięcie okna przez `result`.
+1. **[U] `type="…"` on `<button>`, `<menuitem>` and `<tool>`**: the action does not depend on what triggered it.
+   A closed list for v0.1.0: `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` (later perhaps
+   `refresh`). Closing the window stays with `result`.
+2. **[U] The name `type`, even though on `<column>` it means the editor kind** (Michał, 2026-12-18): the meaning
+   follows from the element, as in HTML (`type` on `<input>` and on `<button>`). XSD 1.0 declares attributes separately
+   for each element, so the schema will describe both meanings.
+3. **[U] Library rules before the action:** `save` requires a valid form (required fields, limits, formats; like the
+   default button), so in the program procedure, e.g. `before save` in slogic, a required field is certainly filled
+   in; `cancel` does not validate fields (like `cancel="true"`); `delete`, `new` and navigation do not validate fields,
+   and the program decides about unsaved changes. This settles the open question "which button requires a valid form".
+4. **[U] `type` and `onclick` on one element is an error** (`sform.conflict`): an action or a procedure. The program
+   handles extras (in slogic `before`/`after`). `events="by-name"` skips elements with `type`.
+5. **[U] A Go program performs actions with one form method `Action(a sform.Action)`** with the constants
+   `ActionSave` etc. A method named after the action (`Save()`) would clash with the button field `Save Button`.
+   `Bind` checks the method at start (K3), the contract gives it as `Handler{Name: "Action", Action: true}`, the
+   skeleton writes it, the preview records the call with the action name. An action reports a field error like any
+   procedure.
+6. **[P] Order on a click:** availability of the element, validation of the form (for `save`), the `confirm` question
+   (ADR 0040), `press` (toggle button), `Action`, closing the window through `result`.
 
-7. **[U] Czynność standardowa daje ikonę** (Michał, 2026-12-23: „przyciski w naszych kontrolkach powinny mieć ikony
+7. **[U] A standard action gives an icon** (Michał, 2026-12-23: „przyciski w naszych kontrolkach powinny mieć ikony
    i to powinno wychodzić z samego naszego układu sform/slogic … jeśli dziś już buttony mają pewne standardowe typy,
-   to można by je wykorzystać”; przydział rysunków wybrała Claude **[P]**). `<button>`, `<menuitem>` i `<tool>`
-   z `type` bez atrybutu `icon` pokazują ikonę czynności: `save` dyskietkę, `delete` kosz, `new` plus, `cancel`
-   krzyżyk, `prior`/`next` strzałki w lewo i w prawo, `first`/`last` strzałki do kreski (dwa nowe rysunki Lucide),
-   `askagain` odświeżenie. Własny `icon` wygrywa, a `icon="none"` (tylko na przycisku i pozycji menu) zdejmuje
-   ikonę. Przycisk z własną procedurą nie dostaje osobnego atrybutu znaczenia: Michał odrzucił `purpose`
-   („wystarczy icon”), bo `icon` już podaje znaczenie, a nie plik. slogic dostaje ikony z tego samego pliku.
-   `<tool>` dalej wymaga `icon` (pasek pokazuje sam rysunek); zwolnienie z niego przy `type` to osobna decyzja.
-8. **[U] Przyciski, które rysuje sama kontrolka, też mają ikonę czynności** (Michał, 2026-12-23: „czy przycisk usuń
-   w NonconformityForm nie powinien też w standardzie mieć ikony”; listę wybrała Claude **[P]**). Lista plików:
-   „Usuń” kosz, „Dodaj pliki” wysyłanie (`upload`); tabela: „Wyczyść filtry” gumka (`clear`); pasek postępu:
-   „Przerwij” krzyżyk; podgląd pliku: „Otwórz” i „Pobierz” swoje ikony. Bez ikony zostają przyciski ze strzałkami
-   (`‹`, `›`: znak to już rysunek), „Dziś” kalendarza, „Pełny rozmiar” i „Obróć” podglądu obrazu, podpis i przyciski
-   układu tabeli, bo ich czynność nie ma rysunku w zestawie albo ikona nic by nie dodała.
+   to można by je wykorzystać” – "buttons in our controls should have icons and this should come from our sform/slogic
+   layout itself … if buttons already have certain standard types today, they could be used"; Claude chose the
+   assignment of drawings **[P]**). `<button>`, `<menuitem>` and `<tool>` with `type` and without the `icon` attribute
+   show the action's icon: `save` a floppy disk, `delete` a bin, `new` a plus, `cancel` a cross, `prior`/`next` arrows
+   left and right, `first`/`last` arrows to a bar (two new Lucide drawings), `askagain` a refresh. An own `icon` wins,
+   and `icon="none"` (only on a button and a menu item) removes the icon. A button with its own procedure does not get
+   a separate meaning attribute: Michał rejected `purpose` („wystarczy icon” – "icon is enough"), because `icon`
+   already gives a meaning, not a file. slogic gets the icons from the same file. `<tool>` still requires `icon` (the
+   toolbar shows the drawing alone); exempting it when `type` is present is a separate decision.
+8. **[U] Buttons that the control draws itself also have an action icon** (Michał, 2026-12-23: „czy przycisk usuń
+   w NonconformityForm nie powinien też w standardzie mieć ikony” – "shouldn't the delete button in NonconformityForm
+   also have an icon as standard"; Claude chose the list **[P]**). File list: "Usuń" (Delete) a bin, "Dodaj pliki"
+   (Add files) upload (`upload`); grid: "Wyczyść filtry" (Clear filters) an eraser (`clear`); progress bar: "Przerwij"
+   (Stop) a cross; file viewer: "Otwórz" (Open) and "Pobierz" (Download) their own icons. Without an icon stay the
+   buttons with arrows (`‹`, `›`: the character is already a drawing), the calendar's "Dziś" (Today), the image
+   viewer's "Pełny rozmiar" (Full size) and "Obróć" (Rotate), the signature and the grid layout buttons, because their
+   action has no drawing in the set or an icon would add nothing.
 
-9. **[U] Przycisk pod Esc ma krzyżyk** (Michał, 2026-12-25: „zgoda” na propozycję, po pytaniu, czy „Anuluj”
-   z `cancel="true"` nie powinien dostać ikony jak „Zapisz” z `type="save"`). `<button cancel="true">` bez `icon`
-   i bez `type` pokazuje ikonę `cancel`, tak jak bezpieczna odpowiedź w oknie pytania (ADR 0040 pkt 22);
-   `icon="none"` ją zdejmuje, a własny `icon` wygrywa. **[P]** Odrzucone: `type="cancel"`, które samo ustawia Esc
-   i napis, bo `type` prosi program o czynność (metoda `Action`), a przycisk okna z `result` tylko je zamyka;
-   domyślne napisy z `type` to osobna decyzja. Wymaganie CTL-076, test `TestCancelButtonIcon`.
-10. **[U] Napis przycisku nie łamie się sam, a `|` łamie go na życzenie** (Michał, 2026-12-28: „zabroń łamania
-    napisu w przycisku, choć chciałbym też mieć możliwość […] łamania na życzenie użytkownika, np. znak |”). Powód:
-    przycisk w wąskim wierszu łamał napis i stawiał ikonę nad nim, więc przyciski jednego formularza miały różną
-    wysokość. Teraz `.sf-button` ma `white-space: nowrap`; brak miejsca przenosi cały przycisk do następnej linii.
-    `|` w `caption` z pliku łamie wiersz (spacje przy nim odpadają), a wiersze stoją blokiem obok ikony;
-    **[P]** `||` to sam znak `|`, a podpis od programu (klamra) zostaje, jak jest, bo wartość z danych nie steruje
-    układem. Odbiorca tekstowy składa wiersze spacją. Dotyczy `<button>`; pozycje menu i paska narzędzi mają własne
-    podpisy. Wymaganie CTL-079, test `TestButtonCaptionBreaks`.
+9. **[U] The Esc button has a cross** (Michał, 2026-12-25: „zgoda” – "agreed" to the proposal, after the question
+   whether "Anuluj" (Cancel) with `cancel="true"` should not get an icon like "Zapisz" (Save) with `type="save"`).
+   `<button cancel="true">` without `icon` and without `type` shows the `cancel` icon, like the safe answer in the
+   question window (ADR 0040 point 22); `icon="none"` removes it, and an own `icon` wins. **[P]** Rejected:
+   `type="cancel"` setting Esc and the caption by itself, because `type` asks the program for an action (the `Action`
+   method), while a window button with `result` only closes it; default captions from `type` are a separate decision.
+   Requirement CTL-076, test `TestCancelButtonIcon`.
+10. **[U] A button caption does not break by itself, and `|` breaks it on request** (Michał, 2026-12-28: „zabroń
+    łamania napisu w przycisku, choć chciałbym też mieć możliwość […] łamania na życzenie użytkownika, np. znak |” –
+    "forbid breaking the caption in a button, though I would also like the possibility […] of breaking at the user's
+    request, e.g. the character |"). Reason: a button in a narrow row broke its caption and put the icon above it, so
+    the buttons of one form had different heights. Now `.sf-button` has `white-space: nowrap`; lack of space moves the
+    whole button to the next line. `|` in a `caption` from the file breaks the line (spaces next to it are dropped),
+    and the lines stand as a block next to the icon; **[P]** `||` is the character `|` itself, and a caption from the
+    program (braces) stays as it is, because a value from data does not control layout. The text renderer joins the
+    lines with a space. Applies to `<button>`; menu items and toolbar buttons have their own captions. Requirement
+    CTL-079, test `TestButtonCaptionBreaks`.
 
-## Konsekwencje
+## Consequences
 
-- slogic dostanie czynność przez przyszłe API wiązania celu, który nie jest strukturą Go (ADR 0036 pkt 7); SLOGIC
-  woli jedno wejście egzemplarza formularza dla zdarzeń i czynności.
-- **[U] Zdarzenia w pliku zostają dla programów w Go** (wariant A, Michał, 2026-12-18). W programie ze slogic plik
-  nie deklaruje zdarzeń (goslogicgo ADR 0001 pkt 38: `on click in [Calculate]` w skrypcie). Atrybuty `on…`
-  i `events="by-name"` (ADR 0004 pkt 18) zostają w formacie, bo dla programu w Go są kontraktem sprawdzanym przy
-  starcie. Program slogic dostanie zdarzenia (kontrolka, zdarzenie, argumenty) przez przyszłe wejście celu, który
-  nie jest strukturą Go, razem z wystawioną listą zdarzeń, właściwości i czynności każdego elementu z rejestru.
-- Przycisk `type="cancel"` nie jest przez to przyciskiem Esc; to nadal `cancel="true"`.
+- slogic will get the action through a future binding API for a target that is not a Go struct (ADR 0036 point 7);
+  SLOGIC prefers one entry point of the form instance for events and actions.
+- **[U] Events in the file stay for Go programs** (variant A, Michał, 2026-12-18). In a program with slogic the file
+  does not declare events (goslogicgo ADR 0001 point 38: `on click in [Calculate]` in the script). The attributes `on…`
+  and `events="by-name"` (ADR 0004 point 18) stay in the format, because for a Go program they are a contract checked
+  at start. A slogic program will get events (control, event, arguments) through the future entry point for a target
+  that is not a Go struct, together with the exposed list of events, properties and actions of every element from the
+  registry.
+- A `type="cancel"` button is therefore not an Esc button; that is still `cancel="true"`.

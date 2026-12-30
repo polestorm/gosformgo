@@ -121,7 +121,7 @@ func TestFocus(t *testing.T) {
 	if resp := c.send("click", "Nope", nil); resp.Focus != "" {
 		t.Errorf("an old request came back: %q", resp.Focus)
 	}
-	// Prośba sprzed pokazania strony (np. z oncreate) wygrywa z plikiem, ale tylko raz.
+	// A request from before the page was shown (e.g. from oncreate) wins over the file, but only once.
 	target.Second.SetFocus()
 	if !strings.Contains(c.get("/"), ` data-sf-focus="Second"`) || !strings.Contains(c.get("/"), ` data-sf-focus="First"`) {
 		t.Error("SetFocus before the page is shown")

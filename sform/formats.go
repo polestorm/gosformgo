@@ -6,14 +6,14 @@ import (
 	"unicode"
 )
 
-// Nazwane formaty pola tekstowego (ADR 0004 pkt 21, ADR 0019). Użytkownik pisze, jak mu wygodnie; program
-// dostaje czysty zapis, a pole pokazuje go czytelnie. Wartości, której nie da się odczytać, nie ruszamy.
+// Named formats of a text field (ADR 0004 point 21, ADR 0019). The user writes as is convenient; the program gets
+// the clean form, and the field shows it readably. A value that cannot be read is left untouched.
 type textFormat struct {
-	clean func(raw string) string   // usuwa to, co tylko dzieli zapis
-	valid func(value string) bool   // sprawdza czysty zapis
-	show  func(value string) string // zapis w polu; nil: taki sam
-	typ   string                    // rodzaj pola w przeglądarce
-	mode  string                    // klawiatura na ekranie dotykowym
+	clean func(raw string) string   // removes what only separates the notation
+	valid func(value string) bool   // checks the clean form
+	show  func(value string) string // form in the field; nil: the same
+	typ   string                    // kind of field in the browser
+	mode  string                    // keyboard on a touch screen
 }
 
 var formats = map[string]textFormat{
@@ -26,7 +26,7 @@ var formats = map[string]textFormat{
 	"regon":          {clean: func(s string) string { return compact(s, "") }, valid: validREGON, mode: "numeric"},
 }
 
-// tidyFormat zamienia wpis na czysty zapis; gdy się nie da, wpis zostaje taki, jaki jest.
+// tidyFormat turns the entry into the clean form; when it cannot, the entry stays as it is.
 func tidyFormat(name, raw string) string {
 	if f, ok := formats[name]; ok {
 		if v := f.clean(raw); v == "" || f.valid(v) {
@@ -43,7 +43,7 @@ func showFormat(name, value string) string {
 	return value
 }
 
-// compact usuwa odstępy i kreski każdego rodzaju oraz podane znaki.
+// compact removes spaces and dashes of every kind and the given characters.
 func compact(s, also string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsSpace(r) || unicode.Is(unicode.Pd, r) || r == '​' || r == '−' || strings.ContainsRune(also, r) {
@@ -68,7 +68,7 @@ func digits(s string, length int) bool {
 	return len(s) == length && strings.Trim(s, "0123456789") == ""
 }
 
-// weighted to suma cyfr pomnożonych przez wagi.
+// weighted is the sum of digits multiplied by the weights.
 func weighted(s string, weights ...int) int {
 	sum := 0
 	for i, w := range weights {
@@ -81,7 +81,7 @@ func validNIP(s string) bool {
 	return digits(s, 10) && strings.Trim(s, "0") != "" && weighted(s, 6, 5, 7, 2, 3, 4, 5, 6, 7)%11 == int(s[9]-'0')
 }
 
-// validPESEL sprawdza cyfrę kontrolną i datę urodzenia; stulecie jest zapisane w miesiącu.
+// validPESEL checks the check digit and the date of birth; the century is written in the month.
 func validPESEL(s string) bool {
 	if !digits(s, 11) || weighted(s, 1, 3, 7, 9, 1, 3, 7, 9, 1, 3, 1)%10 != 0 {
 		return false
@@ -100,7 +100,7 @@ func validREGON(s string) bool {
 	return digits(s, 9) && strings.Trim(s, "0") != "" && weighted(s, 8, 9, 2, 3, 4, 5, 6, 7)%11%10 == int(s[8]-'0')
 }
 
-// validIBAN liczy resztę z dzielenia przez 97 (ISO 13616); długość sprawdza dla polskich numerów.
+// validIBAN computes the remainder of division by 97 (ISO 13616); it checks the length for Polish numbers.
 func validIBAN(s string) bool {
 	if len(s) < 15 || len(s) > 34 || !digits(s[2:4], 2) || s[:2] == "PL" && len(s) != 28 {
 		return false
@@ -131,13 +131,14 @@ func validPostalCode(s string) bool {
 	return len(s) == 6 && s[2] == '-' && digits(s[:2]+s[3:], 5)
 }
 
-// validPhone: cyfry, opcjonalnie z plusem i numerem kraju; najwyżej 15 cyfr, jak w E.164.
+// validPhone: digits, optionally with a plus and a country code; at most 15 digits, as in E.164.
 func validPhone(s string) bool {
 	n := strings.TrimPrefix(s, "+")
 	return len(n) >= 7 && len(n) <= 15 && digits(n, len(n))
 }
 
-// showPhone dzieli numer na trójki; numer kraju oddziela tylko tam, gdzie wiadomo, ile ma cyfr.
+// showPhone splits the number into threes; it separates the country code only where it is known how many digits
+// it has.
 func showPhone(s string) string {
 	switch n := strings.TrimPrefix(s, "+"); {
 	case n == s:
@@ -148,7 +149,7 @@ func showPhone(s string) string {
 	return s
 }
 
-// validEmail sprawdza budowę adresu, a nie to, czy skrzynka istnieje.
+// validEmail checks the structure of the address, not whether the mailbox exists.
 func validEmail(s string) bool {
 	local, domain, ok := strings.Cut(s, "@")
 	if !ok || local == "" || len(local) > 64 || len(s) > 254 || strings.ContainsFunc(s, func(r rune) bool {

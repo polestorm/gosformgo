@@ -1,9 +1,9 @@
 package sform
 
-// Czynności standardowe (ADR 0041): type="save" na przycisku, pozycji menu albo przycisku paska prosi program
-// o czynność o tej nazwie, jak type="submit" w HTML. Plik mówi zamiar, a program (w Go albo w języku skryptowym)
-// wykonuje ją w jednej metodzie formularza, Action. Biblioteka dokłada tylko reguły ogólne: save wymaga
-// poprawnego formularza, cancel nie sprawdza pól.
+// Standard actions (ADR 0041): type="save" on a button, menu item or toolbar button asks the program for the
+// action of that name, like type="submit" in HTML. The file states the intent, and the program (in Go or in a
+// scripting language) performs it in one method of the form, Action. The library adds only general rules: save
+// requires a valid form, cancel does not check the fields.
 
 // Action is a standard action that a button, menu item or toolbar button asks the program for with type="…",
 // like type="submit" in HTML. A form that uses one has a method Action(a sform.Action), which runs it; the
@@ -24,24 +24,24 @@ const (
 	ActionLast   Action = "last"
 )
 
-// actionMethod to nazwa metody formularza, która wykonuje czynności.
+// actionMethod is the name of the form method that performs the actions.
 const actionMethod = "Action"
 
-// actionAttr to atrybut type elementów, które się klika.
-// askagain wykonuje sama biblioteka (confirm.go), więc nie dopisuje metody Action do kontraktu.
+// actionAttr is the type attribute of the elements that are clicked.
+// askagain is performed by the library itself (confirm.go), so it does not add the Action method to the contract.
 var actionAttr = map[string]attrSpec{"type": enum("save", "delete", "new", "cancel", "first", "prior", "next", "last", askAgainAction)}
 
-// checksForm: element wymaga poprawnego formularza (przycisk domyślny albo czynność save).
+// checksForm: the element requires a valid form (the default button or the save action).
 func checksForm(n *Node) bool {
 	return n.attrs["default"].Raw == "true" || n.attrs["type"].Raw == string(ActionSave)
 }
 
-// leavesForm: element nie sprawdza pól (przycisk anulowania albo czynność cancel).
+// leavesForm: the element does not check the fields (the cancel button or the cancel action).
 func leavesForm(n *Node) bool {
 	return n.attrs["cancel"].Raw == "true" || n.attrs["type"].Raw == string(ActionCancel)
 }
 
-// actions sprawdza czynności w pliku i dopisuje do kontraktu metodę Action, gdy formularz jakiejś używa.
+// actions checks the actions in the file and adds the Action method to the contract when the form uses any.
 func (p *parser) actions(root *Node) {
 	var first *Node
 	var walk func(n *Node)

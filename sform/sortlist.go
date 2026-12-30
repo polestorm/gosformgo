@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// Element <sortlist>: lista, której kolejność układa użytkownik. Tu też leży to, co dzieli z <transfer>:
-// przesuwanie pozycji, zdarzenie ze strony i sama lista w HTML (ADR 0020).
+// The <sortlist> element: a list whose order the user arranges. Here also lies what it shares with <transfer>:
+// moving items, the event from the page and the list itself in HTML (ADR 0020).
 
 //go:embed assets/sortlist.css
 var sortlistCSS string
@@ -28,7 +28,7 @@ type SortList struct {
 func init() {
 	base := attrs(valueControl)
 	delete(base, "update")
-	delete(base, "required") // lista zawsze ma jakąś kolejność
+	delete(base, "required") // a list always has some order
 	register("sortlist", &element{
 		category: "views",
 		doc:      "A list whose order the user arranges.",
@@ -68,7 +68,7 @@ func init() {
 	})
 }
 
-// uniqueItems zgłasza powtórzone wartości <item> i zwraca zbiór wartości.
+// uniqueItems reports repeated <item> values and returns the set of values.
 func uniqueItems(p *parser, n *Node) map[string]bool {
 	seen := map[string]bool{}
 	for _, it := range n.Children {
@@ -81,17 +81,17 @@ func uniqueItems(p *parser, n *Node) map[string]bool {
 	return seen
 }
 
-// listMove to prośba strony: co zrobić z zaznaczonymi pozycjami. Pozycje podaje wartościami, nie numerami,
-// bo program mógł zmienić listę, zanim strona się o tym dowiedziała.
+// listMove is the page's request: what to do with the selected items. It gives the items by values, not by
+// indexes, because the program may have changed the list before the page learned about it.
 type listMove struct {
 	Op     string   `json:"op"` // up | down | place | add | remove
 	Items  []string `json:"items"`
-	Before *string  `json:"before"` // place: przed którą pozycję; bez niej na koniec
+	Before *string  `json:"before"` // place: before which item; without it, to the end
 
 	marked map[string]bool
 }
 
-// readMove czyta prośbę i zostawia w niej tylko pozycje, które użytkownik może przesuwać.
+// readMove reads the request and keeps in it only the items the user may move.
 func readMove(arg string, items []Item) (listMove, bool) {
 	var m listMove
 	if json.Unmarshal([]byte(arg), &m) != nil {
@@ -110,11 +110,11 @@ func readMove(arg string, items []Item) (listMove, bool) {
 	return m, len(m.marked) > 0
 }
 
-// rearrange zwraca listę po przesunięciu. Pozycje wyłączone stoją dokładnie tam, gdzie stały, a pozostałe
-// układają się na wolnych miejscach. Nic nie ginie ani nie dochodzi, także przy powtórzonych wartościach.
+// rearrange returns the list after the move. Disabled items stand exactly where they stood, and the others are
+// arranged in the free places. Nothing is lost or added, also with repeated values.
 func rearrange(list []Item, m listMove) ([]Item, bool) {
 	var free []Item
-	cut, found := 0, false // przed którą z ruchomych pozycji wstawić
+	cut, found := 0, false // before which of the movable items to insert
 	for _, it := range list {
 		found = found || m.Before != nil && it.Value == *m.Before
 		if !it.Disabled {
@@ -181,19 +181,19 @@ func inputSortList(r *renderer, ct control) {
 	r.end("div")
 }
 
-// listBox to jedna lista pozycji: cała kontrolka <sortlist> albo jeden z paneli <transfer>.
+// listBox is one list of items: the whole <sortlist> control or one of the panels of <transfer>.
 type listBox struct {
 	id      string
-	side    string // "chosen" albo "available" w <transfer>
+	side    string // "chosen" or "available" in <transfer>
 	items   []Item
-	ordered bool // użytkownik układa kolejność
+	ordered bool // the user arranges the order
 	usable  bool
 	invalid bool
 	name    []attr
 }
 
-// list rysuje listę. Kursor stoi na liście, a wskazaną pozycję podaje aria-activedescendant; zaznaczenie jest
-// sprawą strony, program dowiaduje się dopiero o przesunięciu.
+// list draws the list. The cursor stands on the list, and aria-activedescendant gives the pointed item; the
+// selection is the page's business, the program learns only about the move.
 func (r *renderer) list(ct control, l listBox) {
 	r.tag("ul", with(l.name, a("class", "sf-list"), a("id", l.id), a("role", "listbox"), a("aria-multiselectable", "true"),
 		when(ct.enabled, a("tabindex", "0")), when(!ct.enabled, a("aria-disabled", "true")), when(l.invalid, a("aria-invalid", "true")),
@@ -217,7 +217,7 @@ func (r *renderer) list(ct control, l listBox) {
 	r.end("ul")
 }
 
-// listButton działa na pozycjach zaznaczonych na liście o podanym identyfikatorze.
+// listButton works on the items selected in the list with the given identifier.
 func (r *renderer) listButton(list, op, icon, message string) {
 	text := r.st.loc().msg(message)
 	r.tag("button", a("type", "button"), a("class", "sf-button sf-icon"), a("id", list+"-"+op), a("data-sf-for", list), a("data-sf-op", op),
@@ -226,14 +226,14 @@ func (r *renderer) listButton(list, op, icon, message string) {
 	r.end("button")
 }
 
-// textSortList: pozycje w ramce, ponumerowane w bieżącej kolejności.
+// textSortList: items in a frame, numbered in the current order.
 func textSortList(t *texter, ct control, w int, c textCtx) block {
 	items := staticItems(ct.n)
 	if rt, ok := t.st.(*Runtime); ok {
 		items = rt.bound[ct.n.Key].ext.(*SortList).Items
 	}
 	var lines block
-	wide := chars(15) // jak pole listy na stronie: szersze tylko dla dłuższych pozycji
+	wide := chars(15) // like a list field on the page: wider only for longer items
 	for i, it := range items {
 		line := strconv.Itoa(i+1) + ". " + it.Caption
 		lines, wide = append(lines, line), max(wide, cells(line)+4)

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Kontrolki z ADR 0056: termin na dacie, powiązania, obieg i różnice wersji.
+// Controls from ADR 0056: due date on a date, links, workflow and version differences.
 
 func fixedClock(t *testing.T) {
 	was := clock
@@ -61,7 +61,7 @@ func TestDueColumn(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := rt.render().html
-	// Podgląd zaczyna kolumnę terminów 4 dni wstecz, co 3 dni: 13.12 po terminie, 19.12 za 2 dni.
+	// The preview starts the due-date column 4 days back, every 3 days: 13.12 past the due date, 19.12 in 2 days.
 	for _, want := range []string{`<span class="sf-due sf-tone-danger">4 days overdue</span>`, `<span class="sf-due sf-tone-warning">due in 2 days</span>`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("the grid lacks %s", want)
@@ -115,7 +115,7 @@ func TestLinks(t *testing.T) {
 	c := bindLive(t, qmsForm, q)
 	c.arg = "open:1"
 	c.send("element", "Related", nil)
-	c.arg = "open:7" // poza listą: nic
+	c.arg = "open:7" // outside the list: nothing
 	c.send("element", "Related", nil)
 	c.arg = "add"
 	c.send("element", "Related", nil)
@@ -134,7 +134,7 @@ func TestLinks(t *testing.T) {
 func TestLifecycle(t *testing.T) {
 	q := &qmsTarget{Flow: Lifecycle{State: "review", Moves: []Move{{Value: "approve", Caption: "Zatwierdź", Tone: "success"}, {Value: "return", Caption: "Zwróć"}}}}
 	c := bindLive(t, qmsForm, q)
-	c.arg = "move:close" // przejścia, którego program nie dopuszcza, nie ma
+	c.arg = "move:close" // a transition the program does not allow is not there
 	c.send("element", "Flow", nil)
 	if len(q.moved) != 0 {
 		t.Fatalf("a move the program did not allow: %v", q.moved)
@@ -148,7 +148,7 @@ func TestLifecycle(t *testing.T) {
 	if !strings.Contains(html, `<li class="sf-stage sf-stage-now" aria-current="step"><span class="sf-stage-name">W realizacji</span>`) || strings.Contains(html, "sf-moves") {
 		t.Errorf("the page does not follow the program: %s", html)
 	}
-	c.arg = "move:approve" // przejście już niedostępne
+	c.arg = "move:approve" // transition no longer available
 	c.send("element", "Flow", nil)
 	if len(q.moved) != 1 {
 		t.Error("a move that is no longer allowed was taken")
@@ -182,7 +182,7 @@ func TestDiff(t *testing.T) {
 			t.Errorf("%q → %q: %s, want %s", c.old, c.new, got, c.want)
 		}
 	}
-	// Bardzo długie teksty: wiersz po wierszu, bez zjadania pamięci.
+	// Very long texts: line by line, without eating memory.
 	long := strings.Repeat("słowo ", 3000)
 	if ops := textDiffOps(long+"\n", long+"\nkoniec"); show(ops) != long+"\n{+koniec+}" {
 		t.Errorf("long text: %d ops", len(ops))
@@ -315,9 +315,9 @@ func TestTiles(t *testing.T) {
 func TestComments(t *testing.T) {
 	b := &boardTarget{Review: Comments{Items: []Comment{{Author: "Ewa", Text: "Brak podpisu"}, {Author: "Jan", Text: "OK", Resolved: true}}}}
 	c := bindLive(t, boardForm, b)
-	c.arg = "add" // pusty szkic: nic
+	c.arg = "add" // empty draft: nothing
 	c.send("element", "Review", map[string]any{"Review": "  "})
-	c.arg = "resolve:1" // już załatwiona
+	c.arg = "resolve:1" // already dealt with
 	c.send("element", "Review", nil)
 	if len(b.added) != 0 || len(b.resolved) != 0 {
 		t.Fatalf("added %v, resolved %v", b.added, b.resolved)

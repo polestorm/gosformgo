@@ -34,17 +34,17 @@ type Values struct {
 	Sources map[string][]Item
 }
 
-// state odpowiada rendererowi na pytanie o bieżący stan elementu. Są dwie odpowiedzi: statyczna (plik
-// formularza i Values) oraz żywa (struktura programu, runtime.go).
+// state answers the renderer's question about the current state of an element. There are two answers: static (the
+// form file and Values) and live (the program's struct, runtime.go).
 type state interface {
 	boolProp(n *Node, key string, def bool) bool
 	textProp(n *Node, key string) (string, bool)
 	items(n *Node) []Item
-	content(n *Node) string // treść elementu, który ma tekst
+	content(n *Node) string // the content of an element that has text
 	errorText(n *Node) string
-	opened(n *Node) string              // co użytkownik otworzył w elemencie; pusty: jeszcze nic
-	spelling(key string) (on, set bool) // wybór użytkownika: sprawdzanie pisowni (spelling.go)
-	loc() locale                        // język okna
+	opened(n *Node) string              // what the user opened in the element; empty: nothing yet
+	spelling(key string) (on, set bool) // the user's choice: spell checking (spelling.go)
+	loc() locale                        // the window's language
 }
 
 type staticState struct {
@@ -70,7 +70,7 @@ func (s staticState) ownBool(n *Node, key string, def bool) bool {
 	if target := s.form.byKey[v.Raw]; target != nil && vocabulary[target.Kind].boolValue {
 		return s.ownBool(target, "value", false)
 	}
-	return def // podgląd: nazwa bez wartości od programu
+	return def // preview: the name without a value from the program
 }
 
 func (s staticState) textProp(n *Node, key string) (string, bool) {
@@ -136,24 +136,24 @@ func (f *Form) static(v *Values) *snapshot {
 	return f.render(staticState{v, f}, nil)
 }
 
-// live to dane strony połączonej z programem.
+// live is the data of a page connected to the program.
 type live struct {
 	token   string
 	version int64
-	listen  string // zdarzenia wspólne, których słucha program (events.go), jako JSON
+	listen  string // common events the program listens to (events.go), as JSON
 }
 
-// snapshot to wynik jednego renderowania: cały HTML oraz to, co serwer zdarzeń porównuje i sprawdza.
+// snapshot is the result of one rendering: the whole HTML and what the event server compares and checks.
 type snapshot struct {
 	html      string
 	title     string
-	leaf      map[string]string // HTML kontrolek, przycisków i notatek, według klucza
-	hidden    map[string]bool   // ukrycie kontenerów, według klucza
-	off       map[string]bool   // kontenery wyłączone (własnym enabled albo przez kontener wyżej)
-	editable  map[string]bool   // kontrolki, których wartość użytkownik może teraz zmienić
-	clickable map[string]bool   // przyciski, które użytkownik może teraz kliknąć
-	shown     map[string]bool   // kontrolki widoczne, razem z grupami, w których stoją
-	parts     []string          // klucze części elementów (part), podmienianych jak liście, w kolejności strony
+	leaf      map[string]string // HTML of controls, buttons and notes, by key
+	hidden    map[string]bool   // hiding of containers, by key
+	off       map[string]bool   // disabled containers (by their own enabled or through a container higher up)
+	editable  map[string]bool   // controls whose value the user can change now
+	clickable map[string]bool   // buttons the user can click now
+	shown     map[string]bool   // visible controls, together with the groups they stand in
+	parts     []string          // keys of element parts (part), replaced like leaves, in page order
 }
 
 func (f *Form) render(st state, lv *live) *snapshot {
@@ -167,7 +167,7 @@ func (f *Form) render(st state, lv *live) *snapshot {
 
 type attr struct {
 	key, val string
-	flag     bool // atrybut bez wartości
+	flag     bool // attribute without a value
 	skip     bool
 }
 
@@ -180,19 +180,19 @@ type renderer struct {
 	b    strings.Builder
 	st   state
 	form string
-	root *Node // element <form>: opcje całego formularza
-	tree *Form // formularz: które atrybuty są zmienne (var, klamra)
+	root *Node // the <form> element: options of the whole form
+	tree *Form // the form: which attributes are variable (var, braces)
 	live *live
 	snap *snapshot
 }
 
-// ctx mówi elementowi, gdzie stoi: od tego zależy, gdzie trafia etykieta i czy element w ogóle widać.
+// ctx tells an element where it stands: this decides where the label goes and whether the element is visible at all.
 type ctx struct {
-	fields   bool   // w siatce pól: etykieta w osobnej komórce
-	untitled bool   // siatka pól bez kolumny tytułów: żadne pole odcinka nie ma tytułu obok (ADR 0046 pkt 12)
-	row      bool   // w wierszu: kontrolki obok siebie
-	fallback string // nazwa dla czytników ekranu, gdy kontrolka nie ma etykiety
-	shown    bool   // wszystkie kontenery nadrzędne są widoczne
+	fields   bool   // in a field grid: the label in a separate cell
+	untitled bool   // a field grid without a title column: no field of the section has a title next to it (ADR 0046 point 12)
+	row      bool   // in a row: controls next to each other
+	fallback string // name for screen readers, when the control has no label
+	shown    bool   // all parent containers are visible
 }
 
 func (r *renderer) tag(name string, attrs ...attr) {
@@ -211,7 +211,7 @@ func (r *renderer) tag(name string, attrs ...attr) {
 
 func (r *renderer) end(name string) { r.b.WriteString("</" + name + ">\n") }
 
-// message zwraca tekst biblioteki w języku okna.
+// message returns the library text in the window's language.
 func (r *renderer) message(code string) string { return r.st.loc().msg(code) }
 
 func (r *renderer) esc(s string) { r.b.WriteString(html.EscapeString(s)) }
@@ -225,17 +225,17 @@ func (r *renderer) text(n *Node, key string) string {
 	return s
 }
 
-// container zwraca atrybuty kontenera sterujące widocznością i zapisuje jego stan.
+// container returns the container attributes that control visibility and records its state.
 func (r *renderer) container(n *Node) (attrs []attr, visible bool) {
 	visible = r.st.boolProp(n, "visible", true)
 	r.snap.hidden[n.Key] = !visible
-	// Wyłączony kontener: arkusz przygasza jego podpis (podpis grupy, nazwę zakładki), jak w Delphi.
+	// A disabled container: the stylesheet dims its caption (the group caption, the tab name), as in Delphi.
 	off := !r.st.boolProp(n, "enabled", true)
 	r.snap.off[n.Key] = off
 	return []attr{a("data-sf-vis", n.Key), on("hidden", !visible), on("data-sf-off", off)}, visible
 }
 
-// with dokleja atrybuty do kopii listy, żeby kolejne wywołania nie nadpisywały sobie wspólnej tablicy.
+// with appends attributes to a copy of the list, so that successive calls do not overwrite a shared array.
 func with(base []attr, more ...attr) []attr {
 	return append(append([]attr{}, base...), more...)
 }
@@ -276,7 +276,7 @@ func (r *renderer) flow(children []*Node, c ctx) {
 	}
 }
 
-// node rysuje element tak, jak on sam to opisał; kontrolkę z wartością opakowuje wspólne field.
+// node draws an element the way the element itself described it; a control with a value is wrapped by the common field.
 func (r *renderer) node(n *Node, c ctx) {
 	spec := vocabulary[n.Kind]
 	start := r.b.Len()
@@ -286,14 +286,15 @@ func (r *renderer) node(n *Node, c ctx) {
 		r.field(n, c)
 	}
 	if spec.leaf {
-		// HTML liścia jest jednostką, którą serwer zdarzeń podmienia.
+		// The HTML of a leaf is the unit the event server replaces.
 		r.snap.leaf[n.Key] = r.b.String()[start:]
 	}
 }
 
-// part rysuje część elementu, którą serwer zdarzeń podmienia jak liść, choć element nią nie jest (np. nagłówek
-// i stopka kroku kreatora, zależne od tego, które kroki program pokazuje). W części nie stoją pola, więc podmiana
-// nie zabiera nikomu pisanego tekstu. Klucz to klucz elementu z przyrostkiem po '#', którego nie ma w nazwach.
+// part draws a part of an element that the event server replaces like a leaf, although the element is not one (e.g.
+// the header and footer of a wizard step, which depend on which steps the program shows). No fields stand in a part,
+// so the replacement takes no typed text from anyone. The key is the element key with a suffix after '#', which does
+// not occur in names.
 func (r *renderer) part(n *Node, name, tag, class string, draw func()) {
 	key := n.Key + "#" + name
 	start := r.b.Len()
@@ -304,31 +305,31 @@ func (r *renderer) part(n *Node, name, tag, class string, draw func()) {
 	r.snap.parts = append(r.snap.parts, key)
 }
 
-// sizing zamienia wskazówki układu na klasy; liczb w pliku formularza nie ma.
+// sizing turns layout hints into classes; there are no numbers in the form file.
 func (r *renderer) sizing(n *Node) string {
 	class := ""
 	switch w := r.lit(n, "width"); w {
 	case "":
 	case "fill":
-		class += " sf-fill" // zajmuje miejsce, które zostało po pozostałych
+		class += " sf-fill" // takes the space left over by the others
 	default:
 		class += " sf-w-" + w
 	}
 	return class
 }
 
-// control opisuje bieżący stan kontrolki z wartością, zebrany raz przed jej narysowaniem.
+// control describes the current state of a control with a value, gathered once before it is drawn.
 type control struct {
-	grid     *Node // tabela, gdy kontrolka jest edytorem komórki wiersza row
+	grid     *Node // grid, when the control is the editor of a cell in row row
 	row      int
-	hint     bool // kontrolka ma podpowiedź pod polem
-	unit     bool // za polem stoi jednostka
+	hint     bool // the control has a hint under the field
+	unit     bool // a unit stands after the field
 	n        *Node
 	id       string
-	key      string // klucz wartości: nazwa kontrolki albo tabela.wiersz.pole
+	key      string // value key: the control name or grid.row.field
 	value    string
 	checked  bool
-	aria     string // nazwa dla czytników ekranu, gdy brak etykiety
+	aria     string // name for screen readers, when there is no label
 	named    bool
 	enabled  bool
 	readonly bool
@@ -355,7 +356,7 @@ func (r *renderer) field(n *Node, c ctx) {
 	writeLabel := func(class string) {
 		switch {
 		case mode == labelOwn || !hasLabel:
-			// Bez osobnej etykiety komórka etykiety zostaje pusta.
+			// Without a separate label the label cell stays empty.
 			if c.fields && !c.untitled {
 				r.tag("span", a("class", class))
 				r.end("span")
@@ -393,8 +394,8 @@ func (r *renderer) field(n *Node, c ctx) {
 		}
 	}
 	wrapper := []attr{a("data-sf-node", n.Key), on("hidden", !visible)}
-	// Stan całego pola: etykieta blednie razem z kontrolką, a „tylko do odczytu” zostaje czytelne także tam, gdzie
-	// przeglądarka zna tylko wyłączenie.
+	// State of the whole field: the label fades together with the control, and "read-only" stays readable also where
+	// the browser knows only disabling.
 	state := ""
 	switch {
 	case !ct.enabled:
@@ -438,7 +439,7 @@ func (r *renderer) field(n *Node, c ctx) {
 	}
 }
 
-// readControl zbiera stan kontrolki z wartością; tak samo dla odbiorcy HTML i tekstowego (ADR 0035 pkt 1).
+// readControl gathers the state of a control with a value; the same for the HTML and the text renderer (ADR 0035 point 1).
 func readControl(st state, n *Node) control {
 	_, named := n.attrs["name"]
 	value, _ := st.textProp(n, "value")
@@ -446,13 +447,13 @@ func readControl(st state, n *Node) control {
 		n: n, key: n.Key, named: named,
 		value: value, checked: vocabulary[n.Kind].boolValue && st.boolProp(n, "value", false),
 		enabled: st.boolProp(n, "enabled", true),
-		// Kontrolka bez nazwy tylko pokazuje wartość podaną przez program; nie ma dokąd jej oddać.
+		// A control without a name only shows the value given by the program; there is nowhere to hand it back.
 		readonly: st.boolProp(n, "readonly", false) || !named,
 		err:      st.errorText(n),
 	}
 }
 
-// describedBy to identyfikatory podpowiedzi i błędu kontrolki, dla czytnika ekranu.
+// describedBy are the identifiers of the control's hint and error, for the screen reader.
 func (ct control) describedBy() string {
 	var ids []string
 	if ct.unit {
@@ -467,7 +468,7 @@ func (ct control) describedBy() string {
 	return strings.Join(ids, " ")
 }
 
-// common to atrybuty, które ma każdy element HTML niosący wartość kontrolki.
+// common are the attributes every HTML element carrying a control's value has.
 func (r *renderer) common(ct control) []attr {
 	return []attr{
 		a("id", ct.id), a("name", ct.key), when(ct.named, a("data-sf-value", ct.key)),

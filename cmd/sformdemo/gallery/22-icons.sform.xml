@@ -1,5 +1,5 @@
 <form name="IconForm" caption="Ikony">
-  <!-- icon podaje znaczenie, a nie rysunek. Podpis przycisku to nazwa do wpisania w atrybucie. -->
+  <!-- icon gives a meaning, not a drawing. The button caption is the name to write in the attribute. -->
   <group caption="Czynności" icon="confirm">
     <buttons>
       <button name="Add" caption="add" icon="add"/>

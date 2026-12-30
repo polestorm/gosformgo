@@ -12,9 +12,9 @@ func TestFormats(t *testing.T) {
 	for _, c := range []struct{ format, typed, value, shown string }{
 		{"nip", "526-025-02-74", "5260250274", "5260250274"},
 		{"nip", " PL 526 025 02 74 ", "5260250274", "5260250274"},
-		{"nip", "526–025 02‑74", "5260250274", "5260250274"}, // półpauza, twarda spacja, twardy łącznik
+		{"nip", "526–025 02‑74", "5260250274", "5260250274"}, // en dash, non-breaking space, non-breaking hyphen
 		{"pesel", "440514 01359", "44051401359", "44051401359"},
-		{"pesel", "02270803624", "02270803624", "02270803624"}, // urodzenie w 2002 r.
+		{"pesel", "02270803624", "02270803624", "02270803624"}, // born in 2002
 		{"regon", "123-456-785", "123456785", "123456785"},
 		{"regon", "12345678512347", "12345678512347", "12345678512347"},
 		{"iban", "pl61 1090 1014 0000 0712 1981 2874", "PL61109010140000071219812874", "PL61 1090 1014 0000 0712 1981 2874"},
@@ -80,7 +80,7 @@ type checkedTarget struct {
 
 	person         bool
 	saves, cancels int
-	seen           string // komunikat, który zobaczyła procedura zmiany
+	seen           string // the message the change procedure saw
 }
 
 func (f *checkedTarget) Company() bool { return !f.person }
@@ -136,7 +136,7 @@ func TestValueIsCheckedOnLeavingTheField(t *testing.T) {
 			t.Errorf("%s=%q: error %q, want %q; patched %v", v.key, v.typed, got, v.want, ok)
 		}
 	}
-	// Komunikat programu zostaje; ukryta kontrolka nie ma błędu.
+	// The program's message stays; a hidden control has no error.
 	f.Count.Error = "Za mało na magazynie"
 	if c.send("change", "Count", map[string]any{"Count": "99"}); f.Count.Error != "Za mało na magazynie" {
 		t.Errorf("the program's message became %q", f.Count.Error)
@@ -148,7 +148,7 @@ func TestValueIsCheckedOnLeavingTheField(t *testing.T) {
 	}
 }
 
-// W trakcie pisania pole nie krzyczy i nie zmienia tekstu; dopiero wyjście z niego sprawdza.
+// While the user types, the field does not shout and does not change the text; only leaving it checks it.
 // REQ: CTL-020
 func TestTypingIsNotInterrupted(t *testing.T) {
 	c, f := newChecked(t)
@@ -203,12 +203,12 @@ func TestDefaultButtonWaitsForCorrectValues(t *testing.T) {
 	}
 }
 
-// Anulowanie działa zawsze, także z niepoprawnym wierszem i polem, i niczego nie sprawdza.
+// Cancelling always works, also with an invalid row and field, and checks nothing.
 // REQ: CTL-020
 func TestCancelIsNeverBlocked(t *testing.T) {
 	c, f := newChecked(t)
 	f.Lines.Rows = []checkedLine{{Title: "a", Share: NewDecimal(5, 0)}}
-	f.Lines.Selected = 0 // kursor zostaje w wierszu, więc nic go jeszcze nie zatwierdza
+	f.Lines.Selected = 0 // the cursor stays in the row, so nothing commits it yet
 	c.send("change", "Lines.0.Title", map[string]any{"Lines.0.Title": ""})
 	c.send("click", "Cancel", map[string]any{"NIP": "zły", "Lines.0.Title": "", "Lines.0.Tel": "1"})
 	if f.cancels != 1 || f.NIP.Error != "" || len(f.Lines.errors) != 0 {
@@ -216,7 +216,7 @@ func TestCancelIsNeverBlocked(t *testing.T) {
 	}
 }
 
-// Granica z precyzją miesiąca obejmuje cały miesiąc.
+// A bound with month precision covers the whole month.
 // REQ: CTL-020
 func TestMonthLimits(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><date name="M" precision="month" min="2026-03-15" max="2026-05-02"/></form>`))
@@ -237,7 +237,7 @@ func TestMonthLimits(t *testing.T) {
 	}
 }
 
-// Dowolny wpis: bez paniki, a czysty zapis i zapis w polu czytają się z powrotem tak samo.
+// Any entry: no panic, and the clean notation and the notation in the field read back the same.
 // REQ: CTL-020
 func FuzzFormats(f *testing.F) {
 	for _, s := range []string{"", "PL", "526-025-02-74", "44051401359", "PL61109010140000071219812874", "+48 (601) 234-567", "00 950", "a@b.pl", "\xff\u2212"} {
@@ -256,7 +256,7 @@ func FuzzFormats(f *testing.F) {
 	})
 }
 
-// Data z godziną ma granice liczone całymi dniami; sama godzina granic nie ma.
+// A date with time has bounds counted in whole days; a time alone has no bounds.
 // REQ: CTL-020
 func TestDateTimeLimits(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F" width="wide"><date name="At" as="datetime" min="2026-12-10" max="2026-12-15"/></form>`))

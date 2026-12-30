@@ -33,8 +33,8 @@ func (f *menuTarget) SaveClick() { f.calls = append(f.calls, "save") }
 func (f *menuTarget) CsvClick()  { f.calls = append(f.calls, "csv") }
 func (f *menuTarget) HelpClick() { f.calls = append(f.calls, "help") }
 
-// Pozycja menu działa jak przycisk: to samo zdarzenie, wyłączona albo ukryta nic nie robi, a wyłączone podmenu
-// wyłącza wszystko pod sobą.
+// A menu item works like a button: the same event, disabled or hidden it does nothing, and a disabled submenu
+// disables everything under it.
 // REQ: CTL-044
 func TestMenuItemsRunProcedures(t *testing.T) {
 	form, err := Parse(strings.NewReader(menuForm))
@@ -137,7 +137,7 @@ type toolTarget struct {
 func (f *toolTarget) SaveClick() { f.calls = append(f.calls, "save") }
 func (f *toolTarget) GridClick() { f.calls = append(f.calls, "grid "+strconv.FormatBool(f.Grid.Down)) }
 
-// Przycisk paska działa jak przycisk; przełączany zmienia Down przed procedurą, a stan pokazuje aria-pressed.
+// A toolbar button works like a button; a toggled one changes Down before the procedure, and aria-pressed shows the state.
 // REQ: CTL-045
 func TestToolbarRunsProcedures(t *testing.T) {
 	form, err := Parse(strings.NewReader(toolbarForm))
@@ -197,7 +197,7 @@ func TestToolbarChecked(t *testing.T) {
 			t.Errorf("%s: %v, want %s", source, err, code)
 		}
 	}
-	// Menu i pasek razem, w obu kolejnościach.
+	// Menu and toolbar together, in both orders.
 	for _, source := range []string{
 		`<menu><menuitem caption="A"/></menu><toolbar><tool icon="save" caption="A"/></toolbar>`,
 		`<toolbar><tool icon="save" caption="A"/></toolbar><menu><menuitem caption="A"/></menu>`,
@@ -248,7 +248,7 @@ type byNameMissing struct {
 func (f *byNameMissing) OpenClick()  {}
 func (f *byNameMissing) PrintClick() {}
 
-// events="by-name": brak onclick znaczy {Name}Click, a brak takiej metody to błąd przy starcie.
+// events="by-name": no onclick means {Name}Click, and a missing such method is an error at start.
 // REQ: FMT-005
 func TestEventsByName(t *testing.T) {
 	form, err := Parse(strings.NewReader(byNameForm))
@@ -263,11 +263,12 @@ func TestEventsByName(t *testing.T) {
 	if got := strings.Join(handlers, " "); got != "OpenClick PrintClick SaveClick" {
 		t.Errorf("handlers: %s", got)
 	}
-	// SaveClick stoi też w jawnym onclick przycisku Other, więc jej brak zatrzymuje start (K3).
+	// SaveClick also stands in the explicit onclick of the Other button, so its absence stops the start (K3).
 	if _, err := Bind(form, &byNameMissing{}); err == nil || !strings.Contains(err.Error(), "SaveClick") {
 		t.Errorf("a missing SaveClick named in onclick should stop the start: %v", err)
 	}
-	// Procedura tylko z konwencji może nie istnieć: program wstaje, kliknięcie nic nie woła, a brak jest ostrzeżeniem.
+	// A procedure only from the convention may not exist: the program starts, the click calls nothing, and the absence
+	// is a warning.
 	partial, err := Parse(strings.NewReader(`<form name="PartForm" events="by-name"><buttons>
   <button name="Save" caption="Zapisz"/><button name="Close" caption="Zamknij"/></buttons></form>`))
 	if err != nil {
@@ -305,7 +306,7 @@ func TestEventsByName(t *testing.T) {
 	if got := strings.Join(target.calls, " "); got != "open print save save" {
 		t.Errorf("calls: %s", got)
 	}
-	// Bez opcji element bez onclick niczego nie woła, a wartość spoza listy to błąd.
+	// Without the option an element without onclick calls nothing, and a value outside the list is an error.
 	plain, err := Parse(strings.NewReader(strings.Replace(byNameForm, ` events="by-name"`, "", 1)))
 	if err != nil || len(plain.Contract.Handlers) != 1 {
 		t.Errorf("without the option only the written onclick counts: %v %v", err, plain.Contract.Handlers)

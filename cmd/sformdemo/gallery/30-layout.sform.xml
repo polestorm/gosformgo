@@ -1,5 +1,5 @@
-<!-- Układ (ADR 0046): plik mówi, co stoi obok czego, bez współrzędnych. Bez layout kontrolki stoją pod sobą,
-     a grupy obok siebie, jeśli się mieszczą. copyable: ikona kopiowania jako tekst (ADR 0035). -->
+<!-- Layout (ADR 0046): the file says what stands next to what, without coordinates. Without layout, controls stand
+     one under another, and groups side by side if they fit. copyable: the copy-as-text icon (ADR 0035). -->
 <form name="LayoutForm" caption="Układ: obok siebie, pod sobą, stały" copyable="true">
   <group caption="Dane osobiste" copyable="true">
     <edit name="First" caption="Imię"/>
@@ -8,20 +8,21 @@
   </group>
   <group caption="Adres">
     <edit name="Street" caption="Ulica"/>
-    <!-- row: jedno pole z kilku kontrolek, z tytułem w kolumnie tytułów. -->
+    <!-- row: one field made of several controls, with a caption in the caption column. -->
     <row caption="Kod i miasto">
       <edit name="Code" width="narrow"/>
       <edit name="City" width="fill"/>
     </row>
   </group>
-  <!-- horizontal: wszystko obok siebie; pole z grow bierze resztę miejsca. captions="above": tytuły nad polami. -->
+  <!-- horizontal: everything side by side; the field with grow takes the remaining space. captions="above": captions
+       above the fields. -->
   <note>Wyszukiwanie: pola w jednym rzędzie, tytuły nad nimi.</note>
   <group as="area" caption="Wyszukiwanie" layout="horizontal" captions="above">
     <edit name="Query" caption="Szukaj" width="fill"/>
     <date name="From" caption="Od"/>
     <date name="To" caption="Do"/>
   </group>
-  <!-- Pola bez żadnego tytułu nie mają kolumny tytułów: stoją równo z tym, co pod nimi. -->
+  <!-- Fields without any caption have no caption column: they line up with what is below them. -->
   <note>Pola bez tytułów stoją równo z resztą grupy.</note>
   <group caption="Bez tytułów">
     <edit name="Filter" placeholder="Szukaj w liście"/>
@@ -31,8 +32,8 @@
     </row>
     <note>Pola wyżej zaczynają się tam, gdzie ta notatka.</note>
   </group>
-  <!-- fixed: układ się nie przestawia; w wąskim oknie przeglądarka przewija stronę w bok. Notatka rozdziela
-       obszary, które inaczej stanęłyby obok siebie. -->
+  <!-- fixed: the layout does not rearrange; in a narrow window the browser scrolls the page sideways. The note
+       separates areas that would otherwise stand side by side. -->
   <note>Dwie kolumny poniżej zostają obok siebie także w wąskim oknie.</note>
   <group as="area" layout="horizontal" fixed="true">
     <group caption="Lewa kolumna (stała)">
@@ -42,7 +43,7 @@
       <edit name="Right" caption="Pole"/>
     </group>
   </group>
-  <!-- Kontener przekazuje w dół enabled i readonly (zamyka wszystko w środku) oraz update (własny atrybut pola wygrywa). -->
+  <!-- A container passes down enabled and readonly (it locks everything inside) and update (the field's own attribute wins). -->
   <check name="Producing" caption="Produkcja trwa"/>
   <group caption="Partia: włączona razem z polem wyżej" enabled="{Producing}">
     <edit name="Batch" caption="Numer partii"/>

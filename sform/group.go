@@ -11,9 +11,10 @@ var tabsCSS string
 //go:embed assets/tabs.js
 var tabsJS string
 
-// Element <group> (ADR 0046): as="family" to elementy należące do siebie (ramka z tytułem, jak TGroupBox),
-// as="area" to sam podział miejsca, bez ramki (jak TPanel bez obramowania). Oba układają dzieci według layout;
-// layout="tabbed" robi z dzieci karty, a otwartą kartę pamięta egzemplarz (ADR 0023).
+// The <group> element (ADR 0046): as="family" are elements that belong together (a frame with a title, like
+// TGroupBox), as="area" is only a division of space, without a frame (like a TPanel without a border). Both lay out
+// their children according to layout; layout="tabbed" turns the children into tabs, and the instance remembers the
+// open tab (ADR 0023).
 func init() {
 	register("group", &element{
 		category: "layout",
@@ -55,8 +56,8 @@ func init() {
 		},
 		goType: panelType, bind: bindPanel, render: renderGroup, js: groupJS + tabsJS, css: tabsCSS, drawText: textGroup,
 		tabBody: groupTabBody, tabBodyText: groupTabBodyText,
-		// Zwijana grupa pamięta, czy jest rozwinięta; każda inna, która jej dziecko jest otwartą kartą (także
-		// zanim program przełączy ją na karty: wtedy otwiera się karta z kursorem).
+		// A collapsible group remembers whether it is expanded; any other one remembers which of its children is the open
+		// tab (also before the program switches it to tabs: then the tab with the cursor opens).
 		opens: func(n *Node, value string) bool {
 			if collapsible(n) {
 				return value == "true" || value == "false"
@@ -83,7 +84,7 @@ func area(st state, n *Node) bool {
 	return v == "area"
 }
 
-// groupOpen mówi, czy zwijana grupa jest rozwinięta: collapsed mówi, od czego zaczyna, a potem decyduje użytkownik.
+// groupOpen tells whether a collapsible group is expanded: collapsed says what it starts with, and then the user decides.
 func groupOpen(st state, n *Node) bool {
 	if was := st.opened(n); was != "" {
 		return was == "true"
@@ -97,8 +98,8 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 	inner := ctx{fallback: caption, shown: c.shown && visible}
 	plain := area(r.st, n)
 	if collapsible(n) {
-		// Zwijanie robi przeglądarka (details/summary): działa z klawiatury i bez skryptu. collapsed mówi
-		// tylko, od czego grupa zaczyna.
+		// The browser does the collapsing (details/summary): it works from the keyboard and without a script. collapsed
+		// says only what the group starts with.
 		class := "sf-group sf-collapsible"
 		if plain {
 			class = "sf-area sf-collapsible"
@@ -115,7 +116,7 @@ func renderGroup(r *renderer, n *Node, c ctx) {
 		return
 	}
 	if plain {
-		// Obszar: bez ramki; tytuł, jeśli jest, stoi nad treścią i nazywa obszar dla czytników ekranu.
+		// Area: no frame; the title, if there is one, stands above the content and names the area for screen readers.
 		id := r.id(n) + "-caption"
 		r.tag("div", with(at, a("class", "sf-area"), a("data-sf-node", n.Key), when(caption != "", a("role", "group")), when(caption != "", a("aria-labelledby", id)))...)
 		r.b.WriteString("\n")
@@ -152,15 +153,16 @@ func (r *renderer) groupHint(n *Node) {
 	}
 }
 
-// groupTabBody: grupa jako karta. Ramki i tytułu nie ma, bo tytuł stoi na karcie; zostaje kopiowanie i podpowiedź.
+// groupTabBody: a group as a tab. There is no frame and no title, because the title stands on the tab; copying and the
+// tooltip stay.
 func groupTabBody(r *renderer, n *Node, c ctx) {
 	r.copyButton(n, r.text(n, "caption"))
 	r.groupHint(n)
 	r.arrange(n, c)
 }
 
-// textGroup: ramka z podpisem w górnej krawędzi; obszar bez ramki, z podpisem nad treścią; zwinięta grupa to
-// sam podpis.
+// textGroup: a frame with the caption in the top edge; an area without a frame, with the caption above the content;
+// a collapsed group is the caption alone.
 func textGroup(t *texter, n *Node, w int, c textCtx) block {
 	caption := t.text(n, "caption")
 	if collapsible(n) {
@@ -186,7 +188,7 @@ func textGroup(t *texter, n *Node, w int, c textCtx) block {
 	return t.framed(groupTabBodyText(t, n, w-4), w, caption, tag, dashed)
 }
 
-// groupTabBodyText: podpowiedź i treść grupy, bez ramki i podpisu.
+// groupTabBodyText: the tooltip and the content of the group, without a frame and a caption.
 func groupTabBodyText(t *texter, n *Node, w int) block {
 	var hint block
 	if h := t.text(n, "hint"); h != "" {
@@ -195,8 +197,8 @@ func groupTabBodyText(t *texter, n *Node, w int) block {
 	return stack(hint, t.arrange(n, w))
 }
 
-// groupState: grupa wyłączona albo tylko do odczytu (własnym atrybutem albo przez kontener wyżej) ma ramkę
-// przerywaną i znacznik stanu po prawej; wyłączenie wygrywa, jak w polach (ADR 0035 pkt 7).
+// groupState: a disabled or read-only group (by its own attribute or through a container higher up) has a dashed
+// frame and a state mark on the right; disabled wins, as in fields (ADR 0035 point 7).
 func groupState(t *texter, n *Node) (tag string, dashed bool) {
 	switch {
 	case !t.st.boolProp(n, "enabled", true):

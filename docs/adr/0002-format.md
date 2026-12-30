@@ -1,23 +1,24 @@
-# 0002 Format: własny XML bez wyglądu
+# 0002 Format: own XML without appearance
 
-Status: **przyjęty** · 2026-12-14, uzupełniany do 2026-12-15 (rozmowa właściciela z Claude'em, sesja „GUI”)
+Status: **accepted** · 2026-12-14, extended until 2026-12-15 (conversation between the owner and Claude, session "GUI")
 
-Oznaczenia: **[U]** ustalone z właścicielem, **[P]** propozycja Claude'a bez wyraźnego potwierdzenia,
-**[O]** otwarte. Numery punktów są wspólne dla ADR 0002–0006 i pochodzą z pierwotnego zapisu ustaleń
-(`docs/adr/README.md`); odwołanie „pkt 19” znaczy to samo w każdym pliku.
+Markers: **[U]** agreed with the owner, **[P]** Claude's proposal without explicit confirmation,
+**[O]** open. Point numbers are shared by ADR 0002–0006 and come from the original record of the agreements
+(`docs/adr/README.md`); a reference to "point 19" means the same in every file.
 
-## Decyzje
+## Decisions
 
-1. **[U] Format to własny XML, nie HTML.** Element to kontrolka albo kontener, atrybut to właściwość,
-   zagnieżdżenie to zawieranie, kolejność to kolejność. Plik nie zawiera wyglądu: rozmiarów, kolorów, czcionek.
-2. **[U] Wymienialny odbiorca (renderer):** przeglądarka, biblioteka komponentów (np. Fyne), TUI.
-   **[P]** Pierwszym rendererem jest HTML w oknie lokalnym; kolejne dopiero przy realnej potrzebie.
-3. **[U] Nazwa formatu: StormForm, skrót sform; pliki `*.sform.xml`** (np. `customer.sform.xml`; decyzja
-   właściciela z 2026-12-14). Podwójne rozszerzenie, żeby edytory widziały XML; tożsamość formatu daje
-   przestrzeń nazw XML i element główny. Odrzucone: robocze „gfm (GoForm)” (skrót koliduje z GitHub Flavored
-   Markdown, a format nie ma być na stałe związany z Go), `form.xml` (zbyt pospolite, nie wskazuje własnego
-   formatu), `gui.xml`, `ui`, `uid`, `cls`, `ximl`, `xlml`, `layout.xml`, `render.xml`, `lay.xml`, `frmlay.xml`.
-4. **[U] Wygląd pochodzi wyłącznie ze wspólnego arkusza** renderera, więc aplikacje wyglądają jednakowo.
-   Atrybuty układu są opt-in i przyjmują tylko nazwane wartości z zamkniętej listy, nigdy piksele.
-5. **[U] Żadnych wyrażeń w pliku.** W atrybucie wolno podać literał albo nazwę, nigdy warunek ani pętlę.
-   Cała logika jest w Go. Powód: uniknąć zamiany formatu w język szablonów (mustache, XPath w XForms).
+1. **[U] The format is own XML, not HTML.** An element is a control or a container, an attribute is a property,
+   nesting is containment, order is order. The file contains no appearance: sizes, colours, fonts.
+2. **[U] Replaceable renderer:** browser, component library (e.g. Fyne), TUI.
+   **[P]** The first renderer is HTML in a local window; further ones only when there is a real need.
+3. **[U] Format name: StormForm, short sform; files `*.sform.xml`** (e.g. `customer.sform.xml`; owner's decision
+   of 2026-12-14). A double extension so that editors see XML; the identity of the format comes from the XML
+   namespace and the root element. Rejected: the working name "gfm (GoForm)" (the abbreviation clashes with GitHub
+   Flavored Markdown, and the format is not to be permanently tied to Go), `form.xml` (too common, does not point
+   to an own format), `gui.xml`, `ui`, `uid`, `cls`, `ximl`, `xlml`, `layout.xml`, `render.xml`, `lay.xml`,
+   `frmlay.xml`.
+4. **[U] Appearance comes only from the renderer's shared style sheet**, so applications look the same.
+   Layout attributes are opt-in and accept only named values from a closed list, never pixels.
+5. **[U] No expressions in the file.** An attribute may hold a literal or a name, never a condition or a loop.
+   All logic is in Go. Reason: to avoid turning the format into a template language (mustache, XPath in XForms).

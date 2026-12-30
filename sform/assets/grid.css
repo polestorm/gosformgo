@@ -1,4 +1,4 @@
-/* Tabela: kontrolki w komórkach, wskazany wiersz wyróżniony. */
+/* Grid: controls in the cells, the selected row highlighted. */
 .sf-grid-wrap { background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
 .sf-grid { width: 100%; border-collapse: collapse; }
 .sf-grid > caption { padding: 0.6rem 0.75rem 0.2rem; font-weight: 600; text-align: left; }
@@ -13,31 +13,31 @@
 .sf-grid tr.sf-selected { --sf-tint: 9%; background: color-mix(in srgb, var(--sf-accent) var(--sf-tint), transparent); }
 .sf-grid tr.sf-selected > td:first-child { box-shadow: inset 3px 0 0 var(--sf-accent); }
 
-/* Tabela przeglądowa: tekst w komórkach, nagłówki z sortowaniem, akcje w wierszu, pasek stron. */
+/* Browse grid: text in the cells, headers with sorting, actions in the row, a pager. */
 .sf-browse td { padding: 0.4rem 0.4rem; vertical-align: middle; white-space: nowrap; border-top: 1px solid color-mix(in srgb, var(--sf-line) 50%, transparent); }
 .sf-browse tbody tr { cursor: default; }
 .sf-browse tbody tr:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: -2px; }
-/* Krój liczb i dat w tabeli: --sf-figures (np. wąska odmiana kroju), domyślnie krój formularza. */
+/* Typeface for numbers and dates in a grid: --sf-figures (e.g. a condensed cut), by default the form's typeface. */
 .sf-grid .sf-num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--sf-figures, var(--sf-font)); }
-/* Tak/nie stoi na środku kolumny, pod środkiem tytułu; daty mają cyfry równej szerokości jak liczby. */
+/* Yes/no stands in the middle of the column, under the middle of the caption; dates have equal-width digits like numbers. */
 .sf-grid .sf-mark { text-align: center; }
 .sf-grid .sf-date { font-variant-numeric: tabular-nums; font-family: var(--sf-figures, var(--sf-font)); }
 .sf-grid th.sf-w-narrow { width: 1%; }
 .sf-grid .sf-actions { text-align: right; white-space: nowrap; }
-/* Kolumna przycisków stoi przy prawej krawędzi, także gdy szeroką tabelę trzeba przewijać w bok. W bardzo wąskim
-   oknie zasłoniłaby dane, więc tam przewija się z resztą. */
+/* The button column stands at the right edge, also when a wide grid has to be scrolled sideways. In a very narrow
+   window it would cover the data, so there it scrolls with the rest. */
 @media (min-width: 40rem) {
   .sf-grid :is(th, td).sf-actions { position: sticky; right: 0; background: color-mix(in srgb, var(--sf-accent) var(--sf-tint, 0%), var(--sf-surface)); }
 }
 .sf-grid .sf-actions .sf-button { margin-left: 0.25rem; min-height: 1.9rem; padding: 0.1rem 0.6rem; }
-/* Przyciski wiersza: ikony z podpowiedzią, zawsze w miejscu na dwie. */
+/* Row buttons: icons with a tooltip, always in a space for two. */
 .sf-row-tools { display: inline-flex; justify-content: flex-end; min-width: 4.3rem; vertical-align: middle; }
 .sf-row-edit .sf-row-tools { justify-content: flex-start; }
 .sf-grid .sf-actions .sf-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; padding: 0; }
 .sf-icon .sf-svg { width: 1.1rem; height: 1.1rem; margin: 0; }
 .sf-icon[data-sf-post] { color: var(--sf-ok); }
 .sf-icon[data-sf-undo] { color: var(--sf-err); }
-/* Tak albo nie w komórce: ten sam rozmiar co pole zaznaczenia, ale bez wyglądu czegoś do kliknięcia. */
+/* Yes or no in a cell: the same size as a check box, but without looking like something to click. */
 .sf-bool { display: inline-block; position: relative; width: 1.05rem; height: 1.05rem; border: 1px solid var(--sf-line); border-radius: 3px; vertical-align: calc((1cap - 1.05rem) / 2); }
 .sf-bool[data-sf-on] { border-color: var(--sf-muted); }
 .sf-bool[data-sf-on]::after { content: ""; position: absolute; left: 33%; top: 8%; width: 30%; height: 62%; border: solid var(--sf-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -51,10 +51,10 @@
 .sf-pager-count { margin-right: auto; }
 .sf-pager .sf-button { min-height: 0; padding: 0.1rem 0.6rem; }
 
-/* Wiersz filtrów pod nagłówkami. */
+/* Filter row under the headers. */
 .sf-grid tr.sf-filters td { padding: 0.2rem 0.25rem 0.4rem; border-bottom: 1px solid var(--sf-line); vertical-align: top; white-space: normal; }
 .sf-filter { display: flex; flex-direction: column; gap: 0.2rem; }
-/* Szerokość 0 z minimum 100%: pole wypełnia kolumnę, ale jej nie poszerza. */
+/* Width 0 with a minimum of 100%: the field fills the column but does not widen it. */
 .sf-filter .sf-input { width: 0; min-width: 100%; min-height: 0; padding: 0.15rem 0.3rem; font-size: 0.85rem; font-weight: 400; box-sizing: border-box; }
 .sf-filter input[type="date"].sf-input { min-width: max(100%, 6.6rem); padding-right: 0; }
 .sf-filter select.sf-input { min-width: max(100%, 5.8rem); }
@@ -63,7 +63,7 @@
 .sf-filter .sf-error { font-size: 0.8rem; white-space: normal; }
 .sf-pager .sf-button[data-sf-nofilter] { padding: 0.1rem 0.6rem; }
 
-/* Układ kolumn ustawiany przez użytkownika. */
+/* Column layout set by the user. */
 .sf-grid th { position: relative; }
 .sf-grid th[draggable="true"] { cursor: grab; }
 .sf-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 1; touch-action: none; }
@@ -79,16 +79,16 @@
 .sf-columns li label { flex: 1; }
 .sf-columns li .sf-button { padding: 0 0.4rem; min-height: 0; }
 
-/* Edycja w tabeli: pola w komórkach wiersza. */
+/* Editing in a grid: fields in the cells of the row. */
 .sf-browse td.sf-cell-edit { padding: 0.2rem 0.2rem; white-space: normal; vertical-align: top; }
-/* W wierszu z polami wszystko stoi na wysokości pól, także gdy pod jednym z nich jest komunikat. */
+/* In a row with fields everything stands at the height of the fields, also when there is a message under one of them. */
 .sf-browse tr:has(> td.sf-cell-edit) > td { vertical-align: top; }
 .sf-browse tr:has(> td.sf-cell-edit) > td:not(.sf-cell-edit, .sf-actions) { padding-top: calc(0.2rem + (var(--sf-control) - 1lh) / 2); }
 .sf-browse tr:has(> td.sf-cell-edit) > td.sf-actions { padding-block: calc(0.2rem + (var(--sf-control) - 1.9rem) / 2) 0; }
-/* Komunikat pod polem zawija się, zamiast rozpychać kolumnę. */
+/* The message under a field wraps instead of widening the column. */
 .sf-cell-edit .sf-error { width: 0; min-width: 100%; }
-/* Edycja wierszami nie rusza tabeli: wiersz ma od początku wysokość pola, kolumna miejsce na edytor, a tekst
-   w polu stoi dokładnie tam, gdzie stał w komórce. */
+/* Row editing does not move the grid: the row has the height of a field from the start, the column has room for the
+   editor, and the text in the field stands exactly where it stood in the cell. */
 .sf-row-edit tbody td { height: calc(var(--sf-control) + 0.4rem + 1px); padding-block: 0.2rem; }
 .sf-row-edit tbody tr:last-child td { padding-bottom: 0.2rem; }
 .sf-row-edit td.sf-cell-edit { padding-inline: 0.4rem; }
@@ -97,7 +97,7 @@
 .sf-row-edit td.sf-cell-edit .sf-lookup { padding: 0; }
 .sf-row-edit td.sf-cell-edit .sf-lookup .sf-input { min-width: 100%; margin: 0; padding-right: 1.6rem; }
 .sf-cell-size { display: block; height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
-/* Pola widoczne stale mają pełny margines wewnętrzny, a pole ze strzałkami jeszcze miejsce na nie. */
+/* Always-visible fields have the full padding, and a field with arrows also has room for them. */
 .sf-browse:not(.sf-row-edit) .sf-cell-size { padding-inline: calc(0.6rem + 1px); }
 .sf-browse:not(.sf-row-edit) .sf-cell-size:has(+ .sf-spin) { padding-right: calc(1.9rem + 1px); }
 .sf-for-edit, .sf-for-choice { min-width: 7rem; }
@@ -105,15 +105,15 @@
 .sf-for-date { min-width: 9.5rem; }
 .sf-for-lookup { min-width: 9rem; }
 .sf-cell-edit .sf-check { min-height: var(--sf-control); }
-/* Każdy edytor ma tę samą wysokość; pole daty miałoby własną. */
+/* Every editor has the same height; a date field would have its own. */
 .sf-cell-edit :is(input, select).sf-input { height: var(--sf-control); vertical-align: top; }
 .sf-cell-edit .sf-check, .sf-actions .sf-button { vertical-align: middle; }
 .sf-browse tr.sf-editing { --sf-tint: 6%; background: color-mix(in srgb, var(--sf-accent) var(--sf-tint), transparent); }
 .sf-grid-tools { gap: 0.4rem; }
 .sf-grid-tools > .sf-button { min-height: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; }
 
-/* Zaznaczanie wielu wierszy i wiersz podsumowania. Środek pola stoi na wysokości środka wielkich liter obok,
-   w każdym piśmie. */
+/* Selecting several rows, and the summary row. The middle of the box stands at the height of the middle of the capital
+   letters beside it, in every typeface. */
 .sf-grid .sf-check-col { width: 1%; padding-right: 0; }
 .sf-grid .sf-check-col input { font: inherit; width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--sf-accent); vertical-align: calc((1cap - 1.05rem) / 2); }
 .sf-dragging, .sf-dragging * { user-select: none; -webkit-user-select: none; cursor: default; }

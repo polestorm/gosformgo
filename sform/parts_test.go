@@ -10,8 +10,8 @@ import (
 )
 
 // REQ: SAFE-003
-// Numer pozycji ze strony to same cyfry z [0, count): znak, spacja, „+” i liczba za duża dają odmowę,
-// także taka, która przepełniłaby int.
+// A position index from the page is digits only from [0, count): a sign, a space, "+" and a number too large give a
+// refusal, also one that would overflow int.
 func TestEventIndex(t *testing.T) {
 	for _, c := range []struct {
 		in    string
@@ -42,8 +42,8 @@ func TestEventIndex(t *testing.T) {
 }
 
 // REQ: CTL-064
-// Kontrakt „collect”: stan, który program rysuje w data-sf-text, wraca od strony niezmieniony i niczego nie
-// zmienia; ten sam kształt z wpisanym wynikiem zmienia wartość.
+// The "collect" contract: the state the program draws in data-sf-text comes back from the page unchanged and changes
+// nothing; the same shape with a typed result changes the value.
 func TestCollectRoundTrip(t *testing.T) {
 	q := &measureTarget{Parts: Measurements{Rows: []Measurement{{Feature: "Długość", Lower: decp("24.95"), Upper: decp("25.05")}}}}
 	c := bindLive(t, `<form name="F">
@@ -70,8 +70,8 @@ func TestCollectRoundTrip(t *testing.T) {
 }
 
 // REQ: TXT-001
-// Końce wierszy CRLF i samotne CR (tekst od programu ze starszego systemu) znaczą to samo co LF: w notatce
-// i w tekście rysowanym znakami.
+// CRLF line ends and lone CR (text from the program from an older system) mean the same as LF: in a note
+// and in text drawn with characters.
 func TestLineEndings(t *testing.T) {
 	if got := dedent("a\r  b\r\n  c"); got != "a\nb\nc" {
 		t.Errorf("dedent: %q", got)
@@ -82,8 +82,8 @@ func TestLineEndings(t *testing.T) {
 }
 
 // REQ: RUN-001
-// Pole elementu z wierszami, którego program nie ma, daje komunikat jednego kształtu: nazwa, typ i to, czego
-// wymaga struktura wiersza.
+// A field of an element with rows that the program does not have gives a message of one shape: the name, the type and
+// what the row struct requires.
 func TestMissingFieldMessages(t *testing.T) {
 	for typ, bind := range map[string]func(reflect.Value, string, Contract) (*binding, string){
 		"Grid[R]": bindGrid, "Chart[R]": bindChart, "Calendar[R]": bindCalendar, "Lookup[R]": bindLookup,

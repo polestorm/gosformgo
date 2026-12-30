@@ -58,7 +58,7 @@ func TestDecimalArithmetic(t *testing.T) {
 	if got := dec(t, "0.25").Float64(); got != 0.25 {
 		t.Errorf("Float64 = %v", got)
 	}
-	// Wynik dłuższy niż 18 cyfr traci końcowe miejsca po przecinku, a nie wartość.
+	// A result longer than 18 digits loses the last decimal places, not the value.
 	long := dec(t, "1.123456789").Mul(dec(t, "1.123456789")).Mul(dec(t, "1.123456789"))
 	if long.Round(6, HalfAway).String() != "1.417977" {
 		t.Errorf("long product = %s", long)
@@ -67,7 +67,7 @@ func TestDecimalArithmetic(t *testing.T) {
 
 // REQ: CTL-001
 func TestDecimalTakesTheDigitsOfARule(t *testing.T) {
-	// 10000000000 / 7 z goslogicgo: dawny limit 18 cyfr zatrzymywał zdarzenie.
+	// 10000000000 / 7 from goslogicgo: the old limit of 18 digits stopped the event.
 	if got := dec(t, "10000000000").Quo(dec(t, "7"), 10, HalfAway).String(); got != "1428571428.5714285714" {
 		t.Errorf("10000000000/7 = %s", got)
 	}

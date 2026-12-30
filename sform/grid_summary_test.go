@@ -69,23 +69,23 @@ func TestGridSummaryRow(t *testing.T) {
 	page := c.get("/")
 	foot := summaryRow(page, "Items")
 	for _, want := range []string{
-		`<tr class="sf-summary"><td></td>`, // kolumna zaznaczania
+		`<tr class="sf-summary"><td></td>`, // selection column
 		`<span class="sf-summary-kind">Liczba</span> 5</td>`,
 		`<span class="sf-summary-kind">Maks</span> 05.12.2026</td>`,
-		`<td class="sf-num" aria-label="Suma: Kwota">1927,74</td>`, // suma bez podpisu
+		`<td class="sf-num" aria-label="Suma: Kwota">1927,74</td>`, // sum without a caption
 	} {
 		if !strings.Contains(foot, want) {
 			t.Errorf("the summary lacks %s:\n%s", want, foot)
 		}
 	}
-	// Podsumowanie obejmuje wszystkie strony, nie tylko pokazaną.
+	// The summary covers all pages, not only the shown one.
 	if foot = summaryRow(page, "Paged"); !strings.Contains(foot, `<span class="sf-summary-kind">Średnia</span> 385,5</td>`) {
 		t.Errorf("average over all pages:\n%s", foot)
 	}
 	if summaryRow(page, "Plain") != "" {
 		t.Error("a grid without summary columns has no summary row")
 	}
-	// Filtr zawęża podsumowanie do pokazanych wierszy.
+	// The filter narrows the summary down to the shown rows.
 	c.filter("Paid", "eq", "true", "")
 	if foot = summaryRow(c.get("/"), "Items"); !strings.Contains(foot, `</span> 2</td>`) || !strings.Contains(foot, `>1507,75</td>`) {
 		t.Errorf("summary after a filter:\n%s", foot)
@@ -113,7 +113,7 @@ func TestGridMultiselect(t *testing.T) {
 		strings.Contains(gridHTML(page, "Plain"), "data-sf-check") {
 		t.Fatal("multiselect adds a tick column, and only where asked")
 	}
-	// Zaznaczenie idzie z każdym zdarzeniem; numery spoza tabeli są pomijane.
+	// The selection goes with every event; indexes outside the grid are skipped.
 	resp := c.send("select", "Items", map[string]any{"Items": -1, "Items#checked": []any{3, 1, 99, -2}})
 	if got := target.Items.Checked(); !slices.Equal(got, []int{1, 3}) {
 		t.Fatalf("checked = %v", got)
@@ -124,12 +124,12 @@ func TestGridMultiselect(t *testing.T) {
 	if page = gridHTML(c.get("/"), "Items"); !strings.Contains(page, `data-sf-check="1" aria-label="Zaznacz ten wiersz" checked`) || strings.Count(page, " checked") != 2 {
 		t.Errorf("ticks are drawn from the program's state:\n%s", page)
 	}
-	// Tabela bez multiselect nie przyjmuje zaznaczeń.
+	// A grid without multiselect does not accept selections.
 	c.send("select", "Plain", map[string]any{"Plain": -1, "Plain#checked": []any{0}})
 	if len(target.Plain.Checked()) != 0 {
 		t.Error("a grid without multiselect took ticks")
 	}
-	// Usunięcie wiersza przesuwa zaznaczenia.
+	// Deleting a row shifts the selections.
 	c.send("click", "Go", map[string]any{"Items": -1, "Items#checked": []any{1, 3}})
 	if !slices.Equal(target.seen, []int{1, 3}) {
 		t.Errorf("the procedure saw %v", target.seen)
@@ -144,7 +144,7 @@ func TestGridMultiselect(t *testing.T) {
 	}
 }
 
-// Zapis daty w komórkach wybiera program, a gdy milczy, język.
+// The program chooses the date notation in cells, and when it says nothing, the language does.
 // REQ: CTL-014
 func TestDateFormatInCells(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T"><column field="Day"/><column field="Start"/><column field="None"/></grid></form>`))
@@ -175,7 +175,7 @@ func TestDateFormatInCells(t *testing.T) {
 	}
 }
 
-// Przeciąganie po polach wyboru i Enter do następnej komórki są tylko na życzenie formularza.
+// Dragging over check boxes and Enter to the next cell are there only when the form asks for them.
 // REQ: CTL-009 CTL-012
 func TestDragSelectAndNextOnEnterAreOptIn(t *testing.T) {
 	page := func(attrs string) (string, error) {
@@ -200,7 +200,7 @@ func TestDragSelectAndNextOnEnterAreOptIn(t *testing.T) {
 	}
 }
 
-// Wartość wpisana od razu w docelowym zapisie też odświeża to, co z niej wynika: sumę i ikonę cofania.
+// A value typed right away in the target notation also refreshes what follows from it: the sum and the undo icon.
 // REQ: CTL-009 CTL-011
 func TestChangedCellRefreshesGrid(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><grid name="T" editable="true" deletable="true" editing="always">

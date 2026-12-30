@@ -8,10 +8,10 @@ import (
 	"sync/atomic"
 )
 
-// Reguły dla schematu XSD 1.1 (ADR 0055). Parser sprawdza wszystko sam, w Go; asercje to te same reguły zapisane
-// w XPath 2.0, żeby zewnętrzny walidator (moduł xsdcheck, opt-in) albo edytor XML znający XSD 1.1 mógł je
-// sprawdzić bez biblioteki. Element zapisuje swoje reguły obok własnej kontroli (pole asserts) albo reguły
-// formularza (formAsserts, sprawdzane na elemencie głównym); część reguł wynika z rejestru (assertsOf).
+// Rules for the XSD 1.1 schema (ADR 0055). The parser checks everything itself, in Go; the assertions are the same
+// rules written in XPath 2.0, so that an external validator (the xsdcheck module, opt-in) or an XML editor that
+// knows XSD 1.1 can check them without the library. An element writes its rules next to its own check (the asserts
+// field) or form rules (formAsserts, checked on the root element); some rules follow from the registry (assertsOf).
 
 // AssertInfo is one rule of an element written as an XPath 2.0 test, as the XSD 1.1 schema states it
 // (Schema11): the element is valid when Test is true. Code and Message are the error the parser gives for
@@ -20,8 +20,8 @@ type AssertInfo struct {
 	Test, Code, Message string
 }
 
-// assertsOf zbiera reguły elementu: wynikające z rejestru, potem jego własne; dla elementu głównego także
-// reguły formularza wszystkich elementów (w kolejności nazw).
+// assertsOf collects the rules of an element: those following from the registry, then its own; for the root
+// element also the form rules of all elements (in name order).
 func assertsOf(e *element) []AssertInfo {
 	var out []AssertInfo
 	specs, when := variants(e)
@@ -72,7 +72,7 @@ func assertsOf(e *element) []AssertInfo {
 	return out
 }
 
-// whenTest zapisuje listę warunków „klucz=wartość” jako test XPath: atrybut ma jedną z wartości.
+// whenTest writes a list of "key=value" conditions as an XPath test: the attribute has one of the values.
 func whenTest(conds []string) string {
 	byKey := map[string][]string{}
 	for _, c := range conds {
@@ -104,7 +104,7 @@ func UseSchemaChecker(c SchemaChecker) {
 	schemaChecker.Store(&c)
 }
 
-// checkBySchema dokłada błędy zewnętrznego sprawdzenia, których kodu parser nie zgłosił.
+// checkBySchema adds the errors of the external check whose code the parser did not report.
 func (p *parser) checkBySchema(src []byte) {
 	c := schemaChecker.Load()
 	if c == nil {

@@ -69,10 +69,10 @@ type liveClient struct {
 	target  *liveTarget
 	token   string
 	version int64
-	path    string // adres formularza w programie z wieloma formularzami, np. "/MainForm"
-	user    string // właściciel w programie z App.Owner (nagłówek X-User)
-	view    string // numer widoku strony; pusty znaczy „klient bez przeglądarki”
-	arg     string // treść zdarzenia własnego elementu, dla najbliższego send
+	path    string // address of the form in a program with many forms, e.g. "/MainForm"
+	user    string // owner in a program with App.Owner (header X-User)
+	view    string // view number of the page; empty means „klient bez przeglądarki” ("a client without a browser")
+	arg     string // body of the element's own event, for the next send
 }
 
 func newLive(t *testing.T) *liveClient {
@@ -112,7 +112,7 @@ func (c *liveClient) get(path string) string {
 	return string(body)
 }
 
-// send wysyła zdarzenie tak jak skrypt strony i zwraca odpowiedź; pilnuje numeru stanu.
+// send sends an event the way the page script does and returns the response; it keeps track of the state number.
 func (c *liveClient) send(kind, name string, values map[string]any) eventResponse {
 	c.t.Helper()
 	body, _ := json.Marshal(map[string]any{"version": c.version, "values": values, "event": map[string]string{"kind": kind, "name": name, "arg": c.arg}})
@@ -158,7 +158,7 @@ func TestBindReportsEveryMismatch(t *testing.T) {
 	}
 	type incomplete struct {
 		Name Edit
-		Kind Edit // zły typ
+		Kind Edit // wrong type
 	}
 	_, err = Bind(form, &incomplete{})
 	var be *BindError
@@ -200,7 +200,7 @@ func TestChangeRunsProcedureAndPatches(t *testing.T) {
 	if h, ok := patch(resp, "Name"); !ok || !strings.Contains(h, `value="ACME"`) {
 		t.Errorf("expected a patch for Name with the corrected value, got %+v", resp.Nodes)
 	}
-	// Ta sama wartość jeszcze raz (np. opuszczenie pola po Enterze): bez procedury i bez zmian.
+	// The same value once more (e.g. leaving the field after Enter): no procedure and no changes.
 	resp = c.send("change", "Name", map[string]any{"Name": "ACME"})
 	if c.target.changes != 1 || len(resp.Nodes) != 0 {
 		t.Errorf("unchanged value ran the procedure or produced patches: %+v", resp.Nodes)
@@ -259,7 +259,7 @@ func TestClickRunsProcedureWithCurrentValues(t *testing.T) {
 	if h, ok := patch(resp, "Name"); !ok || !strings.Contains(h, "Podaj nazwę") || !strings.Contains(h, `aria-invalid="true"`) {
 		t.Errorf("expected an error next to Name, got %+v", resp.Nodes)
 	}
-	// Wartość wpisana, ale jeszcze niezatwierdzona, idzie razem z kliknięciem: najpierw procedura zmiany.
+	// A value typed in but not yet committed goes together with the click: the change procedure first.
 	resp = c.send("click", "Save", map[string]any{"Name": "acme"})
 	if c.target.changes != 1 || c.target.saves != 2 {
 		t.Errorf("changes=%d saves=%d, want 1 and 2", c.target.changes, c.target.saves)
@@ -276,7 +276,7 @@ func TestClickRunsProcedureWithCurrentValues(t *testing.T) {
 func TestStaleVersionGetsWholeForm(t *testing.T) {
 	c := newLive(t)
 	c.send("change", "Name", map[string]any{"Name": "a"})
-	c.version = 0 // druga, nieodświeżona karta
+	c.version = 0 // a second tab, not refreshed
 	resp := c.send("click", "Save", map[string]any{"Name": ""})
 	if resp.Form == "" || c.target.saves != 0 {
 		t.Errorf("a stale event was applied or the whole form was not sent (saves=%d)", c.target.saves)
@@ -472,7 +472,7 @@ func TestGridRejectsForbiddenCells(t *testing.T) {
 	c, target := newGrid(t)
 	c.send("change", "", map[string]any{"Lines": 7, "Lines.0.Total": "999", "Lines.0.Unit": "tona", "Lines.5.Name": "x", "Lines.0.Done": true})
 	row := target.Lines.Rows[0]
-	// Total ustawia procedura LineChange (wywołana przez dozwoloną zmianę Done), nie wartość ze strony.
+	// Total is set by the LineChange procedure (called by the allowed change of Done), not by the value from the page.
 	if row.Total.Cmp(NewDecimal(999, 0)) == 0 || row.Unit != "szt" || target.Lines.Selected != -1 || len(target.Lines.Rows) != 2 {
 		t.Errorf("forbidden changes were accepted: %+v selected=%d", row, target.Lines.Selected)
 	}
@@ -491,7 +491,7 @@ func TestGridAddAndRemoveRows(t *testing.T) {
 	if again := c.send("click", "Remove", map[string]any{"Lines": -1}); len(target.Lines.Rows) != 3 || len(again.Nodes) != 0 {
 		t.Error("Remove ran although it is disabled without a selected row")
 	}
-	// Jak w przeglądarce: wejście w wiersz wysyła zdarzenie wskazania, dopiero potem da się kliknąć „Usuń”.
+	// As in the browser: entering a row sends the select event, only then can „Usuń” ("Delete") be clicked.
 	c.send("select", "Lines", map[string]any{"Lines": 2})
 	c.send("click", "Remove", map[string]any{"Lines": 2})
 	if len(target.Lines.Rows) != 2 || target.Lines.Selected != 1 {
@@ -574,7 +574,7 @@ func TestNumberAndDateStartFromTheFile(t *testing.T) {
 			t.Fatalf("page lacks %s", want)
 		}
 	}
-	// Język okna to polski: przecinek dziesiętny; pole puste nie pokazuje zera.
+	// The window's language is Polish: decimal comma; an empty field does not show zero.
 	if !strings.Contains(page, `value="4,25"`) || !strings.Contains(page, `value="2026-01-31"`) || strings.Contains(page, `id="sf-TypedForm-Price" name="Price" data-sf-value="Price" class="sf-input sf-number" value=`) {
 		t.Errorf("initial values are shown wrongly:\n%s", page)
 	}
@@ -587,16 +587,16 @@ func TestNumberIsReadRoundedAndShownBack(t *testing.T) {
 	if target.prices != 1 || target.Price.Value.String() != "1500.50" || target.Price.Empty {
 		t.Fatalf("Price = %s (empty %v), procedure ran %d times", target.Price.Value, target.Price.Empty, target.prices)
 	}
-	// Strona pokazuje zapis użytkownika, więc dostaje zapis programu, choć zmieniła tylko to pole.
+	// The page shows the user's notation, so it gets the program's notation, although it changed only this field.
 	if h, ok := patch(resp, "Price"); !ok || !strings.Contains(h, `value="1500,50"`) {
 		t.Errorf("the normalised value was not sent back: %+v", resp.Nodes)
 	}
-	// Ta sama wartość w innym zapisie nie jest zmianą.
+	// The same value in a different notation is not a change.
 	c.send("change", "Price", map[string]any{"Price": "1500.500"})
 	if target.prices != 1 {
 		t.Errorf("an equal value counted as a change")
 	}
-	// Program ustawia wartość; pole puste wraca przez Clear.
+	// The program sets the value; an empty field comes back through Clear.
 	c.send("change", "Price", map[string]any{"Price": ""})
 	if target.prices != 2 || !target.Price.Empty {
 		t.Errorf("clearing the field: procedure ran %d times, empty %v", target.prices, target.Price.Empty)
@@ -618,7 +618,7 @@ func TestUnreadableNumberKeepsTheTextAndTheValue(t *testing.T) {
 	if target.Price.Error != "" || target.Price.Value.String() != "13.00" || target.prices != 2 {
 		t.Errorf("after a readable value: error %q, value %s", target.Price.Error, target.Price.Value)
 	}
-	// Komunikat programu nie znika sam.
+	// A message of the program does not disappear by itself.
 	target.Price.Error = "Za drogo"
 	c.send("change", "Price", map[string]any{"Price": "14"})
 	if target.Price.Error != "Za drogo" {
@@ -710,7 +710,7 @@ func newCert(t *testing.T) (*liveClient, *certTarget) {
 	return c, target
 }
 
-// upload wysyła zdarzenie zmiany z plikiem, tak jak skrypt strony; zwraca odpowiedź i kod HTTP.
+// upload sends a change event with a file, the way the page script does; it returns the response and the HTTP code.
 func (c *liveClient) upload(name, fileName string, data []byte) (eventResponse, int) {
 	c.t.Helper()
 	var body bytes.Buffer
@@ -768,7 +768,7 @@ func TestFileOfAnotherTypeIsRefused(t *testing.T) {
 	if h, ok := patch(resp, "Cert"); !ok || !strings.Contains(h, "Wybierz plik typu: crt, pem") {
 		t.Errorf("the message is not shown: %+v", resp.Nodes)
 	}
-	// Poprawny plik zdejmuje komunikat biblioteki; kontrolka bez listy przyjmuje każdy plik.
+	// A correct file removes the library's message; a control without a list accepts any file.
 	c.upload("Cert", "a.crt", []byte("x"))
 	c.upload("Any", "cokolwiek.bin", []byte{0, 1, 2})
 	if target.Cert.Error != "" || target.Cert.Name != "a.crt" || len(target.Any.Data) != 3 {
@@ -779,8 +779,8 @@ func TestFileOfAnotherTypeIsRefused(t *testing.T) {
 // REQ: CTL-003
 func TestFileIsNotAcceptedWhereItCannotBeChosen(t *testing.T) {
 	c, target := newCert(t)
-	c.upload("Off", "a.txt", []byte("x"))      // kontrolka wyłączona
-	c.upload("Password", "a.txt", []byte("x")) // to nie jest pole pliku
+	c.upload("Off", "a.txt", []byte("x"))      // control disabled
+	c.upload("Password", "a.txt", []byte("x")) // this is not a file field
 	c.upload("Nobody", "a.txt", []byte("x"))
 	if !target.Off.Empty() || target.Password.Value != "" {
 		t.Error("a file was accepted by a control that cannot take it")
@@ -810,12 +810,12 @@ func TestSecretNeverComesBackToThePage(t *testing.T) {
 	if !strings.Contains(page, `autocomplete="off" data-sf-kept placeholder="••••••••"`) {
 		t.Errorf("the field does not say that the program holds a value:\n%s", page)
 	}
-	// Strona nie przysyła pustego pola ze znacznikiem, więc kolejne zdarzenie niczego nie kasuje.
+	// The page does not send an empty field with a marker, so the next event erases nothing.
 	c.send("change", "Other", map[string]any{})
 	if target.Password.Value != "tajne-123" {
 		t.Error("the secret was lost")
 	}
-	// Użytkownik wyczyścił pole świadomie: wartość znika.
+	// The user cleared the field deliberately: the value disappears.
 	c.send("change", "Password", map[string]any{"Password": ""})
 	if target.Password.Value != "" {
 		t.Error("the secret was not cleared")
@@ -865,7 +865,7 @@ type mainTarget struct {
 
 	confirm *confirmTarget
 	answers []string
-	step    chan struct{} // test przepuszcza kolejne kroki długiej procedury
+	step    chan struct{} // the test lets the next steps of a long procedure through
 	steps   int
 }
 
@@ -942,7 +942,7 @@ func newApp(t *testing.T, setup ...func(*App)) *appFixture {
 	return fx
 }
 
-// get pobiera adres programu bez przekierowań i zwraca kod i treść odpowiedzi.
+// get fetches an address of the program without redirects and returns the code and body of the response.
 func (fx *appFixture) get(path string) (int, string) {
 	fx.t.Helper()
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -955,7 +955,7 @@ func (fx *appFixture) get(path string) (int, string) {
 	return resp.StatusCode, string(body)
 }
 
-// open ładuje stronę formularza tak jak przeglądarka i zwraca klienta jego zdarzeń.
+// open loads the form's page the way a browser does and returns the client of its events.
 func (fx *appFixture) open(form string) (*liveClient, string) {
 	fx.t.Helper()
 	c := &liveClient{t: fx.t, srv: fx.srv, path: "/" + form}
@@ -988,7 +988,7 @@ func TestAppOpensAndClosesForms(t *testing.T) {
 	if got := details.send("click", "Back", nil); got.Go != "../MainForm/" {
 		t.Errorf("Close should return to the opener, got %+v", got)
 	}
-	// Formularz trzyma stan, a onshow biegnie przy każdym otwarciu.
+	// The form keeps its state, and onshow runs at every opening.
 	main, page = fx.open("MainForm")
 	if !strings.Contains(page, `value="x"`) {
 		t.Error("the main form lost its state")
@@ -1022,7 +1022,7 @@ func TestNoScriptNotice(t *testing.T) {
 
 // REQ: CTL-072
 func TestModalOverForm(t *testing.T) {
-	// Domyślnie okno modalne stoi na szarej stronie i nie ma obrazu formularza pod spodem.
+	// By default a modal window stands on a grey page and has no image of the form underneath.
 	fx := newApp(t)
 	main, _ := fx.open("MainForm")
 	main.send("click", "Delete", map[string]any{"Note": "wpis"})
@@ -1044,7 +1044,7 @@ func TestModalOverForm(t *testing.T) {
 			t.Errorf("the modal page lacks %q:\n%s", want, page)
 		}
 	}
-	// Obraz to formularz z chwili otwarcia okna, z tym, co użytkownik wpisał, bez skryptu.
+	// The image is the form at the moment the window opened, with what the user typed, without a script.
 	code, still := fx.get("/ConfirmForm/backdrop")
 	if code != http.StatusOK || !strings.Contains(still, `value="wpis"`) || !strings.Contains(still, `class="sf-page sf-still"`) || strings.Contains(still, "<script") {
 		t.Errorf("the picture under the window (%d):\n%s", code, still)
@@ -1066,7 +1066,7 @@ func TestModalWindowBlocksTheProcedureUntilItCloses(t *testing.T) {
 	if len(fx.main.answers) != 0 {
 		t.Fatal("the procedure went on without waiting for the modal window")
 	}
-	// Do formularza pod spodem nie da się wrócić: jego adres prowadzi do okna modalnego.
+	// The form underneath cannot be returned to: its address leads to the modal window.
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if resp, err := noRedirect.Get(fx.srv.URL + "/MainForm/"); err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "../ConfirmForm/" {
 		t.Errorf("the opener should redirect to the modal form: %v %v", resp, err)
@@ -1081,8 +1081,8 @@ func TestModalWindowBlocksTheProcedureUntilItCloses(t *testing.T) {
 	if got := confirm.send("click", "Yes", nil); got.Go != "../MainForm/" {
 		t.Fatalf("CloseWith should return to the opener, got %+v", got)
 	}
-	// Strona otwarta, zanim procedura dokończy pracę z wynikiem okna, dostaje stan pośredni z prośbą
-	// o uzgodnienie; odpowiedź na "sync" przychodzi po zakończeniu procedury i niesie cały formularz.
+	// A page opened before the procedure finishes its work with the window's result gets an intermediate state with a
+	// request to synchronise; the answer to "sync" comes after the procedure ends and carries the whole form.
 	main, _ = fx.open("MainForm")
 	if got := main.send("sync", "", nil); !strings.Contains(got.Form, "sf-MainForm-Note") || strings.Contains(got.Form, `value="wpis"`) {
 		t.Fatalf("sync should bring the whole form in its final state: %+v", got)
@@ -1094,7 +1094,7 @@ func TestModalWindowBlocksTheProcedureUntilItCloses(t *testing.T) {
 	if strings.Contains(page, `value="wpis"`) {
 		t.Error("the page shows the state from before the procedure finished")
 	}
-	// Drugi raz, z odpowiedzią „nie”; okno otwarte zwyczajnie nie wygląda już jak modalne.
+	// A second time, with the answer „nie” ("no"); a window opened normally no longer looks modal.
 	main, _ = fx.open("MainForm")
 	main.send("click", "Delete", map[string]any{"Note": "drugi"})
 	confirm, _ = fx.open("ConfirmForm")
@@ -1146,7 +1146,7 @@ func (c *liveClient) live(seq int64) (int64, map[string]string) {
 	return out.Seq, nodes
 }
 
-// waitLive czeka, aż procedura opublikuje stan zawierający want.
+// waitLive waits until the procedure publishes a state containing want.
 func (c *liveClient) waitLive(want string) string {
 	c.t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
@@ -1173,7 +1173,7 @@ func TestProgressIsVisibleWhileTheProcedureRuns(t *testing.T) {
 	}
 	fx.main.step <- struct{}{}
 	main.waitLive("Praca: krok 1")
-	// Strona otwarta w trakcie procedury nie czeka na jej koniec: pokazuje stan pośredni.
+	// A page opened during a procedure does not wait for its end: it shows the intermediate state.
 	if page := main.get("/MainForm/"); !strings.Contains(page, " data-sf-sync>") || !strings.Contains(page, "Praca: krok 1") {
 		t.Errorf("a page opened during the procedure should show the interim state:\n%s", page)
 	}
@@ -1199,7 +1199,7 @@ func TestProgressCanBeCancelled(t *testing.T) {
 	fx.main.step <- struct{}{}
 	main.waitLive("krok 1")
 
-	// Prośba o przerwanie nie czeka na koniec zdarzenia i wymaga żetonu.
+	// A cancel request does not wait for the end of the event and requires a token.
 	post := func(token string) int {
 		req, _ := http.NewRequest("POST", fx.srv.URL+"/MainForm/cancel?name=Work", nil)
 		req.Header.Set("X-Sform-Token", token)
@@ -1221,7 +1221,7 @@ func TestProgressCanBeCancelled(t *testing.T) {
 	if fx.main.steps != 1 || !fx.main.Work.Cancelled() {
 		t.Errorf("the procedure did %d steps after the cancel request", fx.main.steps)
 	}
-	// Następny Start zaczyna od nowa.
+	// The next Start begins anew.
 	fx.main.Work.Start(0, "")
 	if fx.main.Work.Cancelled() {
 		t.Error("Start did not clear the cancel request")
@@ -1250,7 +1250,7 @@ func TestThemeIsOneAttributeAndVariables(t *testing.T) {
 	if !strings.HasSuffix(strings.TrimSpace(css), app.CSS) || !strings.Contains(css, "var(--sf-accent)") {
 		t.Error("the program's style sheet should follow the library's, which draws with the variables")
 	}
-	// Każda reguła biblioteki zaczyna się od klasy sf- albo od zmiennych: motyw nie musi znać kontrolek.
+	// Every rule of the library starts with the class sf- or with variables: a theme does not need to know the controls.
 	for _, m := range regexp.MustCompile(`(?m)^[.#]?[A-Za-z][^{@/]*\{`).FindAllString(Stylesheet(), -1) {
 		if !strings.Contains(m, ".sf-") && !strings.HasPrefix(m, ":root") && !strings.HasPrefix(m, "html") && !strings.HasPrefix(m, "body") {
 			t.Errorf("a rule outside the sf- namespace: %s", m)
@@ -1258,8 +1258,8 @@ func TestThemeIsOneAttributeAndVariables(t *testing.T) {
 	}
 }
 
-// Podgląd z Preview.Guarded odpowiada także pod nazwą publiczną, bo dostępu pilnuje wywołujący; żeton strony
-// nadal jest wymagany. Bez Guarded nazwa publiczna dostaje odmowę.
+// A preview with Preview.Guarded answers under a public name as well, because the caller guards the access; the
+// page token is still required. Without Guarded the public name is refused.
 // REQ: SAFE-004
 func TestPreviewGuarded(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><edit name="Name" caption="Nazwa"/></form>`))

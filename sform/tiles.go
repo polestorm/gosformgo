@@ -8,9 +8,10 @@ import (
 	"strings"
 )
 
-// Element <tiles>: wskaźniki na pulpicie (ADR 0056, „Dalej”): kafelki z nazwą, wartością, jednostką, kierunkiem
-// zmiany i krótkim objaśnieniem, z tonem. Wartości liczy program (liczba otwartych niezgodności, CAPA po
-// terminie); kliknięcie kafelka woła onopen z jego pozycją na liście (indeksem w Items) w Tiles.Chosen, np. żeby otworzyć listę.
+// The <tiles> element: indicators on a dashboard (ADR 0056, section „Dalej”, "Further"): tiles with a name, a value, a unit,
+// the direction of change and a short explanation, with a tone. The program computes the values (the number of
+// open nonconformities, overdue CAPA); a click on a tile calls onopen with its position in the list (the index in
+// Items) in Tiles.Chosen, e.g. to open a list.
 
 //go:embed assets/tiles.css
 var tilesCSS string
@@ -63,7 +64,7 @@ func init() {
 	})
 }
 
-// trendGlyph to strzałka kierunku zmiany w zestawie znaków odbiorcy.
+// trendGlyph is the arrow of the change direction in the renderer's character set.
 func trendGlyph(trend string, g *glyphs) string {
 	switch trend {
 	case "up":
@@ -119,7 +120,7 @@ func renderTiles(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// textTiles: kafelek w wierszu: nazwa, wartość z jednostką i strzałką, objaśnienie w nawiasie.
+// textTiles: one tile per line: name, value with unit and arrow, explanation in brackets.
 func textTiles(t *texter, n *Node, w int, c textCtx) block {
 	var out block
 	for _, x := range of[Tiles](t.st, n).Items {

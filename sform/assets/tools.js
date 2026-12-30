@@ -1,5 +1,5 @@
-// Narzędzia pola (ADR 0048): copy kopiuje całą wartość do schowka i niczego nie wysyła; clear opróżnia pole
-// i zgłasza zmianę jak użytkownik, który skasował tekst (zdarzenia input i change), po czym zostawia kursor w polu.
+// Field tools (ADR 0048): copy copies the whole value to the clipboard and sends nothing; clear empties the field
+// and reports the change like a user who deleted the text (events input and change), then leaves the cursor in the field.
 (function () {
   function field(box) { return box.querySelector("input, textarea"); }
   function mark(box) {
@@ -10,7 +10,7 @@
     var box = e.target.closest && e.target.closest(".sf-field-tools-box");
     if (box) mark(box);
   });
-  // Przycisk nie zabiera fokusu polu: kursor zostaje tam, gdzie był.
+  // The button does not take focus from the field: the cursor stays where it was.
   document.addEventListener("mousedown", function (e) {
     if (e.target.closest && e.target.closest("[data-sf-field-tool]")) e.preventDefault();
   });
@@ -29,7 +29,7 @@
         clip.writeText(f.value).then(done, function () { f.focus(); f.select(); });
       } else {
         f.focus();
-        f.select(); // bez schowka (np. http z innej maszyny) wartość stoi zaznaczona do skopiowania skrótem
+        f.select(); // without a clipboard (e.g. http from another machine) the value stays selected, to be copied with a shortcut
       }
       return;
     }

@@ -1,33 +1,37 @@
-# 0029 Lista kontrolna
+# 0029 Checklist
 
-Status: kierunek przyjęty (Michał, 2026-12-16), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-16), details [P]
 
-## Kontekst
+## Context
 
-Audyt, odbiór dostawy, przegląd urządzenia i sprzątanie to lista pytań z tym samym zestawem odpowiedzi. Z osobnych pól
-`<choice>` i `<edit>` program musiałby mieć dwa pola na każde pytanie, a pytania często pochodzą z bazy.
+An audit, a delivery acceptance, an equipment review and cleaning are a list of questions with the same set of answers.
+With separate `<choice>` and `<edit>` fields the program would need two fields for every question, and the questions
+often come from a database.
 
-## Decyzja
+## Decision
 
-1. **[P] Jeden element `<checklist>`**, a w programie jedno pole `sform.Checklist`: `Answers` to mapa od wartości pytania do
-   odpowiedzi i komentarza. Pytania to `<item>` w pliku albo `source` od programu.
-2. **[P] Odpowiedzi opisuje plik: `<answer value label tone comment>`.** `tone` to znaczenie z tej samej listy co w `<note>`.
-   Bez `<answer>` są „Tak”, „Nie” i „Nie dotyczy” w języku okna.
-3. **[P] `comment` mówi, czy odpowiedź ma komentarz**: `none` (domyślnie), `optional` albo `required`. Napisany komentarz
-   zostaje widoczny po zmianie odpowiedzi, więc nic nie ginie ani nie trafia do zapisu niezauważone.
-4. **[P] Braki pokazuje dopiero przycisk domyślny**: liczbę w komunikacie, kreskę przy każdym takim pytaniu i kursor w pierwszym.
-   Potem komunikat zmienia się na bieżąco. `required` żąda odpowiedzi na wszystkie pytania; wymagany komentarz obowiązuje
-   zawsze.
-5. **[P] Pytanie wyłączone jest pominięte**: widać je, ale nie liczy się i nie czeka na odpowiedź.
-6. **[P] Odpowiedź można cofnąć** przez × albo Delete, bo pomyłka o wiersz nie może zostawić odpowiedzi, której nikt nie dał.
-7. **[U] Ikony przy odpowiedziach na życzenie (`icons="true"`), dobrane ze znaczenia** (`tone`), bez podawania nazwy ikony.
-   [P] Ikona zastępuje kółko, a wybraną odpowiedź wypełnia kolor znaczenia. Odpowiedź bez `tone` zostaje przy kółku. Program
-   może podmienić rysunek w `App.Icons`.
-8. **[U] Zapis jest płaski, a kolejność w pliku obowiązuje na stronie** (Michał, 2026-12-16): pytania w kolejności `<item>`,
-   odpowiedzi w kolejności `<answer>`. `<item>` i `<answer>` mogą stać przemieszane, bez węzłów grupujących.
+1. **[P] One element `<checklist>`**, and in the program one field `sform.Checklist`: `Answers` is a map from the
+   question's value to the answer and comment. The questions are `<item>` in the file or `source` from the program.
+2. **[P] The file describes the answers: `<answer value label tone comment>`.** `tone` is a meaning from the same list
+   as in `<note>`. Without `<answer>` there are "Tak" (Yes), "Nie" (No) and "Nie dotyczy" (Not applicable) in the
+   window language.
+3. **[P] `comment` says whether the answer has a comment**: `none` (default), `optional` or `required`. A written
+   comment stays visible after the answer changes, so nothing is lost or gets into the record unnoticed.
+4. **[P] Only the default button shows what is missing**: a count in the message, a mark at each such question and the
+   cursor in the first one. After that the message updates live. `required` demands an answer to all questions; a
+   required comment always applies.
+5. **[P] A disabled question is skipped**: it is visible, but it does not count and does not wait for an answer.
+6. **[P] An answer can be withdrawn** with × or Delete, because a slip by one row must not leave an answer that nobody
+   gave.
+7. **[U] Icons at the answers on request (`icons="true"`), chosen by meaning** (`tone`), without naming the icon.
+   [P] The icon replaces the circle, and the colour of the meaning fills the selected answer. An answer without `tone`
+   keeps the circle. The program can replace the drawing in `App.Icons`.
+8. **[U] The notation is flat, and the order in the file applies on the page** (Michał, 2026-12-16): questions in the
+   order of `<item>`, answers in the order of `<answer>`. `<item>` and `<answer>` may be interleaved, without grouping
+   nodes.
 
-## Czego to nie obejmuje
+## What this does not cover
 
-- Działów listy: kilka list w grupach albo zakładkach.
-- Załączników i terminów przy pytaniu. Niezgodność z audytu to osobna karta.
-- Punktów i wyniku: liczy je program.
+- Sections of the list: several lists in groups or tabs.
+- Attachments and deadlines at a question. A nonconformity from an audit is a separate record.
+- Points and a score: the program computes them.

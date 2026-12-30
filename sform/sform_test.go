@@ -91,7 +91,7 @@ func TestCustomerHTML(t *testing.T) {
 	}
 }
 
-// Podgląd bez programu: nazwy w klamrach nie mają wartości, więc wszystko jest widoczne, a listy puste.
+// Preview without a program: names in braces have no value, so everything is visible and lists are empty.
 // REQ: HTML-002
 func TestPreviewWithoutValues(t *testing.T) {
 	form, err := parseFile(t, "testdata/customer.sform.xml")
@@ -146,7 +146,7 @@ func TestInvoiceContract(t *testing.T) {
 	if got, want := strings.Join(cols, " "), "Name:column Quantity:number Unit:choice NetPrice:number VatRate:choice NetValue:number"; got != want {
 		t.Errorf("row fields:\n got  %s\n want %s", got, want)
 	}
-	// Nazwy z kolumn należą do wiersza, nie do formularza.
+	// Names from columns belong to the row, not to the form.
 	for _, f := range c.Fields {
 		if f.Name == "Quantity" {
 			t.Error("a row field leaked into the form's fields")
@@ -188,8 +188,8 @@ func TestInvoiceHTML(t *testing.T) {
 	}
 }
 
-// Błąd o zbędnym tekście wskazuje sam tekst (wiersz i kolumnę), a nie element, który go zawiera;
-// błąd składni XML też ma kolumnę. Kolumna liczy znaki, nie bajty.
+// An error about superfluous text points at the text itself (line and column), not at the element that holds it;
+// an XML syntax error has a column too. The column counts characters, not bytes.
 // REQ: FMT-002
 func TestErrorPosition(t *testing.T) {
 	src := "<form name=\"F\">\n  <lookup name=\"A\" caption=\"K\">\n    <column field=\"Name\" caption=\"N\"/>\n" +
@@ -287,7 +287,7 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// Odwołanie do nazwy zadeklarowanej w formularzu nie jest wymaganiem wobec programu.
+// A reference to a name declared in the form is not a requirement on the program.
 // REQ: FMT-003
 func TestReferenceToDeclaredName(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><check name="Active" caption="a"/><edit name="A" visible="{Active}"/></form>`))
@@ -337,7 +337,8 @@ func TestGroupsStandSideBySide(t *testing.T) {
 	}
 }
 
-// Rdzeń nie wymienia żadnego elementu z nazwy: wszystko, co wie o kontrolce, czyta z rejestru (pkt 19a, K7).
+// The core names no element by name: everything it knows about a control it reads from the registry (point 19a,
+// K7).
 // REQ: API-004
 func TestCoreNamesNoElement(t *testing.T) {
 	core := []string{"sform.go", "html.go", "text.go", "layout.go", "arrange.go", "copy.go", "runtime.go", "skeleton.go", "controls.go", "errors.go"}
@@ -348,17 +349,17 @@ func TestCoreNamesNoElement(t *testing.T) {
 		}
 		for name := range vocabulary {
 			if name == "form" {
-				continue // formularz jest pojęciem rdzenia
+				continue // the form is a concept of the core
 			}
-			// Nazwy typów wartości („date”, „number”) pokrywają się z nazwami elementów, więc szukamy
-			// porównań rodzaju elementu i sięgania do rejestru po nazwie, a nie każdego wystąpienia.
+			// The names of value types („date”, „number”) coincide with element names, so we look for comparisons of the
+			// element kind and for registry lookups by name, not for every occurrence.
 			asked := regexp.MustCompile(`(Kind|Element) [=!]= "` + name + `"|vocabulary\["` + name + `"\]`)
 			if asked.Match(src) {
 				t.Errorf("%s names the element %q; it should ask the registry", file, name)
 			}
 		}
 	}
-	// Każdy element da się narysować, a nazwany ma typ po stronie programu.
+	// Every element can be drawn, and a named one has a type on the program side.
 	for name, e := range vocabulary {
 		_, named := e.attrs["name"]
 		if named && name != "form" && !e.aside && e.goType == nil && e.bindField == nil {

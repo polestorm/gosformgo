@@ -29,7 +29,7 @@ type inheritTarget struct {
 func (f *inheritTarget) CanApprove() bool { return f.can }
 func (f *inheritTarget) StartClick()      { f.started = true }
 
-// tagOf zwraca znacznik pola o danym id.
+// tagOf returns the tag of the field with the given id.
 func tagOf(page, id string) string {
 	i := strings.Index(page, `id="`+id+`"`)
 	if i < 0 {
@@ -59,19 +59,19 @@ func TestInheritedState(t *testing.T) {
 	if !strings.Contains(tagOf(page, "sf-InheritForm-Signed"), " readonly") {
 		t.Error("a field in a read-only row should be read-only")
 	}
-	// Zamknięty kontener: strona nie zmieni pola (K4).
+	// A closed container: the page will not change the field (K4).
 	c.send("change", "Approver", map[string]any{"Approver": "x", "Signed": "x", "Free": "ok"})
 	if target.Approver.Value != "" || target.Signed.Value != "" || target.Free.Value != "ok" {
 		t.Errorf("a locked container let the page in: %+v", target)
 	}
-	// Wartość w klamrach otwiera kontener w trakcie pracy.
+	// A value in braces opens the container while the program runs.
 	target.can = true
 	c, _, page = p.open(path)
 	c.send("change", "Approver", map[string]any{"Approver": "Anna"})
 	if target.Approver.Value != "Anna" || strings.Contains(tagOf(page, "sf-InheritForm-Approver"), " disabled") {
 		t.Errorf("the open container should let the field in: %q", target.Approver.Value)
 	}
-	// Program zamyka panel: pola i przycisk w nim są zamknięte, choć ich własny stan się nie zmienia.
+	// The program closes the panel: the fields and the button in it are closed, although their own state does not change.
 	target.Production.Enabled = false
 	c, _, page = p.open(path)
 	c.send("change", "Own", map[string]any{"Own": "x"})
@@ -95,7 +95,7 @@ func TestInheritedOptions(t *testing.T) {
 			t.Errorf("%s: %s", id, tagOf(page, "sf-InheritForm-"+id))
 		}
 	}
-	// Kontener przyjmuje tylko atrybuty dziedziczone, a element, który ich nie ma, nie przyjmuje ich wcale.
+	// A container accepts only inherited attributes, and an element that does not have them does not accept them at all.
 	for xml, code := range map[string]string{
 		`<form name="F"><row update="nonsense"><edit name="A"/></row></form>`:                                                        CodeBadValue,
 		`<form name="F"><group onchange="X"><edit name="A"/></group></form>`:                                                         CodeUnknownAttribute,
@@ -123,8 +123,8 @@ func TestInheritedOptions(t *testing.T) {
 	}
 }
 
-// Grupa tylko do odczytu: pliku nie da się wybrać ani usunąć, także gdy strona przyśle go mimo to; zwykły
-// przycisk działa, bo to działanie, a nie wartość pola.
+// A read-only group: a file cannot be chosen or removed, also when the page sends it anyway; an ordinary
+// button works, because it is an action, not a field value.
 // REQ: CTL-042
 func TestReadOnlyGroupKeepsFiles(t *testing.T) {
 	p := newInstances(t, false)

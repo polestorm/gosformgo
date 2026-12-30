@@ -1,4 +1,4 @@
-/* Lista kontrolna: pytanie, obok odpowiedzi w równych kolumnach, a gdy brakuje miejsca, pod pytaniem; komentarz na końcu. */
+/* Checklist: the question, beside it the answers in equal columns, and under the question when space runs out; the comment at the end. */
 .sf-checklist { border-top: 1px solid var(--sf-line); }
 .sf-question { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--sf-line); border-left: 3px solid transparent; }
 .sf-question-text { flex: 1 1 18rem; min-width: 0; }
@@ -12,10 +12,10 @@
 .sf-answer:has(:focus-visible) { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
 .sf-answer input:focus-visible { outline: none; }
 .sf-answers .sf-answer:has(:disabled) { cursor: default; }
-/* Odpowiedź, której się nie wybierze: bez tła i blada. W liście tylko do odczytu dotyczy to niewybranych. */
+/* An answer that cannot be chosen: no background and pale. In a read-only list this applies to the unchosen ones. */
 .sf-answers .sf-answer:has(:disabled:not(:checked)), :is(.sf-question-off, .sf-disabled) .sf-answers .sf-answer { --answer: var(--sf-off); color: var(--sf-off); background: transparent; border-color: var(--sf-off-line); }
 :is(.sf-question-off, .sf-disabled) .sf-answers .sf-answer { cursor: not-allowed; }
-/* Ikona zamiast kółka: wybraną odpowiedź wypełnia kolor jej znaczenia, więc widać ją także bez rozróżniania barw. */
+/* An icon instead of a circle: the chosen answer is filled with the colour of its meaning, so it shows even without telling colours apart. */
 .sf-answer-icon { position: relative; }
 .sf-answer-icon input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
 .sf-answer-icon .sf-svg { margin: 0; color: var(--answer); }
@@ -24,13 +24,13 @@
 .sf-answer-clear { padding: 0 0.4rem; font: inherit; color: var(--sf-muted); background: none; border: 0; border-radius: var(--sf-radius); cursor: pointer; }
 .sf-answer-clear:hover { color: var(--sf-text); background: color-mix(in srgb, var(--sf-accent) 18%, transparent); }
 .sf-answers:not(:has(:checked)) .sf-answer-clear { visibility: hidden; }
-/* Komentarz: przy odpowiedzi, która go dopuszcza, i zawsze wtedy, gdy ktoś go już napisał. */
+/* Comment: with an answer that allows it, and always when someone has already written it. */
 .sf-comment { display: none; flex: 0 0 100%; position: relative; }
 .sf-question:has(input[data-comment]:checked) .sf-comment, .sf-comment:has(textarea:not(:placeholder-shown)), .sf-comment:focus-within { display: block; }
 .sf-question:has(input[data-comment="required"]:checked) .sf-comment::after { content: "*"; position: absolute; top: 0.3rem; right: 0.6rem; color: var(--sf-err); }
 .sf-comment textarea { min-height: var(--sf-control); field-sizing: content; }
 .sf-checklist-count { padding: 0.4rem 0.6rem; color: var(--sf-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-/* Tryb wysokiego kontrastu Windows zdejmuje tła, a kółka przy ikonie nie ma. */
+/* Windows high-contrast mode removes backgrounds, and there is no circle with the icon. */
 @media (forced-colors: active) {
   .sf-answers .sf-answer-icon:has(:checked) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; }
 }

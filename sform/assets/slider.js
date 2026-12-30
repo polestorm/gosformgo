@@ -1,5 +1,5 @@
-// Suwak: przeglądarka przesuwa, a tu powstaje wartość w zapisie programu (data-sf-text) i napis obok. Suwak,
-// którego nikt nie ruszył, nie ma wartości, więc pierwszy ruch wybiera początek skali, a nie przeskakuje go.
+// Slider: the browser moves it, and here the value in the program's notation (data-sf-text) and the text beside it arise. A slider
+// nobody has moved has no value, so the first move chooses the start of the scale instead of skipping it.
 (function () {
   "use strict";
   function slider(e) { return e.target.matches && e.target.matches("input.sf-range") ? e.target : null; }
@@ -8,7 +8,7 @@
 
   function places(text) { return (text.split(".")[1] || "").length; }
 
-  // show zapisuje wartość, którą wskazuje suwak; chosen=false wraca do „nic nie wybrano”.
+  // show writes the value the slider points to; chosen=false goes back to "nothing chosen".
   function show(input, chosen) {
     var named = stops(input), at = Number(input.value), text = "", said = input.getAttribute("data-none");
     if (chosen && named.length) {
@@ -30,7 +30,7 @@
   }
   function empty(input) { return box(input).hasAttribute("data-empty"); }
 
-  // Faza przechwytywania: rdzeń zbiera wartości dopiero potem.
+  // Capture phase: the core collects the values only afterwards.
   document.addEventListener("input", function (e) {
     var input = slider(e);
     if (input) show(input, true);
@@ -39,7 +39,7 @@
   document.addEventListener("click", function (e) {
     var input = slider(e);
     if (input) {
-      if (empty(input)) commit(input, true); // kliknięcie tam, gdzie suwak już stoi, nie jest ruchem
+      if (empty(input)) commit(input, true); // a click where the slider already stands is not a move
       return;
     }
     var near = e.target.closest && e.target.closest(".sf-slider");

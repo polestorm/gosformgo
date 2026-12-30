@@ -1,5 +1,5 @@
-/* Wykres bez rysunku od programu (ADR 0065): te same dane jako tabela tylko do odczytu; wartości do prawej,
-   wartość karty kontrolnej poza granicami wyróżniona. */
+/* A chart without a drawing from the program (ADR 0065): the same data as a read-only table; values to the right,
+   a control chart value outside the limits highlighted. */
 .sf-chart-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sf-chart-table th, .sf-chart-table td { padding: 0.25rem 0.75rem; border-bottom: 1px solid var(--sf-line); text-align: left; }
 .sf-chart-table thead th { color: var(--sf-muted); font-weight: 600; }

@@ -1,14 +1,14 @@
-/* Drzewo: tabela, w której pierwsza kolumna ma wcięcia i znacznik zwijania. */
+/* Tree: a grid in which the first column has indents and the collapse marker. */
 .sf-indent { display: inline-block; width: 1.25rem; }
 .sf-twist { display: inline-block; width: 1.25rem; font-size: 1.1em; line-height: 1; text-align: center; color: var(--sf-muted); }
 .sf-tree tr[aria-expanded] .sf-twist { cursor: pointer; }
 .sf-tree tr[aria-expanded] .sf-twist::before { content: "▶"; display: inline-block; font-size: 0.65em; vertical-align: 0.15em; }
 .sf-tree tr[aria-expanded="true"] .sf-twist::before { transform: rotate(90deg); }
 
-/* Zwijanie i rozwijanie: wiersze gałęzi rosną albo maleją do zera (wiersze niżej rozsuwają się płynnie),
-   a znacznik obraca się. Klasy daje tree.js; bez ruchu, gdy system prosi o ograniczenie animacji. */
+/* Collapsing and expanding: the branch rows grow or shrink to zero (the rows below move apart smoothly),
+   and the marker rotates. tree.js sets the classes; no motion when the system asks for reduced animation. */
 .sf-tree-cell { overflow: hidden; }
-/* --sf-tree-h to zmierzona wysokość treści wiersza (tree.js); bez niej zapas na wiersz w dwóch liniach. */
+/* --sf-tree-h is the measured height of the row content (tree.js); without it, a reserve for a row on two lines. */
 @keyframes sf-tree-grow { from { max-height: 0; opacity: 0; } to { max-height: var(--sf-tree-h, 3rem); opacity: 1; } }
 @keyframes sf-tree-shrink { from { max-height: var(--sf-tree-h, 3rem); opacity: 1; } to { max-height: 0; opacity: 0; } }
 @keyframes sf-tree-pad-in { from { padding-top: 0; padding-bottom: 0; } }

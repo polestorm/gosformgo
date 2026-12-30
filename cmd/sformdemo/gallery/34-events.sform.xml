@@ -1,13 +1,13 @@
 <form name="EventsForm" caption="Zdarzenia wspólne">
-  <!-- Kliknięcie, wejście kursora, wyjście i najechanie (pół sekundy) ma prawie każda kontrolka, jak OnClick,
-       OnEnter i OnExit w Delphi. Strona wysyła tylko te, których program słucha; kontener ma wejście i wyjście. -->
+  <!-- Almost every control has click, cursor enter, exit and hover (half a second), like OnClick, OnEnter and
+       OnExit in Delphi. The page sends only those the program listens to; a container has enter and exit. -->
   <group name="Address" caption="Adres" onenter="AddressEnter" onexit="AddressExit">
     <edit name="Street" caption="Ulica" onenter="StreetEnter" onexit="StreetExit" onchange="StreetChange"/>
     <edit name="City" caption="Miasto" onclick="CityClick" onhover="CityHover"/>
   </group>
   <check name="Agree" caption="Zgoda" onclick="AgreeClick" onchange="AgreeChange"/>
   <note name="Help" onclick="HelpClick" onhover="HelpHover">Kliknij albo zatrzymaj tu mysz.</note>
-  <!-- Dziennik debugowania: widać go tylko przy włączonym debugowaniu (App.Debug, podgląd); tu zapisuje wywołania. -->
+  <!-- Debug log: visible only with debugging on (App.Debug, preview); here it records the calls. -->
   <debug lines="6"/>
   <buttons><button name="Ok" caption="OK" default="true" onclick="OkClick" onenter="OkEnter"/></buttons>
 </form>

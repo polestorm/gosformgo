@@ -47,8 +47,8 @@ func (f *CustomerForm) Countries() []sform.Item {
 
 func (f *CustomerForm) KindChange() { f.Status.Visible = false }
 
-// SaveClick działa dopiero wtedy, gdy wszystkie pola zgadzają się z plikiem formularza: wymagane są wypełnione,
-// a NIP, PESEL, telefon, kod i e-mail poprawne. Sprawdza to biblioteka.
+// SaveClick works only when all fields agree with the form file: the required ones are filled in,
+// and NIP, PESEL, phone, postal code and e-mail are valid. The library checks this.
 func (f *CustomerForm) SaveClick() {
 	f.Status.Visible = true
 	f.Status.Text = fmt.Sprintf("Zapisano: %s (%s).", f.Name.Value, time.Now().Format("15:04:05"))

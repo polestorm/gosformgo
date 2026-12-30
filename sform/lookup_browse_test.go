@@ -89,7 +89,7 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 		t.Errorf("the opened row should be chosen: %+v, changes %d", target.Customer.Row, target.changes)
 	}
 
-	// Wybrany zapis: lista otwarta bez pisania wskazuje go, a okno otwiera się na jego stronie z nim wskazanym.
+	// The chosen record: a list opened without typing points to it, and the window opens on its page with it selected.
 	target.Customer.Set(browseCustomer{"Firma 20", "Gdańsk"})
 	c.arg = "open:"
 	c.send("element", "Customer", nil)
@@ -113,7 +113,7 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	c.send("sync", "", nil)
 	target.Customer.Set(browseCustomer{"Firma 05", "Lublin"})
 
-	// Strzałka pola otwiera okno od razu; Anuluj zostawia wybór, jaki był.
+	// The field's arrow opens the window at once; Anuluj (Cancel) leaves the choice as it was.
 	c.arg = "browse:Gdańsk"
 	got = c.send("element", "Customer", nil)
 	d, browsePath, dpage = wb.open(resolve(path, got.Go))
@@ -127,7 +127,7 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 		t.Errorf("Cancel should keep the choice: %+v, changes %d", target.Customer.Row, target.changes)
 	}
 
-	// „Wyczyść wybór” zdejmuje wybór i woła onchange.
+	// "Wyczyść wybór" (clear the choice) removes the choice and calls onchange.
 	c.arg = "browse:"
 	got = c.send("element", "Customer", nil)
 	d, _, _ = wb.open(resolve(path, got.Go))
@@ -137,7 +137,7 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	if target.Customer.Chosen || target.changes != 2 {
 		t.Errorf("Clear should leave the field empty: chosen %v, changes %d", target.Customer.Chosen, target.changes)
 	}
-	// Bez wyboru (albo w polu obowiązkowym) przycisku nie ma.
+	// Without a choice (or in a mandatory field) there is no button.
 	c.arg = "browse:"
 	got = c.send("element", "Customer", nil)
 	d, _, dpage = wb.open(resolve(path, got.Go))
@@ -148,7 +148,8 @@ func TestLookupBrowsesInDialog(t *testing.T) {
 	c, _, _ = wb.open(path)
 	c.send("sync", "", nil)
 
-	// Bez App (Bind, podgląd) pole działa jak bez browse: bez wiersza „Pokaż wszystkie” i bez okna.
+	// Without App (Bind, preview) the field works as without browse: without the "Pokaż wszystkie" (show all) row and
+	// without a window.
 	rt, err := Bind(form, &browseTarget{Customer: Lookup[browseCustomer]{Find: browseCustomers}, Plain: Lookup[browseCustomer]{Find: browseCustomers}})
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +170,8 @@ func TestLookupBrowseChecked(t *testing.T) {
 	if _, err := Parse(strings.NewReader(`<form name="F"><lookup name="L" caption="L" display="Name" browse="popup"/></form>`)); err == nil || !strings.Contains(err.Error(), CodeBadValue) {
 		t.Errorf("browse takes only dialog: %v", err)
 	}
-	// Zapis bez pola z kolumny: okno nie powstanie, więc App.Add zgłasza niezgodność od razu (K3).
+	// A record without the field from a column: the window will not come into being, so App.Add reports the mismatch at
+	// once (K3).
 	form, err := Parse(strings.NewReader(`<form name="G"><lookup name="L" caption="L" browse="dialog"><column field="Missing" caption="X"/></lookup></form>`))
 	if err != nil {
 		t.Fatal(err)

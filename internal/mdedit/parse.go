@@ -8,8 +8,8 @@ import (
 	"unicode"
 )
 
-// linkLabel to etykieta definicji odnośnika według CommonMark: w nawiasach kwadratowych, bez nieucieczonego
-// nawiasu kwadratowego w środku. Jedna dla wszystkich miejsc, które pytają, czy wiersz jest definicją.
+// linkLabel is the label of a link definition by CommonMark: in square brackets, without an unescaped square
+// bracket inside. One for all places that ask whether a line is a definition.
 const linkLabel = `\[(?:[^\[\]\\]|\\(?s:.))*\]`
 
 var (
@@ -19,24 +19,24 @@ var (
 	taskText    = regexp.MustCompile(`^\[([ xX])\](?:[ \t]+|\n|$)`)
 )
 
-// hasRefs: w źródle może być definicja odnośnika albo przypisu, więc sam nawias kwadratowy może coś znaczyć.
+// hasRefs: the source may contain a link or footnote definition, so a square bracket alone may mean something.
 func hasRefs(src string) bool { return defAnywhere.MatchString(src) }
 
-// eol sprowadza końce wierszy CRLF i samotne CR do LF; jeden zamiennik na cały pakiet.
+// eol converts CRLF line endings and lone CRs to LF; one replacer for the whole package.
 var eol = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 
-// reader zamienia drzewo bloków (blocks.go) na dokument edytora.
+// reader converts the tree of blocks (blocks.go) into the editor's document.
 type reader struct {
 	lines []string
 	refs  bool
 }
 
-// Parse dzieli markdown na bloki. Nigdy nie zawodzi: czego edytor nie umie zmieniać, staje się blokiem Raw.
+// Parse splits markdown into blocks. It never fails: what the editor cannot change becomes a Raw block.
 func Parse(src string) []Block {
 	src = eol.Replace(src)
 	r := reader{strings.Split(src, "\n"), hasRefs(src)}
 	root, ok := blocksOf(r.lines)
-	if !ok { // zagnieżdżone bez umiaru: cały dokument zostaje w spokoju
+	if !ok { // nested without limit: the whole document is left alone
 		whole := &node{kind: htmlNode, last: len(r.lines) - 1}
 		for blank(r.lines[whole.first]) {
 			whole.first++
@@ -50,12 +50,12 @@ func Parse(src string) []Block {
 	for i, n := range root.kids {
 		read[i] = r.blocks(n)
 	}
-	// Sąsiedztwo, którego nie da się zachować po zapisaniu bloku od nowa. Od końca, bo rozstrzyga o nim także to, czy
-	// następna lista jest czytana.
+	// Adjacency that cannot be kept after the block is written anew. From the end, because it also depends on whether
+	// the next list is read.
 	for i := len(root.kids) - 1; i >= 0; i-- {
 		n := root.kids[i]
 		if n.kind != listNode {
-			// Nagłówek tabeli zaraz pod akapitem: oddzielony pustym wierszem mógłby zacząć listę albo kod.
+			// A table header right under a paragraph: separated by an empty line it could start a list or code.
 			if n.kind == paraNode && i+1 < len(root.kids) && root.kids[i+1].kind == tableNode && root.kids[i+1].first == n.last+1 {
 				read[i] = nil
 			}
@@ -63,7 +63,7 @@ func Parse(src string) []Block {
 		}
 		if i+1 < len(root.kids) {
 			next := root.kids[i+1]
-			// Wcięty blok obok listy: zapisana z węższym odstępem wciągnęłaby go do punktu.
+			// An indented block next to a list: written with a narrower gap, the list would pull it into an item.
 			if width, _ := (&cursor{s: r.lines[next.first]}).indent(); width > 1 && !(next.kind == listNode && read[i+1] != nil) {
 				read[i] = nil
 			}
@@ -93,7 +93,7 @@ func Parse(src string) []Block {
 
 func (r *reader) source(first, last int) string { return strings.Join(r.lines[first:last+1], "\n") }
 
-// gap to odstęp między blokami co do znaku: koniec wiersza end-1 i puste wiersze aż do next.
+// gap is the gap between blocks to the character: the end of line end-1 and the empty lines up to next.
 func gap(lines []string, end, next int) string {
 	text := strings.Join(lines[end:next], "\n")
 	if end < next {
@@ -105,7 +105,8 @@ func gap(lines []string, end, next int) string {
 	return text
 }
 
-// twins: obok stoi druga lista tego samego rodzaju, oddzielona tylko zmianą znaku. Na stronie tej granicy nie widać.
+// twins: next to it stands a second list of the same kind, separated only by a change of marker. This boundary is
+// not visible on the page.
 func twins(kids []*node, i int) bool {
 	for _, k := range []int{i - 1, i + 1} {
 		if k >= 0 && k < len(kids) && kids[k].kind == listNode && kids[k].ordered == kids[i].ordered {
@@ -115,7 +116,7 @@ func twins(kids []*node, i int) bool {
 	return false
 }
 
-// blocks czyta blok najwyższego poziomu; nil znaczy, że trzeba go zostawić w spokoju.
+// blocks reads a top-level block; nil means that it has to be left alone.
 func (r *reader) blocks(n *node) []Block {
 	b := Block{Src: r.source(n.first, n.last)}
 	ok := false
@@ -124,7 +125,7 @@ func (r *reader) blocks(n *node) []Block {
 		line := strings.TrimLeft(b.Src, " ")
 		level := runLen(line, 0)
 		text := strings.Trim(line[level:], " \t")
-		// Znaki # na końcu zamykają nagłówek, gdy stoi przed nimi odstęp albo nie ma niczego.
+		// # characters at the end close the heading when whitespace stands before them or there is nothing.
 		if t := strings.TrimRight(text, "#"); t == "" || t != strings.TrimRight(t, " \t") {
 			text = strings.TrimRight(t, " \t")
 		}
@@ -133,7 +134,8 @@ func (r *reader) blocks(n *node) []Block {
 	case fenceNode:
 		code := strings.Join(n.text, "\n")
 		b.Kind, b.Info, b.Spans = Fenced, n.info, appendSpan(nil, Span{Text: code})
-		// Jeden pusty wiersz w edytorze nie różni się od pustego bloku, a tabulatora w opisie Decode nie przyjmie.
+		// One empty line in the editor does not differ from an empty block, and Decode will not accept a tab in the info
+		// string.
 		ok = n.shut && (code != "" || len(n.text) == 0) && !strings.ContainsFunc(n.info, unicode.IsControl)
 	case paraNode:
 		b.Kind = Para
@@ -164,9 +166,9 @@ func (r *reader) blocks(n *node) []Block {
 	return []Block{b}
 }
 
-// text czyta akapit. Definicja odnośnika zostaje bez zmian, podobnie definicja przypisu, której jedni czytający nie znają,
-// a u innych przerywa akapit, i tekst z samych odstępów
-// i znaków sterujących, które zginęłyby przy zapisie.
+// text reads a paragraph. A link definition stays unchanged, and so does a footnote definition, which some readers
+// do not know and which interrupts a paragraph for others, and a text made only of whitespace and control
+// characters that would be lost when writing.
 func (r *reader) text(s string) ([]Span, bool) {
 	if defStart.MatchString(s) || noteLine.MatchString(s) {
 		return nil, false
@@ -175,10 +177,10 @@ func (r *reader) text(s string) ([]Span, bool) {
 	return spans, ok && slices.ContainsFunc(spans, func(s Span) bool { return strings.TrimSpace(clean(s.Text, false)) != "" })
 }
 
-// items dopisuje punkty listy razem z podlistami i pierwsze wiersze tych punktów. Punkt, w którym jest coś więcej niż
-// jeden akapit i listy pod nim, zostawia w spokoju całą listę.
+// items appends the list items together with sublists and the first lines of those items. An item that has more
+// than one paragraph and the lists under it leaves the whole list alone.
 func (r *reader) items(list *node, depth int, out []Block, starts []int) ([]Block, []int, bool) {
-	if depth >= maxDepth || list.ordered && list.kids[0].number == 0 { // listy od zera nie ma jak zapisać w dokumencie
+	if depth >= maxDepth || list.ordered && list.kids[0].number == 0 { // a list starting from zero cannot be written in the document
 		return nil, nil, false
 	}
 	loose := spaced(list.kids)
@@ -194,7 +196,7 @@ func (r *reader) items(list *node, depth int, out []Block, starts []int) ([]Bloc
 			}
 		}
 		if len(item.kids) > 0 {
-			if item.kids[0].kind != paraNode { // także podlista pod pustym punktem, której po zmianie nie da się zapisać
+			if item.kids[0].kind != paraNode { // also a sublist under an empty item, which cannot be written after a change
 				return nil, nil, false
 			}
 			text, ok := strings.Join(item.kids[0].text, "\n"), false
@@ -225,7 +227,7 @@ func (r *reader) items(list *node, depth int, out []Block, starts []int) ([]Bloc
 	return out, starts, true
 }
 
-// spaced: między sąsiednimi blokami jest pusty wiersz.
+// spaced: there is an empty line between neighbouring blocks.
 func spaced(kids []*node) bool {
 	for i := 1; i < len(kids); i++ {
 		if kids[i].first > kids[i-1].last+1 {
@@ -235,7 +237,7 @@ func spaced(kids []*node) bool {
 	return false
 }
 
-// sibling zwraca poprzedni punkt tej samej listy co punkt o poziomie depth dopisany na końcu, albo -1.
+// sibling returns the previous item of the same list as the item of level depth appended at the end, or -1.
 func sibling(before []Block, depth int) int {
 	for i := len(before) - 1; i >= 0 && before[i].Depth >= depth; i-- {
 		if before[i].Depth == depth {
@@ -245,7 +247,7 @@ func sibling(before []Block, depth int) int {
 	return -1
 }
 
-// spread rozciąga odstępy na całą listę: wystarczy jeden, żeby cała była luźna.
+// spread extends the gaps to the whole list: one is enough to make the whole list loose.
 func spread(items []Block) {
 	same := func(i int) int {
 		k := sibling(items[:i], items[i].Depth)

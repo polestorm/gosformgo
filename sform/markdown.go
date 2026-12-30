@@ -5,8 +5,8 @@ import (
 	"strconv"
 )
 
-// Pole z tekstem markdown (ADR 0025): <edit lines="8" format="markdown">. Pasek wstawia znaczniki w polu na stronie,
-// a program dostaje zwykły tekst. Podgląd i tekst tylko do odczytu rysuje konwerter podłączony przez program.
+// A field with markdown text (ADR 0025): <edit lines="8" format="markdown">. The toolbar inserts marks in the field on
+// the page, and the program gets plain text. The preview and read-only text are drawn by a converter the program plugs in.
 
 //go:embed assets/markdown.css
 var markdownCSS string
@@ -14,8 +14,8 @@ var markdownCSS string
 //go:embed assets/markdown.js
 var markdownJS string
 
-// markdownTools to przyciski paska: działanie, klawisz skrótu i rysunek. Rysunki są własne, poza tymi, które mają
-// już znaczenie na liście ikon.
+// markdownTools are the toolbar buttons: action, shortcut key and drawing. The drawings are our own, except those that
+// already have a meaning in the icon list.
 var markdownTools = []struct{ op, key, drawing string }{
 	{"heading", "", `<path d="M6 5v14M18 5v14M6 12h12"/>`},
 	{"bold", "B", `<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>`},
@@ -29,7 +29,7 @@ var markdownTools = []struct{ op, key, drawing string }{
 	{"link", "K", icons["link"]},
 }
 
-// spellingDrawing: litery z haczykiem, rysunek własny.
+// spellingDrawing: letters with a tick, our own drawing.
 const spellingDrawing = `<path d="M3 16 7.5 5h1L13 16M4.6 12.5h6.8M14 18.5l2.5 2.5L21 15.5"/>`
 
 const eyeDrawing = `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>`
@@ -38,7 +38,7 @@ const sourceDrawing = `<path d="M3 6h18v12H3zM6.5 14.5v-5l2.5 3 2.5-3v5M16 9.5v5
 
 func isMarkdown(n *Node) bool { return n.attrs["format"].Raw == "markdown" }
 
-// readsMarkdown: pole, którego nie można zmienić, pokazuje gotowy tekst zamiast źródła.
+// readsMarkdown: a field that cannot be changed shows the finished text instead of the source.
 func readsMarkdown(r *renderer, n *Node) bool {
 	rt, ok := r.st.(*Runtime)
 	_, named := n.attrs["name"]
@@ -60,7 +60,7 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 		return
 	}
 	rt, _ := r.st.(*Runtime)
-	both := can && rt.RichText // dwa widoki: gotowy tekst i źródło
+	both := can && rt.RichText // two views: the finished text and the source
 	rich := both && writesRich(r, n)
 	preview := can && !both && r.st.opened(n) == "preview"
 	r.tag("div", a("class", "sf-markdown-edit"), a("data-sf-markdown", ct.id), opt("spellcheck", fieldSpelling(r.st, n)))
@@ -70,13 +70,13 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	}
 	for i, tool := range markdownTools {
 		if rich && tool.op == "quote" {
-			continue // jeszcze nie w tym widoku; istniejące zostają, jak są
+			continue // not in this view yet; existing ones stay as they are
 		}
 		text, keys := loc.msg("md-"+tool.op), ""
 		if tool.key != "" {
 			text, keys = text+" (Ctrl/⌘ "+tool.key+")", "Control+"+tool.key+" Meta+"+tool.key
 		}
-		// Klawisz Tab zatrzymuje się na pasku raz; po przyciskach chodzą strzałki.
+		// The Tab key stops on the toolbar once; the arrows move over the buttons.
 		button(tool.op, text, a("data-sf-md", tool.op), opt("aria-keyshortcuts", keys), when(i > 0, a("tabindex", "-1")), on("disabled", !ct.enabled || preview))
 		drawIcon(r, tool.drawing)
 		r.b.WriteString("</button>")
@@ -84,8 +84,8 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	if can {
 		r.snap.clickable[n.Key] = r.snap.shown[n.Key]
 	}
-	// Pisownię w tym polu użytkownik przełącza osobno, gdy formularz daje mu przełącznik (ADR 0033).
-	if r.root.attrs["spellingswitch"].Raw == "true" && fieldSpelling(staticState{}, n) != "false" { // wyłączone w pliku
+	// The user switches spelling in this field separately, when the form gives a switch (ADR 0033).
+	if r.root.attrs["spellingswitch"].Raw == "true" && fieldSpelling(staticState{}, n) != "false" { // turned off in the file
 		checks, set := r.st.spelling(n.Key)
 		if !set {
 			checks = formSpelling(r.st, r.root)
@@ -105,14 +105,14 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	}
 	r.end("div")
 	if rich {
-		// Powód, dla którego przycisk nic nie zrobił; teksty wstawia skrypt, czytnik ekranu je odczytuje.
+		// The reason why the button did nothing; the script inserts the texts, the screen reader reads them.
 		r.tag("p", a("class", "sf-rich-hint"), a("role", "status"), a("data-untouched", loc.msg("md-untouched")),
 			a("data-framed", loc.msg("md-framed")), a("data-in-code", loc.msg("md-in-code")), a("data-one-block", loc.msg("md-one-block")),
 			a("data-dropped", loc.msg("md-dropped")), a("data-images", loc.msg("md-images")), a("data-comments", loc.msg("md-comments")), a("data-numbers", loc.msg("md-numbers-changed")))
 		r.end("p")
 		drawLinkPanel(r, ct)
 	}
-	// Pod podglądem zostaje pole, niewidoczne: trzyma tekst i wysokość, więc formularz nie skacze.
+	// The field stays under the preview, invisible: it holds the text and the height, so the form does not jump.
 	r.tag("div", a("class", "sf-markdown-body"), on("data-sf-previewed", preview))
 	if rich {
 		inputRich(r, ct)
@@ -128,7 +128,7 @@ func inputMarkdown(r *renderer, ct control, textarea func(extra ...attr)) {
 	r.end("div")
 }
 
-// drawLinkPanel: tekst i adres odnośnika. Pola nie są kontrolkami formularza; czyta je tylko skrypt edytora.
+// drawLinkPanel: text and address of a link. The fields are not form controls; only the editor's script reads them.
 func drawLinkPanel(r *renderer, ct control) {
 	loc := r.st.loc()
 	r.tag("div", a("class", "sf-rich-link"), a("role", "dialog"), a("aria-label", loc.msg("md-link")), on("hidden", true))

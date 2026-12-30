@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// Element <lookup>: wybór jednego zapisu z dużej listy, której strona nie dostaje w całości (w Delphi
-// TDBLookupComboBox). Użytkownik pisze, program szuka i oddaje kilkanaście zapisów, a strona pokazuje je
-// w kolumnach zdefiniowanych w pliku.
+// The <lookup> element: choosing one record from a large list that the page does not get in full (in Delphi
+// TDBLookupComboBox). The user types, the program searches and gives back a dozen or so records, and the page
+// shows them in the columns defined in the file.
 
 //go:embed assets/lookup.css
 var lookupCSS string
@@ -17,7 +17,7 @@ var lookupCSS string
 //go:embed assets/lookup.js
 var lookupJS string
 
-// lookupLimit to największa liczba zapisów pokazywanych naraz; resztę zawęża dalsze pisanie.
+// lookupLimit is the largest number of records shown at once; further typing narrows down the rest.
 const lookupLimit = 20
 
 // Lookup is the program side of <lookup>: one record chosen from a list too long to send to the page. R is
@@ -32,12 +32,12 @@ type Lookup[R any] struct {
 	st lookupState
 }
 
-// lookupState to stan listy podpowiedzi; należy do okna, nie do danych programu.
+// lookupState is the state of the suggestion list; it belongs to the window, not to the program's data.
 type lookupState struct {
 	open  bool
-	text  string        // co użytkownik wpisał
-	found reflect.Value // []R z ostatniego szukania, najwyżej lookupLimit
-	total int           // ile zapisów program znalazł, zanim lista je przycięła
+	text  string        // what the user typed
+	found reflect.Value // []R from the last search, at most lookupLimit
+	total int           // how many records the program found before the list cut them
 }
 
 // Set chooses a record.
@@ -64,7 +64,7 @@ func (l *Lookup[R]) find(text string) reflect.Value {
 func (l *Lookup[R]) pick(row reflect.Value) { l.Set(row.Interface().(R)) }
 func (l *Lookup[R]) clear()                 { l.Clear() }
 
-// lookupBinding to to, co wiązanie musi wiedzieć o Lookup[R] bez znajomości R.
+// lookupBinding is what the binding must know about Lookup[R] without knowing R.
 type lookupBinding interface {
 	control() *Control
 	state() *lookupState
@@ -73,7 +73,7 @@ type lookupBinding interface {
 	find(text string) reflect.Value
 	pick(row reflect.Value)
 	clear()
-	// Okno przeglądania (lookup_browse.go).
+	// Browse window (lookup_browse.go).
 	registerBrowser(a *App, form *Form) error
 	browser(rows reflect.Value, caption string, required bool, loc locale) any
 	browsed(d any) (reflect.Value, bool)
@@ -89,7 +89,7 @@ func init() {
 			"placeholder": "A sample of what to type, shown in the empty field.",
 		},
 		attrs: attrs(valueControl, map[string]attrSpec{"display": textLit, "placeholder": textRef, "source": textLit, "browse": enum("dialog")}),
-		// Kolumny listy podpowiedzi są polami zapisu, jak kolumny tabeli; procedura zmiany nie dostaje wiersza.
+		// The columns of the suggestion list are fields of the record, like grid columns; the change procedure gets no row.
 		children: []string{"column"},
 		flow:     true, control: true, leaf: true, rowScope: true, plainEvents: []string{"onchange"}, record: true,
 		check: func(p *parser, n *Node) {
@@ -98,8 +98,9 @@ func init() {
 			if hasSource && !nameRe.MatchString(src.Raw) {
 				p.fail(n.Line, CodeBadValue, "source=%q: expected the name of a procedure such as FindCustomers", src.Raw)
 			}
-			// Kolumna siatki bez source też trafia do kontraktu, z pustą nazwą: findera poda program spoza Go
-			// (slogic bierze go z klucza obcego), a programowi w Go brak zgłasza start (ADR 0013 pkt 10).
+			// A grid column without source also reaches the contract, with an empty name: a program outside Go supplies
+			// the finder (slogic takes it from the foreign key), and for a Go program the start reports it missing (ADR
+			// 0013 point 10).
 			if hasSource || p.scope != nil {
 				f := finder{Finder{Name: src.Raw, Field: n.attrs["name"].Raw}, n.Line}
 				if p.scope != nil {
@@ -115,7 +116,7 @@ func init() {
 				p.finders = append(p.finders, f)
 			}
 			if p.scope != nil {
-				// Edytor kolumny tabeli: zapis leży w polu wiersza i sam mówi, jak się nazywa (String).
+				// Editor of a grid column: the record lies in the row field and says itself what it is called (String).
 				return
 			}
 			display, ok := n.attrs["display"]
@@ -136,7 +137,7 @@ func init() {
 			if !ok {
 				return SnapshotField{}, true
 			}
-			// Zapis rozpoznajemy po wszystkich polach, które widział użytkownik, a nie po samej nazwie.
+			// We recognise the record by all the fields the user saw, not by the name alone.
 			fields := []string{lookupDisplay(n)}
 			for _, col := range n.Children {
 				fields = append(fields, col.attrs["field"].Raw)
@@ -156,7 +157,7 @@ func init() {
 	})
 }
 
-// listColumns: kolumna listy zapisów tylko pokazuje pole, więc nie ma możliwości kolumny tabeli.
+// listColumns: a column of the record list only shows a field, so it has no grid column capabilities.
 func listColumns(p *parser, n *Node) {
 	for _, col := range n.Children {
 		for key := range col.attrs {
@@ -167,7 +168,7 @@ func listColumns(p *parser, n *Node) {
 	}
 }
 
-// lookupDisplay to pole pokazywane w polu po wyborze: z atrybutu display albo pierwsza kolumna.
+// lookupDisplay is the field shown in the field after a choice: from the display attribute or the first column.
 func lookupDisplay(n *Node) string {
 	if d, ok := n.attrs["display"]; ok {
 		return d.Raw
@@ -199,7 +200,7 @@ func bindLookup(field reflect.Value, name string, c Contract) (*binding, string)
 	return &binding{ctl: lb.control(), ext: lb}, ""
 }
 
-// lookupField oddaje pole zapisu jako tekst; pole, którego zapis nie ma, daje pusty tekst.
+// lookupField gives a record field as text; a field the record does not have gives empty text.
 func lookupField(row reflect.Value, field string, loc locale) string {
 	f := row.FieldByName(field)
 	if !f.IsValid() || !f.CanInterface() {
@@ -211,8 +212,8 @@ func lookupField(row reflect.Value, field string, loc locale) string {
 	return showField(f, loc)
 }
 
-// theOne wskazuje zapis, o który jednoznacznie chodzi we wpisanym tekście: jedyny znaleziony albo jedyny,
-// którego nazwa jest dokładnie taka; -1, gdy nie wiadomo który.
+// theOne points to the record the typed text unambiguously means: the only one found or the only one
+// whose name is exactly this; -1 when it is not known which.
 func theOne(text string, found reflect.Value, label func(row reflect.Value) string) int {
 	text = strings.TrimSpace(text)
 	if text == "" || found.Len() == 0 {
@@ -233,8 +234,8 @@ func theOne(text string, found reflect.Value, label func(row reflect.Value) stri
 	return at
 }
 
-// lookupEvent: find:<tekst> szuka, open: pokazuje listę bez zawężania, pick:<numer> wybiera, leave:<tekst>
-// kończy pisanie (jednoznaczny tekst wybiera zapis), close: zamyka listę, clear: zostawia pole puste.
+// lookupEvent: find:<text> searches, open: shows the list without narrowing, pick:<index> chooses, leave:<text>
+// ends typing (an unambiguous text chooses the record), close: closes the list, clear: leaves the field empty.
 func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	lb := b.ext.(lookupBinding)
 	st := lb.state()
@@ -278,7 +279,7 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		}
 		i, ok := eventIndex(rest, st.found.Len())
 		if !ok {
-			return // strona wybiera tylko spośród zapisów, które program jej pokazał
+			return // the page chooses only among the records the program showed it
 		}
 		lb.pick(st.found.Index(i))
 		changed()
@@ -294,8 +295,8 @@ func lookupEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	rt.force[n.Key] = true
 }
 
-// findRecords szuka procedurą nazwaną w pliku, bez niej tym, co program podał w Find, a w kolumnie siatki bez
-// source finderem podanym pod kluczem kolumny (program spoza Go, podgląd).
+// findRecords searches with the procedure named in the file, without it with what the program gave in Find, and in
+// a grid column without source with the finder given under the column key (a program outside Go, preview).
 func findRecords(rt *Runtime, n *Node, text string, find func(string) reflect.Value) reflect.Value {
 	if _, ok := n.attrs["source"]; !ok && find != nil {
 		return find(text)
@@ -303,7 +304,7 @@ func findRecords(rt *Runtime, n *Node, text string, find func(string) reflect.Va
 	return rt.method(n.finder).Call([]reflect.Value{reflect.ValueOf(text)})[0]
 }
 
-// finderKey: nazwa procedury szukającej, a gdy plik jej nie podaje, klucz grid.pole.
+// finderKey: the name of the search procedure, and when the file does not give one, the key grid.field.
 func finderKey(f Finder) string {
 	if f.Name != "" {
 		return f.Name
@@ -311,7 +312,7 @@ func finderKey(f Finder) string {
 	return f.Grid + "." + f.Field
 }
 
-// limited przycina listę do tylu zapisów, ile strona pokazuje naraz.
+// limited cuts the list down to as many records as the page shows at once.
 func limited(rows reflect.Value) reflect.Value {
 	if rows.Len() > lookupLimit {
 		return rows.Slice(0, lookupLimit)
@@ -319,7 +320,7 @@ func limited(rows reflect.Value) reflect.Value {
 	return rows
 }
 
-// recordType zwraca typ zapisu, który trzyma pole wymienione w kontrakcie; nil, gdy program takiego nie ma.
+// recordType returns the type of the record held by the field named in the contract; nil when the program has none.
 func recordType(target reflect.Value, f Finder) reflect.Type {
 	name := f.Field
 	if f.Grid != "" {
@@ -344,15 +345,15 @@ func recordType(target reflect.Value, f Finder) reflect.Type {
 	return nil
 }
 
-// cellLookup to lista podpowiedzi otwarta w komórce tabeli; naraz jest najwyżej jedna.
+// cellLookup is the suggestion list open in a grid cell; there is at most one at a time.
 type cellLookup struct {
 	row   int
 	field string
 	lookupState
 }
 
-// cellLookupEvent przyjmuje zdarzenia pola wyboru zapisu w komórce: look-<co>:<wiersz>.<pole>:<reszta>.
-// Zwraca false, gdy to nie jest takie zdarzenie.
+// cellLookupEvent accepts the events of a record picker field in a cell: look-<what>:<row>.<field>:<rest>.
+// It returns false when this is not such an event.
 func cellLookupEvent(rt *Runtime, n *Node, tb gridBinding, verb, rest string) bool {
 	verb, ok := strings.CutPrefix(verb, "look-")
 	if !ok {
@@ -426,7 +427,7 @@ func inputLookup(r *renderer, ct control) {
 	if ct.enabled && !ct.readonly {
 		r.tag("span", a("class", "sf-lookup-arrow"), a("data-sf-lookup-arrow", ""), a("aria-hidden", "true"))
 		r.end("span")
-		// browse="dialog": obok strzałki przycisk „…”, jak w Delphi; z klawiatury Ctrl+Enter (ADR 0013 pkt 9).
+		// browse="dialog": the "…" button next to the arrow, as in Delphi; from the keyboard Ctrl+Enter (ADR 0013 point 9).
 		if ct.grid == nil && canBrowse(r.st, n) {
 			r.tag("span", a("class", "sf-lookup-browse"), a("data-sf-lookup-browse", ""), a("title", r.st.loc().msg("browse-open")), a("aria-hidden", "true"))
 			r.end("span")
@@ -438,11 +439,11 @@ func inputLookup(r *renderer, ct control) {
 	r.end("div")
 }
 
-// lookupList rysuje znalezione zapisy w kolumnach z pliku; bez kolumn pokazuje nazwę zapisu.
+// lookupList draws the found records in the columns from the file; without columns it shows the record name.
 func lookupList(r *renderer, ct control, st lookupState) {
 	found := st.found
 	loc, cols := r.st.loc(), ct.n.Children
-	// Długa lista przewija się; tabindex -1, żeby Tab szedł do następnego pola, a nie w przewijany obszar.
+	// A long list scrolls; tabindex -1, so that Tab goes to the next field and not into the scrolled area.
 	r.tag("div", a("class", "sf-lookup-list"), a("tabindex", "-1"))
 	r.tag("table", a("id", ct.id+"-list"), a("role", "listbox"))
 	if len(cols) > 1 {
@@ -460,7 +461,7 @@ func lookupList(r *renderer, ct control, st lookupState) {
 		r.esc(text)
 		r.b.WriteString("</td>")
 	}
-	// Lista otwarta bez pisania wskazuje zapis, który już stoi w polu (strona przewija do niego).
+	// A list opened without typing points to the record that already stands in the field (the page scrolls to it).
 	at := -1
 	if rt, ok := r.st.(*Runtime); ok && ct.grid == nil && st.open {
 		if b, ok := rt.bound[ct.n.Key].ext.(lookupBinding); ok {
@@ -495,8 +496,8 @@ func lookupList(r *renderer, ct control, st lookupState) {
 	r.end("div")
 }
 
-// lookupShown to tekst w polu wyszukiwania i stan jego listy: wpisany tekst, gdy lista jest otwarta, inaczej
-// nazwa wybranego zapisu. Wspólne dla odbiorcy HTML i tekstowego.
+// lookupShown is the text in the search field and the state of its list: the typed text when the list is open,
+// otherwise the name of the chosen record. Common to the HTML and the text renderer.
 func lookupShown(s state, ct control) (string, lookupState) {
 	n, loc := ct.n, s.loc()
 	var st lookupState
@@ -519,7 +520,7 @@ func lookupShown(s state, ct control) (string, lookupState) {
 	return text, st
 }
 
-// textLookup: pole ze znacznikiem listy; pokazuje wybrany zapis.
+// textLookup: a field with a list mark; it shows the chosen record.
 func textLookup(t *texter, ct control, w int, c textCtx) block {
 	text, _ := lookupShown(t.st, ct)
 	return block{t.box(ct, text, t.fieldWidth(ct.n, w, c), false, t.g.drop)}

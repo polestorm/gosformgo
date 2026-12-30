@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Element <signature>: miejsce na podpis osoby pod treścią formularza (ADR 0030). Kto podpisuje, sprawdza
-// program; biblioteka pilnuje kompletu pól i tego, czy podpisana treść się nie zmieniła.
+// The <signature> element: a place for a person's signature under the content of the form (ADR 0030). The program
+// checks who signs; the library checks the complete set of fields and whether the signed content has changed.
 
 //go:embed assets/signature.css
 var signatureCSS string
@@ -73,7 +73,7 @@ func (s *Signature) Changes() []Change {
 	return s.rt.changes(s.Content, s.parts)
 }
 
-// covered to nazwy części formularza, pod którymi stoi podpis.
+// covered are the names of the parts of the form under which the signature stands.
 func covered(n *Node) []string {
 	raw, ok := n.attrs["covers"]
 	if !ok {
@@ -111,9 +111,10 @@ func init() {
 		},
 		empty: func(b *binding) bool { return !b.ext.(*Signature).Valid() },
 		need:  "missing-signature",
-		said:  func(*Runtime, *Node, *binding) (SnapshotField, bool) { return SnapshotField{}, false }, // podpis nie jest treścią
+		said:  func(*Runtime, *Node, *binding) (SnapshotField, bool) { return SnapshotField{}, false }, // the signature is not content
 		event: func(rt *Runtime, n *Node, b *binding, _ string) {
-			// Podpisuje się komplet: pola sprawdza to samo, co przycisk domyślny. Inne podpisy nie przeszkadzają.
+			// The complete set is signed: the fields are checked the same way as for the default button. Other signatures do
+			// not get in the way.
 			if b.ext.(*Signature).Valid() || !rt.complete(rt.render(), func(m *Node) bool { return m.Kind != n.Kind }) {
 				return
 			}
@@ -148,7 +149,7 @@ func inputSignature(r *renderer, ct control) {
 		r.end("div")
 	}
 	if signed {
-		// Po podpisaniu przycisk znika; jego identyfikator dostaje podpis, więc kursor zostaje w tym miejscu.
+		// After signing, the button disappears; the signature gets its identifier, so the cursor stays in this place.
 		r.tag("div", a("class", "sf-signature-by"), when(!usable, a("id", ct.id+"-sign")), when(!usable, a("tabindex", "-1")))
 		r.tag("span", a("class", "sf-signature-name"))
 		r.esc(s.By)
@@ -184,7 +185,8 @@ func inputSignature(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textSignature: znaczenie podpisu, a pod nim kto i kiedy podpisał, dlaczego podpis jest nieważny albo przycisk.
+// textSignature: the meaning of the signature, and under it who signed and when, why the signature is invalid, or
+// the button.
 func textSignature(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
 	s := of[Signature](t.st, n)
@@ -220,7 +222,7 @@ func textSignature(t *texter, ct control, w int, c textCtx) block {
 	return out
 }
 
-// changedFields to nazwy pól zmienionych od podpisu, każda raz, w kolejności zmian.
+// changedFields are the names of the fields changed since signing, each once, in the order of the changes.
 func changedFields(changes []Change) []string {
 	var names []string
 	for _, c := range changes {

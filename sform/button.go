@@ -62,8 +62,8 @@ func renderButton(r *renderer, n *Node, c ctx) {
 	r.end("button")
 }
 
-// captionLines dzieli podpis przycisku na wiersze w miejscach „|” (ADR 0041 pkt 10); „||” to sam znak. Podpis od
-// programu (klamra) zostaje jednym wierszem, jak jest: wartość z danych nie steruje układem.
+// captionLines splits a button caption into lines at "|" (ADR 0041 point 10); "||" is the character itself. A
+// caption from the program (braces) stays one line, as it is: a value from data does not control the layout.
 func captionLines(n *Node, s string) []string {
 	if n.attrs["caption"].Ref || !strings.Contains(s, "|") {
 		return []string{s}
@@ -94,7 +94,7 @@ func captionLines(n *Node, s string) []string {
 	return lines
 }
 
-// textButton: podpis w nawiasach; domyślny ma podwójne, wyłączony kropkowane.
+// textButton: the caption in brackets; the default one has double brackets, a disabled one dotted ones.
 func textButton(t *texter, n *Node, w int, c textCtx) block {
 	open, shut := t.g.button, t.g.buttonEnd
 	switch {

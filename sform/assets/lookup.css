@@ -1,13 +1,13 @@
-/* Wybór zapisu: pole z listą podpowiedzi w kolumnach. */
+/* Record lookup: a field with a list of suggestions in columns. */
 .sf-lookup { position: relative; display: inline-block; width: 16rem; max-width: 100%; }
 .sf-lookup > .sf-input { width: 100%; padding-right: 1.8rem; text-overflow: ellipsis; }
 .sf-lookup[data-sf-cell] { display: block; width: auto; min-width: 9rem; }
-/* Strzałka mówi, że wartość wybiera się z listy; kliknięcie otwiera całą listę. */
+/* The arrow says that the value is chosen from a list; a click opens the whole list. */
 .sf-lookup-arrow { position: absolute; top: 1px; right: 1px; width: 1.7rem; height: calc(var(--sf-control) - 2px); cursor: pointer; }
-/* browse="dialog": przycisk „…” na lewo od strzałki otwiera okno przeglądania. */
+/* browse="dialog": the button "…" to the left of the arrow opens the browse window. */
 .sf-lookup[data-sf-browse] > .sf-input { padding-right: 3.4rem; }
 .sf-lookup-browse { position: absolute; top: 1px; right: 1.7rem; width: 1.6rem; height: calc(var(--sf-control) - 2px); cursor: pointer; display: flex; align-items: center; justify-content: center;
-  border-left: 1px solid var(--sf-line); /* oddziela przycisk od tekstu, także od wielokropka uciętej podpowiedzi */
+  border-left: 1px solid var(--sf-line); /* separates the button from the text, also from the ellipsis of a cut-off suggestion */
 }
 .sf-lookup-browse::after { content: "…"; line-height: 1; font-weight: 700; }
 .sf-lookup-browse:hover, .sf-lookup-arrow:hover { color: var(--sf-accent); }

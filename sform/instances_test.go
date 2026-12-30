@@ -43,7 +43,7 @@ type docTarget struct {
 	answered   bool
 }
 
-// FormCreate wypełnia formularz po wczytaniu pliku; konstruktor tylko zapamiętał argument.
+// FormCreate fills the form after the file is loaded; the constructor only remembered the argument.
 func (f *docTarget) FormCreate() {
 	if f.arg != nil {
 		f.Title.Value = fmt.Sprint(f.arg)
@@ -54,7 +54,7 @@ func (f *docTarget) AskClick() {
 	f.answer, f.answered = f.Window.Ask(Question{Text: "Usunąć dokument?", Choices: []string{"Tak", "Nie"}}).Choice, true
 }
 
-// web to przeglądarka testu: wysyła żądania w imieniu użytkownika i nie chodzi sama za przekierowaniami.
+// web is the test's browser: it sends requests on behalf of the user and does not follow redirects by itself.
 type web struct {
 	t    *testing.T
 	srv  *httptest.Server
@@ -66,8 +66,8 @@ type web struct {
 	now  time.Time
 }
 
-// newInstances buduje program z formularzem jednoegzemplarzowym (Hub) i wieloegzemplarzowym (Doc).
-// owners włącza App.Owner: właścicielem jest wartość nagłówka X-User.
+// newInstances builds a program with a single-instance form (Hub) and a multi-instance form (Doc).
+// owners turns on App.Owner: the owner is the value of the X-User header.
 func newInstances(t *testing.T, owners bool) *web {
 	t.Helper()
 	wb := &web{t: t, now: time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)}
@@ -124,7 +124,7 @@ func (wb *web) doc(i int) *docTarget {
 
 var noRedirect = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
-// do wysyła jedno żądanie; zwraca kod, nagłówek Location i treść.
+// do sends one request; it returns the status code, the Location header and the body.
 func (wb *web) do(method, path string, headers ...string) (int, string, string) {
 	wb.t.Helper()
 	req, _ := http.NewRequest(method, wb.srv.URL+path, nil)
@@ -147,7 +147,7 @@ func (wb *web) do(method, path string, headers ...string) (int, string, string) 
 	return resp.StatusCode, resp.Header.Get("Location"), string(body)
 }
 
-// resolve liczy adres, pod który przeglądarka przeszłaby z from po dostaniu adresu względnego to.
+// resolve computes the address the browser would go to from from after getting the relative address to.
 func resolve(from, to string) string {
 	base, _ := url.Parse(from)
 	ref, _ := url.Parse(to)
@@ -157,8 +157,8 @@ func resolve(from, to string) string {
 var tokenRe = regexp.MustCompile(`data-token="([0-9a-f]+)" data-version="(\d+)"`)
 var viewRe = regexp.MustCompile(`data-sf-view="(\d+)"`)
 
-// open ładuje stronę jak przeglądarka (idzie za przekierowaniami) i zwraca klienta zdarzeń formularza,
-// jego końcowy adres i treść strony.
+// open loads the page like a browser (follows redirects) and returns the form's event client,
+// its final address and the page body.
 func (wb *web) open(path string) (*liveClient, string, string) {
 	wb.t.Helper()
 	for range 5 {
@@ -176,7 +176,7 @@ func (wb *web) open(path string) (*liveClient, string, string) {
 	return nil, "", ""
 }
 
-// client to strona już pobrana spod path, gotowa wysyłać zdarzenia, jak przeglądarka, która ją pokazuje.
+// client is a page already fetched from path, ready to send events, like the browser that shows it.
 func (wb *web) client(path, body string) *liveClient {
 	wb.t.Helper()
 	m := tokenRe.FindStringSubmatch(body)
@@ -204,7 +204,7 @@ func TestRegisteredFormOpensAsInstances(t *testing.T) {
 	if _, _, page := wb.open(pathA); !strings.Contains(page, `value="pierwszy"`) || strings.Contains(page, "drugi") {
 		t.Error("the page of an instance should show that instance")
 	}
-	// Niezgodność programu z formularzem widać przy rejestracji, nie dopiero przy otwarciu.
+	// A mismatch between the program and the form shows at registration, not only at opening.
 	type wrong struct{ Title Edit }
 	form, _ := Parse(strings.NewReader(strings.Replace(docForm, "DocForm", "OtherForm", 1)))
 	var bind *BindError
@@ -247,7 +247,7 @@ func TestInstanceAnswersOnlyItsOwner(t *testing.T) {
 		t.Errorf("another owner changed the instance: %+v, %q", got, wb.doc(0).Title.Value)
 	}
 
-	// Nikt niezalogowany: 401 albo adres logowania podany przez program.
+	// Nobody logged in: 401 or the login address given by the program.
 	wb.user = ""
 	if status, _, _ := wb.do("GET", path); status != http.StatusUnauthorized {
 		t.Errorf("no owner: status %d", status)
@@ -257,13 +257,13 @@ func TestInstanceAnswersOnlyItsOwner(t *testing.T) {
 		t.Errorf("no owner with a login address: %d %q", status, loc)
 	}
 
-	// Konstruktor odmawia (uprawnienia): komunikat zamiast formularza.
+	// The constructor refuses (permissions): a message instead of the form.
 	wb.user = "nobody"
 	if status, _, body := wb.do("GET", "/DocForm/"); status != 200 || !strings.Contains(body, "Brak uprawnień do dokumentów") || !strings.Contains(body, `href="../"`) {
 		t.Errorf("a refusing constructor should give a message page: %d\n%s", status, body)
 	}
 
-	// Wylogowanie zamyka egzemplarze właściciela.
+	// Logging out closes the owner's instances.
 	wb.app.CloseOwner("anna")
 	wb.user = "anna"
 	if status, _, _ := wb.do("GET", path); status != http.StatusGone {
@@ -304,7 +304,7 @@ func TestOpenCreatesAnInstanceAndCloseRemovesIt(t *testing.T) {
 	if got := hub.send("click", "New", nil); resolve(hubPath, got.Go) == docPath {
 		t.Error("the second Open should create another instance")
 	}
-	// Close wraca do egzemplarza, który otworzył, i usuwa swój.
+	// Close returns to the instance that opened it, and removes its own.
 	if got := doc.send("click", "Done", nil); resolve(docPath, got.Go) != hubPath {
 		t.Fatalf("Close should return to the opener %s, got %+v", hubPath, got)
 	}
@@ -324,7 +324,7 @@ func TestIdleInstanceExpiresAndLimitsHold(t *testing.T) {
 	if !strings.Contains(page, `data-sf-idle="1800"`) {
 		t.Errorf("the page should know when the instance expires:\n%s", page[:300])
 	}
-	// „Przedłuż” wymaga żetonu i odsuwa wygaśnięcie.
+	// "Przedłuż" (extend) needs a token and moves the expiry later.
 	wb.advance(29 * time.Minute)
 	if status, _, _ := wb.do("POST", path+"touch"); status != http.StatusForbidden {
 		t.Errorf("touch without the token: %d", status)
@@ -337,7 +337,7 @@ func TestIdleInstanceExpiresAndLimitsHold(t *testing.T) {
 		t.Fatal("the instance expired although it was extended")
 	}
 	wb.advance(31 * time.Minute)
-	wb.open("/HubForm/") // każde utworzenie egzemplarza sprząta wygasłe
+	wb.open("/HubForm/") // every creation of an instance cleans up the expired ones
 	status, _, body := wb.do("GET", path)
 	if status != http.StatusGone || !strings.Contains(body, "po dłuższej bezczynności") || !strings.Contains(body, `href="../../">Wróć do początku</a>`) {
 		t.Errorf("an expired instance should give a message and a way back: %d\n%s", status, body)
@@ -349,7 +349,7 @@ func TestIdleInstanceExpiresAndLimitsHold(t *testing.T) {
 		t.Errorf("an event for an expired instance should make the page reload: %+v", got)
 	}
 
-	// Limit egzemplarzy właściciela: komunikat, a nie ciche usuwanie.
+	// The owner's instance limit: a message, not silent removal.
 	hub, _, _ := wb.open("/HubForm/")
 	wb.open("/DocForm/")
 	wb.open("/DocForm/")
@@ -377,7 +377,7 @@ func TestLaterViewTakesOver(t *testing.T) {
 	if got := second.send("change", "Title", map[string]any{"Title": "nowe okno"}); got.Stale || wb.doc(0).Title.Value != "nowe okno" {
 		t.Errorf("the later view should work: %+v", got)
 	}
-	// „Użyj tutaj” to ponowne załadowanie strony: stare okno znów jest ostatnie.
+	// "Użyj tutaj" (use here) is a reload of the page: the old window is the last one again.
 	first, _, page = wb.open(path)
 	first.view = viewRe.FindStringSubmatch(page)[1]
 	if got := first.send("change", "Title", map[string]any{"Title": "wróciłem"}); got.Stale {
@@ -407,11 +407,11 @@ func TestAskReturnsTheChosenAnswer(t *testing.T) {
 		t.Fatalf("an answer should return to the asking form, got %+v", got)
 	}
 	doc, _, _ = wb.open(docPath)
-	doc.send("sync", "", nil) // odpowiedź przychodzi, gdy procedura skończy pracę
+	doc.send("sync", "", nil) // the answer comes when the procedure finishes its work
 	if f := wb.doc(0); !f.answered || f.answer != "Nie" {
 		t.Errorf("Ask returned %q (answered: %v)", f.answer, f.answered)
 	}
-	// Okna pytania nie da się otworzyć z adresu, a zamknięte nie zostaje w programie.
+	// A question window cannot be opened from an address, and a closed one does not stay in the program.
 	if status, loc, _ := wb.do("GET", "/SformAsk/"); status != http.StatusSeeOther || loc != "../" {
 		t.Errorf("the question form should not open by its address: %d %q", status, loc)
 	}
@@ -429,7 +429,7 @@ func TestStartOverRecreatesTheInstance(t *testing.T) {
 	if !strings.Contains(page, `data-sf-startover>Od nowa</button>`) || strings.Contains(hubPage, "data-sf-startover") {
 		t.Fatal("only a form that asks for it should have the start-over button")
 	}
-	// Nic nie zmieniono: od razu. Po zmianie: dopiero z potwierdzeniem.
+	// Nothing changed: at once. After a change: only with a confirmation.
 	if status, _, _ := wb.do("POST", path+"startover", "X-Sform-Token", doc.token); status != http.StatusNoContent {
 		t.Fatalf("start over on an untouched form: %d", status)
 	}
@@ -444,7 +444,7 @@ func TestStartOverRecreatesTheInstance(t *testing.T) {
 	if status, _, _ := wb.do("POST", path+"startover?confirm=1", "X-Sform-Token", doc.token); status != http.StatusNoContent {
 		t.Fatalf("confirmed start over: %d", status)
 	}
-	// Ten sam adres, nowy egzemplarz z tym samym argumentem; Close nadal wraca do otwierającego.
+	// The same address, a new instance with the same argument; Close still returns to the opener.
 	fresh, _, page := wb.open(path)
 	if !strings.Contains(page, `value="arg-7"`) || fresh.token == doc.token {
 		t.Errorf("the form should be as freshly opened:\n%s", page)
@@ -481,8 +481,8 @@ func (f *afterAskTarget) LeaveClick() {
 	f.Window.Open("HubForm")
 }
 
-// Po oknie modalnym odpowiedź zdarzenia nie ma już odbiorcy: kursor i przejście do innego formularza
-// dostaje strona, która się potem załaduje. Pytań w jednej procedurze może być dowolnie wiele.
+// After a modal window the event's answer no longer has a receiver: the cursor and the move to another form
+// go to the page that loads afterwards. There can be any number of questions in one procedure.
 // REQ: APP-001
 func TestProcedureContinuesAfterQuestions(t *testing.T) {
 	wb := newInstances(t, false)
@@ -495,7 +495,7 @@ func TestProcedureContinuesAfterQuestions(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, path, _ := wb.open("/AfterAsk/")
-	// Pytanie n-te i kolejne stoją pod adresem formularza, który na nie czeka.
+	// The n-th question and the following ones stand under the address of the form that waits for them.
 	answer := func() {
 		t.Helper()
 		for range 400 {
@@ -526,8 +526,9 @@ func TestProcedureContinuesAfterQuestions(t *testing.T) {
 	c, _, _ = wb.open(path)
 	c.send("click", "Leave", nil)
 	answer()
-	// Stan pośredni prosi o końcowy ze swojej strony, jak przeglądarka. Ponowne otwarcie adresu byłoby wyścigiem:
-	// gdy procedura zdąży się skończyć, samo przejdzie do HubForm, a sync z HubForm nie ma już dokąd prowadzić.
+	// An intermediate state asks for the final one from its page, like a browser. Opening the address again would be
+	// a race: when the procedure manages to finish, it moves to HubForm by itself, and a sync from HubForm has nowhere
+	// to lead any more.
 	status, loc, page := wb.do("GET", path)
 	if status == 200 && strings.Contains(page, "data-sf-sync") {
 		loc = wb.client(path, page).send("sync", "", nil).Go
@@ -541,8 +542,8 @@ type presetTarget struct {
 	Name, Other Edit
 }
 
-// Wartość wpisana przez konstruktor Register ma pierwszeństwo przed plikiem, jak w oknie dialogowym; wartość zerowa
-// zaczyna od tej z pliku.
+// A value written by the Register constructor takes precedence over the file, as in a dialog window; a zero value
+// starts from the one in the file.
 func TestRegisterKeepsConstructorValues(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="P"><edit name="Name" value="file"/><edit name="Other" value="file"/></form>`))
 	if err != nil {

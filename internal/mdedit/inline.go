@@ -8,28 +8,28 @@ import (
 	"unicode/utf8"
 )
 
-// piece to fragment tekstu w trakcie czytania; ciąg gwiazdek, podkreśleń albo tyld ma delim.
+// piece is a piece of text being read; a run of asterisks, underscores or tildes has delim.
 type piece struct {
 	text        string
 	delim       byte
-	size        int // długość ciągu na początku
+	size        int // length of the run at the start
 	open, close bool
 	marks       int
 	link        string
-	bracket     bool // nawias [, który może otwierać odnośnik
+	bracket     bool // a [ bracket that may open a link
 }
 
 var entity = regexp.MustCompile(`^&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});`)
 
-// mailLink: adres poczty w nawiasach ostrych nie musi zaczynać się literą.
+// mailLink: an e-mail address in angle brackets need not start with a letter.
 var mailLink = regexp.MustCompile("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@")
 
-// oldCode: kody 128–159 pakiet html czyta jak przeglądarka, według strony kodowej Windows, a CommonMark jako znaki
-// sterujące. Takiego akapitu edytor nie rusza.
+// oldCode: the html package reads codes 128–159 like a browser, by the Windows code page, and CommonMark as
+// control characters. The editor does not touch such a paragraph.
 var oldCode = regexp.MustCompile(`^&#(?:0*1(?:2[89]|[345][0-9])|[xX]0*[89][0-9a-fA-F]);`)
 
-// isSpace to odstęp w rozumieniu CommonMark. unicode.IsSpace liczy też U+2028, U+2029 i U+0085, przy których znak
-// wyróżnienia zachowuje się jak przy literze.
+// isSpace is whitespace in the sense of CommonMark. unicode.IsSpace also counts U+2028, U+2029 and U+0085, next to
+// which an emphasis character behaves as next to a letter.
 func isSpace(r rune) bool { return unicode.Is(unicode.Zs, r) || strings.ContainsRune("\t\n\f\r", r) }
 
 func isPunct(r rune) bool { return unicode.IsPunct(r) || unicode.IsSymbol(r) }
@@ -37,7 +37,7 @@ func asciiPunct(c byte) bool {
 	return c > ' ' && c < 0x7f && !(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')
 }
 
-// longText: dłuższy akapit zostaje nietknięty, bo czas czytania rośnie z kwadratem długości.
+// longText: a longer paragraph stays untouched, because the reading time grows with the square of the length.
 const longText = 20000
 
 func readInline(s string, refs bool) ([]Span, bool) {
@@ -47,8 +47,9 @@ func readInline(s string, refs bool) ([]Span, bool) {
 	return parseInline(s, refs)
 }
 
-// parseInline czyta tekst akapitu według reguł CommonMark i GFM. ok mówi, czy edytor umie oddać wszystko, co w nim jest;
-// refs: dokument ma definicje odnośników, więc sam nawias kwadratowy też może być odnośnikiem.
+// parseInline reads the text of a paragraph by the rules of CommonMark and GFM. ok reports whether the editor can
+// return everything that is in it; refs: the document has link definitions, so a square bracket alone may also be
+// a link.
 func parseInline(s string, refs bool) (spans []Span, ok bool) {
 	var ps []piece
 	var brackets []int
@@ -77,8 +78,8 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 				i++
 			}
 		case '\n':
-			// Dwie spacje na końcu wiersza łamią wiersz, zwykły koniec wiersza to odstęp. Liczą się spacje w źródle, nie
-			// odstępy zapisane kodem („&#32;”).
+			// Two spaces at the end of a line break the line, an ordinary end of line is a space. Spaces in the source count,
+			// not whitespace written as a code („&#32;”).
 			br := strings.HasSuffix(s[:i], "  ")
 			if n := len(ps); n > 0 && ps[n-1].delim == 0 && ps[n-1].marks == 0 && !ps[n-1].bracket {
 				ps[n-1].text = strings.TrimRight(ps[n-1].text, " ")
@@ -123,7 +124,8 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 				if oldCode.MatchString(m) {
 					return nil, false
 				}
-				// Dawne nazwy bez średnika („&nbsp0;”) pakiet html czyta po kawałku; w CommonMark to zwykły tekst.
+				// The html package reads old names without a semicolon („&nbsp0;”) piece by piece; in CommonMark it is ordinary
+				// text.
 				if u := html.UnescapeString(m); u != m && (u == ";" || !strings.HasSuffix(u, ";")) {
 					text(strings.ReplaceAll(u, "\n", " "), 0)
 					i += len(m)
@@ -134,7 +136,7 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			i++
 		case '<':
 			if i+1 < len(s) && (s[i+1] == '/' || s[i+1] == '!' || s[i+1] == '?' || unicode.IsLetter(rune(s[i+1]))) || mailLink.MatchString(s[i:]) {
-				return nil, false // znacznik HTML albo adres w nawiasach ostrych
+				return nil, false // an HTML tag or an address in angle brackets
 			}
 			text("<", 0)
 			i++
@@ -162,7 +164,7 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			dest, n := linkTail(s[i:])
 			if n == 0 {
 				if refs || strings.HasPrefix(s[i:], "(") {
-					return nil, false // odnośnik z definicji albo z adresem w zapisie, którego tu nie czytamy
+					return nil, false // a link from a definition or with an address in a notation we do not read here
 				}
 				text("]", 0)
 				continue
@@ -172,14 +174,14 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			shown := ""
 			for j := open + 1; j < len(ps); j++ {
 				ps[j].link = dest
-				ps[j].open, ps[j].close = false, false // co zostało bez pary, jest w odnośniku zwykłym tekstem
+				ps[j].open, ps[j].close = false, false // what is left without a pair is ordinary text in the link
 				shown += ps[j].text
 			}
 			if strings.TrimSpace(shown) == "" {
-				return nil, false // odnośnik bez tekstu: edytor nie miałby czego pokazać
+				return nil, false // a link without text: the editor would have nothing to show
 			}
-			ps = append(ps, piece{marks: Code << 1}) // granica: tekst po odnośniku nie dokleja się do niego
-			brackets = nil                           // odnośnik nie może stać w odnośniku
+			ps = append(ps, piece{marks: Code << 1}) // boundary: the text after the link does not stick to it
+			brackets = nil                           // a link may not stand inside a link
 			i += n
 		case '*', '_', '~':
 			n := runLen(s, i)
@@ -197,7 +199,7 @@ func parseInline(s string, refs bool) (spans []Span, ok bool) {
 			if c == '_' {
 				p.open, p.close = left && (!right || isPunct(before)), right && (!left || isPunct(after))
 			}
-			if c == '~' && n != 2 { // jedna tylda bywa przekreśleniem tylko u niektórych
+			if c == '~' && n != 2 { // a single tilde is strikethrough only for some
 				p.delim = 0
 			}
 			ps = append(ps, p)
@@ -237,7 +239,8 @@ func appendSpan(spans []Span, sp Span) []Span {
 	return append(spans, sp)
 }
 
-// emphasis łączy ciągi znaczników w pary („process emphasis” z CommonMark) i nadaje wyróżnienia temu, co między nimi.
+// emphasis pairs the runs of markers („process emphasis” from CommonMark) and gives emphases to what is between
+// them.
 func emphasis(ps []piece) {
 	for c := 0; c < len(ps); c++ {
 		closer := &ps[c]
@@ -263,11 +266,11 @@ func emphasis(ps []piece) {
 				}
 				for k := o + 1; k < c; k++ {
 					ps[k].marks |= mark
-					if ps[k].delim != 0 { // niesparowane znaczniki w środku są już tekstem
+					if ps[k].delim != 0 { // unpaired markers inside are already text
 						ps[k].open, ps[k].close = false, false
 					}
 				}
-				// Reszta ciągu otwierającego stoi przed wyróżnieniem, a zamykającego za nim.
+				// The rest of the opening run stands before the emphasis, and of the closing run after it.
 				opener.text, closer.text = opener.text[use:], closer.text[use:]
 				found = true
 				break
@@ -281,7 +284,8 @@ func emphasis(ps []piece) {
 
 var linkPattern = regexp.MustCompile(`^\([ \n]*((?:<[^<>\\\n]*>|[^\s()<>\\][^\s()\\]*(?:\([^\s()\\]*\)[^\s()\\]*)*)(?:[ \n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'))?)[ \n]*\)`)
 
-// linkTail czyta nawias z adresem po ]; oddaje jego treść bez zmian i długość całości.
+// linkTail reads the bracket with the address after ]; it returns its content unchanged and the length of the
+// whole.
 func linkTail(s string) (dest string, n int) {
 	m := linkPattern.FindStringSubmatch(s)
 	if m == nil || m[1] == "" || strings.Contains(m[1], "\n") {

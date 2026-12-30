@@ -56,7 +56,7 @@ func TestAskReasonNeedsAReason(t *testing.T) {
 		c.send("sync", "", nil)
 	}
 
-	// Bez powodu OK nie zamyka okna.
+	// Without a reason, OK does not close the window.
 	w, askPath := ask()
 	if got := w.send("click", "Ok", map[string]any{"Reason": "  "}); resolve(askPath, got.Go) == path {
 		t.Fatal("OK without a reason should not close the window")
@@ -66,7 +66,7 @@ func TestAskReasonNeedsAReason(t *testing.T) {
 	if !target.done || !target.ok || target.reason != "Błąd w danych" {
 		t.Errorf("got %q, %v", target.reason, target.ok)
 	}
-	// Anuluj oddaje pusty powód i false.
+	// Cancel returns an empty reason and false.
 	target.done = false
 	w, _ = ask()
 	w.send("click", "Cancel", map[string]any{"Reason": "coś"})

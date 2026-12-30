@@ -1,4 +1,4 @@
-/* Zakładki bez skryptu: pole radiowe + etykieta + panel, panele pod wierszem etykiet. */
+/* Tabs without script: radio input + label + panel, the panels under the row of labels. */
 .sf-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 0.25rem; }
 .sf-tab-radio { position: absolute; opacity: 0; pointer-events: none; }
 .sf-tab-label {
@@ -7,7 +7,7 @@
   border-radius: var(--sf-radius) var(--sf-radius) 0 0;
 }
 .sf-tab-label:hover { color: var(--sf-text); }
-/* Wyłączona zakładka: nazwa przygaszona, ale dalej da się ją otworzyć i obejrzeć (jak TTabSheet w Delphi). */
+/* Disabled tab: the name dimmed, but it can still be opened and viewed (like TTabSheet in Delphi). */
 .sf-tab-label[data-sf-off], .sf-tab-radio:checked + .sf-tab-label[data-sf-off] { color: var(--sf-off); }
 .sf-tab-radio:checked + .sf-tab-label {
   color: var(--sf-text); font-weight: 600; background: var(--sf-surface); border-color: var(--sf-line);

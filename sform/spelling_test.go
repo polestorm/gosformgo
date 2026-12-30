@@ -32,7 +32,7 @@ func newSpellProgram(t *testing.T, xml string, store Settings) *web {
 	return p
 }
 
-// spellcheckOf zwraca atrybut spellcheck znacznika, w którym stoi dany kawałek tekstu.
+// spellcheckOf returns the spellcheck attribute of the tag in which the given piece of text stands.
 func spellcheckOf(page, inside string) string {
 	i := strings.Index(page, inside)
 	if i < 0 {
@@ -85,19 +85,19 @@ func TestSpellingSwitch(t *testing.T) {
 	c.arg = "false"
 	c.send("spelling", "Notes", nil)
 	c.arg = "true"
-	c.send("spelling", "Title", nil) // pole bez paska nie ma własnego przełącznika
+	c.send("spelling", "Title", nil) // a field without a toolbar has no switch of its own
 	_, _, page = p.open(path)
 	if spellcheckOf(page, `class="sf-form"`) != "true" || spellcheckOf(page, `data-sf-markdown="sf-SpellForm-Notes"`) != "false" ||
 		spellcheckOf(page, `id="sf-SpellForm-Title"`) != "" || !strings.Contains(page, "data-sf-own") {
 		t.Errorf("the instance forgot the choice:\n%s", page)
 	}
-	// Następne otwarcie: wybór pamięta magazyn ustawień, bez pinezki.
+	// Next opening: the settings store remembers the choice, without the pin.
 	if _, _, page = p.open("/SpellForm/"); spellcheckOf(page, `class="sf-form"`) != "true" || spellcheckOf(page, `data-sf-markdown="sf-SpellForm-Notes"`) != "false" {
 		t.Errorf("the next opening forgot the choice")
 	}
 }
 
-// Bez przełącznika strona nie zmieni ustawienia z pliku.
+// Without the switch the page does not change the setting from the file.
 // REQ: CTL-041
 func TestSpellingWithoutSwitch(t *testing.T) {
 	p := newSpellProgram(t, strings.Replace(spellingForm, `spellingswitch="true"`, `spelling="true"`, 1), FileSettings(t.TempDir()))

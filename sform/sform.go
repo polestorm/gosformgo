@@ -34,9 +34,9 @@ type Node struct {
 
 	attrs  map[string]Value
 	raw    []xml.Attr
-	vars   []string // var: atrybuty, które program może zmieniać (ADR 0043)
-	text   position // miejsce pierwszego niebiałego znaku treści; zero, gdy treść jest pusta
-	finder string   // procedura szukająca wyboru zapisu: source albo klucz kolumny bez niego (finderKey)
+	vars   []string // var: attributes the program may change (ADR 0043)
+	text   position // position of the first non-white character of the content; zero when the content is empty
+	finder string   // procedure that searches for a record choice: source, or the column key without it (finderKey)
 }
 
 // Attr returns the attribute value and whether the attribute is present.
@@ -119,12 +119,12 @@ type Form struct {
 	Contract Contract
 
 	byKey  map[string]*Node
-	order  []*Node         // wszystkie elementy w kolejności dokumentu
-	parent map[*Node]*Node // element nadrzędny; korzeń go nie ma
+	order  []*Node         // all elements in document order
+	parent map[*Node]*Node // parent element; the root has none
 }
 
-// index nadaje elementom klucze i buduje indeksy. Klucz to zadeklarowana nazwa albo numer w kolejności
-// dokumentu; służy do wskazywania elementu między programem a odbiorcą.
+// index gives the elements keys and builds the indexes. The key is the declared name or a number in document
+// order; it serves to point at an element between the program and the renderer.
 func (f *Form) index() {
 	f.byKey, f.parent = map[string]*Node{}, map[*Node]*Node{}
 	seq := 0
@@ -139,7 +139,7 @@ func (f *Form) index() {
 		f.byKey[n.Key] = n
 		f.order = append(f.order, n)
 		if vocabulary[n.Kind].rowScope {
-			prefix = n.Key + "." // nazwy w kolumnach należą do wiersza tej tabeli
+			prefix = n.Key + "." // the names in the columns belong to the row of this grid
 		}
 		for _, ch := range n.Children {
 			f.parent[ch] = n
@@ -154,8 +154,8 @@ var (
 	refRe  = regexp.MustCompile(`^\{([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*)\}$`)
 )
 
-// Granice pliku formularza: wielokrotnie więcej, niż ma największy prawdziwy formularz, a dość mało, żeby wrogi plik
-// nie zajął programu na długo.
+// Limits of a form file: many times more than the largest real form has, and small enough that a hostile file
+// does not occupy the program for long.
 const (
 	maxFormBytes    = 1 << 20
 	maxFormElements = 10000
@@ -199,7 +199,8 @@ func Parse(r io.Reader) (*Form, error) {
 			}
 		}
 	}
-	// Kontener każdej nazwanej kontrolki: najbliższy nazwany element nad nią (ADR 0045, dla zapisu [Kontener].*).
+	// The container of every named control: the nearest named element above it (ADR 0045, for the notation
+	// [Kontener].*).
 	for i, fd := range f.Contract.Fields {
 		for m := f.parent[f.byKey[fd.Name]]; m != nil && m != root; m = f.parent[m] {
 			if name, ok := m.attrs["name"]; ok {
@@ -212,21 +213,21 @@ func Parse(r io.Reader) (*Form, error) {
 }
 
 type declared struct {
-	name, detail string // detail: element, zdarzenie albo typ
+	name, detail string // detail: element, event or type
 	line         int
-	row          bool // procedura tabeli: dostaje numer wiersza
-	optional     bool // z events="by-name": program może jej nie mieć
-	action       bool // metoda czynności standardowych: Action(a sform.Action)
+	row          bool // grid procedure: receives the row number
+	optional     bool // from events="by-name": the program may not have it
+	action       bool // method of the standard actions: Action(a sform.Action)
 }
 
-// gridScope zbiera nazwy pól wiersza w czasie czytania jednej tabeli.
+// gridScope collects the names of the row's fields while one grid is read.
 type gridScope struct {
-	grid    string // nazwa tabeli; pusta, gdy nazwy należą do zapisu w kolumnie
+	grid    string // name of the grid; empty when the names belong to the record in a column
 	columns []Field
 	seen    map[string]bool
 }
 
-// finder to procedura szukania razem z wierszem pliku, w którym ją wymieniono.
+// finder is a search procedure together with the line of the file in which it was named.
 type finder struct {
 	Finder
 	line int
@@ -235,12 +236,12 @@ type finder struct {
 type parser struct {
 	errs     Errors
 	contract Contract
-	src      []byte // tekst pliku, dla zewnętrznego sprawdzenia schematem (UseSchemaChecker)
+	src      []byte // text of the file, for an external check by the schema (UseSchemaChecker)
 
 	fields, handlers, refs, sources []declared
 	finders                         []finder
-	singles                         map[string]bool // reguły „najwyżej jeden w formularzu”, które już zajęto
-	scope                           *gridScope      // niepuste wewnątrz elementu z własnymi wierszami
+	singles                         map[string]bool // rules „najwyżej jeden w formularzu” ("at most one in the form") already taken
+	scope                           *gridScope      // non-empty inside an element with its own rows
 }
 
 func (p *parser) fail(line int, code, format string, args ...any) {
@@ -251,13 +252,13 @@ func (p *parser) failAt(at position, code, format string, args ...any) {
 	p.errs = append(p.errs, &Error{Code: code, Line: at.line, Column: at.column, Message: fmt.Sprintf(format, args...)})
 }
 
-// position to wiersz i kolumna w pliku, liczone od 1; kolumna w znakach.
+// position is the line and column in the file, counted from 1; the column in characters.
 type position struct{ line, column int }
 
-// lineCounter zamienia przesunięcie w bajtach na wiersz i kolumnę. Przesunięcia rosną, więc liczy przyrostowo.
+// lineCounter converts a byte offset to a line and column. Offsets grow, so it counts incrementally.
 type lineCounter struct {
 	data            []byte
-	off, line, from int // from: początek bieżącego wiersza
+	off, line, from int // from: start of the current line
 }
 
 func (c *lineCounter) at(off int) position {
@@ -272,7 +273,8 @@ func (c *lineCounter) at(off int) position {
 	return position{c.line, utf8.RuneCount(c.data[c.from:off]) + 1}
 }
 
-// firstText szuka pierwszego niebiałego znaku od off (treść elementu w surowym pliku); -1, gdy go nie ma.
+// firstText looks for the first non-white character from off (element content in the raw file); -1 when there is
+// none.
 func firstText(data []byte, off int) int {
 	for i := off; i < len(data) && data[i] != '<'; i++ {
 		switch data[i] {
@@ -287,7 +289,7 @@ func firstText(data []byte, off int) int {
 	return -1
 }
 
-// read buduje surowe drzewo elementów; znaczenie sprawdza dopiero element.
+// read builds the raw tree of elements; only element checks the meaning.
 func (p *parser) read(r io.Reader) *Node {
 	data, err := io.ReadAll(io.LimitReader(r, maxFormBytes+1))
 	if err != nil {
@@ -302,7 +304,7 @@ func (p *parser) read(r io.Reader) *Node {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	var root *Node
 	var stack []*Node
-	var texts [][]byte // treść otwartych elementów; składana na końcu, bo może przyjść w wielu kawałkach
+	var texts [][]byte // content of the open elements; assembled at the end, because it may come in many pieces
 	count := 0
 	lines := lineCounter{data: data}
 	for {
@@ -355,7 +357,7 @@ func (p *parser) read(r io.Reader) *Node {
 	return root
 }
 
-// element sprawdza element znany ze słownika: atrybuty, treść i elementy potomne.
+// element checks an element known from the vocabulary: attributes, content and child elements.
 func (p *parser) element(n *Node) {
 	spec := vocabulary[n.Kind]
 	specAttrs := kindSpecs(spec, n.raw)
@@ -419,13 +421,13 @@ func (p *parser) element(n *Node) {
 			p.fail(ch.Line, CodeMisplacedElement, "<%s> is not allowed inside <%s>", ch.Kind, n.Kind)
 			continue
 		}
-		// Element z samego dołu (pasek stanu) jest ostatni: po nim nic już nie stoi.
+		// The element at the very bottom (status bar) is last: nothing stands after it.
 		if last := slices.IndexFunc(kept, func(k *Node) bool { return vocabulary[k.Kind].bottom }); last >= 0 {
 			p.fail(ch.Line, CodeMisplacedElement, "<%s> cannot come after <%s>, which closes <%s>", ch.Kind, kept[last].Kind, n.Kind)
 			continue
 		}
 		if vocabulary[ch.Kind].top {
-			// Elementy z samej góry (menu, pasek narzędzi) stoją przed resztą treści, każdy najwyżej raz.
+			// The elements at the very top (menu, toolbar) stand before the rest of the content, each at most once.
 			if slices.ContainsFunc(kept, func(k *Node) bool { return !vocabulary[k.Kind].top }) {
 				p.fail(ch.Line, CodeMisplacedElement, "<%s> must come first in <%s>, before anything else", ch.Kind, n.Kind)
 				continue
@@ -447,7 +449,7 @@ func (p *parser) element(n *Node) {
 	p.check(n)
 }
 
-// value sprawdza wartość atrybutu i zapisuje to, co formularz nią deklaruje.
+// value checks the value of an attribute and records what the form declares with it.
 func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, bool) {
 	if strings.HasPrefix(raw, "{") {
 		m := refRe.FindStringSubmatch(raw)
@@ -494,8 +496,8 @@ func (p *parser) value(n *Node, key string, as attrSpec, raw string) (Value, boo
 	return Value{Raw: raw}, true
 }
 
-// checkRaw sprawdza zapis wartości według rodzaju atrybutu i mówi, czego oczekiwano; pusty wynik to zgoda.
-// Jedne reguły dla pliku (parser.value) i dla programu (Control.Set przez checkValue).
+// checkRaw checks the notation of a value by the kind of attribute and says what was expected; an empty result
+// means agreement. The same rules for the file (parser.value) and for the program (Control.Set through checkValue).
 func checkRaw(as attrSpec, raw string) (want string) {
 	switch as.kind {
 	case kindBool:
@@ -530,7 +532,7 @@ func checkRaw(as attrSpec, raw string) (want string) {
 	return ""
 }
 
-// check to reguły wspólne oraz te, które element sam o sobie podał.
+// check is the shared rules and those the element gave about itself.
 func (p *parser) check(n *Node) {
 	spec := vocabulary[n.Kind]
 	if spec.control && p.scope == nil {
@@ -539,7 +541,7 @@ func (p *parser) check(n *Node) {
 		switch {
 		case !named && !(ok && v.Ref):
 			p.fail(n.Line, CodeMissingAttribute, "<%s> requires attribute \"name\" unless its value is supplied in braces", n.Kind)
-		case named && ok && v.Ref: // dwa źródła prawdy: wpis użytkownika przepadałby przy każdym rysowaniu
+		case named && ok && v.Ref: // two sources of truth: the user's entry would be lost at every drawing
 			p.fail(n.Line, CodeConflict, "<%s>: a control with a name takes its value from the field %s; a value in braces is for a control without a name", n.Kind, n.attrs["name"].Raw)
 		}
 	}
@@ -549,7 +551,7 @@ func (p *parser) check(n *Node) {
 	}
 }
 
-// positive wymaga, żeby atrybut liczbowy był co najmniej 1 i, gdy max > 0, najwyżej max.
+// positive requires a numeric attribute to be at least 1 and, when max > 0, at most max.
 func (p *parser) positive(n *Node, key string, max int) {
 	v, ok := n.attrs[key]
 	if !ok {
@@ -564,7 +566,7 @@ func (p *parser) positive(n *Node, key string, max int) {
 	}
 }
 
-// single zgłasza drugi w formularzu element danego rodzaju z atrybutem key="true".
+// single reports a second element of a given kind in the form with the attribute key="true".
 func (p *parser) single(n *Node, key, message string) {
 	if n.attrs[key].Raw != "true" {
 		return
@@ -579,8 +581,8 @@ func (p *parser) single(n *Node, key, message string) {
 	p.singles[rule] = true
 }
 
-// finish sprawdza nazwy w skali całego formularza i układa kontrakt. Pola, procedury, źródła i wartości
-// podawane przez program trafiają po stronie programu do jednej przestrzeni nazw, więc nie mogą się pokrywać.
+// finish checks the names across the whole form and builds the contract. Fields, procedures, sources and values
+// supplied by the program go into one namespace on the program side, so they must not overlap.
 func (p *parser) finish(root *Node) {
 	role := map[string]string{}
 	claim := func(d declared, as string) bool {
@@ -603,7 +605,7 @@ func (p *parser) finish(root *Node) {
 		role[d.name] = "control name"
 		p.contract.Fields = append(p.contract.Fields, Field{Name: d.name, Element: d.detail})
 	}
-	// Kursor po otwarciu: kontrolka tego formularza, która może go dostać.
+	// The cursor after opening: a control of this form that can get it.
 	if v, ok := root.attrs["focus"]; ok {
 		kind, named := element[v.Raw]
 		if spec := vocabulary[kind]; !named || !spec.focusable() {
@@ -646,7 +648,7 @@ func (p *parser) finish(root *Node) {
 		}
 	}
 	for _, f := range p.finders {
-		// Ta sama procedura może służyć kilku polom; zgodność typów sprawdza wiązanie, dla każdego osobno.
+		// The same procedure may serve several fields; the binding checks type compatibility, for each separately.
 		if f.Name != "" {
 			claim(declared{name: f.Name, line: f.line}, "finder of records")
 		}
@@ -656,8 +658,8 @@ func (p *parser) finish(root *Node) {
 	for _, d := range p.refs {
 		rootName, _, dotted := strings.Cut(d.name, ".")
 		if role[rootName] == "control name" {
-			// Odwołanie do pola tego samego formularza: program niczego nie dostarcza. Dopuszczone tylko
-			// „idź za tym polem wyboru”; negacja i porównania to już logika, czyli metoda w programie.
+			// A reference to a field of the same form: the program supplies nothing. Only "follow this checkbox" is
+			// allowed; negation and comparisons are already logic, that is a method in the program.
 			if dotted || d.detail != "bool" || !vocabulary[element[rootName]].boolValue {
 				p.fail(d.line, CodeBadReference, "{%s} names a control of this form; only a <check> can be followed, and only by a true/false attribute", d.name)
 			}
@@ -678,10 +680,11 @@ func (p *parser) finish(root *Node) {
 	}
 }
 
-// eventsByName: w formularzu z events="by-name" nazwany element, który można kliknąć, bez onclick woła procedurę
-// {Name}Click, jeśli program ją ma (ADR 0004 pkt 18, opt-in). Parser dopisuje ją jak onclick, ale jako procedurę
-// opcjonalną: jej brak to ostrzeżenie (Runtime.Warnings), a nie błąd, i kliknięcie niczego nie woła. Pomija przycisk z samym result (zamyka okno bez procedury) i elementy w wierszu tabeli, bo tam
-// procedura dostaje numer wiersza.
+// eventsByName: in a form with events="by-name", a named clickable element without onclick calls the procedure
+// {Name}Click, if the program has it (ADR 0004 point 18, opt-in). The parser adds it like onclick, but as an
+// optional procedure: its absence is a warning (Runtime.Warnings), not an error, and the click calls nothing. It
+// skips a button with only result (it closes the window without a procedure) and elements in a grid row, because
+// there the procedure gets the row number.
 func (p *parser) eventsByName(root *Node) {
 	if root.attrs["events"].Raw != "by-name" {
 		return

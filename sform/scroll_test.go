@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-// Każda kontrolka z szeroką tabelą ma ramkę, w której strona pokaże schowane kolumny, a narzędzia tabeli stoją poza nią.
+// Every control with a wide grid has a frame in which the page shows hidden columns, and the grid's tools stand
+// outside it.
 // REQ: CTL-026
 func TestWideContentHasAFrameThatCanMarkHiddenColumns(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="Total"/>

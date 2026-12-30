@@ -1,12 +1,12 @@
-# Wymagania: odbiorca HTML
+# Requirements: HTML renderer
 
 Status: przyjęte
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| HTML-001 | Ten sam plik i te same wartości dają ten sam HTML co do bajta; wzorce leżą w `sform/testdata`, a ich zmiana wymaga `-update` i przeglądu różnicy (K2). |
-| HTML-002 | Bez wartości od programu powstaje podgląd: wszystko widoczne i dostępne (ADR 0003 pkt 6). |
-| HTML-003 | Wartości podane przez program pod nazwami w klamrach sterują widocznością i dostępnością. |
-| HTML-004 | Każdy tekst z pliku i z programu jest escapowany. |
-| HTML-005 | Wygląd całego programu zmienia motyw: nazwa motywu jest atrybutem strony, a arkusz programu nadpisuje zmienne `--sf-*`; kontrolki nie dostają klas motywu (ADR 0010). |
-| HTML-006 | Treść poza widokiem (ADR 0060): każdy przewijany obszar formularza ma pasek przewijania widoczny stale tam, gdzie przeglądarka na to pozwala (opis `::-webkit-scrollbar` w arkuszu rdzenia, bez `scrollbar-color` i `scrollbar-width`, które w Chrome przywracają pasek nakładany), oraz cień przy krawędzi, za którą jest jeszcze treść. `App.SystemScrollbars` zostawia paski systemowi (`data-sf-scrollbars="system"` na stronie); cień zostaje. |
+| HTML-001 | The same file and the same values give the same HTML byte for byte; golden files are in `sform/testdata`, and changing them requires `-update` and a review of the difference (K2). |
+| HTML-002 | Without values from the program a preview is produced: everything visible and enabled (ADR 0003 point 6). |
+| HTML-003 | Values given by the program under names in braces control visibility and availability. |
+| HTML-004 | Every text from the file and from the program is escaped. |
+| HTML-005 | The look of the whole program is changed by a theme: the theme's name is an attribute of the page, and the program's stylesheet overrides the variables `--sf-*`; controls do not get theme classes (ADR 0010). |
+| HTML-006 | Content outside the view (ADR 0060): every scrolled area of a form has a scrollbar that is always visible where the browser allows it (the description `::-webkit-scrollbar` in the core stylesheet, without `scrollbar-color` and `scrollbar-width`, which in Chrome bring back the overlay scrollbar), and a shadow at the edge beyond which there is more content. `App.SystemScrollbars` leaves the scrollbars to the system (`data-sf-scrollbars="system"` on the page); the shadow stays. |

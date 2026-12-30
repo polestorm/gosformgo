@@ -1,6 +1,6 @@
 <form name="TabsForm" caption="Karty" focus="Phone">
-  <!-- layout="tabbed": każde dziecko to karta z napisem z jego caption. Ten sam kontener z layout="auto" pokazałby
-       wszystko naraz. focus wskazuje pole na drugiej karcie, więc ona się otwiera. -->
+  <!-- layout="tabbed": each child is a tab labelled with its caption. The same container with layout="auto" would
+       show everything at once. focus points to a field on the second tab, so that tab opens. -->
   <group as="area" layout="tabbed">
     <group caption="Dane" icon="data" copyable="true">
       <edit name="Name" caption="Nazwa"/>
@@ -10,7 +10,7 @@
       <edit name="Phone" caption="Telefon"/>
       <edit name="Mail" caption="E-mail"/>
     </group>
-    <!-- Kartą może być pojedyncza kontrolka. -->
+    <!-- A tab can be a single control. -->
     <edit name="Notes" caption="Uwagi" lines="4"/>
   </group>
 </form>

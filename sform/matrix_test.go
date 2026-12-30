@@ -55,7 +55,7 @@ func TestMatrix(t *testing.T) {
 	}
 	f.closed = true
 	c.get("/")
-	c.send("change", "Risk", map[string]any{"Risk": ""}) // stan sprzed odświeżenia
+	c.send("change", "Risk", map[string]any{"Risk": ""}) // state from before the refresh
 	c.send("change", "Risk", map[string]any{"Risk": ""})
 	if f.Risk.Row != "b" {
 		t.Error("a read-only matrix has changed")

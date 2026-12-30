@@ -6,9 +6,9 @@ import (
 )
 
 // REQ: CTL-052
-// TestColumnShowsNumber: kolumna bez type przyjmuje format i decimals jak <number>: kwota ma zawsze dwa miejsca
-// po przecinku i separator tysięcy, decimals podaje liczbę miejsc, także w sumie. Taka kolumna wymaga liczby
-// w programie w Go i w programie bez struktury; inna wartość format to błąd pliku.
+// TestColumnShowsNumber: a column without type takes format and decimals like <number>: an amount always has two
+// decimal places and a thousands separator, decimals gives the number of places, also in the sum. Such a column
+// needs a number in a Go program and in a program without a struct; another value of format is a file error.
 func TestColumnShowsNumber(t *testing.T) {
 	const src = `<form name="F"><grid name="T">
   <column field="Name" caption="Nazwa"/>
@@ -32,7 +32,7 @@ func TestColumnShowsNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 	rt.Lang = "pl"
-	html := strings.NewReplacer("\u00a0", " ", "\u202f", " ").Replace(rt.render().html) // separator tysięcy to twarda spacja
+	html := strings.NewReplacer("\u00a0", " ", "\u202f", " ").Replace(rt.render().html) // the thousands separator is a no-break space
 	for _, want := range []string{`<td class="sf-num">1 234,50</td>`, `<td class="sf-num">3,00</td>`, `<td class="sf-num">7,0</td>`, `1 237,50</td>`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("no %s in:\n%s", want, html)
@@ -60,7 +60,7 @@ func TestColumnShowsNumber(t *testing.T) {
 	}
 }
 
-// textColumns to program, który podaje tekst w kolumnie liczby.
+// textColumns is a program that gives text in a number column.
 type textColumns struct{ scripted }
 
 func (*textColumns) Columns(string, string) map[string]Type {

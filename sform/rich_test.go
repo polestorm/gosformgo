@@ -8,7 +8,8 @@ import (
 	"github.com/polestorm/gosformgo/internal/mdedit"
 )
 
-// Edytor wybiera program; formularz i wartość są te same. Bez App.RichText zostaje pole ze źródłem.
+// The program chooses the editor; the form and the value are the same. Without App.RichText the field with the
+// source stays.
 // REQ: CTL-029
 func TestRichText(t *testing.T) {
 	rt, f, form := writingForm(t)
@@ -27,17 +28,17 @@ func TestRichText(t *testing.T) {
 	if strings.Contains(got, "<textarea") || strings.Contains(got, "data-sf-preview") || strings.Contains(got, `data-sf-md="quote"`) {
 		t.Errorf("too much:\n%s", got)
 	}
-	// Odmowa ma powód: teksty czekają na stronie, w miejscu, które odczyta czytnik ekranu. REQ: CTL-030
+	// A refusal has a reason: the texts wait on the page, in a place a screen reader reads. REQ: CTL-030
 	if !strings.Contains(got, `class="sf-rich-hint" role="status"`) || strings.Count(got, "can be changed only in the source") != 2 && strings.Count(got, "zmienić tylko w źródle") != 2 {
 		t.Errorf("no reasons:\n%s", got)
 	}
-	// To samo miejsce mówi, czego nie dało się wkleić. REQ: CTL-031
+	// The same place says what could not be pasted. REQ: CTL-031
 	for _, name := range []string{"dropped", "images", "comments", "numbers"} {
 		if !strings.Contains(got, " data-"+name+"=\"") {
 			t.Errorf("no text for %s", name)
 		}
 	}
-	// Okienko odnośnika: pola bez data-sf-value, bo nie należą do formularza. REQ: CTL-032
+	// The link popup: fields without data-sf-value, because they do not belong to the form. REQ: CTL-032
 	_, panel, _ := strings.Cut(got, `class="sf-rich-link"`)
 	panel, _, _ = strings.Cut(panel, `class="sf-markdown-body"`)
 	if !strings.Contains(got, `data-sf-md="link"`) || strings.Count(panel, "<input") != 2 || strings.Count(panel, "<button") != 3 || strings.Contains(panel, "data-sf-value") || !strings.Contains(panel, "hidden") {

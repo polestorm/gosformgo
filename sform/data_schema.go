@@ -8,9 +8,10 @@ import (
 	"strings"
 )
 
-// Schemat danych jednego formularza (ADR 0061 pkt 5 i 15): XSD 1.1, w którym <value> dostaje typ według nazwy
-// (xs:alternative z testem @name), a pola zapisów tak samo według swoich nazw. Typy wynikają z pól Go kontrolek
-// tak samo jak zapis w data_window.go, więc schemat i Window.Data mówią to samo.
+// The data schema of one form (ADR 0061 points 5 and 15): XSD 1.1, in which <value> gets a type by name
+// (xs:alternative with a test on @name), and the fields of records the same way by their names. The types follow
+// from the Go fields of the controls just like the writing in data_window.go, so the schema and Window.Data say
+// the same.
 
 // DataSchema writes the XML Schema 1.1 of the data documents of the form: every value, and every field of a
 // record or a row, gets the type of its name, and a name the form does not have is an error. Names match
@@ -101,7 +102,7 @@ func DataSchema(w io.Writer, form *Form) error {
 
 func escapeAttr(s string) string { return strings.ReplaceAll(escapeData(s), `"`, "&quot;") }
 
-// xpathString zapisuje tekst jako literał XPath w atrybucie; apostrof w nazwie wymaga concat.
+// xpathString writes text as an XPath literal in an attribute; an apostrophe in a name requires concat.
 func xpathString(s string) string {
 	if !strings.Contains(s, "'") {
 		return "'" + escapeAttr(s) + "'"
@@ -115,12 +116,12 @@ func xpathString(s string) string {
 
 type dataSchema struct {
 	types strings.Builder
-	seen  map[string]string // opis typu → nazwa
+	seen  map[string]string // type description → name
 	n     int
 }
 
-// intern daje nazwę typu o opisie key: zapisaną wcześniej albo nową (fresh), którą wywołujący dopisuje do
-// schematu. Nazwa powstaje przed opisem, więc typ może odwołać się do siebie (wiersz drzewa).
+// intern gives the name of the type with description key: one written earlier or a new one (fresh), which the
+// caller adds to the schema. The name comes before the description, so a type can refer to itself (a tree row).
 func (g *dataSchema) intern(key string) (name string, fresh bool) {
 	if name, ok := g.seen[key]; ok {
 		return name, false
@@ -131,7 +132,8 @@ func (g *dataSchema) intern(key string) (name string, fresh bool) {
 	return name, true
 }
 
-// named dopisuje typ złożony z atrybutem name (wymaganym, gdy named) albo zwraca już zapisany o tym opisie.
+// named adds a complex type with a name attribute (required when named) or returns the one already written with
+// this description.
 func (g *dataSchema) named(key, body string) string {
 	name, fresh := g.intern(key)
 	if !fresh {
@@ -141,7 +143,7 @@ func (g *dataSchema) named(key, body string) string {
 	return name
 }
 
-// simple to wartość prosta z atrybutem name; enum zawęża ją do wartości pozycji z pliku.
+// simple is a simple value with a name attribute; enum restricts it to the values of the items from the file.
 func (g *dataSchema) simple(kind string, enum []string) string {
 	key := "simple " + kind + " " + strings.Join(enum, "\x00")
 	if len(enum) == 0 {
@@ -156,7 +158,7 @@ func (g *dataSchema) simple(kind string, enum []string) string {
 	return g.named(key, b.String())
 }
 
-// simpleKind to rodzaj wartości prostej typu Go albo pusty.
+// simpleKind is the kind of simple value of a Go type, or empty.
 func simpleKind(t reflect.Type) string {
 	switch {
 	case t == decimalType:
@@ -177,7 +179,7 @@ func simpleKind(t reflect.Type) string {
 	return ""
 }
 
-// control to typ wartości kontrolki, jak controlData.
+// control is the type of a control's value, like controlData.
 func (g *dataSchema) control(ctl reflect.Value, n *Node) string {
 	switch b := ctl.Addr().Interface().(type) {
 	case lookupBinding:
@@ -204,16 +206,16 @@ func (g *dataSchema) control(ctl reflect.Value, n *Node) string {
 			return g.typeOf(ctl.Type(), nil)
 		}
 	}
-	return "" // przycisk, grupa: kontrolka bez wartości
+	return "" // button, group: a control without a value
 }
 
-// typeOf to typ wartości Go, jak encodeData.
+// typeOf is the type of a Go value, like encodeData.
 func (g *dataSchema) typeOf(t reflect.Type, enum []string) string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	if kind := simpleKind(t); kind == "binary" {
-		return "binary" // treść pliku jest w <content>, wartość ma tylko odsyłacz i rozmiar
+		return "binary" // the file content is in <content>, the value has only a reference and the size
 	} else if kind != "" {
 		return g.simple(kind, enum)
 	}
@@ -238,7 +240,7 @@ func (g *dataSchema) typeOf(t reflect.Type, enum []string) string {
 	return g.simple("text", nil)
 }
 
-// enumText to typ prosty z wartościami pozycji, dla <item> bez atrybutu name.
+// enumText is a simple type with the values of the items, for <item> without a name attribute.
 func (g *dataSchema) enumText(enum []string) string {
 	name, fresh := g.intern("enum " + strings.Join(enum, "\x00"))
 	if !fresh {
@@ -252,8 +254,8 @@ func (g *dataSchema) enumText(enum []string) string {
 	return name
 }
 
-// fields to deklaracja <field> z typem według nazwy pola struktury; skip to numer pola, którego nie ma
-// (rodzic w drzewie).
+// fields is the <field> declaration with a type by the name of the struct field; skip is the number of the field
+// that is absent (the parent in a tree).
 func (g *dataSchema) fields(t reflect.Type, skip int) string {
 	var alts []string
 	for i := range t.NumField() {
@@ -267,7 +269,7 @@ func (g *dataSchema) fields(t reflect.Type, skip int) string {
 	return "<xs:element name=\"field\" minOccurs=\"0\" maxOccurs=\"unbounded\">" + strings.Join(alts, "") + "<xs:alternative type=\"xs:error\"/></xs:element>"
 }
 
-// record to zapis: pola według nazw.
+// record is a record: fields by name.
 func (g *dataSchema) record(t reflect.Type) string {
 	name, fresh := g.intern(fmt.Sprintf("record %v", t))
 	if !fresh {
@@ -277,13 +279,13 @@ func (g *dataSchema) record(t reflect.Type) string {
 	return name
 }
 
-// rows to lista wierszy; parent ≥ 0 to drzewo: wiersz ma pola bez rodzica i wiersze dzieci po nich.
+// rows is a list of rows; parent ≥ 0 is a tree: a row has fields without the parent and child rows after them.
 func (g *dataSchema) rows(rec reflect.Type, parent int) string {
 	var row string
 	if parent >= 0 {
 		var fresh bool
 		if row, fresh = g.intern(fmt.Sprintf("tree row %v", rec)); fresh {
-			// Typ wiersza drzewa odwołuje się do siebie: nazwa jest znana, zanim powstanie jego opis.
+			// The type of a tree row refers to itself: the name is known before its description is made.
 			fmt.Fprintf(&g.types, "  <xs:complexType name=\"%s\">\n    <xs:sequence>%s<xs:element name=\"row\" type=\"d:%s\" minOccurs=\"0\" maxOccurs=\"unbounded\"/></xs:sequence>\n  </xs:complexType>\n", row, g.fields(rec, parent), row)
 		}
 	} else {

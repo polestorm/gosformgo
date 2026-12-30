@@ -1,4 +1,4 @@
-// Okno w programie z wieloma formularzami: ostrzeżenie przed wygaśnięciem i przycisk „od nowa”.
+// A window in a program with many forms: the warning before expiry and the button „od nowa” ("start over").
 (function () {
   "use strict";
   var sform = window.sform;
@@ -7,10 +7,10 @@
   var notice = document.querySelector(".sf-notice");
   var inert = function () { var f = document.querySelector(".sf-form"); return !f || f.inert; };
 
-  // Obecność (App.LastPageClosed, ADR 0053): program chce wiedzieć, że zamknięto ostatnią stronę aplikacji. Połączenie
-  // trzyma jedna strona przeglądarki naraz (blokada Web Locks), żeby wiele okien nie zajęło wszystkich połączeń
-  // HTTP/1.1 do programu; gdy ta strona zniknie, blokadę i połączenie przejmuje następna. Bez Web Locks (strona poza
-  // bezpiecznym kontekstem) łączy się każda strona.
+  // Presence (App.LastPageClosed, ADR 0053): the program wants to know that the last page of the application was closed. One
+  // browser page at a time holds the connection (a Web Locks lock), so that many windows do not take all HTTP/1.1
+  // connections to the program; when that page goes away, the next one takes over the lock and the connection. Without
+  // Web Locks (a page outside a secure context) every page connects.
   var presence = root.getAttribute("data-sf-presence");
   if (presence) {
     var watch = function () { return new Promise(function () { new EventSource(presence); }); };
@@ -18,7 +18,7 @@
     else watch();
   }
 
-  // Egzemplarz bez zdarzeń wygasa; strona ostrzega wcześniej i pozwala go przedłużyć.
+  // An instance without events expires; the page warns in advance and lets the user extend it.
   var idle = Number(root.getAttribute("data-sf-idle"));
   if (idle > 0 && notice) {
     var warnAfter = Math.max(idle - 300, idle * 0.8) * 1000;
@@ -36,23 +36,23 @@
     sform.hooks.done.push(function () { if (!inert()) { notice.hidden = true; arm(); } });
   }
 
-  // „Od nowa”: program tworzy egzemplarz ponownie; gdy coś wpisano, strona najpierw pyta.
-  // Pinezka i ustawienia domyślne: decyduje program, a strona rysuje się po nich od nowa.
+  // „Od nowa” ("Start over"): the program creates the instance again; when something was typed, the page asks first.
+  // The pin and the default settings: the program decides, and the page redraws itself after them.
   document.addEventListener("click", function (e) {
-    // Sprawdzanie pisowni: strona przełącza się od razu, a program tylko zapamiętuje wybór.
+    // Spell checking: the page switches at once, and the program only remembers the choice.
     var s = e.target.closest && e.target.closest(".sf-window-tools [data-sf-spelling]");
     var form = document.querySelector(".sf-form");
     if (s && form) {
       var on = s.getAttribute("aria-pressed") !== "true";
       s.setAttribute("aria-pressed", String(on));
       form.setAttribute("spellcheck", String(on));
-      // Chrome nie zdejmuje podkreśleń po zmianie u przodka, tylko po zmianie atrybutu samego pola; pole bez
-      // własnego ustawienia dostaje je na chwilę i dalej dziedziczy. Włączone podkreśla to, co ktoś zmieni.
+      // Chrome does not remove the underlines after a change on an ancestor, only after a change of the attribute of the field
+      // itself; a field without its own setting gets it for a moment and then inherits again. When on, it underlines what someone changes.
       form.querySelectorAll("textarea:not([spellcheck]), input:not([spellcheck]), [contenteditable]:not([spellcheck])").forEach(function (el) {
         el.setAttribute("spellcheck", String(on));
         el.removeAttribute("spellcheck");
       });
-      // Pole bez własnego wyboru idzie za formularzem; jego przycisk też.
+      // A field without its own choice follows the form; so does its button.
       form.querySelectorAll("[data-sf-markdown] [data-sf-spelling]:not([data-sf-own])").forEach(function (b) { b.setAttribute("aria-pressed", String(on)); });
       sform.send({ kind: "spelling", name: "", arg: String(on) });
       return;

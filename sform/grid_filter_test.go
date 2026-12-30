@@ -53,14 +53,14 @@ func TestGridFilterByFieldType(t *testing.T) {
 	page := c.get("/")
 	for _, want := range []string{
 		`<tr class="sf-filters">`,
-		// tekst: rodzaje warunków tekstu, pierwszy „zawiera”
+		// text: kinds of text conditions, the first is "contains"
 		`data-sf-filter-op="Name" aria-label="Warunek: Nazwa"><option value="contains" selected>zawiera</option>`,
 		`<input type="search" class="sf-input" id="sf-FilterForm-Items-filter-Name" data-sf-filter="Name" value=""`,
-		// liczba i data: porównania i zakres
+		// number and date: comparisons and range
 		`data-sf-filter-op="Amount" aria-label="Warunek: Kwota"><option value="eq" selected>równe</option>`,
 		`<option value="ge">≥</option><option value="between">od–do</option></select><input type="text" inputmode="decimal"`,
 		`<input type="date" class="sf-input" id="sf-FilterForm-Items-filter-Issued"`,
-		// pole tak/nie: lista zamiast warunku
+		// yes/no field: a list instead of a condition
 		`data-sf-filter="Paid" data-sf-op="eq" aria-label="Filtr: Zapłacona"><option value="" selected>wszystkie</option><option value="true">tak</option>`,
 	} {
 		if !strings.Contains(page, want) {
@@ -100,26 +100,26 @@ func TestGridFilterByFieldType(t *testing.T) {
 	check("days from–to, both ends in", "Beta", "Delta", "Epsilon")
 	c.filter("Issued", "lt", "2026-12-02", "")
 	check("before a day", "Gamma")
-	// Wartość, której nie da się odczytać: komunikat przy polu, wpisany tekst zostaje, dawny warunek też.
+	// A value that cannot be read: a message at the field, the typed text stays, the old condition too.
 	c.filter("Issued", "lt", "wczoraj", "")
 	if page := c.get("/"); !strings.Contains(page, `value="wczoraj"`) || !strings.Contains(page, `role="alert">Wpisz datę</div>`) {
 		t.Error("a value that cannot be read should be reported at the field")
 	}
 	check("the last good condition still holds", "Gamma")
 	c.tell("Items", "nofilter:")
-	// Wybrany rodzaj warunku zostaje, zanim pojawi się wartość.
+	// The chosen kind of condition stays before a value appears.
 	c.filter("Amount", "between", "", "")
 	if page := c.get("/"); !strings.Contains(page, `<option value="between" selected>`) || !strings.Contains(page, `data-sf-filter-to="Amount"`) || len(target.Items.Filters()) != 0 {
 		t.Error("the chosen kind of condition should stay, with no condition set")
 	}
-	// Strona nie może filtrować kolumny, której formularz nie pozwala, ani warunkiem spoza typu pola.
+	// The page cannot filter a column the form does not allow, nor with a condition outside the field type.
 	c.filter("ID", "eq", "1", "")
 	c.filter("Amount", "contains", "5", "")
 	c.filter("Nobody", "eq", "1", "")
 	if got := target.Items.Filters(); len(got) != 0 {
 		t.Errorf("a condition the form does not allow was taken: %+v", got)
 	}
-	// Program ustawia to samo; puste i niepuste nie potrzebują wartości.
+	// The program sets the same; empty and not empty need no value.
 	target.Items.SetFilter("Name", FilterNotContains, "a")
 	check("set by the program", "Epsilon")
 	target.Items.ClearFilter("Name")

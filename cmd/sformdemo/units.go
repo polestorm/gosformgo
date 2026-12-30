@@ -39,14 +39,14 @@ func (f *UnitsForm) FormCreate() {
 
 func (f *UnitsForm) HasUnit() bool { return f.Units.Current() != nil }
 
-// UnitSelect pokazuje wskazaną jednostkę w polach obok.
+// UnitSelect shows the selected unit in the fields beside the tree.
 func (f *UnitsForm) UnitSelect(row int) {
 	u := f.Units.Rows[row]
 	f.UnitName.Value, f.UnitHead.Value = u.Name, u.Head
 	f.showPath()
 }
 
-// UnitChange zapisuje pola do wskazanej jednostki; drzewo pokazuje zmianę samo.
+// UnitChange writes the fields to the selected unit; the tree shows the change by itself.
 func (f *UnitsForm) UnitChange() {
 	if u := f.Units.Current(); u != nil {
 		u.Name, u.Head = f.UnitName.Value, f.UnitHead.Value
@@ -72,7 +72,7 @@ func (f *UnitsForm) AddUnitClick() {
 func (f *UnitsForm) ExpandClick()   { f.Units.ExpandAll() }
 func (f *UnitsForm) CollapseClick() { f.Units.CollapseAll() }
 
-// showPath wypisuje drogę od góry organizacji do wskazanej jednostki.
+// showPath writes out the path from the top of the organisation to the selected unit.
 func (f *UnitsForm) showPath() {
 	u := f.Units.Current()
 	path := u.Name

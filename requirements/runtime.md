@@ -1,18 +1,18 @@
-# Wymagania: wiązanie i zdarzenia
+# Requirements: binding and events
 
 Status: przyjęte
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| RUN-001 | `Bind` sprawdza przy starcie, czy struktura programu ma pole dla każdej nazwy, metodę dla każdej procedury, wartości i źródła, także pola wiersza tabeli; wszystkie braki zgłasza naraz (K3). |
-| RUN-002 | Strona pokazuje stan początkowy ustawiony przez plik i procedurę `onshow`. |
-| RUN-003 | Zmiana kontrolki woła jej `onchange`; program odsyła HTML tylko tych elementów, które się zmieniły, i nie odsyła kontrolce jej własnej wartości (ADR 0005 pkt 27a). |
-| RUN-004 | Wartości w klamrach są liczone po każdym zdarzeniu; atrybut wskazujący pole zaznaczenia podąża za nim (pkt 13a). |
-| RUN-005 | Program odrzuca zmianę kontrolki i komórki ukrytej, wyłączonej, tylko do odczytu oraz pozycję spoza listy (K4). |
-| RUN-006 | Kliknięcie przycisku woła `onclick` po przyjęciu bieżących wartości; przycisk niedostępny nie działa. |
-| RUN-007 | Nieaktualny numer stanu i awaria procedury kończą się przysłaniem całego formularza; awaria jest zgłaszana stronie. |
-| RUN-008 | `Contract.Skeleton` drukuje strukturę Go i puste metody, które wiążą się z formularzem bez poprawek. |
-| RUN-009 | Tabela tymczasowa (pkt 19): procedura tabeli dostaje numer wiersza, strona zgłasza wskazany wiersz, program dodaje i usuwa wiersze oraz pokazuje błąd w komórce. |
-| RUN-010 | Kursor (ADR 0017): `<form focus="Nazwa">` wskazuje kontrolkę, w której stoi kursor po otwarciu; nazwa, która nie jest kontrolką zdolną go przyjąć, jest błędem pliku. `SetFocus()` w programie przenosi kursor po zakończeniu procedury; wygrywa ostatnie wywołanie, a prośba działa raz. |
-| RUN-011 | Podgląd bez programu (ADR 0017): `Preview` uruchamia każdy poprawny formularz z danymi przykładowymi, a wywołania procedur zgłasza zamiast wykonywać; wartości w klamrach podaje wywołujący. `Vocabulary` opisuje wszystkie elementy i atrybuty. |
-| RUN-012 | Zdarzenia wspólne (ADR 0045): każdy nazwany element, który dostaje kursor, ma `onclick`, `onenter`, `onexit` i `onhover`; element bez kursora (notatka, postęp) ma `onclick` i `onhover`; kontener ma `onenter` i `onexit`; menu, paski i akcje wiersza mają tylko zdarzenia własne, a w wierszu siatki ich nie ma. Strona wysyła zdarzenie tylko do elementu, którego program słucha (atrybut albo metoda `{Name}Enter` itp. przy `events="by-name"`, której brak nie jest ostrzeżeniem). Wartość zmieniona przed wyjściem dociera przed `onexit`; kliknięcie, wejście i najechanie wymagają elementu widocznego i dostępnego. `Vocabulary` wymienia te zdarzenia, a kontrakt podaje kontener każdej kontrolki (`Field.Parent`). |
+| RUN-001 | `Bind` checks at start whether the program's struct has a field for every name, a method for every procedure, values and sources, also the fields of a grid row; it reports all the gaps at once (K3). |
+| RUN-002 | The page shows the initial state set by the file and the procedure `onshow`. |
+| RUN-003 | A change of a control calls its `onchange`; the program sends back the HTML of only those elements that changed, and does not send a control its own value back (ADR 0005 point 27a). |
+| RUN-004 | Values in braces are computed after every event; an attribute pointing to a check box follows it (point 13a). |
+| RUN-005 | The program rejects a change of a hidden, disabled or read-only control and cell, and an item outside the list (K4). |
+| RUN-006 | A button click calls `onclick` after the current values are accepted; an unavailable button does not work. |
+| RUN-007 | An outdated state number and a failure of a procedure end with the whole form being sent; the failure is reported to the page. |
+| RUN-008 | `Contract.Skeleton` prints a Go struct and empty methods that bind to the form without corrections. |
+| RUN-009 | Temporary table (point 19): a table procedure gets the row number, the page reports the selected row, the program adds and removes rows and shows an error in a cell. |
+| RUN-010 | Cursor (ADR 0017): `<form focus="Nazwa">` points to the control in which the cursor stands after opening; a name that is not a control able to take it is a file error. `SetFocus()` in the program moves the cursor after the procedure ends; the last call wins, and the request works once. |
+| RUN-011 | Preview without a program (ADR 0017): `Preview` runs every valid form with sample data, and reports calls of procedures instead of running them; the caller gives the values in braces. `Vocabulary` describes all elements and attributes. |
+| RUN-012 | Shared events (ADR 0045): every named element that takes the cursor has `onclick`, `onenter`, `onexit` and `onhover`; an element without the cursor (note, progress) has `onclick` and `onhover`; a container has `onenter` and `onexit`; menus, bars and row actions have only their own events, and in a grid row there are none. The page sends an event only to an element the program listens to (an attribute or a method `{Name}Enter` and the like with `events="by-name"`, whose absence is not a warning). A value changed before leaving arrives before `onexit`; click, enter and hover require a visible and enabled element. `Vocabulary` lists these events, and the contract gives the container of every control (`Field.Parent`). |

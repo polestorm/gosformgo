@@ -1,4 +1,4 @@
-// Drzewo: klik wskazuje, znacznik zwija, klawisze jak w drzewach systemowych. Co jest rozwinięte, wie program.
+// Tree: a click selects, the marker collapses, keys as in system trees. The program knows what is expanded.
 (function () {
   "use strict";
   var sform = window.sform;
@@ -6,7 +6,7 @@
   function treeOf(el) { return el && el.closest && el.closest("[data-sf-tree]"); }
   function tell(tree, verb, tr) { sform.send({ kind: "element", name: tree.getAttribute("data-sf-tree"), arg: verb + ":" + tr.getAttribute("data-sf-item") }); }
   function choose(tree, tr) {
-    // Wyróżnienie od razu, nie po odpowiedzi: przy trzymanym klawiszu widać, gdzie się jest.
+    // Highlight at once, not after the response: while a key is held you can see where you are.
     tree.querySelectorAll("tr[data-sf-item]").forEach(function (other) {
       other.classList.toggle("sf-selected", other === tr);
       other.setAttribute("aria-selected", String(other === tr));
@@ -17,16 +17,16 @@
   }
   function level(tr) { return Number(tr.getAttribute("aria-level")); }
 
-  // Zwijanie i rozwijanie z ruchem. Program odsyła drzewo z gałęzią albo bez niej; zwijana gałąź najpierw
-  // maleje do zera, a rozwinięta po odpowiedzi rośnie od zera, więc wiersze niżej nie przeskakują.
-  var turned = null; // {tree, item, open}: węzeł przełączony ostatnio, czeka na odpowiedź programu
+  // Collapsing and expanding with motion. The program sends back the tree with or without the branch; a collapsing branch
+  // first shrinks to zero, and an expanded one grows from zero after the response, so the rows below do not jump.
+  var turned = null; // {tree, item, open}: the node toggled last, waiting for the program response
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
-  function branch(tr) { // wiersze pod węzłem, aż do pierwszego na jego poziomie albo wyżej
+  function branch(tr) { // rows under the node, up to the first one at its level or higher
     var out = [], lv = level(tr);
     for (var next = tr.nextElementSibling; next && next.matches("tr[data-sf-item]") && level(next) > lv; next = next.nextElementSibling) out.push(next);
     return out;
   }
-  function measure(rows) { // wysokość treści, do której wiersz rośnie albo od której maleje
+  function measure(rows) { // the content height the row grows to or shrinks from
     rows.forEach(function (row) {
       row.querySelectorAll(".sf-tree-cell").forEach(function (cell) { cell.style.setProperty("--sf-tree-h", cell.scrollHeight + "px"); });
     });
@@ -41,9 +41,9 @@
     var sent = false;
     function go() { if (!sent) { sent = true; tell(tree, "toggle", tr); } }
     rows[0].addEventListener("animationend", go, { once: true });
-    setTimeout(go, 250); // gdyby animacja się nie odbyła
+    setTimeout(go, 250); // in case the animation does not take place
   }
-  document.addEventListener("animationend", function (e) { // po ruchu wiersz wraca do zwykłego stanu
+  document.addEventListener("animationend", function (e) { // after the motion the row returns to its normal state
     var tr = e.target.closest && e.target.closest(".sf-tree tr");
     if (tr && !tr.classList.contains("sf-tree-leave")) tr.classList.remove("sf-tree-enter", "sf-twist-open", "sf-twist-shut");
   });
@@ -100,7 +100,7 @@
       else for (var i = at - 1; i >= 0 && !to; i--) if (level(rows[i]) < level(tr)) to = rows[i];
     } else if (e.key === "Enter") enter(tree, tr);
     else return;
-    e.preventDefault(); // strona się nie przewija, a Enter nie naciska przycisku domyślnego
+    e.preventDefault(); // the page does not scroll, and Enter does not press the default button
     if (to && to !== tr) choose(tree, to);
   }, true);
 })();

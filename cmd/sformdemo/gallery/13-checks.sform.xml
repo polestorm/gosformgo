@@ -1,5 +1,6 @@
 <form name="ChecksForm" caption="Sprawdzanie pól" focus="Name">
-  <!-- Po wyjściu z pola widać, czy wartość pasuje. Zapisz działa dopiero, gdy pasują wszystkie, a Anuluj zawsze. -->
+  <!-- After leaving a field you see whether the value fits. Zapisz ("Save") works only when all fit, Anuluj ("Cancel")
+       always. -->
   <edit name="Name" caption="Wymagane" required="true"/>
   <edit name="NIP" caption="NIP" format="nip" hint="np. 526-025-02-74"/>
   <edit name="PESEL" caption="PESEL" format="pesel" hint="np. 44051401359"/>

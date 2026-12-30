@@ -10,16 +10,16 @@ import (
 // REQ: FMT-007
 func TestVarChecked(t *testing.T) {
 	for source, code := range map[string]string{
-		`<edit name="A" caption="A" var="deletable"/>`:                              CodeUnknownAttribute, // pole nie ma deletable
-		`<edit name="A" caption="A" var="visibel"/>`:                                CodeUnknownAttribute, // literówka
-		`<group var="deletable"><edit name="A" caption="A"/></group>`:               CodeUnknownAttribute, // nic w grupie nie ma deletable
+		`<edit name="A" caption="A" var="deletable"/>`:                              CodeUnknownAttribute, // the field has no deletable
+		`<edit name="A" caption="A" var="visibel"/>`:                                CodeUnknownAttribute, // typo
+		`<group var="deletable"><edit name="A" caption="A"/></group>`:               CodeUnknownAttribute, // nothing in the group has deletable
 		`<edit name="A" caption="A" var="visible visible"/>`:                        CodeConflict,
 		`<edit name="A" caption="A" var="all visible"/>`:                            CodeConflict,
 		`<edit name="A" caption="A" var="name"/>`:                                   CodeConflict,
 		`<choice name="A" caption="A" var="multiple"><item value="a"/></choice>`:    CodeConflict,
 		`<edit name="A" caption="A" var=" "/>`:                                      CodeBadValue,
-		`<choice name="A" caption="A" multiple="{Many}"><item value="a"/></choice>`: CodeBadReference, // stały zawsze
-		`<buttons><button name="B" caption="B" onclick="{Handler}"/></buttons>`:     CodeBadReference, // nazwa procedury
+		`<choice name="A" caption="A" multiple="{Many}"><item value="a"/></choice>`: CodeBadReference, // always fixed
+		`<buttons><button name="B" caption="B" onclick="{Handler}"/></buttons>`:     CodeBadReference, // name of a procedure
 	} {
 		_, err := Parse(strings.NewReader(`<form name="F">` + source + `</form>`))
 		if err == nil || !strings.Contains(err.Error(), code) {
@@ -28,7 +28,7 @@ func TestVarChecked(t *testing.T) {
 	}
 	for _, ok := range []string{
 		`<form name="F" var="all"><edit name="A" caption="A"/></form>`,
-		`<form name="F" var="deletable"><grid name="T" deletable="true"><column field="A" caption="A"/></grid></form>`, // w środku jest tabela
+		`<form name="F" var="deletable"><grid name="T" deletable="true"><column field="A" caption="A"/></grid></form>`, // there is a grid inside
 		`<form name="F"><grid name="T" deletable="{CanDelete}" editable="{CanEdit}"><column field="A" caption="A"/></grid></form>`,
 	} {
 		if _, err := Parse(strings.NewReader(ok)); err != nil {
@@ -64,14 +64,14 @@ func (f *varTarget) GoClick() {
 	f.errs = append(f.errs[:0],
 		f.Title.Set("caption", "Nowy tytuł"),
 		f.Rows.Set("deletable", true),
-		f.Fixed.Set("caption", "x"),      // spoza var
-		f.Rows.Set("insertable", true),   // z klamry: tylko metoda
-		f.Rows.Set("name", "Other"),      // stały zawsze
-		f.Title.Set("caption", 7),        // liczba zapisana jako tekst jest dobra
-		f.Rows.Set("deletable", "maybe"), // zła wartość
+		f.Fixed.Set("caption", "x"),      // outside var
+		f.Rows.Set("insertable", true),   // from braces: only the method
+		f.Rows.Set("name", "Other"),      // always fixed
+		f.Title.Set("caption", 7),        // a number written as text is fine
+		f.Rows.Set("deletable", "maybe"), // wrong value
 	)
-	f.Fixed.Visible = false // w grupie z var="visible"
-	f.Go.Enabled = false    // spoza var: zostanie cofnięte
+	f.Fixed.Visible = false // in a group with var="visible"
+	f.Go.Enabled = false    // outside var: will be reverted
 }
 
 // REQ: FMT-007
@@ -128,7 +128,7 @@ func TestVarLetsTheProgramChangeOnlyWhatTheFormNames(t *testing.T) {
 	if w := rtA.Warnings(); len(w) != 1 || !strings.Contains(w[0], CodeNotVariable) || !strings.Contains(w[0], "enabled of Go") {
 		t.Errorf("warnings: %v", w)
 	}
-	// Drugie okno tego samego formularza ma własne wartości.
+	// A second window of the same form has its own values.
 	if v, _ := b.Title.Get("caption"); v != "Tytuł" {
 		t.Errorf("the other window changed too: %q", v)
 	}
@@ -138,7 +138,7 @@ func TestVarLetsTheProgramChangeOnlyWhatTheFormNames(t *testing.T) {
 	if !strings.Contains(rtA.text(TextOptions{Width: 80}), "7") {
 		t.Error("the changed label should show")
 	}
-	// Formularz bez var i bez nowych klamer nie kopiuje drzewa.
+	// A form without var and without new braces does not copy the tree.
 	plain, _ := Parse(strings.NewReader(`<form name="P"><edit name="A" caption="A"/></form>`))
 	var p struct{ A Edit }
 	rt, err := Bind(plain, &p)
@@ -184,7 +184,8 @@ func TestVarInVocabularyAndContract(t *testing.T) {
 	}
 }
 
-// Atrybut, którego kopię trzyma pole programu, zmieniony przez Set zmienia to pole, a Get oddaje pole.
+// An attribute whose copy a field of the program holds, changed by Set, changes that field, and Get returns the
+// field.
 // REQ: CTL-047
 func TestSetFollowsProgramCopy(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><toolbar><tool name="Bold" caption="Pogrubienie" icon="edit" toggle="true" var="down"/></toolbar>
@@ -202,7 +203,7 @@ func TestSetFollowsProgramCopy(t *testing.T) {
 	if err := target.Bold.Set("down", true); err != nil || !target.Bold.Down {
 		t.Errorf("Set down should press the tool: %v %v", err, target.Bold.Down)
 	}
-	target.Info.Text = "Zapisano" // program w Go zmienia pole wprost
+	target.Info.Text = "Zapisano" // a Go program changes the field directly
 	if v, _ := target.Info.Get("text"); v != "Zapisano" {
 		t.Errorf("Get should give the field the bar draws, got %q", v)
 	}
@@ -212,8 +213,8 @@ func TestSetFollowsProgramCopy(t *testing.T) {
 }
 
 // REQ: FMT-007
-// Program i plik sprawdzają wartość atrybutu tymi samymi regułami i tym samym komunikatem; jedyna różnica to
-// pusty tekst liczby i daty, który przy Set czyści atrybut.
+// The program and the file check the attribute's value with the same rules and the same message; the only
+// difference is the empty text of a number and a date, which clears the attribute with Set.
 func TestSetChecksLikeTheFile(t *testing.T) {
 	for _, c := range []struct {
 		as  attrSpec

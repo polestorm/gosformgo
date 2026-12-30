@@ -24,7 +24,7 @@ func writingForm(t *testing.T) (*Runtime, *writingTarget, *Form) {
 	return rt, f, form
 }
 
-// Pole oddaje źródło, podgląd przełącza użytkownik, a pole tylko do odczytu pokazuje gotowy tekst.
+// The field gives back the source, the user switches the preview, and a read-only field shows the finished text.
 // REQ: CTL-027
 func TestMarkdownField(t *testing.T) {
 	rt, f, form := writingForm(t)
@@ -56,7 +56,7 @@ func TestMarkdownField(t *testing.T) {
 	if rt.problem(form.byKey["Text"], rt.bound["Text"]) == "" {
 		t.Error("maxlength does not count the source")
 	}
-	rt.Markdown = nil // bez konwertera zostaje pole ze źródłem, bez podglądu
+	rt.Markdown = nil // without a converter the field with the source stays, without a preview
 	if got := rt.render().leaf["Text"] + rt.render().leaf["Done"]; strings.Contains(got, "data-sf-preview") || strings.Count(got, "</textarea>") != 2 {
 		t.Errorf("without a converter:\n%s", got)
 	}
@@ -76,11 +76,11 @@ func TestMarkdownFieldNeedsRoom(t *testing.T) {
 	}
 }
 
-// Podgląd przychodzi w odpowiedzi na kliknięcie i pokazuje to, co właśnie wpisano.
+// The preview comes in the answer to a click and shows what was just typed.
 // REQ: CTL-027
 func TestMarkdownPreviewAnswersThePage(t *testing.T) {
 	rt, f, _ := writingForm(t)
-	rt.run(&eventRequest{}) // pierwsza odpowiedź oddaje całą stronę
+	rt.run(&eventRequest{}) // the first answer gives the whole page
 	send := func(arg, text string) string {
 		req := &eventRequest{Version: rt.version, Values: map[string]any{"Text": text}}
 		req.Event.Kind, req.Event.Name, req.Event.Arg = "element", "Text", arg

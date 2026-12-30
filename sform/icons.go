@@ -9,13 +9,13 @@ import (
 	"strings"
 )
 
-// Ikony (ADR 0018): plik formularza podaje znaczenie z zamkniętej listy, a rysunek należy do silnika
-// i programu. Lista i rysunki są w assets/icons.txt, po jednym znaczeniu w wierszu.
+// Icons (ADR 0018): the form file gives a meaning from a closed list, and the drawing belongs to the engine
+// and the program. The list and the drawings are in assets/icons.txt, one meaning per line.
 
 //go:embed assets/icons.txt
 var iconsText string
 
-// icons to rysunki według znaczeń: treść elementu svg w polu 24 na 24.
+// icons are the drawings by meaning: the content of an svg element in a 24 by 24 box.
 var icons = func() map[string]string {
 	out := map[string]string{}
 	for line := range strings.Lines(iconsText) {
@@ -26,28 +26,28 @@ var icons = func() map[string]string {
 	return out
 }()
 
-// iconAttr to atrybut icon elementu, który pokazuje ikonę obok swojego podpisu.
+// iconAttr is the icon attribute of an element that shows an icon next to its caption.
 var iconAttr = map[string]attrSpec{"icon": enum(IconNames()...)}
 
-// actionIconAttr to atrybut icon przycisku i pozycji menu: obok znaczeń także none, bo przycisk czynności
-// standardowej dostaje ikonę sam (actionIcons), a autor może ją zdjąć.
+// actionIconAttr is the icon attribute of a button and a menu item: besides the meanings also none, because a
+// button with a standard action gets an icon by itself (actionIcons), and the author can remove it.
 var actionIconAttr = map[string]attrSpec{"icon": enum(append(IconNames(), noIcon)...)}
 
 const noIcon = "none"
 
-// actionIcons: ikona, którą przycisk, pozycja menu i przycisk paska narzędzi z czynnością standardową (type,
-// ADR 0041) mają bez atrybutu icon (ADR 0041 pkt 7).
+// actionIcons: the icon that a button, a menu item and a toolbar button with a standard action (type,
+// ADR 0041) have without the icon attribute (ADR 0041 point 7).
 var actionIcons = map[string]string{
 	"save": "save", "delete": "delete", "new": "add", "cancel": "cancel",
 	"first": "first", "prior": "left", "next": "right", "last": "last", askAgainAction: "refresh",
 }
 
-// buttonIconer: formularz biblioteki, który sam wybiera ikony swoich przycisków (okno pytania: według roli
-// odpowiedzi). Metoda nieeksportowana, więc program jej nie poda.
+// buttonIconer: a library form that chooses the icons of its buttons itself (the question window: by the role
+// of the answer). The method is unexported, so a program cannot provide it.
 type buttonIconer interface{ buttonIcon(name string) string }
 
-// iconOf to ikona klikanego elementu: z atrybutu icon, od formularza biblioteki, z czynności standardowej albo
-// z roli przycisku anulowania (cancel="true"); pusta przy icon="none".
+// iconOf is the icon of a clickable element: from the icon attribute, from the library form, from the standard
+// action or from the role of a cancel button (cancel="true"); empty with icon="none".
 func (r *renderer) iconOf(n *Node) string {
 	icon := r.lit(n, "icon")
 	if icon == "" {
@@ -61,7 +61,7 @@ func (r *renderer) iconOf(n *Node) string {
 		icon = actionIcons[r.lit(n, "type")]
 	}
 	if icon == "" && r.lit(n, "cancel") == "true" {
-		icon = "cancel" // przycisk pod Esc ma rolę anulowania, jak w oknie pytania (ADR 0041 pkt 9)
+		icon = "cancel" // the button under Esc has the cancel role, as in the question window (ADR 0041 point 9)
 	}
 	if icon == noIcon {
 		return ""
@@ -72,8 +72,8 @@ func (r *renderer) iconOf(n *Node) string {
 // IconNames returns the meanings an icon attribute may name, in alphabetical order.
 func IconNames() []string { return slices.Sorted(maps.Keys(icons)) }
 
-// icon rysuje ikonę o podanym znaczeniu. Nie ma nazwy dla czytnika ekranu, bo zawsze stoi przy tekście albo
-// w przycisku, który ma własną.
+// icon draws the icon of the given meaning. It has no name for the screen reader, because it always stands next
+// to text or in a button that has its own.
 func (r *renderer) icon(meaning string) {
 	if meaning == "" {
 		return
@@ -85,8 +85,9 @@ func (r *renderer) icon(meaning string) {
 	r.b.WriteString(`<svg class="sf-svg" viewBox="0 0 24 24" aria-hidden="true">` + drawing + `</svg>`)
 }
 
-// serveIcon oddaje rysunek znaczenia jako plik SVG (icon/info.svg) dla arkusza, który bierze go przez url():
-// strona nie wpuszcza obrazów data: (Content-Security-Policy default-src 'self'). Kolor daje arkusz (maska).
+// serveIcon serves the drawing of a meaning as an SVG file (icon/info.svg) for a stylesheet that takes it via url():
+// the page does not let in data: images (Content-Security-Policy default-src 'self'). The stylesheet gives the colour
+// (mask).
 func (rt *Runtime) serveIcon(w http.ResponseWriter, r *http.Request) {
 	meaning, ok := strings.CutSuffix(r.PathValue("file"), ".svg")
 	drawing := icons[meaning]

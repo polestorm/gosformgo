@@ -1,4 +1,4 @@
-/* Powiązane zapisy: rodzaj, numer, tytuł i stan w jednym wierszu; cały wiersz otwiera zapis. */
+/* Linked records: kind, number, title and state on one line; the whole line opens the record. */
 .sf-links ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
 .sf-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--sf-line);
   border-radius: 6px; background: var(--sf-surface); color: var(--sf-text); font: inherit; text-align: left; }

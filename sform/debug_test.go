@@ -9,8 +9,8 @@ import (
 )
 
 // REQ: CTL-054
-// TestDebugLog: <debug> istnieje na stronie tylko przy włączonym debugowaniu; Window.Debug dopisuje wiersze, okno
-// trzyma 500 ostatnich i zwija się do jednego wiersza; drugi <debug> w formularzu to błąd pliku.
+// TestDebugLog: <debug> exists on the page only with debugging on; Window.Debug adds lines, the window keeps the
+// last 500 and collapses to one line; a second <debug> in a form is a file error.
 func TestDebugLog(t *testing.T) {
 	const src = `<form name="F"><edit name="A" caption="A"/><debug lines="3"/></form>`
 	off, _ := startProgram(t, &scripted{}, src)
@@ -48,7 +48,7 @@ func TestDebugLog(t *testing.T) {
 	if lines, _ := win.rt.debug.shown(); len(lines) != debugKept {
 		t.Errorf("the window keeps %d lines", len(lines))
 	}
-	// Zwinięty: jeden wiersz z ostatnim wpisem, a okno pamięta to przy następnym rysowaniu.
+	// Collapsed: one line with the last entry, and the window remembers it at the next drawing.
 	if !strings.Contains(html, `<details class="sf-debug" data-sf-node="`) || !strings.Contains(html, " open>") {
 		t.Errorf("the log starts unfolded:\n%s", html)
 	}

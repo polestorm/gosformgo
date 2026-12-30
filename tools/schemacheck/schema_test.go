@@ -44,7 +44,7 @@ func TestSchemaAcceptsEveryFormOfTheRepository(t *testing.T) {
 			return err
 		}
 		if _, err := sform.Parse(strings.NewReader(string(data))); err != nil {
-			return nil // plik, który biblioteka odrzuca, nie musi przejść schematu
+			return nil // a file the library rejects need not pass the schema
 		}
 		count++
 		for _, e := range valid(t, set, string(data)) {
@@ -65,19 +65,19 @@ func TestSchemaAcceptsEveryFormOfTheRepository(t *testing.T) {
 func TestSchemaRejectsWhatTheVocabularyLacks(t *testing.T) {
 	set := compile(t)
 	for _, src := range []string{
-		`<form name="F"><nosuch name="A"/></form>`,                                             // nieznany element
-		`<form name="F"><edit name="A" colour="red"/></form>`,                                  // nieznany atrybut
-		`<form name="F"><buttons><button name="B" caption="B" type="print"/></buttons></form>`, // wartość spoza listy
-		`<form name="F"><edit name="A" visible="maybe"/></form>`,                               // ani prawda, ani {Nazwa}
-		`<form name="F"><edit name="A"/><group><date name="A"/></group></form>`,                // ta sama nazwa dwa razy
-		`<form></form>`,    // brak wymaganej nazwy
-		`<edit name="A"/>`, // plik nie od <form>
+		`<form name="F"><nosuch name="A"/></form>`,                                             // unknown element
+		`<form name="F"><edit name="A" colour="red"/></form>`,                                  // unknown attribute
+		`<form name="F"><buttons><button name="B" caption="B" type="print"/></buttons></form>`, // value not in the list
+		`<form name="F"><edit name="A" visible="maybe"/></form>`,                               // neither true nor {Name}
+		`<form name="F"><edit name="A"/><group><date name="A"/></group></form>`,                // the same name twice
+		`<form></form>`,    // required name missing
+		`<edit name="A"/>`, // file not starting with <form>
 	} {
 		if len(valid(t, set, src)) == 0 {
 			t.Errorf("the schema should reject %s", src)
 		}
 	}
-	// To samo słowo type znaczy co innego na kolumnie i na przycisku.
+	// The same word type means different things on a column and on a button.
 	ok := `<form name="F" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="sform.xsd">
   <grid name="T"><column field="A" caption="A" type="number" decimals="2"/></grid>
   <buttons><button name="B" caption="B" type="save" visible="{CanSave}"/></buttons>

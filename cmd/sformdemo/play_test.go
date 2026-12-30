@@ -11,7 +11,7 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Każdy przykład da się uruchomić bez programu, a galeria pokazuje każdy element formatu.
+// Every sample can run without a program, and the gallery shows every element of the format.
 // REQ: DATA-004
 func TestEverySampleRuns(t *testing.T) {
 	for _, s := range append(append(append([]playSample{}, gallerySamples...), demoSamples...), trialSamples...) {
@@ -107,13 +107,13 @@ func TestPlayServer(t *testing.T) {
 	if code, _ := do("GET", "/play/run/1/", ""); code != 404 {
 		t.Errorf("an old run is still there: %d", code)
 	}
-	// Błąd pliku wraca z wierszem i kodem, bez uruchomionego formularza.
+	// A file error comes back with the line and the code, without a running form.
 	if _, resp := do("POST", "/play/render", `{"xml":"<form name=\"F\">\n<bogus/>\n</form>"}`); !strings.Contains(resp, `"run":0`) || !strings.Contains(resp, fmt.Sprintf(`"line":%d`, 2)) {
 		t.Errorf("a broken file: %s", resp)
 	}
 }
 
-// Błąd w danych wskazuje dokument danych i jego wiersz, a nie formularz.
+// An error in the data points to the data document and its line, not to the form.
 func TestPlayDataProblems(t *testing.T) {
 	form := `<form name="F"><edit name="Title"/></form>`
 	resp, run := playRender(playRequest{XML: form, Data: "<data xmlns=\"urn:polestorm:sform:data\">\n<value name=\"Nothing\">x</value></data>"})

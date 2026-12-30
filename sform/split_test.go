@@ -24,8 +24,8 @@ type splitTarget struct {
 	State  StatusCell
 }
 
-// Granica podziału: plik daje miejsce startowe, strona zgłasza przesunięcie zdarzeniem open, okno je pamięta;
-// wartość spoza kroku albo zakresu jest pomijana.
+// The split boundary: the file gives the start position, the page reports a move with the open event, the window
+// remembers it; a value off the step or out of range is ignored.
 // REQ: CTL-046
 func TestSplitKeepsDivider(t *testing.T) {
 	form, err := Parse(strings.NewReader(splitForm))
@@ -59,7 +59,7 @@ func TestSplitKeepsDivider(t *testing.T) {
 	}
 }
 
-// Pasek stanu: ostatni w formularzu, tekst i znaczenie pola od programu, pole stałe z pliku.
+// Status bar: last in the form, the text and meaning of a field from the program, a fixed field from the file.
 // REQ: CTL-047
 func TestStatusBar(t *testing.T) {
 	form, err := Parse(strings.NewReader(splitForm))
@@ -130,7 +130,7 @@ func TestSplitAndStatusChecked(t *testing.T) {
 			t.Errorf("%s: %v, want %s", source, err, code)
 		}
 	}
-	// Pasek stanu po menu, pasku narzędzi i treści.
+	// The status bar after the menu, the toolbar and the content.
 	ok := `<menu><menuitem caption="A"/></menu><toolbar><tool icon="save" caption="S"/></toolbar><split>` + two + `</split><status><cell text="A"/></status>`
 	if _, err := Parse(strings.NewReader(`<form name="F">` + ok + `</form>`)); err != nil {
 		t.Errorf("menu, toolbar, split and status together: %v", err)

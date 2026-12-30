@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// Układ tabeli ustawiany przez użytkownika (ADR 0012, etap 4b): szerokości, widoczność i kolejność kolumn.
-// Formularz pozwala na to atrybutami resizable, hideable i movable; układ jest ustawieniem użytkownika,
-// a porządek i filtr stanem widoku (ADR 0011 pkt 15).
+// Grid layout set by the user (ADR 0012, stage 4b): widths, visibility and order of columns.
+// The form allows it with the resizable, hideable and movable attributes; the layout is a user setting,
+// and order and filter are view state (ADR 0011 point 15).
 
 const minColumnWidth, maxColumnWidth = 40, 1200
 
@@ -33,7 +33,7 @@ type gridView struct {
 
 var gridAbilities = []string{"sortable", "filterable", "resizable", "hideable", "movable"}
 
-// gridSettable: w tabeli przeglądowej jest co ustawić, gdy formularz pozwala na cokolwiek z listy.
+// gridSettable: a browse grid has something to set when the form allows anything from the list.
 func gridSettable(n *Node) bool {
 	if !isBrowse(n) {
 		return false
@@ -51,7 +51,7 @@ func gridSettable(n *Node) bool {
 	return false
 }
 
-// fieldAllows: kolumna pola jest widoczna (według programu) i formularz daje jej tę możliwość.
+// fieldAllows: the field's column is visible (according to the program) and the form gives it this capability.
 func fieldAllows(rt *Runtime, grid *Node, field, able string) bool {
 	cols := gridColumns(grid)
 	for _, col := range cols {
@@ -62,7 +62,7 @@ func fieldAllows(rt *Runtime, grid *Node, field, able string) bool {
 	return len(cols) == 0 && grid.attrs[able].Raw == "true" && slices.Contains(gridFields(rt, grid), field)
 }
 
-// gridFields to pola kolumn tabeli w kolejności z pliku (albo wszystkie pola wiersza, gdy kolumn nie ma).
+// gridFields are the fields of the grid's columns in the order from the file (or all row fields when there are no columns).
 func gridFields(rt *Runtime, grid *Node) []string {
 	var out []string
 	cols := gridColumns(grid)
@@ -82,7 +82,7 @@ func gridFields(rt *Runtime, grid *Node) []string {
 	return out
 }
 
-// arrange ustawia pola w kolejności użytkownika: najpierw te, które przestawił, potem reszta jak w pliku.
+// arrange puts the fields in the user's order: first those the user moved, then the rest as in the file.
 func arrange(order, fields []string) []string {
 	var out []string
 	for _, f := range order {
@@ -98,7 +98,7 @@ func arrange(order, fields []string) []string {
 	return out
 }
 
-// layoutEvent przyjmuje ze strony zmianę układu; zwraca false, gdy to nie jest zdarzenie układu.
+// layoutEvent accepts a layout change from the page; it returns false when this is not a layout event.
 func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool {
 	field, arg, _ := strings.Cut(rest, ":")
 	fields := gridFields(rt, n)
@@ -111,7 +111,7 @@ func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool 
 			st.width[field] = min(max(px, minColumnWidth), maxColumnWidth)
 		}
 	case "hide":
-		// Ostatniej widocznej kolumny nie da się ukryć.
+		// The last visible column cannot be hidden.
 		left := 0
 		for _, f := range fields {
 			if !st.hidden[f] {
@@ -132,7 +132,7 @@ func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool 
 		}
 		order := arrange(st.order, fields)
 		from := slices.Index(order, field)
-		to := len(order) - 1 // "move" bez celu: na koniec
+		to := len(order) - 1 // "move" without a target: to the end
 		if verb == "shift" {
 			step, _ := strconv.Atoi(arg)
 			to = from + min(max(step, -1), 1)
@@ -150,7 +150,7 @@ func layoutEvent(rt *Runtime, n *Node, st *browseState, verb, rest string) bool 
 	return true
 }
 
-// keepGrid oddaje to, co tabela chce zapamiętać: układ i stan widoku.
+// keepGrid hands over what the grid wants to remember: the layout and the view state.
 func keepGrid(rt *Runtime, n *Node, b *binding) (layout, view any) {
 	if !gridSettable(n) {
 		return nil, nil
@@ -165,15 +165,15 @@ func keepGrid(rt *Runtime, n *Node, b *binding) (layout, view any) {
 		layout = lay
 	}
 	v := gridView{Sort: st.sort}
-	loc := locale{} // zapis nie zależy od języka, bo użytkownik może go zmienić
+	loc := locale{} // the notation does not depend on the language, because the user can change it
 	for _, f := range st.filters {
 		v.Filters = append(v.Filters, storedFilter{f.Field, string(f.Op), showFilterValue(f.Value, nil, loc), showFilterValue(f.To, nil, loc)})
 	}
 	return layout, v
 }
 
-// restoreGrid przywraca układ i stan widoku; bez układu wraca do tego z pliku. Zapis mógł powstać dla
-// innej wersji formularza, więc wszystko przechodzi te same sprawdzenia co zdarzenia ze strony.
+// restoreGrid restores the layout and the view state; without a layout it returns to the one from the file. The saved
+// state may have been made for another version of the form, so everything goes through the same checks as page events.
 func restoreGrid(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage) {
 	if !gridSettable(n) {
 		return
@@ -213,7 +213,7 @@ func restoreGrid(rt *Runtime, n *Node, b *binding, layout, view json.RawMessage)
 	st.page, st.loaded = 1, false
 }
 
-// renderColumnsMenu rysuje listę kolumn: widoczność i kolejność, także z klawiatury.
+// renderColumnsMenu draws the column list: visibility and order, also from the keyboard.
 func renderColumnsMenu(r *renderer, n *Node, fields []string, label map[string]string, hide, move, hidden map[string]bool, enabled bool) {
 	loc := r.st.loc()
 	r.tag("details", a("class", "sf-columns"), a("data-sf-columns", ""))

@@ -1,30 +1,30 @@
-# 0025 Pole tekstowe z formatowaniem
+# 0025 Text field with formatting
 
-Status: kierunek przyjęty (Michał, 2026-12-16), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-16), details [P]
 
-## Kontekst
+## Context
 
-Opis niezgodności albo procedury potrzebuje list, wyróżnień i odnośników. `<note format="markdown">` (ADR 0021) już je
-pokazuje, brakowało pisania.
+A description of a nonconformity or a procedure needs lists, emphasis and links. `<note format="markdown">` (ADR 0021)
+already shows them; writing was missing.
 
-## Decyzja
+## Decision
 
-1. **[U] Opcja pola, nie nowy element**: `<edit lines="8" format="markdown">`. Program dostaje źródło markdown, czyli
-   zwykły tekst. Ten sam tekst pokaże `<note format="markdown">`.
-2. **[U] Etap 1 to pole ze źródłem, paskiem i podglądem.** Edycja od razu w sformatowanym tekście to etap 2 i osobna
-   biblioteka (propozycja nazwy: `gomdeditgo`). Plik formularza i zapisane dane się wtedy nie zmienią.
-3. **[U] Bez podkreślenia i wyrównania**: markdown nie ma na nie zapisu, a to wygląd, nie znaczenie.
-4. **[P] Pasek**: nagłówek (dwa poziomy), pogrubienie, kursywa, przekreślenie, trzy rodzaje list, cytat, kod, odnośnik.
-   Drugie naciśnięcie zdejmuje znacznik. Skróty Ctrl/⌘ B, I i K. Enter ciągnie listę i cytat, a na pustym punkcie je kończy.
-   Cofnij działa jak przy zwykłym pisaniu. Tab przechodzi do następnej kontrolki, więc wcięć nie robi.
-5. **[P] Podgląd rysuje program**, konwerterem z `App.Markdown`, więc wygląda dokładnie tak, jak notatka. Włączony podgląd
-   pamięta egzemplarz formularza, jak otwartą zakładkę (ADR 0023), ale bez pinezki.
-6. **[P] Pole tylko do odczytu pokazuje gotowy tekst**, bez paska.
-7. **[P] Tylko w polu na kilka wierszy**: pole jednowierszowe, tajne i komórka tabeli to błąd pliku.
-8. **[P] Rysunki paska są własne** (`markdown.go`) i nie należą do znaczeń atrybutu `icon`, bo nikt nie nazywa nimi
-   przycisków formularza.
+1. **[U] An option of the field, not a new element**: `<edit lines="8" format="markdown">`. The program gets the
+   markdown source, that is, plain text. `<note format="markdown">` will show the same text.
+2. **[U] Stage 1 is a field with the source, a toolbar and a preview.** Editing directly in the formatted text is
+   stage 2 and a separate library (proposed name: `gomdeditgo`). The form file and saved data will not change then.
+3. **[U] No underline and no alignment**: markdown has no notation for them, and they are look, not meaning.
+4. **[P] Toolbar**: heading (two levels), bold, italic, strikethrough, three kinds of lists, quote, code, link.
+   A second press removes the marker. Shortcuts Ctrl/⌘ B, I and K. Enter continues a list and a quote, and on an empty
+   item ends them. Undo works as in ordinary typing. Tab moves to the next control, so it does not indent.
+5. **[P] The program draws the preview**, with the converter from `App.Markdown`, so it looks exactly like the note.
+   The form instance remembers that the preview is on, like an open tab (ADR 0023), but without the pin.
+6. **[P] A read-only field shows the finished text**, without the toolbar.
+7. **[P] Only in a multi-line field**: a single-line field, a secret field and a grid cell are a file error.
+8. **[P] The toolbar icons are our own** (`markdown.go`) and do not belong to the meanings of the `icon` attribute,
+   because nobody names form buttons with them.
 
-## Czego to nie obejmuje
+## What this does not cover
 
-- Przycisku tabeli, obrazów i wklejania z zachowaniem formatowania (wklejony tekst jest zwykłym tekstem).
-- `maxlength` liczy znaki źródła, razem ze znacznikami.
+- A table button, images and pasting with formatting preserved (pasted text is plain text).
+- `maxlength` counts the characters of the source, markers included.

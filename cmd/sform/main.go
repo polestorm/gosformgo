@@ -125,7 +125,7 @@ func run(cmd string, args []string, out io.Writer) error {
 	return nil
 }
 
-// checkData sprawdza dokument danych według formularza: wczytuje go do podglądu, jak strona /play/.
+// checkData checks a data document against the form: it loads it into a preview, like the /play/ page.
 func checkData(form *sform.Form, path string) error {
 	f, err := os.Open(path)
 	if err != nil {
@@ -193,8 +193,8 @@ func printContract(out io.Writer, c sform.Contract) {
 	}
 }
 
-// loadValues czyta płaski plik JSON: nazwa → wartość logiczna, tekst, liczba albo lista pozycji
-// ({"value": …, "caption": …} lub sam tekst). Zastępuje program, którego prototyp jeszcze nie ma.
+// loadValues reads a flat JSON file: name → boolean, text, number or list of items ({"value": …, "caption": …}
+// or a plain text). It stands in for the program, which the prototype does not have yet.
 func loadValues(path string) (*sform.Values, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -238,7 +238,7 @@ func loadValues(path string) (*sform.Values, error) {
 	return v, nil
 }
 
-// columns to szerokość terminala, którą podaje powłoka w $COLUMNS; bez niej 80.
+// columns is the terminal width that the shell gives in $COLUMNS; without it 80.
 func columns() int {
 	if n, err := strconv.Atoi(os.Getenv("COLUMNS")); err == nil && n > 0 {
 		return n

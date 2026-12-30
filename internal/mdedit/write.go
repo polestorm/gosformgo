@@ -10,7 +10,8 @@ import (
 	"unicode/utf8"
 )
 
-// Markdown składa źródło. Bloki ze swoim Src wracają bez zmian, a zmienione zapisują się jednolicie.
+// Markdown assembles the source. Blocks with their Src come back unchanged, and changed ones are written
+// uniformly.
 func Markdown(doc []Block) string {
 	doc = slices.DeleteFunc(slices.Clone(doc), func(b Block) bool { return b.Kind == Para && b.Src == "" && len(tidy(b.Spans)) == 0 })
 	refs := slices.ContainsFunc(doc, func(b Block) bool { return b.Kind == Raw && hasRefs(b.Src) })
@@ -58,7 +59,7 @@ func Markdown(doc []Block) string {
 	return out.String()
 }
 
-// fenced: płot jest dłuższy niż każda seria tego samego znaku w kodzie.
+// fenced: the fence is longer than every run of the same character in the code.
 func fenced(b Block) string {
 	text, sign, info := b.Text(), "`", strings.TrimSpace(b.Info)
 	if strings.Contains(info, "`") {
@@ -82,7 +83,7 @@ func fenced(b Block) string {
 	return fence + info + "\n" + text + fence
 }
 
-// table: pierwszy wiersz jest nagłówkiem, bo składnia go wymaga, a krótsze wiersze dostają puste komórki.
+// table: the first row is the header, because the syntax requires it, and shorter rows get empty cells.
 func table(b Block, refs bool) string {
 	var out strings.Builder
 	columns := b.columns()
@@ -98,7 +99,7 @@ func table(b Block, refs bool) string {
 				for k := range spans {
 					spans[k].Link = strings.ReplaceAll(spans[k].Link, "|", "%7C")
 					if odd {
-						spans[k].Marks &^= Code // kreska po ukośniku w kodzie dzieliłaby komórkę
+						spans[k].Marks &^= Code // a bar after a backslash in code would split the cell
 					}
 				}
 				text = inlineIn(spans, refs, true)
@@ -121,10 +122,11 @@ func flat(spans []Span) []Span {
 	return out
 }
 
-// gapBetween: sąsiedzi ze źródła zachowują swój odstęp, o ile bez pustego wiersza nadal byliby osobnymi blokami.
+// gapBetween: neighbours from the source keep their gap, provided that without an empty line they would still be
+// separate blocks.
 func gapBetween(a, b Block, kept bool) string {
 	if a.Index > 0 && b.Index == a.Index+1 && a.Gap != "" {
-		// Punkt „- |” zaraz pod zmienionym akapitem mógłby zostać wierszem kresek pod nagłówkiem tabeli.
+		// The item „- |” right under a changed paragraph could become the line of dashes under a table header.
 		if first, _, _ := strings.Cut(b.Src, "\n"); !kept && a.Kind == Para && strings.Contains(first, "|") && tableRule.MatchString(strings.TrimLeft(first, " ")) {
 			return "\n\n"
 		}
@@ -135,7 +137,7 @@ func gapBetween(a, b Block, kept bool) string {
 	return "\n\n"
 }
 
-// keptList: nikt nie ruszył żadnego punktu i żadnego nie brakuje.
+// keptList: nobody touched any item and none is missing.
 func keptList(items []Block) bool {
 	for i, b := range items {
 		if b.Src == "" || i > 0 && b.Index != items[i-1].Index+1 {
@@ -144,7 +146,7 @@ func keptList(items []Block) bool {
 		if starts := b.Edge&1 != 0; i == 0 && !starts {
 			return false
 		}
-		// Dwie listy ze źródła mogą stać obok siebie; każda musi być cała.
+		// Two lists from the source may stand side by side; each must be whole.
 		if i+1 < len(items) && (b.Edge&2 != 0) != (items[i+1].Edge&1 != 0) {
 			return false
 		}
@@ -156,11 +158,11 @@ func writeList(out *strings.Builder, items []Block, refs bool) {
 	type level struct {
 		kind, marker string
 		number       int
-		content      int // kolumna, od której zaczyna się treść punktu
+		content      int // the column at which the item's content starts
 	}
 	var levels []level
 	items = slices.Clone(items)
-	for i := range items { // poziom nie może przeskoczyć o dwa, a pusty punkt nie może mieć podlisty
+	for i := range items { // the level may not jump by two, and an empty item may not have a sublist
 		deepest := 0
 		if i > 0 {
 			deepest = items[i-1].Depth
@@ -175,7 +177,7 @@ func writeList(out *strings.Builder, items []Block, refs bool) {
 		depth := b.Depth
 		kind := b.Kind
 		if kind == Task {
-			kind = Bullet // zadania i punkty mogą stać na jednej liście
+			kind = Bullet // tasks and items may stand in one list
 		}
 		if depth < len(levels) {
 			levels = levels[:depth+1]
@@ -194,7 +196,7 @@ func writeList(out *strings.Builder, items []Block, refs bool) {
 				levels[depth] = lv
 			}
 		} else if levels[depth].number < maxListNumber {
-			// Numer dłuższy niż dziewięć cyfr nie jest już punktem listy; liczy się tylko numer pierwszego punktu.
+			// A number longer than nine digits is no longer a list item; only the number of the first item counts.
 			levels[depth].number++
 		}
 		lv := &levels[depth]
@@ -212,14 +214,15 @@ func writeList(out *strings.Builder, items []Block, refs bool) {
 			out.WriteString("\n")
 			prev := items[i-1]
 			nested := prev.Depth < b.Depth
-			// Pusty punkt i lista od innego numeru niż 1 nie zaczną się zaraz pod tekstem punktu wyżej.
+			// An empty item and a list starting from a number other than 1 will not start right under the text of the item
+			// above.
 			if nested && (prev.Loose || text == "" || kind == Ordered && lv.number != 1) || !nested && b.Loose {
 				out.WriteString("\n")
 			}
 		}
 		pad := strings.Repeat(" ", indent)
 		box := ""
-		if b.Kind == Task && text != "" { // pustego zadania markdown nie zna
+		if b.Kind == Task && text != "" { // markdown does not know an empty task
 			box = map[bool]string{false: "[ ] ", true: "[x] "}[b.Done]
 		}
 		text = strings.ReplaceAll(text, "\n", "\n"+strings.Repeat(" ", lv.content))
@@ -233,12 +236,12 @@ type cell struct {
 	link  string
 }
 
-// inline zapisuje tekst bloku. Reguły znaczników są zawiłe (gwiazdka w środku słowa, przed nawiasem, obok innej), więc
-// wynik czytamy z powrotem i gdy nie zgadza się z tym, co miał znaczyć, próbujemy ostrożniejszego zapisu. Gdy nie ma
-// żadnego, przepada wyróżnienie, nigdy tekst.
+// inline writes the text of a block. The rules of markers are intricate (an asterisk inside a word, before a
+// bracket, next to another one), so we read the result back and, when it does not match what it was meant to
+// mean, try a more careful notation. When there is none, the emphasis is lost, never the text.
 func inline(spans []Span, refs bool) string { return inlineIn(spans, refs, false) }
 
-// inlineIn: w komórce tabeli kreska ma ukośnik także w kodzie; zdejmuje go podział wiersza na komórki.
+// inlineIn: in a table cell a bar has a backslash also in code; splitting the row into cells removes it.
 func inlineIn(spans []Span, refs, table bool) string {
 	for _, marks := range []int{Bold | Italic | Strike | Code, Bold | Italic | Code, Bold | Code, Code, 0} {
 		plain := slices.Clone(spans)
@@ -274,7 +277,7 @@ func render(cells []cell) (spans []Span) {
 	return spans
 }
 
-// tidy usuwa to, czego markdown nie przeniesie: wyróżnienie samych odstępów na brzegu i odstępy na końcach wierszy.
+// tidy removes what markdown will not carry: emphasis of mere spaces at the edge and spaces at the ends of lines.
 func tidy(spans []Span) []cell {
 	var cells []cell
 	for _, sp := range spans {
@@ -305,7 +308,7 @@ func tidy(spans []Span) []cell {
 	for len(out) > 0 && plain(out[len(out)-1]) {
 		out = out[:len(out)-1]
 	}
-	for i := 0; i < len(out); { // odnośnik bez widocznego tekstu nie ma czego pokazać
+	for i := 0; i < len(out); { // a link without visible text has nothing to show
 		j, shown := i, false
 		for ; j < len(out) && out[j].link == out[i].link; j++ {
 			shown = shown || !unicode.IsSpace(out[j].r)
@@ -333,11 +336,11 @@ func tidy(spans []Span) []cell {
 type writer struct {
 	cells []cell
 	refs  bool
-	table bool // komórka tabeli
-	inner bool // pogrubienie w kursywie zamiast kursywy w pogrubieniu
-	under bool // kursywa podkreśleniami
-	guard bool // znak przy znaczniku zapisany liczbą, gdy inaczej znacznik by nie zadziałał
-	heavy bool // każdy znak przestankowy z ukośnikiem
+	table bool // table cell
+	inner bool // bold inside italics instead of italics inside bold
+	under bool // italics with underscores
+	guard bool // a character next to a marker written as a number, when otherwise the marker would not work
+	heavy bool // every punctuation character with a backslash
 	out   strings.Builder
 }
 
@@ -356,8 +359,8 @@ func (w *writer) sign(mark int) string {
 
 func (w *writer) write() string {
 	var open []int
-	link, outside := "", 0           // outside: ile otwartych wyróżnień stoi przed nawiasem odnośnika
-	until := func(i, mark int) int { // dokąd sięga wyróżnienie
+	link, outside := "", 0           // outside: how many open emphases stand before the link's bracket
+	until := func(i, mark int) int { // how far the emphasis reaches
 		j := i
 		for j < len(w.cells) && w.cells[j].marks&mark != 0 {
 			j++
@@ -410,7 +413,7 @@ func (w *writer) write() string {
 		slices.SortStableFunc(fresh, func(a, b int) int { return until(i, b) - until(i, a) })
 		for _, mark := range fresh {
 			if c.link != link && until(i, mark) < linkEnd {
-				bracket() // wyróżnienie kończy się w środku odnośnika, więc musi się w nim zacząć
+				bracket() // the emphasis ends inside the link, so it must start in it
 			}
 			w.out.WriteString(w.sign(mark))
 			open = append(open, mark)
@@ -462,7 +465,7 @@ func codeSpan(s string) string {
 	return fence + s + fence
 }
 
-// maxListNumber to największy numer punktu listy w CommonMark (dziewięć cyfr, jak w numbered).
+// maxListNumber is the largest list item number in CommonMark (nine digits, as in numbered).
 const maxListNumber = 999999999
 
 var (
@@ -471,7 +474,7 @@ var (
 	web       = regexp.MustCompile(`(?:https?://|www\.)\S*$`)
 )
 
-// escape zapisuje znak i, z ukośnikiem tylko tam, gdzie bez niego miałby znaczenie.
+// escape writes the character i, with a backslash only where without it it would have a meaning.
 func (w *writer) escape(i int) string {
 	r := w.cells[i].r
 	if r == '\n' {

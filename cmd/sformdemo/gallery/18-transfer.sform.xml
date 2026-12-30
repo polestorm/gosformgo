@@ -1,5 +1,5 @@
 <form name="TransferForm" caption="Dwa panele">
-  <!-- Przenosi przeciągnięcie, dwuklik, Enter i przyciski. ordered: kolejność wybranych układa użytkownik. -->
+  <!-- Dragging, double click, Enter and the buttons move items. ordered: the user arranges the order of the chosen ones. -->
   <transfer name="Auditors" caption="Audytorzy" ordered="true" required="true" onchange="AuditorsChange">
     <item value="anna" caption="Anna Wilk"/>
     <item value="ewa" caption="Ewa Sowa"/>

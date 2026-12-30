@@ -1,5 +1,5 @@
-// Pasek aplikacji (ADR 0052): styl zmienia się od razu na stronie, a program tylko zapamiętuje wybór; zamknięcie
-// prosi program o zamknięcie wszystkich okien użytkownika.
+// Application bar (ADR 0052): the style changes on the page at once, and the program only remembers the choice; closing
+// asks the program to close all windows of the user.
 (function () {
   var sform = window.sform;
   if (!sform) return;

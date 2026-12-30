@@ -20,7 +20,7 @@ func layoutHTML(t *testing.T, src string, v *Values) string {
 	return b.String()
 }
 
-// Każdy tryb układu daje swój kształt strony; fixed i captions przechodzą w dół (ADR 0046).
+// Each layout mode gives its own page shape; fixed and captions pass down (ADR 0046).
 // REQ: FMT-008
 func TestLayoutModes(t *testing.T) {
 	two := `<group caption="A"><edit name="X" caption="X"/></group><group caption="B"><edit name="Y" caption="Y"/></group>`
@@ -81,7 +81,7 @@ func TestLayoutModes(t *testing.T) {
 	}
 }
 
-// Układ w klamrach: program przełącza ten sam kontener między kartami a jedną długą stroną.
+// Layout in braces: the program switches the same container between tabs and one long page.
 // REQ: FMT-008
 func TestLayoutFromTheProgram(t *testing.T) {
 	src := `<form name="F"><group name="G" as="area" layout="{Mode}"><group caption="A"><edit name="X" caption="X"/></group><group caption="B"><edit name="Y" caption="Y"/></group></group></form>`
@@ -93,7 +93,7 @@ func TestLayoutFromTheProgram(t *testing.T) {
 	}
 }
 
-// Stare kontenery i atrybut label zniknęły; zwijana grupa nie może być kartami.
+// Old containers and the label attribute are gone; a collapsible group cannot be tabs.
 // REQ: FMT-008
 func TestLayoutErrors(t *testing.T) {
 	for src, code := range map[string]string{
@@ -147,7 +147,7 @@ func TestSteadyScrollbars(t *testing.T) {
 			t.Errorf("the style sheet lacks %s", want)
 		}
 	}
-	// Standardowe właściwości paska w Chrome wyłączają ::-webkit-scrollbar, więc arkusz ich nie używa.
+	// Standard scrollbar properties in Chrome turn off ::-webkit-scrollbar, so the style sheet does not use them.
 	for _, banned := range []string{"scrollbar-color:", "scrollbar-width:"} {
 		if strings.Contains(css, banned) {
 			t.Errorf("the style sheet sets %s, which brings back overlay scroll bars in Chrome", banned)

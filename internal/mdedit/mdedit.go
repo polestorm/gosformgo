@@ -1,9 +1,10 @@
-// Pakiet mdedit zamienia markdown na dokument, który można edytować na stronie jako sformatowany tekst, i z powrotem
-// (ADR 0027). Nie zna sform: kandydat na osobną bibliotekę.
+// Package mdedit converts markdown into a document that can be edited on a page as formatted text, and back
+// (ADR 0027). It does not know sform: a candidate for a separate library.
 //
-// Dokument to płaska lista bloków: akapity, nagłówki i punkty list z poziomem wcięcia. Czego edytor nie umie zmieniać
-// (tabela, cytat, blok kodu z samego wcięcia, HTML, przypis), wraca jako blok Raw z nietkniętym źródłem. Blok, którego nikt nie zmienił,
-// też niesie swoje źródło i trafia z powrotem co do znaku.
+// The document is a flat list of blocks: paragraphs, headings and list items with an indentation level. What the
+// editor cannot change (a table, a quote, a code block made only by indentation, HTML, a footnote) comes back as a
+// Raw block with untouched source. A block nobody has changed also carries its source and goes back character for
+// character.
 package mdedit
 
 import (
@@ -14,18 +15,18 @@ import (
 	"unicode/utf8"
 )
 
-// Rodzaje bloków.
+// Kinds of blocks.
 const (
 	Para    = "p"
 	Bullet  = "ul"
 	Ordered = "ol"
 	Task    = "task"
-	Fenced  = "code"  // blok kodu między znakami ```; tekst bez wyróżnień
-	Table   = "table" // tabela wklejona na stronie; odczytana ze źródła jest już blokiem Raw
-	Raw     = "raw"   // nagłówki to "h1" do "h6"
+	Fenced  = "code"  // a code block between ``` characters; text without emphasis
+	Table   = "table" // a table pasted on the page; read from the source it is already a Raw block
+	Raw     = "raw"   // headings are "h1" to "h6"
 )
 
-// Wyróżnienia fragmentu tekstu; można je łączyć.
+// Emphases of a piece of text; they can be combined.
 const (
 	Bold = 1 << iota
 	Italic
@@ -33,30 +34,33 @@ const (
 	Code
 )
 
-// Span to fragment tekstu z tymi samymi wyróżnieniami. Link to zapis z nawiasu odnośnika, razem z tytułem.
+// Span is a piece of text with the same emphases. Link is the notation from the link's bracket, together with the
+// title.
 type Span struct {
 	Text  string `json:"t"`
 	Marks int    `json:"m,omitempty"`
 	Link  string `json:"a,omitempty"`
 }
 
-// Block to akapit, nagłówek, punkt listy albo nietykalny fragment. Znak \n w tekście to złamanie wiersza.
+// Block is a paragraph, a heading, a list item or an untouchable fragment. The character \n in the text is a line
+// break.
 type Block struct {
 	Kind   string     `json:"k"`
-	Depth  int        `json:"d,omitempty"` // poziom listy, od 0
-	Done   bool       `json:"x,omitempty"` // odhaczone zadanie
-	Start  int        `json:"n,omitempty"` // pierwszy numer listy, gdy inny niż 1
-	Loose  bool       `json:"l,omitempty"` // lista z odstępami
-	Marker string     `json:"c,omitempty"` // znak listy
-	Info   string     `json:"f,omitempty"` // opis bloku kodu, zwykle język
+	Depth  int        `json:"d,omitempty"` // list level, from 0
+	Done   bool       `json:"x,omitempty"` // checked task
+	Start  int        `json:"n,omitempty"` // first number of the list, when other than 1
+	Loose  bool       `json:"l,omitempty"` // a loose list
+	Marker string     `json:"c,omitempty"` // list marker
+	Info   string     `json:"f,omitempty"` // info string of a code block, usually the language
 	Spans  []Span     `json:"t,omitempty"`
-	Rows   [][][]Span `json:"r,omitempty"` // tabela: wiersze, komórki, fragmenty tekstu; pierwszy wiersz to nagłówek
+	Rows   [][][]Span `json:"r,omitempty"` // table: rows, cells, pieces of text; the first row is the header
 
-	// Pochodzenie: numer bloku w źródle (od 1; 0: nowy), jego zapis i odstęp po nim. Strona czyści Src, gdy blok zmieni.
+	// Origin: the number of the block in the source (from 1; 0: new), its notation and the gap after it. The page
+	// clears Src when it changes the block.
 	Index int    `json:"i,omitempty"`
 	Src   string `json:"s,omitempty"`
 	Gap   string `json:"g,omitempty"`
-	Edge  int    `json:"e,omitempty"` // 1: pierwszy, 2: ostatni punkt swojej listy w źródle, 3: jedyny
+	Edge  int    `json:"e,omitempty"` // 1: first, 2: last item of its list in the source, 3: the only one
 }
 
 func (b Block) list() bool { return b.Kind == Bullet || b.Kind == Ordered || b.Kind == Task }
@@ -68,7 +72,7 @@ func (b Block) heading() int {
 	return 0
 }
 
-// Text to sam tekst bloku, bez wyróżnień.
+// Text is the plain text of the block, without emphases.
 func (b Block) Text() string {
 	var s strings.Builder
 	for _, sp := range b.Spans {
@@ -79,7 +83,7 @@ func (b Block) Text() string {
 
 var errDocument = errors.New("mdedit: not a document")
 
-// Decode czyta dokument przysłany ze strony.
+// Decode reads a document sent from the page.
 func Decode(data []byte) ([]Block, error) {
 	var doc []Block
 	if err := json.Unmarshal(data, &doc); err != nil {
@@ -114,7 +118,7 @@ func Decode(data []byte) ([]Block, error) {
 	return doc, nil
 }
 
-// maxCells ogranicza tabelę po wyrównaniu wierszy do najdłuższego; skrypt strony trzyma się mniejszej liczby.
+// maxCells limits a table after its rows are padded to the longest; the page script keeps to a smaller number.
 const maxCells = 100000
 
 func (b Block) columns() int {
@@ -142,7 +146,7 @@ func (b Block) checkSpans(spans []Span) bool {
 
 const maxDepth = 8
 
-// clean usuwa znaki sterujące, których markdown i tak nie przeniesie.
+// clean removes control characters that markdown will not carry anyway.
 func clean(s string, tabs bool) string {
 	if !utf8.ValidString(s) {
 		s = strings.ToValidUTF8(s, "�")

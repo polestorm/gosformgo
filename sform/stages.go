@@ -58,7 +58,7 @@ func init() {
 		},
 		preview: func(p *previewer, n *Node) any {
 			if _, ok := n.attrs["source"]; ok {
-				return &Stages{Value: "2"} // druga z przykładowych pozycji
+				return &Stages{Value: "2"} // the second of the sample items
 			}
 			return &Stages{}
 		},
@@ -76,8 +76,9 @@ func renderStages(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// stageList rysuje etapy z bieżącym (value); zakończone ze znacznikiem, pominięte przekreślone. Wspólne dla
-// <stages> i <lifecycle>; labelled: nad listą stoi podpis elementu o identyfikatorze <id>-label.
+// stageList draws the stages with the current one (value); finished ones with a mark, skipped ones struck out.
+// Shared by <stages> and <lifecycle>; labelled: above the list stands the caption of the element with the
+// identifier <id>-label.
 func (r *renderer) stageList(n *Node, items []Item, value, tone string, labelled bool) {
 	now := slices.IndexFunc(items, func(it Item) bool { return it.Value == value && value != "" })
 	r.tag("ol", a("id", r.id(n)), when(labelled, a("aria-labelledby", r.id(n)+"-label")), when(!labelled, a("aria-label", r.message("stages"))))
@@ -87,7 +88,7 @@ func (r *renderer) stageList(n *Node, items []Item, value, tone string, labelled
 		switch {
 		case i == now:
 			class, current = class+" sf-stage-now", true
-			// Znaczenie dotyczy etapu, na którym zapis stoi; kolor wybiera motyw, jak w notatce.
+			// The meaning concerns the stage the record stands at; the theme chooses the colour, as in a note.
 			if slices.Contains(tones, tone) {
 				class += " sf-tone-" + tone
 			}
@@ -104,7 +105,7 @@ func (r *renderer) stageList(n *Node, items []Item, value, tone string, labelled
 		r.esc(it.Caption)
 		r.end("span")
 		if state != "" {
-			r.tag("span", a("class", "sf-hidden-text")) // ptaszek i kreska są tylko dla oczu
+			r.tag("span", a("class", "sf-hidden-text")) // the tick and the dash are only for the eyes
 			r.esc(" (" + r.message(state) + ")")
 			r.end("span")
 		}
@@ -118,12 +119,12 @@ func (r *renderer) stageList(n *Node, items []Item, value, tone string, labelled
 	r.end("ol")
 }
 
-// textStages: etapy w wierszu, bieżący w nawiasach, zakończone ze znacznikiem, pominięte w tyldach.
+// textStages: stages in a line, the current one in brackets, finished ones with a mark, skipped ones in tildes.
 func textStages(t *texter, n *Node, w int, c textCtx) block {
 	return t.partLabel(n, "caption", w, t.stagePath(t.st.items(n), t.text(n, "value"), w))
 }
 
-// stagePath rysuje etapy tekstem; wspólne dla <stages> i <lifecycle>.
+// stagePath draws the stages as text; shared by <stages> and <lifecycle>.
 func (t *texter) stagePath(items []Item, value string, w int) block {
 	now := slices.IndexFunc(items, func(it Item) bool { return it.Value == value && value != "" })
 	var pieces []string

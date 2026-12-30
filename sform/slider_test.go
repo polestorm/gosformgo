@@ -46,7 +46,8 @@ func bindLive(t *testing.T, source string, target any) *liveClient {
 	return c
 }
 
-// Nietknięty suwak nie ma wartości: program widzi pustą liczbę i pusty wybór, a required zatrzymuje zapis.
+// An untouched slider has no value: the program sees an empty number and an empty choice, and required stops the
+// save.
 // REQ: CTL-033
 func TestSlider(t *testing.T) {
 	f := &sliderTarget{items: []Item{{Value: "1", Caption: "Jeden"}, {Value: "2", Caption: "Dwa"}, {Value: "3", Caption: "Trzy"}}}
@@ -77,7 +78,7 @@ func TestSlider(t *testing.T) {
 	if f.saved != 1 {
 		t.Error("a complete form was not saved")
 	}
-	// Pozycje, których nie da się ustawić na skali, daje zwykła lista.
+	// Items that cannot be placed on a scale are given by an ordinary list.
 	f.items = f.items[:1]
 	if page = c.get("/"); !strings.Contains(page, "<select") {
 		t.Error("one item should be shown as a list")
@@ -108,7 +109,8 @@ func TestSliderInTheFile(t *testing.T) {
 	}
 }
 
-// Granice od programu mogą być złe albo dawać za dużo kresek; suwak ma wtedy nie działać, a nie zawieszać programu.
+// Bounds from the program may be wrong or give too many ticks; the slider then has to not work, not hang the
+// program.
 func TestSliderLimitsFromProgram(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><number name="A" as="slider" min="0" max="{Top}" ticks="1"/></form>`))
 	if err != nil {
@@ -148,7 +150,7 @@ func TestStages(t *testing.T) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
-	// Strona nie zmienia etapu: to nie jest pole.
+	// The page does not change the stage: it is not a field.
 	c.send("change", "Stage", map[string]any{"Stage": "a"})
 	if f.Stage.Value != "c" {
 		t.Error("the page changed the stage")

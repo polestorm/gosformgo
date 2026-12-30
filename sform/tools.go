@@ -5,11 +5,11 @@ import (
 	"strings"
 )
 
-// Narzędzia pola (ADR 0048): tools="copy clear" daje użytkownikowi czynności na wartości pola, które wykonuje
-// sama biblioteka. copy kopiuje całą wartość do schowka bez zaznaczania i niczego nie wysyła; clear opróżnia pole
-// jak skasowanie tekstu przez użytkownika, więc program dostaje zwykłą zmianę (onchange działa jak zawsze).
-// Atrybut dziedziczą kontenery i formularz (down), więc wystarczy go napisać raz na <form>. Plik mówi, co
-// użytkownik może zrobić; jak to wygląda (ikony w polu, widoczne przy wskazaniu albo fokusie), decyduje odbiorca.
+// Field tools (ADR 0048): tools="copy clear" gives the user actions on the field's value that the library performs
+// itself. copy copies the whole value to the clipboard without selecting it and sends nothing; clear empties the
+// field like the user deleting the text, so the program gets an ordinary change (onchange works as always).
+// Containers and the form pass the attribute down (down), so it is enough to write it once on <form>. The file says
+// what the user can do; the renderer decides how it looks (icons in the field, visible on hover or focus).
 
 //go:embed assets/tools.css
 var toolsCSS string
@@ -17,11 +17,12 @@ var toolsCSS string
 //go:embed assets/tools.js
 var toolsJS string
 
-// toolsAttr to atrybut tools; wartość dziedziczona w dół, więc ta sama dla każdego elementu, który go przyjmuje.
+// toolsAttr is the tools attribute; the value is inherited downwards, so it is the same for every element that
+// takes it.
 var toolsAttr = down(names("copy", "clear"))
 
-// fieldTools mówi, które narzędzia pole naprawdę dostaje: wyłączone nie dostaje żadnego, tylko do odczytu nie
-// czyści, a hasła nie wolno skopiować ani wyczyścić (strona nie zna jego wartości).
+// fieldTools reports which tools the field really gets: a disabled one gets none, a read-only one does not clear,
+// and a password may not be copied or cleared (the page does not know its value).
 func (r *renderer) fieldTools(ct control) (canCopy, canClear bool) {
 	if r.live == nil || !ct.enabled || r.lit(ct.n, "secret") == "true" {
 		return false, false
@@ -38,9 +39,10 @@ func (r *renderer) fieldTools(ct control) (canCopy, canClear bool) {
 	return has("copy"), has("clear") && !ct.readonly
 }
 
-// withTools rysuje pole przez draw, a gdy pole ma narzędzia, otacza je pudełkiem z przyciskami przy prawej
-// krawędzi; mówi, czy otoczyło (pudełko kończy się już nowym wierszem). Przyciski nie są przystankami klawisza Tab: przechodzenie między polami zostaje takie samo, a ta sama
-// czynność z klawiatury to zaznaczenie i skrót (Ctrl+A, Ctrl+C, Delete).
+// withTools draws the field through draw, and when the field has tools, wraps it in a box with buttons at the
+// right edge; it reports whether it wrapped (the box already ends with a newline). The buttons are not stops of the
+// Tab key: moving between fields stays the same, and the same action from the keyboard is selection and a shortcut
+// (Ctrl+A, Ctrl+C, Delete).
 func (r *renderer) withTools(ct control, draw func()) bool {
 	canCopy, canClear := r.fieldTools(ct)
 	if !canCopy && !canClear {

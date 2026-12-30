@@ -1,5 +1,5 @@
-// Tabela: wskazany wiersz. Strona zaznacza go od razu, program dowiaduje się zdarzeniem (od wskazanego
-// wiersza może zależeć np. dostępność przycisku „Usuń”).
+// Grid: the selected row. The page marks it at once, the program learns of it by an event (e.g. whether the
+// button „Usuń”, "Delete", is available may depend on the selected row).
 (function () {
   "use strict";
   var sform = window.sform;
@@ -8,7 +8,7 @@
   sform.hooks.values.push(function (out, form) {
     form.querySelectorAll("[data-sf-grid]").forEach(function (el) {
       out[el.getAttribute("data-sf-grid")] = Number(el.getAttribute("data-sf-selected"));
-      // Zaznaczone wiersze tabeli z multiselect idą z każdym zdarzeniem.
+      // The checked rows of a grid with multiselect go with every event.
       if (el.querySelector("[data-sf-checkall]")) {
         out[el.getAttribute("data-sf-grid") + "#checked"] = Array.prototype.map.call(
           el.querySelectorAll("[data-sf-check]:checked"), function (box) { return Number(box.getAttribute("data-sf-check")); });
@@ -16,8 +16,8 @@
     });
   });
 
-  // Program wskazał inny wiersz, niż miała strona (np. po „Dodaj pozycję”): kursor idzie do pierwszej
-  // komórki tego wiersza, którą da się edytować.
+  // The program selected a different row than the page had (e.g. after „Dodaj pozycję”, "Add item"): the cursor goes to
+  // the first editable cell of that row.
   sform.hooks.applied.push(function (form, sent) {
     var moved = null;
     form.querySelectorAll("[data-sf-grid]").forEach(function (grid) {
@@ -41,7 +41,7 @@
     grid.setAttribute("data-sf-selected", row);
     sform.send({ kind: "select", name: grid.getAttribute("data-sf-grid") });
   }
-  // Tabela przeglądowa: porządek, strony, akcje na wierszu, otwarcie wiersza i chodzenie strzałkami.
+  // Browse grid: order, pages, actions on a row, opening a row and moving with the arrows.
   function gridOf(el) {
     var grid = el && el.closest && el.closest(".sf-browse[data-sf-grid]");
     return grid && sform.form().contains(grid) ? grid : null;
@@ -49,7 +49,7 @@
   function tell(grid, arg, button) {
     sform.send({ kind: "element", name: grid.getAttribute("data-sf-grid"), arg: arg }, button);
   }
-  // Zaznaczanie wielu wierszy: program dowiaduje się od razu (od zaznaczenia zależą np. przyciski).
+  // Selecting several rows: the program learns at once (e.g. buttons depend on the selection).
   document.addEventListener("change", function (e) {
     var box = e.target.matches && e.target.matches("[data-sf-check],[data-sf-checkall]") && e.target;
     var grid = box && gridOf(box);
@@ -61,16 +61,16 @@
   });
 
   var usable = ":is([data-sf-value],[data-sf-cell] input):not([disabled]):not([readonly])";
-  // Edycja wiersza: po wejściu w edycję kursor idzie do pierwszego pola wiersza, po wyjściu wraca na wiersz.
+  // Row editing: on entering editing the cursor goes to the first field of the row, on leaving it returns to the row.
   var goEdit = false, goRow = false, goPast = null, tries = 0;
   sform.hooks.applied.push(function (form) {
-    // Odpowiedź na wcześniejsze zdarzenie (np. wskazanie wiersza) może przyjść pierwsza, więc zamiar
-    // przeżywa jedną odpowiedź, w której nie było dokąd pójść.
+    // The response to an earlier event (e.g. selecting a row) may come first, so the intent
+    // survives one response in which there was nowhere to go.
     var el = null;
     if (goEdit) el = form.querySelector("tr.sf-editing " + usable);
     else if (goPast) {
-      // Po ostatnim polu wiersza, gdy pola stoją otwarte zawsze: pierwsze pole następnego wiersza, a w ostatnim
-      // wierszu kursor zostaje. Wiersz z błędem nie puszcza dalej.
+      // After the last field of a row, when the fields are always open: the first field of the next row, and in the last
+      // row the cursor stays. A row with an error does not let you go on.
       var past = form.querySelector('[data-sf-grid="' + goPast.key + '"] tr[data-sf-row="' + goPast.row + '"]');
       var after = past && past.nextElementSibling;
       el = past && past.querySelector("[aria-invalid=true]") || after && after.matches("tr[data-sf-row]") && after.querySelector(usable) ||
@@ -84,9 +84,9 @@
   document.addEventListener("keydown", function (e) {
     var tr = e.target.closest && e.target.closest("tr[data-sf-row]");
     var grid = tr && gridOf(tr);
-    if (!grid || e.target === tr || e.defaultPrevented) return; // klawisz obsłużył już edytor komórki
+    if (!grid || e.target === tr || e.defaultPrevented) return; // the cell editor has already handled the key
     if (e.key === "Enter" && grid.hasAttribute("data-sf-next") && e.target.matches("input:not([data-sf-check]),select")) {
-      // nextonenter: Enter idzie do następnego pola wiersza, a w ostatnim zatwierdza wiersz.
+      // nextonenter: Enter goes to the next field of the row, and in the last one it commits the row.
       e.preventDefault();
       e.stopPropagation();
       var cells = Array.prototype.slice.call(tr.querySelectorAll(usable));
@@ -123,9 +123,9 @@
     else if (b.hasAttribute("data-sf-page")) tell(grid, "page:" + b.getAttribute("data-sf-page"));
     else tell(grid, "action:" + b.getAttribute("data-sf-action") + ":" + b.closest("tr").getAttribute("data-sf-row"), b);
   });
-  // dragselect: przeciągnięcie wciśniętą myszą po wierszach zaznacza je albo odznacza, zależnie od tego, jaki był
-  // pierwszy. Powrót w górę cofa wiersze, z których mysz zeszła. Tabelę w tym czasie może podmienić odpowiedź
-  // programu, więc pamiętamy numery wierszy, a nie elementy.
+  // dragselect: dragging the pressed mouse over rows checks or unchecks them, depending on what the first one
+  // was. Going back up reverts the rows the mouse left. A program response may replace the grid in the meantime,
+  // so we remember row numbers, not elements.
   var drag = null;
   function boxesOf(key) {
     return Array.prototype.slice.call(sform.form().querySelectorAll('[data-sf-grid="' + key + '"] [data-sf-check]'));
@@ -169,7 +169,7 @@
     var done = drag;
     if (done && done.moved) {
       paintDrag();
-      // Kliknięcie po puszczeniu myszy na tym samym polu przestawiłoby je jeszcze raz.
+      // A click after releasing the mouse on the same box would toggle it once more.
       var stop = function (e) { e.preventDefault(); e.stopPropagation(); };
       document.addEventListener("click", stop, { capture: true, once: true });
       setTimeout(function () { document.removeEventListener("click", stop, true); }, 0);
@@ -179,8 +179,8 @@
     document.documentElement.classList.remove("sf-dragging");
   });
 
-  // Filtr kolumny: warunek idzie do programu po zatwierdzeniu wartości (Enter albo wyjście z pola) i po
-  // zmianie rodzaju warunku. Tabela wraca wtedy narysowana od nowa, więc kursor trzeba oddać polu filtra.
+  // Column filter: the condition goes to the program after the value is committed (Enter or leaving the field) and after
+  // a change of the condition kind. The grid then comes back redrawn, so the cursor must be given back to the filter field.
   var back = null;
   function sendFilter(el, keep) {
     var grid = gridOf(el);
@@ -205,25 +205,25 @@
   });
   document.addEventListener("change", function (e) {
     if (!e.target.matches || !e.target.matches("[data-sf-filter],[data-sf-filter-to],[data-sf-filter-op]")) return;
-    if (e.target.sfSent === e.target.value) return; // Enter już wysłał tę wartość
+    if (e.target.sfSent === e.target.value) return; // Enter has already sent this value
     sendFilter(e.target, e.target.matches("select"));
   });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" || !e.target.matches || !e.target.matches("input[data-sf-filter],input[data-sf-filter-to]")) return;
     e.preventDefault();
-    e.stopPropagation(); // Enter zatwierdza filtr, a nie naciska przycisk domyślny formularza
+    e.stopPropagation(); // Enter commits the filter and does not press the form's default button
     e.target.sfSent = e.target.value;
     sendFilter(e.target, true);
   }, true);
 
-  // Układ kolumn: szerokość (przeciąganie krawędzi nagłówka), widoczność i kolejność (lista „Kolumny”
-  // albo przeciągnięcie nagłówka na inny). Szerokość nadaje skrypt, bo strona nie ma stylów w atrybutach.
+  // Column layout: width (dragging the header edge), visibility and order (the list „Kolumny”, "Columns",
+  // or dragging a header onto another). The script sets the width, because the page has no styles in attributes.
   function applyWidths(root) {
     root.querySelectorAll(".sf-browse th[data-sf-width]").forEach(function (th) {
       var w = th.getAttribute("data-sf-width") + "px";
       th.style.width = th.style.minWidth = th.style.maxWidth = w;
       var at = th.cellIndex;
-      // Każda komórka kolumny, także w wierszu filtrów: inaczej najszersza z nich rozpycha kolumnę.
+      // Every cell of the column, also in the filter row: otherwise the widest of them widens the column.
       Array.prototype.forEach.call(th.closest("table").rows, function (tr) {
         var td = tr.cells[at];
         if (td && td !== th && td.colSpan === 1) { td.style.maxWidth = w; td.classList.add("sf-clip"); }
@@ -309,7 +309,7 @@
     var enter = grid.getAttribute("data-sf-enter");
     if (e.key === "Enter" && enter) {
       e.preventDefault();
-      e.stopPropagation(); // Enter otwiera albo edytuje wiersz, a nie naciska przycisk domyślny formularza
+      e.stopPropagation(); // Enter opens or edits the row and does not press the form's default button
       goEdit = enter === "edit";
       tell(grid, enter + ":" + row);
     } else if (e.key === "F2" && grid.querySelector("[data-sf-edit]")) {

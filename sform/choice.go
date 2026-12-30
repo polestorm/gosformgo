@@ -43,7 +43,7 @@ func init() {
 		}),
 		children: []string{"item"},
 		flow:     true, control: true, leaf: true,
-		css: sliderCSS, js: sliderJS, // suwak jest wspólny z <number>
+		css: sliderCSS, js: sliderJS, // the slider is shared with <number>
 		check:  checkChoice,
 		goType: reflect.TypeFor[Choice](),
 		bind: func(field any) *binding {
@@ -68,7 +68,7 @@ func init() {
 			}
 			return saidLabels([]string{p.Value}, rt.items(n)), true
 		},
-		// Pozycję spoza listy odrzuca program; pusta wartość znaczy „nic nie wybrano”.
+		// An item outside the list is rejected by the program; an empty value means "nothing chosen".
 		valid: func(rt *Runtime, n *Node, value string) bool { return value == "" || hasItem(rt.items(n), value) },
 		input: inputChoice, drawTextInput: textChoice,
 		title: func(rt *Runtime, n *Node, value string) string {
@@ -77,7 +77,7 @@ func init() {
 					return it.Caption
 				}
 			}
-			return value // wartość spoza listy widać taką, jaka jest
+			return value // a value outside the list is shown as it is
 		},
 		label: func(r *renderer, n *Node) (labelMode, bool) {
 			if r.lit(n, "as") == "radio" || r.lit(n, "multiple") == "true" {
@@ -95,7 +95,7 @@ func init() {
 		}})
 }
 
-// checkItems: pozycje są albo w pliku, albo od programu.
+// checkItems: the items are either in the file or from the program.
 func checkItems(p *parser, n *Node) {
 	_, fromProgram := n.attrs["source"]
 	switch {
@@ -110,7 +110,7 @@ func checkChoice(p *parser, n *Node) {
 	checkItems(p, n)
 	checkChoiceSlider(p, n)
 	if n.attrs["multiple"].Raw == "true" {
-		// Lista z polami wyboru ma jeden wygląd, a jej wartość (lista) przychodzi od programu.
+		// A list with check boxes has one look, and its value (a list) comes from the program.
 		for _, key := range []string{"as", "value", "required"} {
 			if _, ok := n.attrs[key]; ok {
 				p.fail(n.Line, CodeConflict, "<choice multiple=\"true\"> cannot have %q", key)
@@ -126,14 +126,14 @@ func checkChoice(p *parser, n *Node) {
 func hasItem(items []Item, value string) bool {
 	for _, it := range items {
 		if it.Value == value {
-			return !it.Disabled // pozycji wyłączonej strona nie może wybrać
+			return !it.Disabled // the page cannot choose a disabled item
 		}
 	}
 	return false
 }
 
-// acceptChoice przyjmuje wybór ze strony: jedną pozycję albo, przy multiple, listę pozycji w wierszach.
-// Pozycji spoza listy i pozycji wyłączonych strona nie może wybrać.
+// acceptChoice accepts a choice from the page: one item or, with multiple, a list of items in lines.
+// The page cannot choose items outside the list or disabled items.
 func acceptChoice(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	val, ok := values[n.Key].(string)
 	if !ok || !seen.editable[n.Key] {
@@ -154,7 +154,7 @@ func acceptChoice(rt *Runtime, n *Node, b *binding, values map[string]any, seen 
 	}
 	var chosen []string
 	for _, it := range rt.items(n) {
-		// Pozycja wyłączona zostaje taka, jak ustawił ją program.
+		// A disabled item stays as the program set it.
 		if (it.Disabled && slices.Contains(p.Values, it.Value)) || (!it.Disabled && sent[it.Value]) {
 			chosen = append(chosen, it.Value)
 		}
@@ -167,8 +167,8 @@ func acceptChoice(rt *Runtime, n *Node, b *binding, values map[string]any, seen 
 	return []change{{n: n, row: -1}}
 }
 
-// renderChecks rysuje pozycje wyboru jako pola: przełączniki (radio, jedna wartość) albo pola wyboru (wiele
-// wartości, data-sf-multi). Obudowa, pozycje i podpowiedzi są wspólne; różni się rola grupy i to, co zaznaczone.
+// renderChecks draws the choice items as boxes: radio buttons (radio, one value) or check boxes (many values,
+// data-sf-multi). The wrapper, the items and the hints are shared; the group's role and what is checked differ.
 func (r *renderer) renderChecks(ct control, items []Item, radio bool, checked func(Item) bool) {
 	n := ct.n
 	_, hasLabel := r.st.textProp(n, "caption")
@@ -194,7 +194,7 @@ func (r *renderer) renderChecks(ct control, items []Item, radio bool, checked fu
 	r.end("div")
 }
 
-// itemHint pisze podpowiedź pozycji listy za jej podpisem, gdy pozycja ją ma.
+// itemHint writes the hint of a list item after its caption, when the item has one.
 func (r *renderer) itemHint(it Item) {
 	if it.Hint != "" {
 		r.b.WriteString(` <span class="sf-item-hint">`)
@@ -223,7 +223,7 @@ func inputChoice(r *renderer, ct control) {
 	if as == "slider" && r.choiceSlider(ct, items) {
 		return
 	}
-	// Lista nie zna „tylko do odczytu”, więc taki stan oddaje wyłączenie.
+	// A list does not know "read-only", so disabling renders that state.
 	at := with(r.common(ct), a("class", "sf-input sf-select"), on("disabled", ct.enabled && ct.readonly))
 	if as == "list" {
 		at = append(at, a("size", strconv.Itoa(min(max(len(items), 2), 6))))
@@ -231,7 +231,7 @@ func inputChoice(r *renderer, ct control) {
 	r.tag("select", at...)
 	r.b.WriteString("\n")
 	if as != "list" && value == "" {
-		// Bez wybranej wartości lista rozwijana zaczyna od pustej pozycji, a nie od pierwszej z listy.
+		// Without a chosen value a drop-down list starts with an empty item, not with the first of the list.
 		r.tag("option", a("value", ""))
 		r.end("option")
 	}
@@ -239,15 +239,15 @@ func inputChoice(r *renderer, ct control) {
 		r.tag("option", a("value", it.Value), on("selected", it.Value == value), on("disabled", it.Disabled))
 		r.esc(it.Caption)
 		if it.Hint != "" {
-			r.esc(" (" + it.Hint + ")") // pozycja listy rozwijanej nie ma miejsca na osobny element
+			r.esc(" (" + it.Hint + ")") // an item of a drop-down list has no room for a separate element
 		}
 		r.end("option")
 	}
 	r.end("select")
 }
 
-// textChoice: lista rozwijana jako pole ze znacznikiem, przyciski opcji i kilka pozycji jak słowa w wierszu,
-// lista otwarta w ramce, suwak jako tor z gałką.
+// textChoice: a drop-down list as a field with a marker, option buttons and a few items like words in a line,
+// an open list in a frame, a slider as a track with a knob.
 func textChoice(t *texter, ct control, w int, c textCtx) block {
 	n := ct.n
 	items := t.st.items(n)
@@ -287,7 +287,7 @@ func textChoice(t *texter, ct control, w int, c textCtx) block {
 			}
 			lines = append(lines, mark+" "+label(it))
 		}
-		ct.readonly = false // lista nie zna „tylko do odczytu”: wtedy jest wyłączona
+		ct.readonly = false // a list does not know "read-only": then it is disabled
 		ct.enabled = on
 		return t.frame(append(block{}, lines...), w, "", !on)
 	}

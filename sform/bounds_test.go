@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// TestIntegerBounds: liczba, którą rysunek powtarza (wiersze pola i dziennika, miejsca po przecinku), ma górną
-// granicę w pliku, w opisie słownika i w schemacie (ADR 0042 pkt 9).
+// TestIntegerBounds: a number that the drawing repeats (lines of a field and of a log, decimal places) has an
+// upper limit in the file, in the vocabulary description and in the schema (ADR 0042 point 9).
 // REQ: SAFE-003
 func TestIntegerBounds(t *testing.T) {
 	for _, c := range []struct {

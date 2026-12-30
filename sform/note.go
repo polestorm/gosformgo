@@ -38,7 +38,7 @@ func init() {
 		asserts: []AssertInfo{
 			{Test: `not(string(@format) != '' and string(@as) = 'badge')`, Code: CodeConflict, Message: `<note as="badge"> is one short text and cannot have "format"`},
 		},
-		// as="document": dłuższy tekst do czytania (instrukcja, licencja), z zachowanym podziałem na wiersze.
+		// as="document": a longer text to read (instructions, a licence), with the division into lines kept.
 		attrs: attrs(stateAttrs, map[string]attrSpec{"as": enum("line", "document", "badge"), "tone": textRef, "format": enum("markdown", "mermaid")}),
 		text:  true, flow: true, leaf: true, css: noteCSS, js: noteJS,
 		goType: reflect.TypeFor[Note](),
@@ -59,7 +59,7 @@ func init() {
 	})
 }
 
-// tones to nazwana lista znaczeń notatki i znaczka stanu.
+// tones is the named list of meanings of a note and a state badge.
 var tones = []string{"neutral", "info", "success", "warning", "danger"}
 
 func renderNote(r *renderer, n *Node, c ctx) {
@@ -67,13 +67,13 @@ func renderNote(r *renderer, n *Node, c ctx) {
 	class, tag, text := "sf-note", "p", r.st.content(n)
 	switch r.lit(n, "as") {
 	case "document":
-		// tabindex: przewijane pole musi być osiągalne z klawiatury.
+		// tabindex: a scrolled field must be reachable from the keyboard.
 		class, tag, text = class+" sf-document", "div", dedent(text)
 		at = append(at, a("tabindex", "0"))
 	case "badge":
 		class += " sf-badge"
 	}
-	// Znaczenie podaje program albo plik; kolor dla niego wybiera motyw. Nieznane znaczenie nic nie zmienia.
+	// The program or the file gives the meaning; the theme chooses the colour for it. An unknown meaning changes nothing.
 	if tone := r.text(n, "tone"); slices.Contains(tones, tone) {
 		class += " sf-tone-" + tone
 	}
@@ -99,8 +99,8 @@ func renderNote(r *renderer, n *Node, c ctx) {
 	r.end(tag)
 }
 
-// markdown oddaje tekst funkcji podłączonej przez program (ADR 0021). Bez niej, np. w samym pliku HTML,
-// notatka pokazuje źródło jako zwykły tekst. Wynik jest pamiętany, bo formularz rysuje się kilka razy na zdarzenie.
+// markdown gives the text to the function the program plugged in (ADR 0021). Without it, e.g. in an HTML file alone,
+// the note shows the source as plain text. The result is remembered, because the form is drawn several times per event.
 func (r *renderer) markdown(n *Node, text string) (string, bool) {
 	rt, ok := r.st.(*Runtime)
 	if !ok || rt.Markdown == nil {
@@ -117,9 +117,9 @@ func (r *renderer) markdown(n *Node, text string) (string, bool) {
 	return out, true
 }
 
-// fenced: diagram jako blok kodu markdown z językiem (ADR 0021 pkt 9). Konwerter programu rysuje go tak samo
-// jak blok w notatce markdown, więc diagram nie potrzebuje osobnego zaczepu. Płot jest dłuższy niż najdłuższy ciąg
-// znaków ` w tekście, żeby tekst nie zamknął bloku.
+// fenced: the diagram as a markdown code block with a language (ADR 0021 point 9). The program's converter draws it
+// the same way as a block in a markdown note, so the diagram needs no separate hook. The fence is longer than the
+// longest run of ` characters in the text, so that the text does not close the block.
 func fenced(lang, text string) string {
 	run, longest := 0, 0
 	for _, c := range text {
@@ -134,14 +134,14 @@ func fenced(lang, text string) string {
 	return fence + lang + "\n" + text + "\n" + fence + "\n"
 }
 
-// needsMarkdown mówi, czy formularz ma tekst, do którego potrzebny jest konwerter (markdown i diagram).
+// needsMarkdown tells whether the form has text that needs a converter (markdown and diagram).
 func needsMarkdown(n *Node) bool {
 	f := n.attrs["format"].Raw
 	return f == "markdown" || f == "mermaid" || slices.ContainsFunc(n.Children, needsMarkdown)
 }
 
-// dedent zdejmuje wspólne wcięcie wierszy, które tekst dostał od wcięcia pliku formularza. Pierwszy wiersz
-// nie ma wcięcia (treść elementu jest przycinana), więc się nie liczy.
+// dedent removes the common indentation of lines that the text got from the indentation of the form file. The first
+// line has no indentation (the element content is trimmed), so it does not count.
 func dedent(s string) string {
 	lines := strings.Split(normalizeEOL(s), "\n")
 	indent := -1
@@ -163,7 +163,8 @@ func dedent(s string) string {
 	return strings.Join(lines, "\n")
 }
 
-// textNote: sam tekst zawinięty do szerokości; dokument, markdown i diagram (jako źródło) bez wcięcia z pliku.
+// textNote: the text alone, wrapped to the width; document, markdown and diagram (as source) without the file's
+// indentation.
 func textNote(t *texter, n *Node, w int, c textCtx) block {
 	text := t.st.content(n)
 	if n.attrs["as"].Raw == "document" || n.attrs["format"].Raw != "" {

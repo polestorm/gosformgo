@@ -35,7 +35,7 @@ func (f *MenuForm) PlanClick()          { f.Window.Open("PlanForm") }
 func (f *MenuForm) NonconformityClick() { f.Window.Open("NonconformityForm") }
 func (f *MenuForm) CertificateClick()   { f.Window.Open("CertificateForm") }
 
-// SendClick pyta w oknie pytania, a potem „wysyła” faktury, pokazując postęp; da się ją przerwać.
+// SendClick asks in a question window, then "sends" the invoices while showing progress; it can be interrupted.
 func (f *MenuForm) SendClick() {
 	count := int(f.Count.Value.Float64())
 	if count < 1 {

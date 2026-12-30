@@ -1,4 +1,4 @@
-// Podpis: przycisk prosi program, a on sprawdza osobę i podpisuje.
+// Signature: the button asks the program, and the program checks the person and signs.
 (function () {
   "use strict";
   var sform = window.sform;

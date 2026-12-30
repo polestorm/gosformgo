@@ -6,9 +6,10 @@ import (
 	"strings"
 )
 
-// Suwak (ADR 0028) to postać dwóch kontrolek: liczby na skali i wyboru z kilku nazwanych stanów. Rysuje go
-// zwykły suwak przeglądarki, a wartość w zapisie programu strona trzyma osobno (data-sf-text), bo suwak zna
-// tylko liczby i zawsze jakąś pokazuje, także wtedy, gdy nikt niczego nie wybrał.
+// The slider (ADR 0028) is a form of two controls: a number on a scale and a choice of a few named states. It is
+// drawn by the browser's ordinary slider, and the page keeps the value in the program's notation separately
+// (data-sf-text), because the slider knows only numbers and always shows some, also when nobody has chosen
+// anything.
 
 //go:embed assets/slider.css
 var sliderCSS string
@@ -17,12 +18,12 @@ var sliderCSS string
 var sliderJS string
 
 const (
-	maxTicks = 50 // więcej kresek zlewa się w pasek
-	maxTexts = 11 // przy większej liczbie kresek napisy mają tylko końce
+	maxTicks = 50 // more ticks merge into a bar
+	maxTexts = 11 // with more ticks only the ends have labels
 	maxStops = 12
 )
 
-// sliderAttrs to atrybuty postaci as="slider".
+// sliderAttrs are the attributes of the as="slider" form.
 var sliderAttrs = map[string]attrSpec{"vertical": boolLit}
 
 func isSlider(n *Node) bool { return n.attrs["as"].Raw == "slider" }
@@ -38,7 +39,7 @@ func checkSlider(p *parser, n *Node) {
 	}
 }
 
-// checkNumberSlider: skala musi mieć oba końce, a podziałka rozsądną liczbę kresek.
+// checkNumberSlider: the scale must have both ends, and the tick scale a sensible number of ticks.
 func checkNumberSlider(p *parser, n *Node) {
 	checkSlider(p, n)
 	if !isSlider(n) {
@@ -60,7 +61,7 @@ func checkNumberSlider(p *parser, n *Node) {
 	if raw, ok := n.attrs["ticks"]; ok {
 		every, err := ParseDecimal(raw.Raw)
 		switch {
-		case err != nil: // zły zapis liczby zgłasza rdzeń
+		case err != nil: // the core reports a wrong notation of a number
 		case every.Sign() <= 0:
 			p.fail(n.Line, CodeBadValue, "ticks must be greater than zero")
 		case known && len(tickMarks(from, to, every)) == 0:
@@ -84,7 +85,7 @@ func checkChoiceSlider(p *parser, n *Node) {
 	}
 }
 
-// tickMarks zwraca miejsca kresek od min co every; nic, gdy byłoby ich za dużo.
+// tickMarks returns the positions of ticks from min every every; nothing when there would be too many.
 func tickMarks(from, to, every Decimal) []Decimal {
 	var out []Decimal
 	for at := from; at.Cmp(to) <= 0; at = at.Add(every) {
@@ -96,16 +97,16 @@ func tickMarks(from, to, every Decimal) []Decimal {
 	return out
 }
 
-// slider to wszystko, co różni suwak liczby od suwaka wyboru.
+// slider is everything that makes a number slider differ from a choice slider.
 type slider struct {
-	min, max, step, at string // dla przeglądarki: z kropką
-	shown              string // wartość słowami; pusta znaczy „nic nie wybrano”
+	min, max, step, at string // for the browser: with a dot
+	shown              string // the value in words; empty means „nic nie wybrano” ("nothing chosen")
 	point, unit        string
 	stops              []Item
 	ticks              []Decimal
 	tickText           func(Decimal) string
 	from, to           Decimal
-	off                bool // skali nie da się narysować (program podał złe granice)
+	off                bool // the scale cannot be drawn (the program gave wrong bounds)
 }
 
 func (r *renderer) slider(ct control, s slider) {
@@ -131,7 +132,7 @@ func (r *renderer) slider(ct control, s slider) {
 		on("disabled", ct.enabled && (ct.readonly || s.off)))...)
 	switch {
 	case len(s.stops) > 0:
-		// Napisy są częścią suwaka: czytnik ekranu czyta nazwę stanu z samego suwaka.
+		// The labels are part of the slider: a screen reader reads the state's name from the slider itself.
 		r.tag("div", a("class", "sf-slider-stops"), a("aria-hidden", "true"))
 		for _, it := range s.stops {
 			class := "sf-slider-stop"
@@ -160,7 +161,8 @@ func (r *renderer) slider(ct control, s slider) {
 	r.end("div")
 }
 
-// ticks rysuje podziałkę jako SVG: strona nie dopuszcza stylu w atrybucie, a miejsca kresek zależą od liczb.
+// ticks draws the tick scale as SVG: the page does not allow style in an attribute, and the tick positions depend
+// on numbers.
 func (r *renderer) ticks(s slider, vertical bool) {
 	r.tag("svg", a("class", "sf-slider-ticks"), a("aria-hidden", "true"))
 	span := s.to.Sub(s.from)
@@ -222,7 +224,8 @@ func (r *renderer) numberSlider(ct control) {
 	r.slider(ct, s)
 }
 
-// choiceSlider oddaje false, gdy pozycji od programu nie da się ustawić na skali; kontrolka jest wtedy zwykłą listą.
+// choiceSlider returns false when the items from the program cannot be placed on a scale; the control is then an
+// ordinary list.
 func (r *renderer) choiceSlider(ct control, items []Item) bool {
 	if len(items) < 2 || len(items) > maxStops {
 		return false
@@ -240,7 +243,7 @@ func (r *renderer) choiceSlider(ct control, items []Item) bool {
 	return true
 }
 
-// slider rysuje tor suwaka z gałką w miejscu at (0–1), końcami from i to oraz pokazaną wartością.
+// slider draws the slider's track with the knob at position at (0–1), the ends from and to, and the shown value.
 func (t *texter) slider(ct control, from, to string, at float64, shown string, w int) string {
 	track := t.g.track
 	if !ct.enabled {

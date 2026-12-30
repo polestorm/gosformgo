@@ -1,16 +1,16 @@
-/* Podgląd pliku: pasek z nazwą i przyciskami, pod nim plik w polu stałej wysokości. */
+/* File viewer: a bar with the name and buttons, below it the file in a box of fixed height. */
 .sf-viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-bottom: 0.4rem; }
 .sf-viewer-name { overflow-wrap: anywhere; font-weight: 600; }
 .sf-viewer-bar .sf-file-name { margin-right: auto; }
 .sf-viewer-bar .sf-button { min-height: 2rem; padding: 0.1rem 0.8rem; }
 .sf-viewer-bar .sf-button[aria-pressed="true"] { border-color: var(--sf-accent); background: color-mix(in srgb, var(--sf-accent) 14%, var(--sf-surface)); }
 .sf-viewer-page, .sf-viewer-image { display: block; width: 100%; height: min(75vh, 44rem); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
-.sf-viewer-page { background: #fff; color-scheme: light; } /* dokument ma własne kolory, zwykle czarne na białym */
+.sf-viewer-page { background: #fff; color-scheme: light; } /* the document has its own colours, usually black on white */
 .sf-viewer-image { display: flex; overflow: auto; background: var(--sf-bg); }
 .sf-viewer-image:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
 .sf-viewer-image > div { position: relative; flex: none; margin: auto; }
 .sf-viewer-image img { display: block; transform-origin: 0 0; }
-/* Zanim skrypt policzy rozmiar. */
+/* Before the script computes the size. */
 .sf-viewer-image > div:not([data-ready]) { max-width: 100%; }
 .sf-viewer-image > div:not([data-ready]) img { max-width: 100%; max-height: min(75vh, 44rem); }
 .sf-viewer-none { padding: 1rem; color: var(--sf-muted); border: 1px dashed var(--sf-line); border-radius: var(--sf-radius); }

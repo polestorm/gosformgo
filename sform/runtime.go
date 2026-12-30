@@ -36,8 +36,8 @@ const MaxUpload = 32 << 20
 // The program owns the state: the page sends what the user did, the program's procedures run, and the page
 // receives only the elements that changed.
 type Runtime struct {
-	pin    bool   // pinezka: stan widoku jest zapamiętywany dla właściciela
-	stored []byte // ustawienia tak, jak leżą w magazynie
+	pin    bool   // pin: the view state is remembered for the owner
+	stored []byte // settings as they lie in the store
 
 	// Lang is the language of the form's texts, for example "pl".
 	Lang string
@@ -55,70 +55,70 @@ type Runtime struct {
 	// Styles are the named looks of the program; see App.Styles. A preview without an App gets them here.
 	Styles []Style
 
-	converted map[string][2]string // notatka → tekst i jego HTML
+	converted map[string][2]string // note → text and its HTML
 
-	guarded     bool // dostępu pilnuje wywołujący (Preview.Guarded, ADR 0062): bez sprawdzania nazwy lokalnej
+	guarded     bool // the caller guards the access (Preview.Guarded, ADR 0062): no check of the local name
 	form        *Form
-	method      func(name string) reflect.Value // procedura programu o tej nazwie
-	value       reflect.Value                   // struktura programu (wskaźnik); Window.Get i Set czytają z niej wartości
-	acting      string                          // klucz przycisku, którego czynność standardowa właśnie trwa
-	userChanged func(n *Node)                   // użytkownik zmienił kontrolkę: program bez struktury zdejmuje swój komunikat
-	debug       debugLog                        // dziennik debugowania okna (debug.go)
-	today       func() time.Time                // chwila okna podglądu z danymi (ADR 0061); nil to zegar
-	dropped     func()                          // okno znika: zdarzenie destroy programu bez struktury (program.go)
-	failure     error                           // błąd programu bez struktury poza zdarzeniem (oncreate przy otwarciu)
-	absent      map[string]bool                 // procedury opcjonalne, których program nie ma: wywołanie nic nie robi
+	method      func(name string) reflect.Value // the program's procedure with this name
+	value       reflect.Value                   // the program's struct (pointer); Window.Get and Set read values from it
+	acting      string                          // key of the button whose standard action is running right now
+	userChanged func(n *Node)                   // the user changed a control: a program without a struct removes its message
+	debug       debugLog                        // debug log of the window (debug.go)
+	today       func() time.Time                // moment of a preview window with data (ADR 0061); nil means the clock
+	dropped     func()                          // the window goes away: destroy event of a program without a struct (program.go)
+	failure     error                           // error of a program without a struct outside an event (oncreate at opening)
+	absent      map[string]bool                 // optional procedures the program does not have: a call does nothing
 	warns       []string
 	bound       map[string]*binding
-	late        []lateRef                    // klamry na atrybutach czytanych wprost z drzewa (var.go)
-	listen      map[string]map[string]string // zdarzenia wspólne, których słucha program: klucz → zdarzenie → procedura (events.go)
-	state       map[string][3]bool           // widoczny, dostępny, tylko do odczytu po ostatnim rysowaniu
+	late        []lateRef                    // braces on attributes read directly from the tree (var.go)
+	listen      map[string]map[string]string // shared events the program listens to: key → event → procedure (events.go)
+	state       map[string][3]bool           // visible, enabled, read-only after the last drawing
 	token       string
 
-	mu      sync.Mutex  // zdarzenia jednego formularza idą po kolei
-	inEvent bool        // trwa procedura zdarzenia (a nie samo pokazanie strony)
-	reshow  atomic.Bool // formularz otwarto ponownie: onshow ma się wykonać jeszcze raz
+	mu      sync.Mutex  // the events of one form go one after another
+	inEvent bool        // an event procedure is running (not just the showing of the page)
+	reshow  atomic.Bool // the form was opened again: onshow has to run once more
 
-	// Program z wieloma formularzami (app.go): ten Runtime to jeden egzemplarz formularza.
+	// Program with many forms (app.go): this Runtime is one instance of a form.
 	app      *App
 	class    *formClass
-	id       string // identyfikator egzemplarza; pusty dla formularza dodanego przez Add
-	path     string // adres względem korzenia programu, np. "InvoiceForm/7f3a/"
-	base     string // droga od strony formularza do korzenia programu: "../" albo "../../"
-	arg      any    // argument otwarcia, potrzebny do „od nowa”
+	id       string // instance identifier; empty for a form added by Add
+	path     string // address relative to the program's root, e.g. "InvoiceForm/7f3a/"
+	base     string // path from the form's page to the program's root: "../" or "../../"
+	arg      any    // the opening argument, needed for „od nowa” ("start over")
 	owner    ownerInfo
 	lastUsed atomic.Int64
 	closed   atomic.Bool
-	dirty    atomic.Bool  // strona przysłała jakąś zmianę
-	view     atomic.Int64 // numer ostatnio załadowanej strony; tylko ona jest aktywna
+	dirty    atomic.Bool  // the page sent some change
+	view     atomic.Int64 // number of the most recently loaded page; only it is active
 	handler  http.Handler
 	once     sync.Once
 
-	// Pola pod st zmienia także inny formularz.
+	// The fields under st are changed by another form as well.
 	st      sync.Mutex
-	nav     string              // dokąd strona ma przejść po tym zdarzeniu
-	bye     *closeNotice        // App.QuitCloses: zamiast nav strona zamyka okno (appbar.go)
-	opener  *Runtime            // egzemplarz, który otworzył ten
-	modal   bool                // otwarty modalnie
-	under   *backdrop           // App.ModalOverForm: obraz formularza, który otworzył to okno
-	result  chan closing        // tu trafia wynik okna modalnego
-	waiting *Runtime            // okno modalne, na które czeka procedura tego formularza
-	modalCh chan string         // sygnał dla obsługi zdarzenia: procedura otworzyła okno modalne
-	deliver func()              // oddaje wynik okna procedurze, która na nie czeka
-	close   func(result string) // zastępuje zamknięcie okna w podglądzie
-	asked   bool                // trwające zdarzenie otworzyło okno modalne, więc jego odpowiedź nie ma odbiorcy
+	nav     string              // where the page is to go after this event
+	bye     *closeNotice        // App.QuitCloses: instead of nav the page closes the window (appbar.go)
+	opener  *Runtime            // the instance that opened this one
+	modal   bool                // opened modally
+	under   *backdrop           // App.ModalOverForm: image of the form that opened this window
+	result  chan closing        // the result of the modal window ends up here
+	waiting *Runtime            // the modal window that a procedure of this form waits for
+	modalCh chan string         // signal for the event handling: the procedure opened a modal window
+	deliver func()              // hands the window's result to the procedure that waits for it
+	close   func(result string) // replaces closing the window in a preview
+	asked   bool                // the running event opened a modal window, so its response has no recipient
 
-	// Stan pokazywany w trakcie długiej procedury (postęp).
+	// State shown during a long procedure (progress).
 	liveMu   sync.Mutex
 	live     map[string]string
 	liveSeq  int64
-	livePage *snapshot         // cała strona w stanie pośrednim, dla okna otwartego w trakcie procedury
-	force    map[string]bool   // elementy, które strona pokazuje inaczej, niż program je przyjął
-	leaving  bool              // trwa kliknięcie przycisku anulowania
-	open     map[string]string // co użytkownik otworzył: element → stan (open.go)
-	spell    map[string]bool   // sprawdzanie pisowni wybrane przez użytkownika: "" formularz, klucz pole (spelling.go)
-	typing   string            // kontrolka, w której użytkownik jest w trakcie pisania
-	entered  map[string]bool   // kontrolki, w których użytkownik coś zmienił w tym zdarzeniu
+	livePage *snapshot         // the whole page in the intermediate state, for a window opened during a procedure
+	force    map[string]bool   // elements the page shows differently from how the program accepted them
+	leaving  bool              // a click of the cancel button is in progress
+	open     map[string]string // what the user opened: element → state (open.go)
+	spell    map[string]bool   // spell checking chosen by the user: "" the form, key the field (spelling.go)
+	typing   string            // the control in which the user is in the middle of typing
+	entered  map[string]bool   // the controls in which the user changed something in this event
 	shown    bool
 	version  int64
 	snap     *snapshot
@@ -158,26 +158,26 @@ func Bind(form *Form, target any) (*Runtime, error) {
 // names by convention (events="by-name"). The form works without them; App logs them when the form is added.
 func (rt *Runtime) Warnings() []string { return slices.Clone(rt.warns) }
 
-// created woła procedurę oncreate formularza.
+// created calls the form's oncreate procedure.
 func (rt *Runtime) created() {
 	if h, ok := rt.form.Root.attrs["oncreate"]; ok {
 		rt.call(h.Raw)
 	}
 }
 
-// bind wiąże formularz ze strukturą, nie wołając jeszcze żadnej procedury programu.
+// bind binds the form to the struct without calling any procedure of the program yet.
 func bind(form *Form, target any) (*Runtime, error) {
 	v := reflect.ValueOf(target)
 	return bindValue(form, v, func(name string) reflect.Value { return v.MethodByName(name) })
 }
 
-// bindValue wiąże formularz ze wskaźnikiem na strukturę; procedury znajduje method (program albo podgląd).
+// bindValue binds the form to a pointer to a struct; method finds the procedures (program or preview).
 func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value) (*Runtime, error) {
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
 		return nil, &BindError{[]string{"the form value must be a pointer to a struct"}}
 	}
 	if form.changes() {
-		form = form.clone() // okno zmienia atrybuty: własna kopia drzewa (ADR 0043)
+		form = form.clone() // the window changes attributes: its own copy of the tree (ADR 0043)
 	}
 	rt := &Runtime{Lang: "en", form: form, method: find, value: v, bound: map[string]*binding{}}
 	var problems []string
@@ -204,7 +204,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		b.ctl.rt, b.ctl.key = rt, name
 	}
 	rt.findLateRefs()
-	// Pole typu Window daje procedurom dostęp do okna: otwieranie i zamykanie formularzy.
+	// A field of type Window gives the procedures access to the window: opening and closing forms.
 	for i := range v.Elem().NumField() {
 		if !v.Elem().Type().Field(i).IsExported() {
 			continue
@@ -280,13 +280,14 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 	}
 	for _, s := range c.Finders {
 		if s.Name == "" && !find(finderKey(s)).IsValid() {
-			// Kolumnę bez source obsługuje finder programu spoza Go albo podglądu; program w Go nie ma jak go podać.
+			// A column without source is served by the finder of a program outside Go or of a preview; a Go program has no way
+			// to supply it.
 			problems = append(problems, fmt.Sprintf("missing source: the column %s of the grid %s with type=\"lookup\" needs \"source\", the procedure that finds the records", s.Field, s.Grid))
 			continue
 		}
 		rec := recordType(v.Elem(), s)
 		if rec == nil {
-			continue // brak pola zgłosiło już wiązanie tego pola
+			continue // the binding of this field has already reported the missing field
 		}
 		name := rec.Name()
 		if name == "" {
@@ -311,14 +312,14 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 		return nil, &BindError{problems}
 	}
 
-	// Stan początkowy z pliku formularza. Atrybut w klamrach wylicza program, więc pole zostaje domyślne.
+	// Initial state from the form file. An attribute in braces is computed by the program, so the field stays default.
 	static := staticState{&Values{}, form}
 	for _, n := range form.order {
 		b := rt.bound[n.Key]
 		if b == nil {
 			continue
 		}
-		// Własny stan kontrolki: wyłączony kontener nie zapisuje się w polach, które w nim stoją.
+		// The control's own state: a disabled container is not written into the fields that stand in it.
 		b.ctl.Visible = static.ownBool(n, "visible", true)
 		b.ctl.Enabled = static.ownBool(n, "enabled", true)
 		b.ctl.ReadOnly = static.ownBool(n, "readonly", false)
@@ -339,7 +340,7 @@ func bindValue(form *Form, v reflect.Value, find func(name string) reflect.Value
 	return rt, nil
 }
 
-// --- stan dla renderera: struktura programu zamiast pliku ---
+// --- state for the renderer: the program's struct instead of the file ---
 
 func (rt *Runtime) locale() locale { return locale{lang: rt.Lang, dates: rt.DateFormat, now: rt.today} }
 func (rt *Runtime) loc() locale    { return rt.locale() }
@@ -359,11 +360,11 @@ func (rt *Runtime) boolProp(n *Node, key string, def bool) bool {
 	return lockedBy(rt.form, n, key, rt.ownBool(n, key, def), def, rt.ownBool)
 }
 
-// ownBool to wartość samego elementu, bez kontenerów, w których stoi.
+// ownBool is the value of the element itself, without the containers it stands in.
 func (rt *Runtime) ownBool(n *Node, key string, def bool) bool {
 	if v, ok := n.attrs[key]; ok && v.Ref {
 		if b := rt.bound[v.Raw]; b != nil && b.check != nil {
-			return *b.check // „idź za tym polem wyboru”
+			return *b.check // „idź za tym polem wyboru” ("follow this checkbox")
 		}
 		return rt.call(v.Raw).Bool()
 	}
@@ -444,7 +445,7 @@ func (rt *Runtime) render() *snapshot {
 	return rt.form.render(rt, &live{rt.token, rt.version, rt.listenJSON()})
 }
 
-// --- zdarzenia ---
+// --- events ---
 
 type eventRequest struct {
 	Version int64          `json:"version"`
@@ -452,10 +453,10 @@ type eventRequest struct {
 	Event   struct {
 		Kind string `json:"kind"` // change | click | select | element | sync
 		Name string `json:"name"`
-		Arg  string `json:"arg"` // treść zdarzenia własnego elementu
+		Arg  string `json:"arg"` // body of the element's own event
 	} `json:"event"`
 
-	fileName string // plik przysłany razem ze zdarzeniem
+	fileName string // file sent together with the event
 	fileData []byte
 	hasFile  bool
 }
@@ -468,29 +469,29 @@ type nodePatch struct {
 type hiddenPatch struct {
 	Key    string `json:"key"`
 	Hidden bool   `json:"hidden"`
-	Off    bool   `json:"off,omitempty"` // kontener wyłączony
+	Off    bool   `json:"off,omitempty"` // container disabled
 }
 
 type eventResponse struct {
 	Version int64         `json:"version"`
-	Form    string        `json:"form,omitempty"`  // cały formularz, gdy strona ma nieaktualny stan
-	Go      string        `json:"go,omitempty"`    // adres formularza, do którego strona ma przejść
-	Stale   bool          `json:"stale,omitempty"` // formularz załadowano później w innym oknie
+	Form    string        `json:"form,omitempty"`  // the whole form, when the page has an outdated state
+	Go      string        `json:"go,omitempty"`    // address of the form the page is to go to
+	Stale   bool          `json:"stale,omitempty"` // the form was loaded later in another window
 	Nodes   []nodePatch   `json:"nodes,omitempty"`
 	Hidden  []hiddenPatch `json:"hidden,omitempty"`
-	Focus   string        `json:"focus,omitempty"` // kontrolka, do której program przeniósł kursor
+	Focus   string        `json:"focus,omitempty"` // the control to which the program moved the cursor
 	Error   string        `json:"error,omitempty"`
-	Text    string        `json:"text,omitempty"`  // zdarzenie "copy": kontener jako tekst do schowka
-	Close   *closeNotice  `json:"close,omitempty"` // App.QuitCloses: strona zamyka okno, a gdy nie może, pokazuje to
+	Text    string        `json:"text,omitempty"`  // "copy" event: the container as text for the clipboard
+	Close   *closeNotice  `json:"close,omitempty"` // App.QuitCloses: the page closes the window, and when it cannot, shows this
 }
 
-// closeNotice: tytuł i tekst, które strona pokazuje zamiast formularza, gdy przeglądarka nie pozwoli zamknąć okna.
+// closeNotice: title and text the page shows instead of the form when the browser does not let it close the window.
 type closeNotice struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
 }
 
-// show wywołuje procedurę onshow przy pierwszym pokazaniu formularza.
+// show calls the onshow procedure when the form is first shown.
 func (rt *Runtime) show() {
 	again := rt.reshow.Swap(false)
 	if rt.shown && !again {
@@ -507,8 +508,8 @@ func (rt *Runtime) full() eventResponse {
 	return eventResponse{Version: rt.version, Form: rt.snap.html}
 }
 
-// enter czeka na kolej tego formularza. Gdy jego procedura czeka na okno modalne, zamiast kolei zwraca
-// adres tego okna: do formularza pod spodem nie da się wtedy wrócić.
+// enter waits for this form's turn. When its procedure waits for a modal window, it returns the address of that
+// window instead of the turn: the form underneath cannot be returned to then.
 func (rt *Runtime) enter(ctx context.Context) (redirect string, ok bool) {
 	for {
 		rt.st.Lock()
@@ -528,14 +529,15 @@ func (rt *Runtime) enter(ctx context.Context) (redirect string, ok bool) {
 	}
 }
 
-// event przyjmuje jedno zdarzenie ze strony. Procedury biegną w osobnej gorutynie: gdy któraś otworzy okno
-// modalne, strona dostaje odpowiedź „przejdź do okna” od razu, a procedura czeka na jego wynik.
+// event accepts one event from the page. Procedures run in a separate goroutine: when one of them opens a modal
+// window, the page gets the answer „przejdź do okna” ("go to the window") at once, and the procedure waits for its
+// result.
 func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 	redirect, ok := rt.enter(ctx)
 	if !ok {
 		return eventResponse{Go: redirect}
 	}
-	// Formularz wspólny (Add) w programie z właścicielami: procedura działa w imieniu tego, kto kliknął.
+	// A shared form (Add) in a program with owners: the procedure acts on behalf of whoever clicked.
 	if o, ok := ctx.Value(ownerCtxKey{}).(ownerInfo); ok && rt.id == "" {
 		rt.owner = o
 	}
@@ -546,7 +548,7 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 		defer rt.mu.Unlock()
 		resp := rt.run(req)
 		if req.Event.Kind == "copy" && resp.Go == "" && !resp.Stale {
-			// Pod blokadą, z wartościami, które strona przysłała razem z prośbą.
+			// Under the lock, with the values the page sent together with the request.
 			resp.Text = rt.copyText(req.Event.Name, req.Event.Arg)
 		}
 		done <- resp
@@ -559,8 +561,8 @@ func (rt *Runtime) event(ctx context.Context, req *eventRequest) eventResponse {
 	}
 }
 
-// run wykonuje zdarzenie pod blokadą formularza. Strona przysyła bieżące wartości wszystkich kontrolek,
-// więc procedura zawsze widzi to, co użytkownik ma na ekranie.
+// run executes the event under the form's lock. The page sends the current values of all controls, so the
+// procedure always sees what the user has on the screen.
 func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	rt.inEvent, rt.asked, rt.deliver = true, false, nil
 	defer func() {
@@ -575,7 +577,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		rt.liveMu.Lock()
 		rt.livePage = nil
 		rt.liveMu.Unlock()
-		// Procedura programu zawiodła w połowie: stan mógł się zmienić, więc strona dostaje całość od nowa.
+		// The program's procedure failed halfway: the state may have changed, so the page gets everything anew.
 		if p := recover(); p != nil {
 			rt.version++
 			resp = rt.full()
@@ -584,9 +586,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		rt.inEvent = false
 		if rt.asked {
 			if b := rt.bound[req.Event.Name]; b != nil && !rt.focusAsked() {
-				b.ctl.SetFocus() // jak w Delphi: po oknie kursor wraca tam, skąd je otwarto
+				b.ctl.SetFocus() // as in Delphi: after a window the cursor returns to where it was opened from
 			}
-			return // kursor i przejście czekają na stronę, która załaduje się po oknie modalnym
+			return // the cursor and the navigation wait for the page that loads after the modal window
 		}
 		resp.Focus = rt.takeFocus()
 		rt.st.Lock()
@@ -609,25 +611,25 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		if rt.app != nil {
 			rt.app.chooseTheme(rt.settingsOwner(), req.Event.Arg)
 		}
-		return eventResponse{Version: rt.version} // strona już pokazuje wybrany styl
+		return eventResponse{Version: rt.version} // the page already shows the chosen style
 	case "quit":
-		rt.quitEvent() // odpowiedź dostaje adres albo zamknięcie okna z rt.nav i rt.bye (defer wyżej)
+		rt.quitEvent() // the response gets the address or the closing of the window from rt.nav and rt.bye (defer above)
 		return eventResponse{Version: rt.version}
 	}
-	// "sync": strona pokazała stan pośredni (otwarto ją w trakcie procedury) i prosi o stan końcowy.
+	// "sync": the page showed an intermediate state (it was opened during a procedure) and asks for the final state.
 	if rt.snap == nil || req.Version != rt.version || req.Event.Kind == "sync" {
 		return rt.full()
 	}
 	if req.Event.Kind == "open" || req.Event.Kind == "spelling" {
-		return eventResponse{Version: rt.version} // strona już pokazuje, co wybrano
+		return eventResponse{Version: rt.version} // the page already shows what was chosen
 	}
 	prev := rt.snap
 
 	clicked := rt.form.byKey[req.Event.Name]
 	if req.Event.Kind != "click" || clicked == nil || !vocabulary[clicked.Kind].clickable {
-		clicked = nil // kliknięcie pola albo notatki to zdarzenie wspólne (events.go), nie naciśnięcie przycisku
+		clicked = nil // a click on a field or a note is a shared event (events.go), not a button press
 	}
-	// Przycisk anulowania działa zawsze: niczego nie sprawdza i nie zatwierdza.
+	// The cancel button always works: it checks nothing and commits nothing.
 	rt.leaving = clicked != nil && leavesForm(clicked)
 	rt.typing = ""
 	if req.Event.Kind == "change" && req.Event.Arg == "typing" {
@@ -638,7 +640,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		rt.dirty.Store(true)
 	}
 	if req.hasFile {
-		// Plik przyjmuje element wskazany zdarzeniem, o ile strona mogła go w tej chwili zmienić.
+		// The file is accepted by the element the event points to, provided the page could change it at this moment.
 		if n := rt.form.byKey[req.Event.Name]; n != nil && prev.editable[n.Key] {
 			if up := vocabulary[n.Kind].upload; up != nil && up(rt.bound[n.Key], n, req.fileName, req.fileData, rt.locale()) {
 				changed = append(changed, change{n: n, row: -1})
@@ -648,8 +650,8 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	entered := func(n *Node, c *Control) bool {
 		return !rt.leaving && (rt.entered[n.Key] || req.Event.Kind == "change" && n.Key == req.Event.Name || c.owns())
 	}
-	echo := rt.render()                   // to, co strona już pokazuje: poprzedni stan z wartościami wpisanymi przez użytkownika
-	rt.validate(echo, rt.typing, entered) // procedura zmiany widzi już komunikat biblioteki w Error
+	echo := rt.render()                   // what the page already shows: the previous state with the values typed in by the user
+	rt.validate(echo, rt.typing, entered) // the change procedure already sees the library's message in Error
 	for _, c := range changed {
 		if rt.userChanged != nil {
 			rt.userChanged(c.n)
@@ -668,9 +670,9 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 	}
 	if len(changed) > 0 {
-		rt.validate(rt.render(), rt.typing, entered) // procedura mogła poprawić wartość
+		rt.validate(rt.render(), rt.typing, entered) // the procedure may have corrected the value
 	}
-	// Elementy domykają to, co użytkownik zostawił (np. wiersz tabeli w edycji); błąd wstrzymuje przycisk.
+	// The elements finish what the user left (e.g. a grid row being edited); an error stops the button.
 	settled := true
 	for _, n := range rt.form.order {
 		if after := vocabulary[n.Kind].after; !rt.leaving && after != nil && rt.bound[n.Key] != nil {
@@ -678,8 +680,8 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		}
 	}
 	if n := clicked; n != nil && vocabulary[n.Kind].clickable && prev.clickable[n.Key] {
-		// Przycisk musi być dostępny i w stanie, który widziała strona, i po procedurach zmian. Domyślny działa
-		// tylko wtedy, gdy wartości zgadzają się z plikiem formularza.
+		// The button must be enabled and in the state the page saw, and also after the change procedures. The default
+		// button works only when the values agree with the form file.
 		if now := rt.render(); now.clickable[n.Key] && (!checksForm(n) || rt.complete(now, func(*Node) bool { return true })) && settled &&
 			rt.confirmed(n, "confirm") {
 			if press := vocabulary[n.Kind].press; press != nil && rt.bound[n.Key] != nil {
@@ -702,14 +704,14 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 
 	switch req.Event.Kind {
 	case "enter", "exit", "hover", "click":
-		// Zdarzenie wspólne (ADR 0045) przychodzi po zmianach wartości, więc procedura wyjścia widzi już nową wartość.
+		// A shared event (ADR 0045) comes after the value changes, so the exit procedure already sees the new value.
 		if clicked == nil {
 			rt.sharedEvent(req.Event.Kind, req.Event.Name)
 		}
 	}
 
 	if req.Event.Kind == "element" {
-		// Zdarzenie własne elementu (np. zmiana strony tabeli); element sam sprawdza jego treść.
+		// The element's own event (e.g. a change of the grid page); the element checks its body itself.
 		n := rt.form.byKey[req.Event.Name]
 		if n != nil && vocabulary[n.Kind].event != nil && prev.clickable[n.Key] && rt.render().clickable[n.Key] {
 			vocabulary[n.Kind].event(rt, n, rt.bound[n.Key], req.Event.Arg)
@@ -720,7 +722,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 		rt.viewEvent(req.Event.Name)
 	}
 	rt.saveSettings()
-	rt.validate(rt.render(), rt.typing, ownError) // komunikat znika, gdy tylko przestaje być prawdą
+	rt.validate(rt.render(), rt.typing, ownError) // the message disappears as soon as it stops being true
 
 	rt.version++
 	cur := rt.render()
@@ -729,7 +731,7 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	for _, n := range rt.form.order {
 		if h, ok := cur.leaf[n.Key]; ok && (h != prev.leaf[n.Key] || rt.force[n.Key]) {
 			if touched[n.Key] && h == echo.leaf[n.Key] && !rt.force[n.Key] {
-				continue // różni się tylko wartością, którą strona sama przysłała
+				continue // differs only in the value the page sent itself
 			}
 			resp.Nodes = append(resp.Nodes, nodePatch{n.Key, h})
 		}
@@ -745,9 +747,10 @@ func (rt *Runtime) run(req *eventRequest) (resp eventResponse) {
 	return resp
 }
 
-// finish zamyka formularz z wynikiem przycisku (jak ModalResult). Formularz zostaje otwarty, gdy któreś pole ma
-// komunikat programu, np. od procedury przycisku, a przy przycisku domyślnym także komunikat biblioteki; przycisk
-// anulowania na to nie patrzy. Gdy procedura sama zamknęła formularz albo otworzyła inny, nie ma czego kończyć.
+// finish closes the form with the button's result (like ModalResult). The form stays open when some field has a
+// message of the program, e.g. from the button's procedure, and with the default button also a message of the
+// library; the cancel button does not look at this. When the procedure closed the form itself or opened another
+// one, there is nothing to finish.
 func (rt *Runtime) finish(button *Node) {
 	rt.st.Lock()
 	left := rt.nav != ""
@@ -782,32 +785,33 @@ func (rt *Runtime) finish(button *Node) {
 	rt.closeWith(result)
 }
 
-// closeWith zamyka okno z wynikiem: przycisk z result albo element, który sam kończy okno (kreator).
+// closeWith closes the window with a result: a button with result or an element that ends the window itself
+// (wizard).
 func (rt *Runtime) closeWith(result string) {
 	if rt.close != nil {
 		rt.close(result)
 		return
 	}
 	(&Window{rt: rt}).CloseWith(result)
-	// Okno biblioteki może zrobić coś jeszcze w zdarzeniu odpowiedzi, zanim procedura, która czeka, ruszy dalej.
+	// A library window may do something more in the response event before the waiting procedure moves on.
 	if f, ok := rt.value.Interface().(interface{ answered(*Runtime, string) }); ok {
 		f.answered(rt, result)
 	}
 }
 
-// change to element, którego wartość zmienił użytkownik. row to numer wiersza albo -1; alive mówi, czy
-// zmiana nadal ma sens w chwili wołania procedury (nil: zawsze).
+// change is an element whose value the user changed. row is the row number or -1; alive reports whether the
+// change still makes sense at the moment the procedure is called (nil: always).
 type change struct {
 	n     *Node
 	row   int
-	event string // atrybut z nazwą procedury; pusty znaczy onchange
+	event string // attribute with the procedure's name; empty means onchange
 	alive func() bool
 }
 
-// accept zapisuje wartości ze strony do struktury programu. Zwraca zmiany, dla których trzeba wywołać
-// procedury, oraz klucze elementów, których wygląd zmieniła sama strona. Blokada w oknie nie jest
-// zabezpieczeniem: zmianę kontrolki ukrytej, wyłączonej albo tylko do odczytu oraz pozycję spoza listy
-// odrzuca program.
+// accept writes the values from the page into the program's struct. It returns the changes for which procedures
+// have to be called, and the keys of the elements whose look the page itself changed. The lock in the window is
+// not a safeguard: the program rejects a change of a hidden, disabled or read-only control and an item outside the
+// list.
 func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []change, touched map[string]bool) {
 	touched = map[string]bool{}
 	rt.force, rt.entered = map[string]bool{}, map[string]bool{}
@@ -840,7 +844,7 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 					changes = append(changes, change{n: n, row: -1})
 					touched[n.Key] = true
 				}
-				if redraw && n.Key != rt.typing { // w trakcie pisania pole zostaje, jak jest
+				if redraw && n.Key != rt.typing { // while the user is typing, the field stays as it is
 					rt.force[n.Key] = true
 				}
 				continue
@@ -859,7 +863,7 @@ func (rt *Runtime) accept(values map[string]any, seen *snapshot) (changes []chan
 	return changes, touched
 }
 
-// focusAsked mówi, czy program przeniósł kursor i strona jeszcze o tym nie wie.
+// focusAsked reports whether the program moved the cursor and the page does not know it yet.
 func (rt *Runtime) focusAsked() bool {
 	for _, b := range rt.bound {
 		if b.ctl.focus != 0 {
@@ -869,7 +873,7 @@ func (rt *Runtime) focusAsked() bool {
 	return false
 }
 
-// takeFocus zwraca kontrolkę, do której program ostatnio przeniósł kursor, i zapomina o prośbach.
+// takeFocus returns the control to which the program last moved the cursor, and forgets the requests.
 func (rt *Runtime) takeFocus() string {
 	key, last := "", int64(0)
 	for _, n := range rt.form.order {
@@ -886,9 +890,9 @@ func (rt *Runtime) takeFocus() string {
 	return key
 }
 
-// --- serwer lokalny ---
+// --- local server ---
 
-// Teksty samej strony (nie formularza). Zalążek katalogu komunikatów biblioteki.
+// Texts of the page itself (not of the form). The seed of the library's message catalogue.
 var pageTexts = map[string][2]string{
 	"pl": {"Pracuję…", "Brak odpowiedzi programu"},
 	"en": {"Working…", "No response from the program"},
@@ -920,8 +924,8 @@ func (rt *Runtime) newHandler() http.Handler {
 	mux.HandleFunc("POST /event", rt.serveEvent)
 	mux.HandleFunc("GET /backdrop", rt.serveBackdrop)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Program z właścicielami sam mówi, komu wolno, a podgląd z Guarded ma strażnika u wywołującego; bez nich
-		// formularz jest oknem tej maszyny.
+		// A program with owners says itself who is allowed, and a preview with Guarded has a guard at the caller; without
+		// them the form is a window of this machine.
 		if !rt.guarded && !(rt.app != nil && rt.app.Owner != nil) && !localRequest(r) {
 			http.Error(w, "this form is served to the local machine only", http.StatusForbidden)
 			return
@@ -931,27 +935,27 @@ func (rt *Runtime) newHandler() http.Handler {
 	})
 }
 
-// inlineTypes to rodzaje plików, które przeglądarka pokazuje sama, bez wykonywania czegokolwiek z pliku.
-// Każdy inny plik jest pobierany.
+// inlineTypes are the kinds of files the browser shows by itself, without executing anything from the file.
+// Every other file is downloaded.
 var inlineTypes = map[string]string{
 	"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
 	"webp": "image/webp", "txt": "text/plain; charset=utf-8",
-	// SVG może mieć skrypt: strona pokazuje go jako <img>, w którym skrypt nie działa, a otwarty wprost w karcie
-	// dostaje nagłówek sandboxedTypes.
+	// SVG may have a script: the page shows it as an <img>, in which the script does not run, and opened directly in a
+	// tab it gets the sandboxedTypes header.
 	"svg": "image/svg+xml",
 }
 
-// sandboxedTypes dostają przy oddaniu politykę, która blokuje skrypty, zasoby z zewnątrz i formularze, także
-// gdy plik otwarto wprost pod jego adresem.
+// sandboxedTypes get, when served, a policy that blocks scripts, outside resources and forms, also when the file
+// was opened directly at its address.
 var sandboxedTypes = map[string]bool{"image/svg+xml": true}
 
-// inlineType: rodzaj pliku, który przeglądarka pokazuje sama; pusty, gdy trzeba go pobrać.
+// inlineType: the kind of file the browser shows by itself; empty when it has to be downloaded.
 func inlineType(name string) string {
 	return inlineTypes[strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")]
 }
 
-// serveFile oddaje plik, który formularz teraz pokazuje. Jak strona formularza, nie wymaga żetonu: niczego
-// nie zmienia, a cudza strona nie odczyta odpowiedzi.
+// serveFile serves the file the form shows now. Like the form's page, it does not require a token: it changes
+// nothing, and a foreign page cannot read the response.
 func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 	if _, ok := rt.enter(r.Context()); !ok {
 		busy(w)
@@ -972,7 +976,7 @@ func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 	}
 	data := f.Data
 	if data == nil && f.Load != nil {
-		// Poza kolejką zdarzeń: wolne źródło pliku nie zatrzymuje formularza.
+		// Outside the event queue: a slow source of the file does not stop the form.
 		if data, err = f.Load(); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -995,7 +999,7 @@ func (rt *Runtime) serveFile(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
-// localRequest mówi, czy żądanie jest skierowane do tej maszyny.
+// localRequest reports whether the request is addressed to this machine.
 func localRequest(r *http.Request) bool {
 	host := r.Host
 	if h, _, err := net.SplitHostPort(host); err == nil {
@@ -1006,8 +1010,8 @@ func localRequest(r *http.Request) bool {
 }
 
 func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
-	// Trwa procedura, która już coś pokazała (postęp albo okno modalne): strona dostaje stan pośredni
-	// od razu, a po stan końcowy zgłasza się sama.
+	// A procedure is running that has already shown something (progress or a modal window): the page gets the
+	// intermediate state at once, and asks for the final state by itself.
 	rt.st.Lock()
 	waiting := rt.waiting
 	rt.st.Unlock()
@@ -1029,7 +1033,7 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 		relativeRedirect(w, redirect)
 		return
 	}
-	// Procedura skończyła się po oknie modalnym i otworzyła inny formularz: strona idzie prosto do niego.
+	// The procedure ended after a modal window and opened another form: the page goes straight to it.
 	rt.st.Lock()
 	redirect, rt.nav = rt.nav, ""
 	rt.st.Unlock()
@@ -1050,9 +1054,9 @@ func (rt *Runtime) servePage(w http.ResponseWriter, r *http.Request) {
 	rt.writePage(w, snap, false, focus)
 }
 
-// writePage wypisuje stronę wokół HTML formularza; interim oznacza stan pośredni z trwającej procedury.
-// focus to kontrolka, która dostaje kursor.
-// Każde załadowanie dostaje numer widoku: aktywna jest tylko strona załadowana jako ostatnia.
+// writePage writes the page around the form's HTML; interim marks an intermediate state of a running procedure.
+// focus is the control that gets the cursor.
+// Every load gets a view number: only the page loaded last is active.
 func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool, focus string) {
 	loc := rt.locale()
 	esc := html.EscapeString
@@ -1070,8 +1074,8 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 		class += " sf-over"
 	}
 	rt.st.Unlock()
-	// Oznaczenie zdejmuje skrypt strony jako pierwszą czynność; zostaje, gdy skrypt jest zablokowany albo się nie
-	// wczytał, i wtedy arkusz pokazuje pasek data-sf-noscript zamiast formularza, który udaje, że działa.
+	// The page script removes the marker as its first action; it stays when the script is blocked or did not load,
+	// and then the style sheet shows the data-sf-noscript bar instead of a form that pretends to work.
 	attrs := fmt.Sprintf(` data-sf-noscript data-sf-view="%d"`, rt.view.Add(1))
 	if rt.app != nil {
 		if theme := rt.app.themeOf(rt.settingsOwner()); theme != "" {
@@ -1085,7 +1089,8 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 		attrs += ` data-sf-presence="` + esc(rt.base+presencePath) + `"`
 	}
 	if rt.app != nil && rt.app.QuitCloses {
-		// Przeglądarka pozwala stronie zamknąć okno tylko z jednym wpisem w historii: strona przechodzi bez nowych wpisów.
+		// The browser lets a page close the window only with one entry in the history: the page navigates without new
+		// entries.
 		attrs += " data-sf-replace"
 	}
 	if rt.id != "" {
@@ -1104,16 +1109,17 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	fmt.Fprint(w, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	fmt.Fprintf(w, "<title>%s</title>\n<link rel=\"stylesheet\" href=\"sform.css\">\n<script src=\"sform.js\" defer></script>\n</head>\n<body class=\"%s\">\n", esc(snap.title), class)
 	if over {
-		// Obraz formularza pod oknem: osobny dokument bez skryptu, więc jego nazwy i pola nie mieszają się z oknem.
+		// Image of the form under the window: a separate document without a script, so its names and fields do not mix
+		// with the window.
 		fmt.Fprint(w, "<iframe class=\"sf-backdrop\" src=\"backdrop\" title=\"\" tabindex=\"-1\" aria-hidden=\"true\" inert></iframe>\n")
 	}
 	fmt.Fprintf(w, "<div class=\"sf-noscript\" role=\"alert\">%s</div>\n", esc(loc.msg("no-script")))
 	fmt.Fprintf(w, "<div class=\"sf-status\" role=\"status\" hidden data-busy=\"%s\" data-error=\"%s\"></div>\n", esc(texts[0]), esc(texts[1]))
-	// Pasek komunikatów okna: przejęcie przez inne okno i zbliżające się wygaśnięcie.
+	// The window's message bar: takeover by another window and approaching expiry.
 	fmt.Fprintf(w, "<div class=\"sf-notice\" role=\"alert\" hidden data-other=\"%s\" data-use=\"%s\" data-expires=\"%s\" data-extend=\"%s\"></div>\n",
 		esc(loc.msg("other-window")), esc(loc.msg("use-here")), esc(loc.msg("expires")), esc(loc.msg("extend")))
-	// Przyciski nagłówka: „od nowa” (gdy formularz tego chce i program umie utworzyć egzemplarz ponownie),
-	// pinezka i ustawienia domyślne (gdy jest magazyn ustawień i w formularzu jest co ustawić).
+	// Header buttons: „od nowa” ("start over", when the form wants it and the program can create the instance again),
+	// the pin and the default settings (when there is a settings store and the form has something to set).
 	tools := ""
 	if spellingSwitch(rt.form) {
 		tools += fmt.Sprintf("<button type=\"button\" class=\"sf-button\" data-sf-spelling aria-pressed=\"%t\">%s</button>", formSpelling(rt, rt.form.Root), esc(loc.msg("spelling")))
@@ -1133,15 +1139,15 @@ func (rt *Runtime) writePage(w http.ResponseWriter, snap *snapshot, interim bool
 	fmt.Fprint(w, "</body>\n</html>\n")
 }
 
-// backdrop to nieruchomy obraz formularza pod oknem modalnym (App.ModalOverForm, ADR 0010 pkt 10): stan z chwili
-// otwarcia okna i to, czy formularz sam był oknem modalnym.
+// backdrop is the still image of the form under a modal window (App.ModalOverForm, ADR 0010 point 10): the state at
+// the moment the window opened and whether the form was itself a modal window.
 type backdrop struct {
 	snap  *snapshot
 	modal bool
 }
 
-// serveBackdrop oddaje obraz formularza, który otworzył to okno: sam HTML z arkuszem, bez skryptu i bez
-// przycisków nagłówka. Niczego nie zmienia, więc jak strona formularza nie wymaga żetonu.
+// serveBackdrop serves the image of the form that opened this window: plain HTML with the style sheet, without a
+// script and without header buttons. It changes nothing, so like the form's page it does not require a token.
 func (rt *Runtime) serveBackdrop(w http.ResponseWriter, r *http.Request) {
 	rt.st.Lock()
 	under, modal := rt.under, rt.modal
@@ -1169,8 +1175,8 @@ func (rt *Runtime) serveBackdrop(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, "</body>\n</html>\n")
 }
 
-// relativeRedirect odsyła pod adres względny bez przerabiania go na bezwzględny (http.Redirect to robi),
-// żeby program dało się zamontować pod dowolną ścieżką.
+// relativeRedirect redirects to a relative address without turning it into an absolute one (http.Redirect does
+// that), so that the program can be mounted under any path.
 func relativeRedirect(w http.ResponseWriter, to string) {
 	w.Header().Set("Location", to)
 	w.Header().Set("Cache-Control", "no-store")
@@ -1185,11 +1191,11 @@ func (rt *Runtime) authorized(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// publish udostępnia stronie bieżący wygląd elementu, zanim procedura się skończy. Woła ją procedura
-// programu (przez kontrolkę postępu), więc stan formularza jest w tej chwili spójny.
+// publish makes the current look of the element available to the page before the procedure ends. It is called by
+// the program's procedure (through the progress control), so the form's state is consistent at this moment.
 func (rt *Runtime) publish(n *Node) {
 	if !rt.inEvent {
-		return // poza zdarzeniem strona i tak dostanie całość
+		return // outside an event the page gets everything anyway
 	}
 	snap := rt.render()
 	rt.liveMu.Lock()
@@ -1202,7 +1208,7 @@ func (rt *Runtime) publish(n *Node) {
 	rt.liveMu.Unlock()
 }
 
-// serveLive oddaje to, co procedura opublikowała w trakcie pracy. Nie czeka na koniec zdarzenia.
+// serveLive serves what the procedure published while working. It does not wait for the end of the event.
 func (rt *Runtime) serveLive(w http.ResponseWriter, r *http.Request) {
 	if !rt.authorized(w, r) {
 		return
@@ -1223,8 +1229,8 @@ func (rt *Runtime) serveLive(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, resp)
 }
 
-// serveCancel przekazuje prośbę o przerwanie elementowi, który umie ją przyjąć. Nie czeka w kolejce zdarzeń:
-// właśnie trwające zdarzenie ma się o niej dowiedzieć.
+// serveCancel passes a cancel request to the element that can accept it. It does not wait in the event queue: the
+// event running right now has to learn about it.
 func (rt *Runtime) serveCancel(w http.ResponseWriter, r *http.Request) {
 	if !rt.authorized(w, r) {
 		return
@@ -1241,14 +1247,14 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 	if !rt.authorized(w, r) {
 		return
 	}
-	// Strona załadowana wcześniej niż ostatnia nie jest już aktywna (ten sam egzemplarz w dwóch oknach).
+	// A page loaded earlier than the last one is no longer active (the same instance in two windows).
 	if v := r.Header.Get("X-Sform-View"); v != "" && v != strconv.FormatInt(rt.view.Load(), 10) {
 		writeJSON(w, eventResponse{Stale: true})
 		return
 	}
 	var req eventRequest
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		// Zdarzenie z plikiem: część „event” to zwykłe zdarzenie, część „file” to treść pliku.
+		// An event with a file: the „event” part is an ordinary event, the „file” part is the content of the file.
 		r.Body = http.MaxBytesReader(w, r.Body, MaxUpload+1<<20)
 		if err := r.ParseMultipartForm(1 << 20); err != nil {
 			http.Error(w, "the file is too large or the request is malformed", http.StatusRequestEntityTooLarge)
@@ -1266,7 +1272,7 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "the file is too large", http.StatusRequestEntityTooLarge)
 			return
 		}
-		// Sama nazwa, bez ścieżki, niezależnie od systemu, z którego przyszła.
+		// The name alone, without a path, whatever system it came from.
 		name := header.Filename
 		if i := strings.LastIndexAny(name, `/\`); i >= 0 {
 			name = name[i+1:]
@@ -1280,10 +1286,10 @@ func (rt *Runtime) serveEvent(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, resp)
 }
 
-// clock to zegar biblioteki (podgląd, kalendarz, historia, podpis); testy wzorców ustawiają stałą chwilę.
+// clock is the library's clock (preview, calendar, history, signature); golden-file tests set a fixed moment.
 var clock = time.Now
 
-// text rysuje okno tekstem z jego bieżącym stanem, jak Form.Text plik z wartościami.
+// text draws the window as text with its current state, like Form.Text draws a file with values.
 func (rt *Runtime) text(o TextOptions) string { rt.settle(); return rt.form.text(rt, o) }
 
 // Text writes the window as plain text with its current state: what the program set and what the page has
@@ -1294,8 +1300,9 @@ func (rt *Runtime) Text(w io.Writer, o TextOptions) error {
 	return err
 }
 
-// serveText oddaje okno jako tekst: text?width=80&unicode=1. Jak strona formularza, nie wymaga żetonu,
-// bo niczego nie zmienia, a cudza strona nie odczyta odpowiedzi. Kolorów ANSI tu nie ma (ADR 0035 pkt 7).
+// serveText serves the window as text: text?width=80&unicode=1. Like the form's page, it does not require a token,
+// because it changes nothing, and a foreign page cannot read the response. There are no ANSI colours here (ADR 0035
+// point 7).
 func (rt *Runtime) serveText(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	width, _ := strconv.Atoi(q.Get("width"))
@@ -1311,18 +1318,19 @@ func (rt *Runtime) serveText(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, text)
 }
 
-// busy odpowiada, że formularz obsługuje inne zdarzenie i strona ma spróbować później.
+// busy answers that the form is handling another event and the page should try later.
 func busy(w http.ResponseWriter) {
 	http.Error(w, "the form is busy", http.StatusServiceUnavailable)
 }
 
-// writeJSON wysyła odpowiedź zdarzenia jako JSON.
+// writeJSON sends the event's response as JSON.
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
 }
 
-// serveStylesheet wysyła arkusz biblioteki, za nim style programu i arkusz aplikacji, gdy okno ma aplikację.
+// serveStylesheet sends the library's style sheet, after it the program's styles and the application's style
+// sheet, when the window has an application.
 func serveStylesheet(w http.ResponseWriter, styles []Style, app *App) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	own := ""

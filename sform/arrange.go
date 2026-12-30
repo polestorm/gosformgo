@@ -5,11 +5,12 @@ import (
 	"strconv"
 )
 
-// Układ dzieci kontenera (ADR 0046). Kontener mówi tylko, co stoi obok czego: layout (auto, vertical,
-// horizontal, tabbed), fixed (układ się nie przestawia) i captions (tytuły obok kontrolek albo nad nimi).
-// Współrzędnych ani wymiarów w pliku nie ma. Ten sam podział na odcinki liczy odbiorca HTML i tekstowy.
+// Layout of a container's children (ADR 0046). The container says only what stands next to what: layout (auto,
+// vertical, horizontal, tabbed), fixed (the layout does not rearrange) and captions (titles beside controls or
+// above them). The file has no coordinates or sizes. The HTML and the text renderer compute the same split into
+// runs.
 
-// Wartości atrybutu layout.
+// Values of the layout attribute.
 const (
 	layoutAuto       = "auto"
 	layoutVertical   = "vertical"
@@ -19,20 +20,20 @@ const (
 
 var layouts = []string{layoutAuto, layoutVertical, layoutHorizontal, layoutTabbed}
 
-// Atrybuty układu kontenera, który układa dowolne dzieci (formularz, grupa).
+// Layout attributes of a container that arranges any children (form, group).
 var layoutAttrs = map[string]attrSpec{
 	"layout":   enum(layouts...),
 	"fixed":    fixedAttr,
 	"captions": captionsAttr,
 }
 
-// fixed i captions przechodzą w dół (inherit.go); te same reguły w każdym elemencie, który je przyjmuje.
+// fixed and captions pass down (inherit.go); the same rules in every element that accepts them.
 var (
 	fixedAttr    = down(boolLit)
 	captionsAttr = down(enum("beside", "above"))
 )
 
-// layoutOf: tryb układu kontenera, także zmieniony przez program (var, klamra).
+// layoutOf: the layout mode of a container, also as changed by the program (var, braces).
 func layoutOf(st state, n *Node) string {
 	if v, _ := st.textProp(n, "layout"); slices.Contains(layouts, v) {
 		return v
@@ -42,17 +43,17 @@ func layoutOf(st state, n *Node) string {
 
 func fixedOf(n *Node) bool { return n.attrs["fixed"].Raw == "true" }
 
-// fieldLike: element stoi w kolumnie tytułów jak pole (kontrolka z wartością, pole złożone z kilku).
+// fieldLike: the element stands in the title column like a field (a control with a value, a field made of several).
 func fieldLike(n *Node) bool {
 	spec := vocabulary[n.Kind]
 	return spec.control || spec.compound
 }
 
-// region: kontener, który w trybie auto staje obok innych takich, jeśli się mieszczą.
+// region: a container that in auto mode stands next to other such ones if they fit.
 func region(n *Node) bool { return vocabulary[n.Kind].region }
 
-// above: tytuł kontrolki stoi nad nią. Bez atrybutu captions decyduje rodzaj: kontrolki szerokie z natury
-// (wiele wierszy, lista, macierz) mają tytuł nad sobą, jednowierszowe obok.
+// above: the control's title stands above it. Without the captions attribute the kind decides: controls wide by
+// nature (multi-line, list, matrix) have the title above them, single-line ones beside them.
 func (r *renderer) above(n *Node) bool {
 	switch n.attrs["captions"].Raw {
 	case "above":
@@ -67,11 +68,11 @@ func (r *renderer) above(n *Node) bool {
 	return false
 }
 
-// titled: pole potrzebuje kolumny tytułów, bo ma tytuł obok siebie: stały niepusty albo zmienny (var, klamra),
-// także gdy teraz jest pusty, żeby układ nie skakał w trakcie pracy. Pole z tytułem nad sobą i kontrolka, która
-// niesie podpis sama (pole wyboru), kolumny nie potrzebują. Ukrycie pola nie ma znaczenia z tego samego powodu.
-// Odcinek, w którym żadne pole nie ma tytułu, nie ma kolumny tytułów (ADR 0046 pkt 12); odbiorca tekstowy
-// i tak nie zostawia miejsca na pustą kolumnę, bo jej szerokość to najdłuższy tytuł.
+// titled: the field needs a title column because its title is beside it: a fixed non-empty one or a variable one
+// (var, braces), also when it is empty now, so that the layout does not jump during work. A field with its title
+// above it and a control that carries its own label (a check box) do not need the column. Hiding a field does not
+// matter for the same reason. A run in which no field has a title has no title column (ADR 0046 point 12); the
+// text renderer leaves no room for an empty column anyway, because its width is the longest title.
 func (r *renderer) titled(n *Node) bool {
 	if r.above(n) {
 		return false
@@ -87,14 +88,14 @@ func (r *renderer) titled(n *Node) bool {
 	return r.tree != nil && r.tree.Variable(n, "caption")
 }
 
-// run to odcinek dzieci rysowany razem: pola w kolumnie tytułów, kontenery w rzędzie albo jeden element.
+// run is a run of children drawn together: fields in a title column, containers in a row, or one element.
 type run struct {
-	kind string // "fields", "row" albo "one"
+	kind string // "fields", "row" or "one"
 	kids []*Node
 }
 
-// runs dzieli dzieci według trybu: w auto i vertical kolejne pola tworzą jedną siatkę; w auto kolejne
-// kontenery jeden rząd, który się zawija.
+// runs splits children by mode: in auto and vertical consecutive fields form one grid; in auto consecutive
+// containers form one row that wraps.
 func runs(kids []*Node, layout string) []run {
 	if layout == layoutHorizontal {
 		return []run{{"row", kids}}
@@ -125,14 +126,14 @@ func runs(kids []*Node, layout string) []run {
 	return out
 }
 
-// --- odbiorca HTML ---
+// --- HTML renderer ---
 
-// arrange rysuje dzieci kontenera n według jego układu.
+// arrange draws the children of container n according to its layout.
 func (r *renderer) arrange(n *Node, c ctx) {
 	r.arrangeAs(n, n.Children, layoutOf(r.st, n), c)
 }
 
-// arrangeAs rysuje dzieci w podanym trybie; owner to kontener, który je trzyma (stałość, zakładki).
+// arrangeAs draws the children in the given mode; owner is the container that holds them (fixedness, tabs).
 func (r *renderer) arrangeAs(owner *Node, kids []*Node, layout string, c ctx) {
 	if layout == layoutTabbed {
 		r.tabbed(owner, kids, c)
@@ -162,8 +163,9 @@ func (r *renderer) arrangeAs(owner *Node, kids []*Node, layout string, c ctx) {
 	}
 }
 
-// side: dzieci obok siebie. Bez width="fill" dzielą szerokość po równo i zawijają się poniżej najmniejszej
-// szerokości; gdy któreś ma width="fill", pozostałe biorą tyle, ile potrzebują. Pola stoją z tytułem w swojej komórce.
+// side: children side by side. Without width="fill" they share the width equally and wrap below the smallest
+// width; when one has width="fill", the others take as much as they need. Fields stand with their title in their
+// cell.
 func (r *renderer) side(kids []*Node, fixed bool, c ctx) {
 	class := "sf-hz"
 	if slices.ContainsFunc(kids, func(k *Node) bool { return k.attrs["width"].Raw == "fill" }) {
@@ -186,8 +188,9 @@ func (r *renderer) side(kids []*Node, fixed bool, c ctx) {
 	r.end("div")
 }
 
-// tabbed: każde dziecko to karta z napisem z jego caption (pusty, gdy go nie ma). Karta bez skryptu: pole
-// radiowe, jego etykieta i panel; resztę robi arkusz. Grupa w karcie traci ramkę: jej tytuł jest na karcie.
+// tabbed: each child is a tab labelled with its caption (empty when there is none). A tab without a script: a
+// radio button, its label and a panel; the style sheet does the rest. A group in a tab loses its frame: its title
+// is on the tab.
 func (r *renderer) tabbed(owner *Node, kids []*Node, c ctx) {
 	class := "sf-tabs"
 	if fixedOf(owner) {
@@ -218,7 +221,7 @@ func (r *renderer) tabbed(owner *Node, kids []*Node, c ctx) {
 	r.end("div")
 }
 
-// tabOpen: karta otwarta przez użytkownika albo przez SetFocus, a gdy jej nie ma albo jest ukryta, pierwsza widoczna.
+// tabOpen: the tab opened by the user or by SetFocus, and when there is none or it is hidden, the first visible one.
 func tabOpen(st state, owner *Node, kids []*Node) *Node {
 	want := st.opened(owner)
 	var first *Node
@@ -236,10 +239,10 @@ func tabOpen(st state, owner *Node, kids []*Node) *Node {
 	return first
 }
 
-// --- odbiorca tekstowy ---
+// --- text renderer ---
 
-// arrange rysuje dzieci kontenera według jego układu; fixed nie zmienia wyniku, bo terminal nie przewija
-// w bok (ADR 0046 pkt 11): co się nie mieści, idzie niżej.
+// arrange draws the children of a container according to its layout; fixed does not change the result, because
+// a terminal does not scroll sideways (ADR 0046 point 11): what does not fit goes lower.
 func (t *texter) arrange(n *Node, w int) block {
 	return t.arrangeAs(n, n.Children, layoutOf(t.st, n), w)
 }
@@ -262,7 +265,8 @@ func (t *texter) arrangeAs(owner *Node, kids []*Node, layout string, w int) bloc
 	return stack(parts...)
 }
 
-// fields: tytuły obok pól w jednej kolumnie; w wąskim wyniku i przy captions="above" tytuł nad polem.
+// fields: titles beside fields in one column; in a narrow result and with captions="above" the title above the
+// field.
 func (t *texter) fields(kids []*Node, w int) block {
 	var shown []*Node
 	for _, k := range kids {
@@ -272,7 +276,7 @@ func (t *texter) fields(kids []*Node, w int) block {
 	}
 	narrow := t.page < chars(narrowPageRem)
 	labels := make([]string, len(shown))
-	lw := 0 // kolumna tytułów: najdłuższy tytuł pola, które stoi obok
+	lw := 0 // title column: the longest title of a field that stands beside it
 	for i, k := range shown {
 		labels[i] = t.label(k)
 		if !t.html().above(k) {
@@ -286,7 +290,7 @@ func (t *texter) fields(kids []*Node, w int) block {
 	return out
 }
 
-// sideBySide: tyle kolumn, ile zmieści się przy najmniejszej szerokości kolumny z arkusza; reszta niżej.
+// sideBySide: as many columns as fit at the smallest column width from the style sheet; the rest lower.
 func (t *texter) sideBySide(kids []*Node, w int) block {
 	var shown []*Node
 	for _, k := range kids {
@@ -303,7 +307,7 @@ func (t *texter) sideBySide(kids []*Node, w int) block {
 		var widths []int
 		for _, k := range shown[start:min(start+per, len(shown))] {
 			b := t.node(k, colW, textCtx{})
-			if fieldLike(k) { // pole z tytułem w swojej komórce: obok albo nad nim
+			if fieldLike(k) { // a field with its title in its cell: beside it or above it
 				label := t.label(k)
 				b = t.fieldCell(k, label, cells(label), colW, t.html().above(k))
 			}
@@ -314,7 +318,7 @@ func (t *texter) sideBySide(kids []*Node, w int) block {
 	return stack(rows...)
 }
 
-// tabbed: pasek napisów kart (otwarta w nawiasach), pod nim ramka z treścią otwartej karty.
+// tabbed: a bar of tab labels (the open one in brackets), below it a frame with the content of the open tab.
 func (t *texter) tabbed(owner *Node, kids []*Node, w int) block {
 	var shown []*Node
 	for _, k := range kids {
@@ -353,7 +357,7 @@ func (t *texter) tabbed(owner *Node, kids []*Node, w int) block {
 	if !t.allTabs {
 		return stack(strip, panel(open, ""))
 	}
-	// Kopia całego formularza: pasek mówi, która karta była otwarta, a pod nim każda we własnej ramce z napisem.
+	// Copy of the whole form: the bar says which tab was open, and below it each tab in its own frame with a label.
 	all := []block{strip}
 	for _, k := range shown {
 		all = append(all, panel(k, t.text(k, "caption")))
@@ -361,7 +365,8 @@ func (t *texter) tabbed(owner *Node, kids []*Node, w int) block {
 	return stack(all...)
 }
 
-// fieldCell to jedno pole w kolumnie tytułów: tytuł w swojej kolumnie i pole obok, albo tytuł nad polem.
+// fieldCell is one field in a title column: the title in its column and the field beside it, or the title above
+// the field.
 func (t *texter) fieldCell(n *Node, label string, lw, w int, top bool) block {
 	if lw == 0 && !top {
 		return t.body(n, w, textCtx{fields: true})

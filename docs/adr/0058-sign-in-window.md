@@ -1,47 +1,48 @@
-# 0058. Logowanie własnym oknem programu
+# 0058. Signing in with the program's own window
 
-Data: 2026-12-21. Stan: przyjęte jako [P] (zlecenie SLOGIC na podstawie decyzji Michała dla slogic, ADR 0001
-pkt 150 slogic: `login [Okno];` w `app.slogic`, polecenia `login`/`logout` w skrypcie).
+Date: 2026-12-21. Status: accepted as [P] (SLOGIC request based on Michał's decision for slogic, slogic ADR 0001
+point 150: `login [Okno];` in `app.slogic`, the commands `login`/`logout` in the script).
 
-## Kontekst
+## Context
 
-Dotąd właściciela okien wskazywał wyłącznie `App.Owner`, a żądanie bez właściciela szło pod `App.Login`, czyli na
-adres poza sform. Program, który loguje osobę **własnym formularzem** (okno logowania jest zwykłym formularzem
-aplikacji, a hasło sprawdza skrypt), potrzebuje:
+Until now the owner of windows was given only by `App.Owner`, and a request without an owner went to `App.Login`,
+i.e. to an address outside sform. A program that signs a person in with **its own form** (the sign-in window is an
+ordinary application form, and the script checks the password) needs:
 
-- egzemplarzy dla gościa (okno logowania),
-- ustawień, które idą za osobą, a nie za sesją przeglądarki,
-- strażnika, który bez znajomości układu adresów sform mówi „tego okna nie wolno, idź tam”,
-- przejścia „zamknij wszystko i zacznij od początku” wołanego z procedury, po zalogowaniu i po wylogowaniu.
+- instances for a guest (the sign-in window),
+- settings that follow the person, not the browser session,
+- a guard that, without knowing the sform address layout, says "this window is not allowed, go there",
+- a move "close everything and start from the beginning" called from a procedure, after signing in and after
+  signing out.
 
-## Decyzja
+## Decision
 
-1. **[P] Właściciel to sesja przeglądarki.** Program z własnym oknem logowania odpowiada w `App.Owner` zawsze
-   `ok == true`: kluczem jest jego sesja (np. z ciasteczka), wartością ta sesja, gość albo osoba. Model sform się
-   nie zmienia: egzemplarze należą do klucza, więc wylogowanie w jednej przeglądarce nie zamyka okien tej samej
-   osoby w drugiej. `App.Login` zostaje dla programów, które logują poza sform.
-2. **[P] `App.Guard func(owner any, form string) (instead string)`.** Pusty wynik wpuszcza, nazwa formularza
-   prowadzi do niego zamiast żądanego. Pytany przy otwarciu formularza z adresu (także `/` przez formularz główny)
-   i przy każdym żądaniu otwartego okna: strona przechodzi przekierowaniem, zdarzenie dostaje przejście (`go`),
-   a zasoby strony (arkusz, skrypt) idą bez pytania. Wynik równy nazwie żądanego formularza albo nieznany jest
-   traktowany jak zgoda, żeby błąd programu nie zapętlił przekierowań. Okien otwieranych przez procedurę (`Open`,
-   `ShowModal`) strażnik nie sprawdza: o nich decyduje program.
-3. **[P] `App.SettingsOwner func(owner any) string`.** Klucz ustawień (`App.Settings`, wybrany styl, pytania
-   „nie pytaj więcej”) dla wartości właściciela; pytany przy każdym odczycie i zapisie, więc zmiana gościa
-   w osobę działa od razu. Pusty wynik albo brak funkcji: klucz z `App.Owner`, jak dotąd.
-4. **[P] `Window.Restart()`.** Zamyka wszystkie okna właściciela tego okna, razem z nim, i prowadzi przeglądarkę
-   na początek aplikacji, gdzie decyduje `Guard`: po zalogowaniu formularz główny, po wylogowaniu okno logowania.
-   To jedno wywołanie obsługuje oba przypadki. Z `App.QuitCloses` przejście idzie przez `location.replace` jak
-   każde inne.
-4a. **[P] `Window.Owner()`** daje wartość z `App.Owner` dla właściciela okna, jak `Create.Owner` w konstruktorze
-   (nil bez właścicieli): program bez struktury Go (`App.AddProgram`) dochodzi przez nią do swojej sesji
-   (zlecenie SLOGIC).
-5. **[P] Session fixation.** Identyfikator egzemplarza jest losowy (96 bitów) i odpowiada tylko swojemu kluczowi
-   właściciela, a `Restart` zamyka wszystkie egzemplarze sprzed zmiany. Wymiana klucza sesji przy logowaniu należy
-   do programu (ciasteczko jest jego); sform nie musi niczego wymieniać sam.
-6. Nazwę osoby w `<appbar>` daje jak dotąd `App.User(owner)`; po `Restart` strona wczytuje się od nowa, więc
-   pasek pokazuje już nową nazwę.
+1. **[P] The owner is the browser session.** A program with its own sign-in window always answers `ok == true` in
+   `App.Owner`: the key is its session (e.g. from a cookie), the value is that session, a guest or a person. The sform
+   model does not change: instances belong to the key, so signing out in one browser does not close the windows of
+   the same person in another. `App.Login` stays for programs that sign in outside sform.
+2. **[P] `App.Guard func(owner any, form string) (instead string)`.** An empty result lets in, a form name leads to it
+   instead of the requested one. It is asked when a form is opened from an address (also `/` through the main form)
+   and at every request of an open window: the page moves by a redirect, an event gets a move (`go`), and the page's
+   resources (stylesheet, script) go without asking. A result equal to the name of the requested form, or unknown, is
+   treated as consent, so that a program error does not loop the redirects. The guard does not check windows opened
+   by a procedure (`Open`, `ShowModal`): the program decides about them.
+3. **[P] `App.SettingsOwner func(owner any) string`.** The settings key (`App.Settings`, the chosen style, the "do not
+   ask again" questions) for the owner value; asked at every read and write, so changing a guest into a person works
+   at once. An empty result or no function: the key from `App.Owner`, as before.
+4. **[P] `Window.Restart()`.** Closes all windows of this window's owner, including it, and leads the browser to the
+   start of the application, where `Guard` decides: after signing in the main form, after signing out the sign-in
+   window. This one call handles both cases. With `App.QuitCloses` the move goes through `location.replace` like any
+   other.
+4a. **[P] `Window.Owner()`** gives the value from `App.Owner` for the window's owner, like `Create.Owner` in the
+   constructor (nil without owners): a program without a Go struct (`App.AddProgram`) reaches its session through it
+   (SLOGIC request).
+5. **[P] Session fixation.** The instance identifier is random (96 bits) and answers only to its own owner key, and
+   `Restart` closes all instances from before the change. Exchanging the session key at sign-in belongs to the program
+   (the cookie is its own); sform does not have to exchange anything itself.
+6. The person's name in `<appbar>` is given as before by `App.User(owner)`; after `Restart` the page loads anew, so
+   the bar already shows the new name.
 
-## Wymaganie
+## Requirement
 
 APP-018, test `TestSignInWithOwnWindow`.

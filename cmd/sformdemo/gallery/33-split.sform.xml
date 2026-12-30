@@ -1,6 +1,6 @@
 <form name="SplitForm" caption="Podział okna i pasek stanu">
-  <!-- Dwie części obok siebie: granicę przesuwa mysz albo klawiatura (strzałki, Home, End). Miejsce granicy
-       pamięta okno, a z pinezką także następne otwarcia. W wąskim oknie części stoją jedna pod drugą. -->
+  <!-- Two parts side by side: the mouse or the keyboard (arrows, Home, End) moves the border. The window remembers
+       where the border is, and with the pin the next openings do too. In a narrow window the parts stand one under the other. -->
   <split name="Main" first="narrow">
     <tree name="Sections" caption="Ustawienia">
       <node value="General" caption="Ogólne"/>

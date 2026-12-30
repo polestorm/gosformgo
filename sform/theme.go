@@ -6,18 +6,19 @@ import (
 	"slices"
 )
 
-// Style programu (ADR 0052, 0066). Rdzeń ma wygląd podstawowy (assets/themes.css: systemowy, jasny, ciemny); style
-// nazwane dokłada program przez App.Styles (style.go). Program wybiera domyślny (App.Theme) i te, które użytkownik
-// może wybrać w <themes> (App.Themes). Wybór użytkownika obowiązuje we wszystkich
-// jego oknach: App trzyma go w pamięci, a przy magazynie ustawień także na następne uruchomienia (klucz appSettings).
+// The program's styles (ADR 0052, 0066). The core has the basic look (assets/themes.css: system, light, dark); the
+// program adds named styles through App.Styles (style.go). The program chooses the default one (App.Theme) and the
+// ones the user may choose in <themes> (App.Themes). The user's choice applies in all of their windows: App keeps it
+// in memory, and with a settings store also for the next runs (key appSettings).
 
 //go:embed assets/themes.css
 var themesCSS string
 
-// builtinThemes: nazwy w kolejności listy; "" to wygląd biblioteki, który idzie za ustawieniem systemu.
+// builtinThemes: names in the order of the list; "" is the library's look, which follows the system setting.
 var builtinThemes = []string{"", "light", "dark"}
 
-// appSettings to nazwa „formularza” w magazynie ustawień, pod którą leżą ustawienia całej aplikacji.
+// appSettings is the name of the „formularz” ("form") in the settings store under which the settings of the whole
+// application lie.
 const appSettings = "~app"
 
 // Themes returns the looks with their captions in the language, in the order of the list a user sees: first the
@@ -33,8 +34,8 @@ func Themes(lang string, styles ...Style) []Item {
 	return out
 }
 
-// themeCaption: podpis wyglądu wbudowanego albo stylu programu; styl spoza obu (z samego App.CSS) nazywa się
-// swoją nazwą.
+// themeCaption: the caption of a built-in look or of a program style; a style outside both (from App.CSS alone) is
+// called by its name.
 func (l locale) themeCaption(styles []Style, name string) string {
 	for _, s := range styles {
 		if s.Name == name {
@@ -50,7 +51,8 @@ func (l locale) themeCaption(styles []Style, name string) string {
 	return l.msg("theme-" + name)
 }
 
-// offeredThemes: style do wyboru; bez App.Themes wbudowane i wszystkie z App.Styles. Domyślny jest na liście zawsze.
+// offeredThemes: the styles to choose from; without App.Themes the built-in ones and all from App.Styles. The
+// default one is always on the list.
 func (a *App) offeredThemes() []string {
 	list := a.Themes
 	if len(list) == 0 {
@@ -64,11 +66,11 @@ func (a *App) offeredThemes() []string {
 
 type storedApp struct {
 	Theme   *string  `json:"theme,omitempty"`
-	Skipped []string `json:"skipped,omitempty"` // pytania, na które właściciel zgodził się na stałe (confirm.go)
+	Skipped []string `json:"skipped,omitempty"` // questions the owner agreed to permanently (confirm.go)
 }
 
-// appOf: ustawienia aplikacji właściciela, wczytane z magazynu przy pierwszym użyciu; bez magazynu żyją tyle co
-// program. Wołać pod a.mu.
+// appOf: the owner's application settings, loaded from the store at first use; without a store they live as long
+// as the program. Call under a.mu.
 func (a *App) appOf(owner string) *storedApp {
 	if s, ok := a.stored[owner]; ok {
 		return s
@@ -86,7 +88,7 @@ func (a *App) appOf(owner string) *storedApp {
 	return s
 }
 
-// keepApp zapisuje ustawienia aplikacji właściciela w magazynie, jeśli program go ma. Wołać pod a.mu.
+// keepApp saves the owner's application settings in the store, if the program has one. Call under a.mu.
 func (a *App) keepApp(owner string, s *storedApp) {
 	if a.Settings != nil {
 		data, _ := json.Marshal(s)
@@ -94,7 +96,7 @@ func (a *App) keepApp(owner string, s *storedApp) {
 	}
 }
 
-// themeOf: styl właściciela; bez jego wyboru (albo gdy wybranego nie ma już na liście) domyślny.
+// themeOf: the owner's style; without their choice (or when the chosen one is no longer on the list) the default.
 func (a *App) themeOf(owner string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -104,7 +106,7 @@ func (a *App) themeOf(owner string) string {
 	return a.Theme
 }
 
-// chooseTheme zapamiętuje wybór właściciela; styl spoza listy nic nie zmienia.
+// chooseTheme remembers the owner's choice; a style outside the list changes nothing.
 func (a *App) chooseTheme(owner, theme string) {
 	if !slices.Contains(a.offeredThemes(), theme) {
 		return

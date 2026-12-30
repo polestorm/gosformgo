@@ -130,11 +130,11 @@ type App struct {
 	classes   map[string]*formClass
 	main      string
 	instances map[string]*Runtime
-	stored    map[string]*storedApp // ustawienia aplikacji według właściciela: styl, pytania bez pytania (theme.go)
-	gone      map[string]string     // zamknięte przez Close: dokąd prowadziło zamknięcie
+	stored    map[string]*storedApp // application settings by owner: style, questions not to ask (theme.go)
+	gone      map[string]string     // closed by Close: where the closing led
 	goneOrder []string
 	now       func() time.Time
-	presence  presence // otwarte strony według właściciela, dla LastPageClosed (presence.go)
+	presence  presence // open pages by owner, for LastPageClosed (presence.go)
 }
 
 // Create is what a form constructor receives.
@@ -149,10 +149,10 @@ type formClass struct {
 	name   string
 	form   *Form
 	create func(*Create) (any, error)
-	single bool     // jeden egzemplarz na właściciela
-	fixed  *Runtime // dodany przez Add: jeden na cały program
-	dialog bool     // strukturę daje wywołujący; otwierany tylko z procedury
-	// bind zastępuje wiązanie ze strukturą: program bez struktury Go (program.go); dostaje wynik create.
+	single bool     // one instance per owner
+	fixed  *Runtime // added by Add: one for the whole program
+	dialog bool     // the caller supplies the struct; opened only from a procedure
+	// bind replaces binding to a struct: a program without a Go struct (program.go); it gets the result of create.
 	bind func(target any, err error) (*Runtime, error)
 }
 
@@ -163,7 +163,7 @@ type ownerInfo struct {
 
 type ownerCtxKey struct{}
 
-// userError to błąd, którego treść jest przeznaczona dla użytkownika.
+// userError is an error whose text is meant for the user.
 type userError string
 
 func (e userError) Error() string  { return string(e) }
@@ -287,7 +287,7 @@ func RegisterDialog[T any](a *App, form *Form) error {
 }
 
 func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), cl formClass) error {
-	rt, err := bind(form, new(T)) // sam kształt; procedur programu tu nie wołamy
+	rt, err := bind(form, new(T)) // the shape only; we do not call the program's procedures here
 	if err != nil {
 		return err
 	}
@@ -300,7 +300,7 @@ func register2[T any](a *App, form *Form, create func(c *Create) (*T, error), cl
 	return a.elementDialogs(form, rt)
 }
 
-// elementDialogs rejestruje okna, które elementy formularza otwierają same (zaczep dialogs w rejestrze).
+// elementDialogs registers the windows that form elements open themselves (the dialogs hook in the registry).
 func (a *App) elementDialogs(form *Form, rt *Runtime) error {
 	for _, n := range form.order {
 		if hook := vocabulary[n.Kind].dialogs; hook != nil {
@@ -312,8 +312,8 @@ func (a *App) elementDialogs(form *Form, rt *Runtime) error {
 	return nil
 }
 
-// instance zwraca egzemplarz klasy dla właściciela: istniejący (formularz dodany albo jednoegzemplarzowy)
-// albo nowy.
+// instance returns the instance of the class for the owner: an existing one (an added or single-instance form)
+// or a new one.
 func (a *App) instance(cl *formClass, owner ownerInfo, arg any) (*Runtime, error) {
 	if cl.fixed != nil {
 		return cl.fixed, nil
@@ -350,13 +350,13 @@ func (a *App) instance(cl *formClass, owner ownerInfo, arg any) (*Runtime, error
 	return rt, nil
 }
 
-// build woła konstruktor programu i wiąże nowy egzemplarz.
+// build calls the program's constructor and binds the new instance.
 func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtime, error) {
 	target, err := cl.create(&Create{Owner: owner.value, Arg: arg})
 	if err != nil {
 		return nil, userError(err.Error())
 	}
-	// Wartości wpisane przez konstruktor (albo, w oknie dialogowym, przed ShowModal) mają pierwszeństwo przed plikiem.
+	// Values set by the constructor (or, in a dialog window, before ShowModal) take precedence over the file.
 	restore := keepValues(target)
 	var rt *Runtime
 	if cl.bind != nil {
@@ -380,8 +380,8 @@ func (a *App) build(cl *formClass, owner ownerInfo, arg any, id string) (*Runtim
 	return rt, nil
 }
 
-// keepValues zapamiętuje to, co program wpisał w kontrolki struktury, i oddaje funkcję, która po wczytaniu pliku
-// wpisuje to z powrotem. Dotyczy niezerowych pól publicznych (Value, Text, Rows…); Control nadaje plik.
+// keepValues remembers what the program put into the struct's controls and returns a function that puts it back
+// after the file is loaded. It applies to non-zero public fields (Value, Text, Rows…); Control is set by the file.
 func keepValues(target any) (restore func()) {
 	var sets []func()
 	v := reflect.ValueOf(target).Elem()
@@ -391,7 +391,7 @@ func keepValues(target any) (restore func()) {
 			continue
 		}
 		if _, ok := field.Type().FieldByName("Control"); !ok {
-			continue // to nie kontrolka, więc plik jej nie zmieni
+			continue // not a control, so the file will not change it
 		}
 		for j := range field.NumField() {
 			part, def := field.Field(j), field.Type().Field(j)
@@ -416,7 +416,7 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
-// sweep usuwa egzemplarze, których nikt nie używał dłużej niż IdleTimeout. Woła się pod a.mu.
+// sweep removes instances nobody has used for longer than IdleTimeout. Called under a.mu.
 func (a *App) sweep() {
 	deadline := a.now().Add(-a.idleTimeout()).UnixNano()
 	for _, rt := range a.instances {
@@ -427,16 +427,16 @@ func (a *App) sweep() {
 		waiting := rt.waiting != nil
 		rt.st.Unlock()
 		if waiting || !rt.mu.TryLock() {
-			continue // trwa procedura albo czeka na okno modalne
+			continue // a procedure is running or waiting for a modal window
 		}
 		rt.mu.Unlock()
 		a.drop(rt, "", false)
 	}
 }
 
-// drop usuwa egzemplarz. Porzucone okno modalne oddaje pusty wynik, żeby czekająca procedura mogła
-// się skończyć. remember zapamiętuje, dokąd prowadziło zamknięcie (dla „wstecz” w przeglądarce).
-// Woła się pod a.mu.
+// drop removes an instance. An abandoned modal window returns an empty result, so that the waiting procedure can
+// finish. remember records where the closing led (for "back" in the browser).
+// Called under a.mu.
 func (a *App) drop(rt *Runtime, to string, remember bool) {
 	if rt.id == "" || rt.closed.Swap(true) {
 		return
@@ -463,8 +463,8 @@ func (a *App) drop(rt *Runtime, to string, remember bool) {
 	}
 }
 
-// destroyed mówi programowi bez struktury, że okno zniknęło. Idzie osobno, po zdarzeniu, które je zamknęło
-// (czeka na blokadę okna), bo znikanie zachodzi też pod blokadą programu.
+// destroyed tells a program without a struct that the window is gone. It goes separately, after the event that
+// closed it (it waits for the window lock), because disappearing also happens under the program lock.
 func (rt *Runtime) destroyed() {
 	if rt.dropped == nil {
 		return
@@ -494,7 +494,7 @@ func (a *App) Handler() http.Handler { return http.HandlerFunc(a.serve) }
 func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	var owner ownerInfo
 	if a.Owner == nil {
-		// Bez właścicieli program jest oknem lokalnym jednej osoby; w sieci byłby otwarty dla każdego.
+		// Without owners the program is a local window of one person; on a network it would be open to everyone.
 		if !localRequest(r) {
 			http.Error(w, "this program has no App.Owner, so it serves the local machine only", http.StatusForbidden)
 			return
@@ -538,7 +538,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	case cl.fixed != nil:
 		http.StripPrefix("/"+name, cl.fixed.Handler()).ServeHTTP(w, r)
 	case rest == "":
-		// Adres klasy: jej egzemplarz dla tego właściciela, nowy albo (jednoegzemplarzowy) istniejący.
+		// Address of a class: its instance for this owner, a new one or (single-instance) the existing one.
 		if cl.dialog {
 			relativeRedirect(w, "../")
 			return
@@ -578,9 +578,9 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// guarded pyta App.Guard, czy właściciel może wejść do formularza name; rest to dalsza część adresu po nazwie.
-// Odmowa prowadzi stronę do formularza wskazanego przez program, zdarzenie dostaje to samo jako przejście; zasoby
-// strony (arkusz, skrypt) idą zawsze, bo nic nie zdradzają, a strona odmowy też ich potrzebuje.
+// guarded asks App.Guard whether the owner may enter form name; rest is the rest of the address after the name.
+// A refusal leads the page to the form named by the program, an event gets the same as a navigation; the page's
+// resources (style sheet, script) always go, because they reveal nothing, and the refusal page needs them too.
 func (a *App) guarded(w http.ResponseWriter, r *http.Request, owner ownerInfo, name, rest string) bool {
 	if a.Guard == nil {
 		return false
@@ -589,10 +589,10 @@ func (a *App) guarded(w http.ResponseWriter, r *http.Request, owner ownerInfo, n
 	if instead == "" || instead == name || a.classes[instead] == nil {
 		return false
 	}
-	up := "../" // od adresu klasy albo formularza dodanego
+	up := "../" // from the address of a class or an added form
 	page := rest == ""
 	if _, after, ok := strings.Cut(rest, "/"); ok && a.classes[name].fixed == nil {
-		up, page = "../../", after == "" // egzemplarz: /Nazwa/id/
+		up, page = "../../", after == "" // instance: /Nazwa/id/
 	}
 	switch {
 	case r.Method != http.MethodGet:
@@ -612,15 +612,15 @@ func messageOf(err error) string {
 	return err.Error()
 }
 
-// serveGone odpowiada pod adresem egzemplarza, którego nie ma. Po Close strona idzie tam, dokąd prowadziło
-// zamknięcie; po wygaśnięciu albo ponownym uruchomieniu programu dostaje komunikat, nigdy goły błąd.
+// serveGone answers at the address of an instance that does not exist. After Close the page goes where the
+// closing led; after expiry or a restart of the program it gets a message, never a bare error.
 func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string, closed bool) {
 	switch {
 	case rest == "sform.css":
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		fmt.Fprint(w, fullStylesheet(a.Styles, a.CSS))
 	case rest != "" || r.Method != http.MethodGet:
-		// Zdarzenie albo pytanie ze starej strony: niech załaduje się od nowa i zobaczy, co dalej.
+		// An event or a question from an old page: let it reload and see what comes next.
 		writeJSON(w, eventResponse{Go: "./"})
 	case closed:
 		relativeRedirect(w, "../../"+to)
@@ -630,7 +630,7 @@ func (a *App) serveGone(w http.ResponseWriter, r *http.Request, rest, to string,
 	}
 }
 
-// messagePage to strona zastępcza z komunikatem i przyciskiem powrotu do formularza głównego.
+// messagePage is a substitute page with a message and a button back to the main form.
 func (a *App) messagePage(w http.ResponseWriter, home string, status int, title, text string) {
 	loc := a.locale()
 	esc := html.EscapeString
@@ -652,8 +652,8 @@ func (a *App) messagePage(w http.ResponseWriter, home string, status int, title,
 		esc(text), esc(home), esc(loc.msg("home")))
 }
 
-// startOver tworzy egzemplarz ponownie tym samym konstruktorem i z tym samym argumentem („od nowa”).
-// Gdy strona przysłała już jakieś zmiany, wymaga potwierdzenia.
+// startOver creates the instance again with the same constructor and the same argument ("start over").
+// When the page has already sent some changes, it requires confirmation.
 func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 	if !old.authorized(w, r) {
 		return
@@ -696,7 +696,7 @@ func (a *App) startOver(w http.ResponseWriter, r *http.Request, old *Runtime) {
 // the form struct (by convention named Window); Bind fills it in.
 type Window struct {
 	rt   *Runtime
-	from *Runtime // okno, które utworzyło to przez Create (program bez struktury, ADR 0047)
+	from *Runtime // the window that created this through Create (program without a struct, ADR 0047)
 }
 
 func (w *Window) app() *Runtime {
@@ -706,7 +706,7 @@ func (w *Window) app() *Runtime {
 	return w.rt
 }
 
-// target zwraca egzemplarz formularza, który procedura chce pokazać.
+// target returns the form instance that the procedure wants to show.
 func (w *Window) target(form string, arg []any) (*Runtime, *Runtime) {
 	return w.app().target(form, arg)
 }
@@ -736,7 +736,7 @@ func (w *Window) Open(form string, arg ...any) {
 	rt.showInstead(target)
 }
 
-// showInstead pokazuje gotowy egzemplarz zamiast tego formularza; procedura idzie dalej.
+// showInstead shows a ready instance in place of this form; the procedure continues.
 func (rt *Runtime) showInstead(target *Runtime) {
 	target.st.Lock()
 	target.opener, target.modal, target.result = rt, false, nil
@@ -771,7 +771,7 @@ func (w *Window) ShowModal(form string, arg ...any) string {
 	return w.app().showModal(form, arg)
 }
 
-// showModal: ShowModal dla procedury programu i dla okien, które otwiera sama biblioteka (przeglądanie listy).
+// showModal: ShowModal for the program's procedure and for windows the library opens itself (browsing a list).
 func (rt *Runtime) showModal(form string, arg []any) string {
 	if !rt.inEvent {
 		panic("sform: ShowModal can be called only from an event procedure")
@@ -787,25 +787,25 @@ func (rt *Runtime) showModal(form string, arg []any) string {
 	return ""
 }
 
-// closing to to, co zamknięte okno modalne oddaje czekającej procedurze: wartość albo wiadomość, że okno
-// zniknęło bez decyzji użytkownika (wygasło, program je usunął).
+// closing is what a closed modal window gives the waiting procedure: a value or the news that the window
+// disappeared without the user's decision (it expired, the program removed it).
 type closing struct {
 	value any
 	gone  bool
 }
 
-// wait pokazuje egzemplarz jako okno modalne i czeka, aż się zamknie.
+// wait shows an instance as a modal window and waits until it closes.
 func (rt *Runtime) wait(target *Runtime) closing {
 	result := make(chan closing, 1)
 	target.st.Lock()
 	target.opener, target.modal, target.result = rt, true, result
 	target.st.Unlock()
 	target.reshow.Store(true)
-	// Po zamknięciu okna strona tego formularza otworzy się, zanim procedura dobiegnie końca:
-	// dostanie stan z tej chwili i sama zgłosi się po końcowy.
+	// After the window closes, the page of this form opens before the procedure finishes:
+	// it gets the state of that moment and asks for the final one itself.
 	page := rt.render()
 	if rt.app != nil && rt.app.ModalOverForm {
-		// Ten sam stan służy za nieruchomy obraz pod oknem (ADR 0010 pkt 10).
+		// The same state serves as the still picture under the window (ADR 0010 point 10).
 		rt.st.Lock()
 		under := &backdrop{snap: page, modal: rt.modal}
 		rt.st.Unlock()
@@ -821,8 +821,8 @@ func (rt *Runtime) wait(target *Runtime) closing {
 	rt.st.Unlock()
 	rt.asked = true
 	select {
-	case rt.modalCh <- rt.base + target.path: // strona przechodzi do okna; procedura czeka niżej
-	default: // kolejne okno tej samej procedury: na odpowiedź nikt już nie czeka, stronę kieruje tu enter
+	case rt.modalCh <- rt.base + target.path: // the page goes to the window; the procedure waits below
+	default: // another window of the same procedure: nobody waits for the answer, enter directs the page here
 	}
 	return <-result
 }
@@ -835,14 +835,14 @@ func (w *Window) Close() { w.closeWith(nil) }
 // returns to the procedure that is waiting.
 func (w *Window) CloseWith(result string) { w.closeWith(result) }
 
-// closeWith zamyka okno z wynikiem dowolnego typu: tekst od programu w Go, wartość od programu bez struktury, nil
-// przy zwykłym zamknięciu.
+// closeWith closes the window with a result of any type: text from a Go program, a value from a program without
+// a struct, nil on a plain close.
 func (w *Window) closeWith(result any) {
 	rt := w.app()
 	rt.st.Lock()
 	back, waiting := rt.opener, rt.result
 	rt.modal, rt.result, rt.opener, rt.under = false, nil, nil, nil
-	to := "" // korzeń programu prowadzi do formularza głównego
+	to := "" // the program root leads to the main form
 	if back != nil && !back.closed.Load() {
 		to = back.path
 	}
@@ -852,7 +852,7 @@ func (w *Window) closeWith(result any) {
 		back.st.Lock()
 		back.waiting = nil
 		back.st.Unlock()
-		// Czekająca procedura rusza dopiero po końcu zdarzenia, które zamyka okno: może czytać jego pola.
+		// The waiting procedure starts only after the end of the event that closes the window: it can read its fields.
 		if rt.inEvent {
 			rt.deliver = func() { waiting <- closing{value: result} }
 		} else {
@@ -864,8 +864,8 @@ func (w *Window) closeWith(result any) {
 	rt.app.mu.Unlock()
 }
 
-// warn wypisuje ostrzeżenia formularza raz, przy dodaniu do aplikacji (np. procedury z events="by-name", których
-// program jeszcze nie ma), żeby programista widział, co zostało do napisania.
+// warn prints the form's warnings once, when it is added to the application (e.g. procedures with events="by-name"
+// that the program does not have yet), so that the programmer sees what is left to write.
 func warn(form string, rt *Runtime) {
 	for _, w := range rt.warns {
 		log.Printf("sform: %s: %s", form, w)

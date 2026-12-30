@@ -24,7 +24,7 @@ const layoutForm = `<form name="LayoutForm"%s>
 
 type layoutTarget struct{ Items Grid[itemRow] }
 
-// newLayout buduje program z jednym formularzem; każde open to nowy egzemplarz tego samego właściciela.
+// newLayout builds a program with one form; each open is a new instance of the same owner.
 func newLayout(t *testing.T, formAttrs string, store Settings) (open func() (*liveClient, *layoutTarget)) {
 	t.Helper()
 	form, err := Parse(strings.NewReader(strings.Replace(layoutForm, "%s", formAttrs, 1)))
@@ -62,7 +62,7 @@ func (c *liveClient) page() string { return c.get(c.path + "/") }
 
 var headRe = regexp.MustCompile(`<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)`)
 
-// heads zwraca nagłówki pokazanych kolumn, po kolei.
+// heads returns the headers of the shown columns, in order.
 func heads(page string) []string {
 	var out []string
 	for _, m := range headRe.FindAllStringSubmatch(page, -1) {
@@ -94,15 +94,15 @@ func TestGridLayoutIsTheUsers(t *testing.T) {
 		t.Error("a column the form keeps fixed can be resized or moved")
 	}
 	c.tell("Items", "width:Name:200")
-	c.tell("Items", "width:Issued:5")     // za wąsko: najmniejsza dozwolona
+	c.tell("Items", "width:Issued:5")     // too narrow: the smallest allowed
 	c.tell("Items", "width:Amount:300")   // resizable="false"
 	c.tell("Items", "hide:Amount")        //
 	c.tell("Items", "hide:Name")          // hideable="false"
-	c.tell("Items", "move:Paid:Name")     // przed Nazwę
-	c.tell("Items", "shift:Issued:1")     // za Kwotę (ukrytą)
+	c.tell("Items", "move:Paid:Name")     // before Nazwa
+	c.tell("Items", "shift:Issued:1")     // after Kwota (hidden)
 	c.tell("Items", "move:Amount:Name")   // movable="false"
 	c.tell("Items", "width:Nobody:100")   //
-	c.tell("Items", `sort:Name`)          // stan widoku: bez pinezki nie jest zapamiętywany
+	c.tell("Items", `sort:Name`)          // view state: without the pin it is not remembered
 	c.filter("Name", "contains", "a", "") //
 	page = c.page()
 	if got := heads(page); !slices.Equal(got, []string{"Zapłacona", "Nazwa", "Data"}) {
@@ -112,7 +112,7 @@ func TestGridLayoutIsTheUsers(t *testing.T) {
 		!strings.Contains(page, `data-sf-colshow="Amount"> Kwota`) {
 		t.Errorf("widths or the column list are wrong:\n%s", page)
 	}
-	// Następny egzemplarz tego samego właściciela dostaje układ, ale nie porządek ani filtr.
+	// The next instance of the same owner gets the layout, but not the order or the filter.
 	c2, target2 := open()
 	page = c2.page()
 	if got := heads(page); !slices.Equal(got, []string{"Zapłacona", "Nazwa", "Data"}) || !strings.Contains(page, `data-sf-width="200"`) {
@@ -121,7 +121,7 @@ func TestGridLayoutIsTheUsers(t *testing.T) {
 	if len(target2.Items.Filters()) != 0 || len(target2.Items.Sorting()) != 0 {
 		t.Error("without the pin the state of the view should not be remembered")
 	}
-	// Pinezka: stan widoku też jest zapamiętywany. Strona rysuje się po niej od nowa.
+	// Pin: the view state is remembered too. The page is drawn anew after it.
 	if resp := c2.send("view", "pin", nil); resp.Go == "" {
 		t.Error("the page should be drawn again after the pin")
 	}
@@ -142,7 +142,7 @@ func TestGridLayoutIsTheUsers(t *testing.T) {
 	if got := strings.Count(page, `<tr data-sf-row=`); got != 3 {
 		t.Errorf("the restored filter should be applied: %d rows", got)
 	}
-	// Ustawienia domyślne: wszystko zapamiętane znika, w tym pinezka.
+	// Default settings: everything remembered disappears, the pin included.
 	if resp := c3.send("view", "defaults", nil); resp.Go == "" {
 		t.Error("the page should be drawn again after the defaults")
 	}
@@ -160,7 +160,7 @@ func TestGridLayoutIsTheUsers(t *testing.T) {
 
 // REQ: CTL-010
 func TestGridLayoutWithoutAStore(t *testing.T) {
-	// Bez magazynu układ żyje w egzemplarzu, a pinezki i ustawień domyślnych nie ma.
+	// Without a store the layout lives in the instance, and there is no pin and no default settings.
 	open := newLayout(t, "", nil)
 	c, _ := open()
 	c.tell("Items", "hide:Paid")
@@ -174,7 +174,7 @@ func TestGridLayoutWithoutAStore(t *testing.T) {
 	if got := heads(c2.page()); len(got) != 4 {
 		t.Errorf("another instance should not see the layout: %v", got)
 	}
-	// Formularz może z pinezki zrezygnować.
+	// A form can do without the pin.
 	open = newLayout(t, ` pin="false"`, FileSettings(t.TempDir()))
 	c, _ = open()
 	if page := c.page(); strings.Contains(page, "data-sf-pin") || strings.Contains(page, "data-sf-defaults") {
@@ -198,7 +198,7 @@ func TestFileSettings(t *testing.T) {
 	if data, _ := s.Load("anna@example.com", "F"); string(data) != `{"pin":true}` {
 		t.Errorf("loaded %q", data)
 	}
-	// Klucz właściciela nie wybiera miejsca na dysku: wszystko leży pod wskazanym katalogiem.
+	// The owner key does not choose the place on disk: everything lies under the given directory.
 	files, _ := filepath.Glob(filepath.Join(dir, "*", "F.json"))
 	if len(files) != 2 {
 		t.Errorf("files: %v", files)

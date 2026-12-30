@@ -87,7 +87,7 @@ func newDialog(t *testing.T) (*web, *dialogOwner) {
 	return wb, f
 }
 
-// Okno, które wypełnia i czyta procedura: wartości początkowe, sprawdzenie w programie, wynik przycisku.
+// A window that a procedure fills in and reads: initial values, a check in the program, the button's result.
 // REQ: APP-009
 func TestDialogIsFilledCheckedAndRead(t *testing.T) {
 	wb, f := newDialog(t)
@@ -99,11 +99,11 @@ func TestDialogIsFilledCheckedAndRead(t *testing.T) {
 			t.Errorf("the window lacks %q:\n%s", want, page)
 		}
 	}
-	// Brak wymaganego hasła: przycisk domyślny nie działa, a procedura nie rusza.
+	// A missing required password: the default button does not work, and the procedure does not start.
 	if got := d.send("click", "OK", map[string]any{"Reason": "bo tak", "Password": ""}); got.Go != "" || got.Focus != "Password" {
 		t.Fatalf("a missing password should keep the window: %+v", got)
 	}
-	// Błąd od programu zostawia okno otwarte z kursorem w błędnym polu.
+	// An error from the program leaves the window open with the cursor in the wrong field.
 	if got := d.send("click", "OK", map[string]any{"Password": "wrong"}); got.Go != "" || got.Focus != "Password" || f.dialog.Password.Error != "Złe hasło" {
 		t.Fatalf("a refused password should keep the window: %+v, %q", got, f.dialog.Password.Error)
 	}
@@ -117,8 +117,8 @@ func TestDialogIsFilledCheckedAndRead(t *testing.T) {
 	}
 }
 
-// Pola sprawdza tylko przycisk domyślny; każdy inny zamyka okno mimo braków. Komunikat programu, także w komórce,
-// zatrzymuje wszystkie poza anulowaniem.
+// Only the default button checks the fields; every other one closes the window despite gaps. A message from the
+// program, also in a cell, stops all of them except cancelling.
 // REQ: APP-009
 func TestDialogButtonsWithoutProcedures(t *testing.T) {
 	for _, tc := range []struct{ button, count, want string }{
@@ -168,7 +168,7 @@ func TestDialogIsOnlyForProcedures(t *testing.T) {
 	}
 }
 
-// Wynik przycisku zamyka też zwykły formularz, a w podglądzie tylko się melduje.
+// A button's result also closes an ordinary form, and in a preview it only reports.
 // REQ: APP-009
 func TestButtonResultOutsideDialogs(t *testing.T) {
 	form, err := Parse(strings.NewReader(`<form name="F"><edit name="A"/><buttons><button name="B" caption="Zamknij" cancel="true" result="closed"/></buttons></form>`))

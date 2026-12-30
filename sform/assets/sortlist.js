@@ -1,10 +1,10 @@
-// Listy do układania i przenoszenia (<sortlist>, <transfer>). Strona pamięta tylko zaznaczenie i rysuje miejsce
-// upuszczenia; kolejność i skład list zmienia program po jednym zdarzeniu na przesunięcie.
+// Lists to arrange and move items (<sortlist>, <transfer>). The page remembers only the selection and draws the drop
+// place; the program changes the order and content of the lists, one event per move.
 (function () {
   "use strict";
   var sform = window.sform;
   if (!sform) return;
-  var states = {}; // identyfikator listy -> zaznaczenie
+  var states = {}; // list identifier -> selection
 
   function listAt(el) {
     var list = el && el.closest && el.closest("[data-sf-list]");
@@ -13,12 +13,12 @@
   function state(list) {
     return states[list.id] || (states[list.id] = { active: null, anchor: null, marked: [], index: 0, scroll: 0, show: false, filter: "" });
   }
-  // rows to pozycje widoczne: odfiltrowanych nie da się zaznaczyć ani przenieść.
+  // rows are the visible items: filtered-out ones cannot be selected or moved.
   function rows(list) { return Array.prototype.filter.call(list.children, function (li) { return !li.hidden; }); }
   function value(li) { return li.getAttribute("data-sf-item"); }
   function values(list) { return rows(list).map(value); }
 
-  // Szukanie nie zważa na wielkość liter ani znaki diakrytyczne; pasuje pozycja, która ma wszystkie wpisane słowa.
+  // Search ignores letter case and diacritics; an item matches when it has all the typed words.
   function plain(text) {
     return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
   }
@@ -36,7 +36,7 @@
     none.textContent = words.length && !hits ? none.getAttribute("data-text") : "";
   }
 
-  // Najbliższa pozycja od podanego miejsca, w dół, a potem w górę; wyłączona tylko wtedy, gdy innych nie ma.
+  // The nearest item from the given place, downwards and then upwards; a disabled one only when there are no others.
   function nextFree(list, from) {
     var all = rows(list);
     var free = all.filter(function (li) { return !li.hasAttribute("aria-disabled"); });
@@ -45,7 +45,7 @@
     return li ? value(li) : null;
   }
 
-  // Zaznaczenie wraca po podmianie listy według wartości. Gdy wskazana pozycja zniknęła, bierze ją następna.
+  // The selection comes back after the list is replaced, by value. When the marked item is gone, the next one takes over.
   function paint(list) {
     sift(list);
     var s = state(list), all = values(list);
@@ -76,7 +76,7 @@
     sform.form().querySelectorAll("[data-sf-list]").forEach(function (list) { if (states[list.id]) paint(list); });
   }
 
-  // mode: "one" zaznacza tylko tę pozycję, "toggle" dokłada albo odejmuje, "range" zaznacza od ostatniego miejsca.
+  // mode: "one" selects only this item, "toggle" adds or removes, "range" selects from the last place.
   function mark(list, v, mode) {
     var s = state(list), all = values(list);
     if (mode === "toggle") {
@@ -99,7 +99,7 @@
     return rows(list).filter(function (li) { return s.marked.indexOf(value(li)) >= 0 && !li.hasAttribute("aria-disabled"); }).map(value);
   }
 
-  // to: lista, do której pozycje trafiają; tam zostają zaznaczone, więc można je od razu dalej układać.
+  // to: the list the items go to; there they stay selected, so they can be arranged further right away.
   function move(list, op, before, to) {
     var items = movable(list);
     if (!items.length || !list.hasAttribute("data-sf-movable")) return;
@@ -122,7 +122,7 @@
       return l !== list && l.getAttribute("data-sf-list") === list.getAttribute("data-sf-list");
     })[0];
   }
-  // across przenosi zaznaczone do drugiego panelu.
+  // across moves the selected items to the other panel.
   function across(list) {
     var side = list.getAttribute("data-sf-side");
     if (side) move(list, side === "available" ? "add" : "remove");
@@ -150,7 +150,7 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && drag && drag.on) {
-      e.preventDefault(); // Esc przerywa przeciąganie, a nie cały formularz
+      e.preventDefault(); // Esc interrupts the dragging, not the whole form
       stop();
       return;
     }
@@ -177,7 +177,7 @@
       if (!s.marked.length && s.active !== null) mark(list, s.active, "one");
       across(list);
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
-      // Litera przenosi do następnej pozycji, która się od niej zaczyna.
+      // A letter moves to the next item that starts with it.
       var li = rows(list), hit = -1;
       for (var i = 1; i <= li.length && hit < 0; i++) {
         var k = (Math.max(at, -1) + i) % li.length;
@@ -190,8 +190,8 @@
     e.preventDefault();
   });
 
-  // Pole szukania: wpisanie zaznacza pierwszą pasującą pozycję, Enter ją przenosi, strzałka w dół przechodzi na
-  // listę, Esc czyści. Nasłuch w fazie przechwytywania, bo Enter i Esc mają też znaczenie dla formularza.
+  // Search field: typing selects the first matching item, Enter moves it, the down arrow goes to the
+  // list, Esc clears. The listener is in the capture phase, because Enter and Esc also mean something to the form.
   function filtered(el) {
     var id = el.getAttribute && el.getAttribute("data-sf-filter");
     return id && sform.form().contains(el) ? document.getElementById(id) : null;
@@ -226,7 +226,7 @@
     e.preventDefault();
   }, true);
 
-  // Przeciąganie. Mysz chwyta całą pozycję, palec i pióro tylko uchwyt, bo reszta listy się przewija.
+  // Dragging. A mouse grabs the whole item, a finger and a pen only the handle, because the rest of the list scrolls.
   var drag = null;
   function clear() {
     document.querySelectorAll(".sf-before,.sf-after,.sf-over,.sf-drag").forEach(function (el) {
@@ -241,7 +241,7 @@
     document.documentElement.classList.remove("sf-dragging");
     drag = null;
   }
-  // lift robi kopię chwyconej pozycji, która jedzie obok wskaźnika i nie zasłania miejsca upuszczenia; przy kilku pozycjach podaje, ile ich jest.
+  // lift makes a copy of the grabbed item that rides beside the pointer and does not cover the drop place; for several items it shows how many.
   function lift() {
     var from = document.getElementById(drag.list);
     var li = from && rows(from).filter(function (el) { return value(el) === drag.value; })[0];
@@ -260,8 +260,8 @@
     drag.ghost = document.body.appendChild(ghost);
   }
 
-  // track szuka miejsca upuszczenia pod wskaźnikiem i je pokazuje. Listę źródłową bierze świeżo z dokumentu,
-  // bo w trakcie przeciągania program mógł ją podmienić.
+  // track looks for the drop place under the pointer and shows it. It takes the source list fresh from the document,
+  // because the program may have replaced it during the drag.
   function track() {
     clear();
     drag.to = null;
@@ -295,7 +295,7 @@
     var list = listAt(e.target), li = list && e.target.closest("li");
     if (!li || e.button !== 0 || list.getAttribute("aria-disabled") === "true") return;
     var v = value(li), mode = e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "one";
-    var keep = mode === "one" && state(list).marked.indexOf(v) >= 0; // zaznaczone razem przeciąga się razem
+    var keep = mode === "one" && state(list).marked.indexOf(v) >= 0; // items selected together are dragged together
     if (!keep) mark(list, v, mode);
     stop();
     if (mode === "toggle" || !list.hasAttribute("data-sf-movable") || li.hasAttribute("aria-disabled")) return;
@@ -311,7 +311,7 @@
       drag.on = true;
       document.documentElement.classList.add("sf-dragging");
       lift();
-      drag.timer = setInterval(track, 40); // przewija listę także wtedy, gdy wskaźnik stoi przy krawędzi
+      drag.timer = setInterval(track, 40); // scrolls the list also when the pointer stays at the edge
     }
     if (drag.ghost) drag.ghost.style.transform = "translate(" + (drag.x + 14) + "px," + (drag.y + 8) + "px)";
     track();

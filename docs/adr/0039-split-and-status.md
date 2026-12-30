@@ -1,17 +1,17 @@
-# 0039 Podział okna `<split>` i pasek stanu `<status>`
+# 0039 Window split `<split>` and status bar `<status>`
 
-Status: przyjęta w części [U], reszta [P] do potwierdzenia · 2026-12-17
+Status: accepted in part [U], the rest [P] to be confirmed · 2026-12-17
 
-## Kontekst
+## Context
 
-ADR 0004 pkt 17 zostawił `split` i `status` bez decyzji (zastępowały je panele i komunikaty). Po menu (ADR 0037)
-i pasku narzędzi (ADR 0038) Michał poprosił o oba (2026-12-17), żeby domknąć słownik okna.
+ADR 0004 point 17 left `split` and `status` without a decision (panels and messages replaced them). After the menu
+(ADR 0037) and the toolbar (ADR 0038) Michał asked for both (2026-12-17), to complete the window vocabulary.
 
-## Decyzja
+## Decision
 
-1. **[U] Oba elementy przed v0.1.0** (decyzja Michała z 2026-12-17).
-2. **[P] `<split>`, jak `TSplitter`:** dokładnie dwie części obok siebie (dowolne elementy treści: grupa, tabela,
-   drzewo, panele) i granica między nimi.
+1. **[U] Both elements before v0.1.0** (Michał's decision of 2026-12-17).
+2. **[P] `<split>`, like `TSplitter`:** exactly two parts side by side (any content elements: group, grid, tree,
+   panels) and a boundary between them.
 
    ```xml
    <split name="Main" first="narrow">
@@ -20,28 +20,32 @@ i pasku narzędzi (ADR 0038) Michał poprosił o oba (2026-12-17), żeby domkną
    </split>
    ```
 
-   `first="narrow|half|wide"` (30, 50, 70% szerokości dla pierwszej części) to miejsce startowe, nazwane zamiarem,
-   a nie liczbą. Program: `sform.Panel` (ukrycie, wyłączenie całości).
-3. **[P] Granicę przesuwa użytkownik:** mysz albo klawiatura (strzałki o 5%, Home i End do skrajnych miejsc;
-   wzorzec ARIA „window splitter”), w zakresie 20–80%, co 5%. Strona zmienia tylko `data-sf-size`, a arkusz zna
-   wszystkie dozwolone miejsca, bo CSP nie pozwala na styl w atrybucie.
-4. **[P] Miejsce granicy pamięta egzemplarz** tym samym mechanizmem co otwartą zakładkę (ADR 0023, zdarzenie `open`):
-   wraca po odświeżeniu i po oknie modalnym, a z pinezką i magazynem ustawień także przy następnym otwarciu. Program go
-   nie ustawia.
-5. **[P] W wąskim oknie** (do 48rem) części stoją jedna pod drugą, bez granicy; gdy jedna jest ukryta, druga zajmuje
-   całość. Tekst: obok siebie w proporcji granicy, gdy obie mieszczą najmniejszą szerokość kolumny paneli.
-6. **[P] `<status>`, jak `TStatusBar`:** stoi na samym końcu formularza (grupa `@bottom` w rejestrze, symetryczna do
-   `@top`; po nim nic, najwyżej raz). W nim pola `<cell>`: z nazwą (program ustawia `Text` i `Tone` w
-   `sform.StatusCell`; `text` i `tone` z pliku to stan początkowy) albo bez nazwy, ze stałym `text`. `tone` bierze
-   znaczenia notatki (`neutral`, `info`, `success`, `warning`, `danger`).
-7. **[P] Wygląd paska stanu:** pierwsze pole zajmuje resztę miejsca, pozostałe tyle, ile potrzebują, rozdzielone kreską.
-   Przy długiej treści pasek trzyma się dołu okna; przy krótkiej stoi pod treścią (nie na dole pustego okna).
-   **[U] Opt-in `anchor="window"`** (decyzja Michała z 2026-12-18): pasek należy do okna i stoi na jego dole także pod
-   krótką treścią, jak w Delphi (formularz zajmuje wtedy co najmniej wysokość okna). Tekst bez zmian, bo nie ma okna.
-   `role="status"`: czytnik ekranu odczytuje zmianę bez przenoszenia kursora. Tekst: kreska i pola w jednym wierszu.
+   `first="narrow|half|wide"` (30, 50, 70% of the width for the first part) is the starting position, named by intent,
+   not by a number. Program: `sform.Panel` (hiding, disabling the whole).
+3. **[P] The user moves the boundary:** mouse or keyboard (arrows by 5%, Home and End to the extreme positions; the
+   ARIA "window splitter" pattern), within 20–80%, in steps of 5%. The page changes only `data-sf-size`, and the
+   stylesheet knows all allowed positions, because the CSP does not allow a style in an attribute.
+4. **[P] The instance remembers the boundary position** with the same mechanism as the open tab (ADR 0023, the `open`
+   event): it returns after a refresh and after a modal window, and with the pin and a settings store also at the next
+   opening. The program does not set it.
+5. **[P] In a narrow window** (up to 48rem) the parts stand one under another, without a boundary; when one is hidden,
+   the other takes the whole. Text: side by side in the proportion of the boundary, when both fit the minimum panel
+   column width.
+6. **[P] `<status>`, like `TStatusBar`:** it stands at the very end of the form (the group `@bottom` in the registry,
+   symmetric to `@top`; nothing after it, at most once). Inside it `<cell>` fields: with a name (the program sets `Text`
+   and `Tone` in `sform.StatusCell`; `text` and `tone` from the file are the initial state) or without a name, with a
+   fixed `text`. `tone` takes the meanings of the note (`neutral`, `info`, `success`, `warning`, `danger`).
+7. **[P] Look of the status bar:** the first cell takes the remaining space, the others as much as they need, separated
+   by a line. With long content the bar sticks to the bottom of the window; with short content it stands below the
+   content (not at the bottom of an empty window).
+   **[U] Opt-in `anchor="window"`** (Michał's decision of 2026-12-18): the bar belongs to the window and stands at its
+   bottom also under short content, as in Delphi (the form then takes at least the height of the window). Text
+   unchanged, because there is no window.
+   `role="status"`: a screen reader reads the change without moving the cursor. Text: a rule and the cells in one line.
 
-## Konsekwencje
+## Consequences
 
-- Rdzeń ma dwie ogólne grupy pozycji: `@top` (menu, pasek narzędzi) i `@bottom` (pasek stanu); nie wymienia elementów.
-- Podział tylko w poziomie. Podział w pionie (część nad częścią) wymaga stałej wysokości okna; jeśli będzie potrzebny,
-  dojdzie jako opcja `<split>`.
+- The core has two general position groups: `@top` (menu, toolbar) and `@bottom` (status bar); it does not name
+  elements.
+- Horizontal split only. A vertical split (part above part) requires a fixed window height; if it is needed, it will
+  come as an option of `<split>`.

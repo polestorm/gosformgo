@@ -8,10 +8,11 @@ import (
 	"strings"
 )
 
-// Element <measurements>: tabela pomiarów z granicami (ADR 0056 pkt 3). Cechy, wartości nominalne, granice
-// i jednostki daje program; użytkownik wpisuje wynik, a biblioteka ocenia go sama: w granicach albo poza nimi,
-// z tonem przy wierszu. Ocena liczy się na serwerze przy każdej zmianie, więc reguła jest w jednym miejscu.
-// Wynik poza granicami nie jest błędem pola: to zapis niezgodności, który program może podjąć.
+// The <measurements> element: a table of measurements with limits (ADR 0056 point 3). The program gives the
+// characteristics, nominal values, limits and units; the user enters the result, and the library assesses it itself:
+// within the limits or outside them, with a tone at the row. The assessment is computed on the server at every change,
+// so the rule is in one place. A result outside the limits is not a field error: it is a record of a nonconformity,
+// which the program can take up.
 
 //go:embed assets/measurements.css
 var measurementsCSS string
@@ -22,7 +23,7 @@ var measurementsCSS string
 type Measurements struct {
 	Rows []Measurement
 	Control
-	raw map[string]string // wpisany tekst, który nie jest liczbą, według cechy
+	raw map[string]string // typed text that is not a number, by characteristic
 }
 
 // Measurement is one characteristic: what is measured, the nominal value and the limits, each optional, and
@@ -111,8 +112,8 @@ func init() {
 	})
 }
 
-// measureProblem: wpisy, które nie są liczbą, zawsze; brakujące wyniki przy required, gdy wytknął je przycisk
-// domyślny (missing), jak w liście kontrolnej.
+// measureProblem: entries that are not a number, always; missing results with required, when the default button
+// pointed them out (missing), as in the checklist.
 func measureProblem(rt *Runtime, n *Node, m *Measurements, missing bool) string {
 	bad, open := 0, 0
 	for _, r := range m.Rows {
@@ -133,8 +134,9 @@ func measureProblem(rt *Runtime, n *Node, m *Measurements, missing bool) string 
 	return strings.Join(out, " ")
 }
 
-// acceptMeasurements przyjmuje wyniki ze strony: {"cecha": "wpisany tekst"}. Cechy spoza listy nie przechodzą;
-// pusty tekst kasuje wynik, tekst, który nie jest liczbą, zostaje do poprawienia.
+// acceptMeasurements accepts results from the page: {"cecha": "wpisany tekst"} (characteristic: typed text).
+// Characteristics outside the list do not pass; an empty text deletes the result, a text that is not a number stays
+// to be corrected.
 func acceptMeasurements(rt *Runtime, n *Node, b *binding, values map[string]any, seen *snapshot, touched map[string]bool) []change {
 	sent, ok := decodeSent[map[string]string](values, n, seen)
 	if !ok {
@@ -166,12 +168,12 @@ func acceptMeasurements(rt *Runtime, n *Node, b *binding, values map[string]any,
 	}
 	touched[n.Key] = true
 	if n.Key != rt.typing {
-		rt.force[n.Key] = true // ocena i licznik zależą od wyniku, a strona ich sama nie liczy
+		rt.force[n.Key] = true // the verdict and the counter depend on the result, and the page does not compute them itself
 	}
 	return []change{{n: n, row: -1}}
 }
 
-// measureText to tekst w polu wyniku: wpis do poprawienia albo wynik w zapisie języka okna.
+// measureText is the text in the result field: an entry to correct or the result in the notation of the window's language.
 func measureText(m *Measurements, r Measurement, n *Node, loc locale) string {
 	if text := m.raw[r.Feature]; text != "" {
 		return text
@@ -182,8 +184,8 @@ func measureText(m *Measurements, r Measurement, n *Node, loc locale) string {
 	return showNumber(*r.Result, n, loc)
 }
 
-// requirement opisuje wymaganie: „25,00 ± 0,05 mm”, „6,00 (6,00 … 6,10) mm”, „≥ 58 HRC”, „≤ 40 g”; w tekście ASCII
-// znaki z zestawu odbiorcy (+/-, >=, <=, ..).
+// requirement describes the requirement: „25,00 ± 0,05 mm”, „6,00 (6,00 … 6,10) mm”, „≥ 58 HRC”, „≤ 40 g”; in ASCII
+// text the characters from the renderer's set (+/-, >=, <=, ..).
 func requirement(r Measurement, loc locale, g *glyphs) string {
 	num := func(d *Decimal) string { return writeNumber(d.String(), nil, loc) }
 	var s string
@@ -208,7 +210,7 @@ func requirement(r Measurement, loc locale, g *glyphs) string {
 	return s
 }
 
-// verdictOf daje napis i ton oceny wiersza.
+// verdictOf gives the caption and the tone of the row's verdict.
 func verdictOf(m *Measurements, r Measurement, loc locale) (string, string) {
 	if m.raw[r.Feature] != "" {
 		return loc.msg("bad-number"), "danger"
@@ -224,7 +226,7 @@ func verdictOf(m *Measurements, r Measurement, loc locale) (string, string) {
 	return "", ""
 }
 
-// measureCount: „Zmierzono 3 / 5”, a gdy coś jest poza granicami, także ile.
+// measureCount: „Zmierzono 3 / 5” (measured 3 / 5), and when something is outside the limits, also how many.
 func measureCount(m *Measurements, loc locale, g *glyphs) string {
 	done := 0
 	for _, r := range m.Rows {
@@ -298,7 +300,7 @@ func inputMeasurements(r *renderer, ct control) {
 	r.end("div")
 }
 
-// textMeasurements: tabela jak na stronie, wynik z jednostką, pod nią licznik.
+// textMeasurements: a table as on the page, the result with the unit, the counter under it.
 func textMeasurements(t *texter, ct control, w int, _ textCtx) block {
 	n, loc := ct.n, t.st.loc()
 	m := of[Measurements](t.st, n)

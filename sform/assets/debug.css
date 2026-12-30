@@ -1,11 +1,11 @@
-/* Dziennik debugowania (ADR 0051): jak ekran terminala, w każdym motywie tak samo, żeby nie mylił się z treścią. */
+/* Debug log (ADR 0051): like a terminal screen, the same in every theme, so that it is not mistaken for content. */
 .sf-debug-log {
   margin: 0; padding: 0.4rem 0.6rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   font: 0.8rem/1.35 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   color: #3ef07a; background: #0a0f0b; border: 1px solid #1d2b20; border-radius: var(--sf-radius);
 }
 .sf-debug-log:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 1px; }
-/* Nagłówek: nazwa dziennika; zwinięty pokazuje też ostatni wpis, w jednym wierszu. */
+/* Header: the name of the log; when collapsed it also shows the last entry, on one line. */
 .sf-debug-head {
   display: flex; gap: 0.6rem; align-items: baseline; cursor: pointer; padding: 0.15rem 0; color: var(--sf-muted);
   font-size: 0.85rem; white-space: nowrap; overflow: hidden;

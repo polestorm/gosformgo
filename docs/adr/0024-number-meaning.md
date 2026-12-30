@@ -1,27 +1,32 @@
-# 0024 Znaczenie liczby: kwota i ilość
+# 0024 Meaning of a number: amount and quantity
 
-Status: kierunek przyjęty (Michał, 2026-12-16: formularz podaje zamiar, a nie wygląd), szczegóły [P]
+Status: direction accepted (Michał, 2026-12-16: the form states the intent, not the look), details [P]
 
-## Kontekst
+## Context
 
-Suma `156786,55` źle się czyta, a liczba groszy zależała od tego, jaką liczbę podał program. Separator tysięcy jako
-osobny atrybut byłby opisem wyglądu, sprzecznym z ADR 0002.
+The sum `156786,55` reads badly, and the number of grosze depended on which number the program supplied. A thousands
+separator as a separate attribute would be a description of the look, contrary to ADR 0002.
 
-## Decyzja
+## Decision
 
-1. **[U] `format` na `<number>` mówi, czym jest liczba**, tak jak `format="phone"` na `<edit>`. Zapis dobiera biblioteka.
-   Atrybutów takich jak „separator” czy „wyrównanie” nie ma.
-2. **[U] `format="money"`**: dwa miejsca po przecinku i separator tysięcy. **`format="quantity"`**: separator tysięcy
-   i tyle miejsc, ile ma wartość, bez zer na końcu. Bez `format` separatora nie ma, bo liczba może być rokiem albo numerem.
-3. **[U] `decimals` zostaje dostrojeniem**: to dokładność danych (do niej zaokrągla się wpisaną wartość), a nie wygląd.
-   Cena jednostkowa to `format="money" decimals="4"`.
-4. **[P] Ten sam zapis wszędzie**: pole, komórka, podsumowanie, filtr kolumny, komunikat o granicy.
-5. **[P] Znaki wynikają z języka okna.** Spacja w zapisie jest nierozdzielająca. Przy czytaniu separator tysięcy języka
-   okna jest rozpoznawany po układzie cyfr: `1,234` to po angielsku 1234, po polsku 1,234.
-6. **[P] `money`, nie `currency`**: atrybut nie mówi, jaka to waluta. Podaje ją `unit`, także `{Nazwa}`, albo osobna kolumna.
+1. **[U] `format` on `<number>` says what the number is**, just like `format="phone"` on `<edit>`. The library chooses
+   the notation. There are no attributes such as "separator" or "alignment".
+2. **[U] `format="money"`**: two decimal places and a thousands separator. **`format="quantity"`**: a thousands
+   separator and as many places as the value has, without trailing zeros. Without `format` there is no separator,
+   because the number may be a year or an identifier.
+3. **[U] `decimals` remains a fine-tuning**: it is the precision of the data (the entered value is rounded to it), not
+   the look. A unit price is `format="money" decimals="4"`.
+4. **[P] The same notation everywhere**: field, cell, summary, column filter, message about a limit.
+5. **[P] The characters follow the window language.** The space in the notation is non-breaking. When reading, the
+   thousands separator of the window language is recognised by the layout of the digits: `1,234` is 1234 in English,
+   1,234 in Polish.
+6. **[P] `money`, not `currency`**: the attribute does not say which currency it is. `unit` gives it, also `{Name}`, or
+   a separate column.
 
-## Czego to nie obejmuje
+## What this does not cover
 
-- Procentów: nie ustalono, czy 23% to w programie 23, czy 0,23.
-- Kolumn listy w `<lookup>`, kolumn `<tree>` i wpisów `<calendar>`: nie mają `type`, więc nie mają też znaczenia.
-- Tekstów składanych przez program (`Note.Text`): biblioteka nie daje jeszcze funkcji, która zapisze liczbę po ludzku.
+- Percentages: it has not been settled whether 23% is 23 or 0.23 in the program.
+- List columns in `<lookup>`, `<tree>` columns and `<calendar>` entries: they have no `type`, so they have no meaning
+  either.
+- Texts composed by the program (`Note.Text`): the library does not yet provide a function that writes a number in a
+  human way.

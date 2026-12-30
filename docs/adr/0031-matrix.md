@@ -1,26 +1,32 @@
-# 0031 Macierz
+# 0031 Matrix
 
-Status: kontrolka przyjęta (Michał, 2026-12-16), szczegóły [P]
+Status: control accepted (Michał, 2026-12-16), details [P]
 
-## Kontekst
+## Context
 
-Ocena ryzyka, priorytetu albo wagi niezgodności bierze się z dwóch skal naraz, np. prawdopodobieństwa i skutku. Dwie osobne
-listy nie pokazują, co z takiej pary wynika, a procedura zwykle podaje to właśnie jako kolorową siatkę.
+An assessment of risk, priority or the severity of a nonconformity comes from two scales at once, e.g. likelihood and
+impact. Two separate lists do not show what follows from such a pair, and a procedure usually gives exactly that as a
+coloured grid.
 
-## Decyzja
+## Decision
 
-1. **[P] Element `<matrix>`**, w programie `sform.Matrix` z polami `Row` i `Column`. Wybór jednego pola ustawia obie wartości.
-2. **[P] Skale mają własne węzły**: `<columns label>` i `<rows label>`, w nich stopnie `<step value label hint>`. Inaczej niż
-   w `<choice>` czy `<checklist>` węzeł grupujący coś tu znaczy: niesie nazwę skali. Kolejność stopni jest kolejnością z pliku.
-   (`<row>` i `<column>` są zajęte: układ i tabela.)
-3. **[P] Co wynika z pary, opisuje plik**: `<level value label tone>` nazywa poziom i jego znaczenie, a `levels` na stopniu wiersza
-   podaje poziomy kolejnych kolumn. Liczba poziomów musi się zgadzać z liczbą kolumn. Bez `<level>` macierz tylko zbiera parę.
-4. **[P] Poziom wylicza biblioteka** (`Matrix.Level()`), program nie powtarza tabeli u siebie i nie trzyma go jako osobnej wartości.
-5. **[P] Znaczenia nie niesie sam kolor**: pole ma nazwę poziomu, wybrane pole ptaszek, a pod siatką stoi całe zdanie, np. „Duże
-   (Prawdopodobieństwo: Częste, Skutek: Poważny)”. Ten sam tekst czyta czytnik ekranu i trafia do historii zmian.
-6. **[P] Klawiatura**: strzałki chodzą po siatce w obu kierunkach, Delete i × cofają wybór.
+1. **[P] Element `<matrix>`**, in the program `sform.Matrix` with fields `Row` and `Column`. Choosing one cell sets both
+   values.
+2. **[P] The scales have their own nodes**: `<columns label>` and `<rows label>`, inside them steps
+   `<step value label hint>`. Unlike in `<choice>` or `<checklist>`, the grouping node means something here: it carries
+   the name of the scale. The order of steps is the order from the file. (`<row>` and `<column>` are taken: layout and
+   table.)
+3. **[P] The file describes what follows from a pair**: `<level value label tone>` names a level and its meaning, and
+   `levels` on a row step gives the levels of the successive columns. The number of levels must match the number of
+   columns. Without `<level>` the matrix only collects the pair.
+4. **[P] The library computes the level** (`Matrix.Level()`); the program does not repeat the table on its side and
+   does not keep it as a separate value.
+5. **[P] Colour alone does not carry the meaning**: a cell has the name of the level, the selected cell a check mark,
+   and under the grid stands a full sentence, e.g. "Duże (Prawdopodobieństwo: Częste, Skutek: Poważny)" ("High
+   (Likelihood: Frequent, Impact: Serious)"). A screen reader reads the same text, and it goes into the change history.
+6. **[P] Keyboard**: arrows move over the grid in both directions, Delete and × withdraw the choice.
 
-## Czego to nie obejmuje
+## What this does not cover
 
-- Macierzy ustalanej przez program (np. z konfiguracji firmy): na razie siatka jest w pliku formularza.
-- Pokazania wielu ryzyk naraz na jednej siatce: to wykres, nie pole.
+- A matrix set by the program (e.g. from the company configuration): for now the grid is in the form file.
+- Showing many risks at once on one grid: that is a chart, not a field.

@@ -22,25 +22,25 @@ import (
 
 var tagPattern = regexp.MustCompile(`<(/?)([a-z0-9]+)([^>]*)>`)
 
-// edge to odstępy na końcu wiersza.
+// edge is the spaces at the end of a line.
 var edge = regexp.MustCompile(`(?:[\pZ\t];|\n)+$`)
 
-// look to wygląd dokumentu: blok po bloku, a w nim każdy znak z wyróżnieniami i adresem. Czyta HTML z gomdgo, więc nie
-// zależy od naszego rozumienia markdown.
+// look is the appearance of the document: block by block, and in it each character with its marks and link. It reads
+// the HTML from gomdgo, so it does not depend on our understanding of markdown.
 func look(htmlText string) []string {
 	var out []string
 	var lists []string
 	count := map[string]int{}
 	href, item := "", ""
-	open := false // pierwszy akapit punktu listy należy do punktu
+	open := false // the first paragraph of a list item belongs to the item
 	block := func(name string) { out = append(out, name+":") }
 	text := func(t string) {
 		for _, r := range html.UnescapeString(t) {
-			if (r == '\n' || r == '\t') && count["pre"] == 0 { // tabulator zapisany kodem staje się odstępem
+			if (r == '\n' || r == '\t') && count["pre"] == 0 { // a tab written as a code becomes a space
 				r = ' '
 			}
 			if unicode.IsControl(r) && r != '\n' && r != '\t' {
-				continue // znaków sterujących edytor nie przenosi
+				continue // the editor does not carry control characters
 			}
 			if len(out) == 0 {
 				if r == ' ' {
@@ -110,7 +110,7 @@ func look(htmlText string) []string {
 			inner = html.UnescapeString(tagPattern.ReplaceAllString(inner, ""))
 			address, shown := unescaped(html.UnescapeString(attrs)), unescaped(inner)
 			if href = attrs; strings.Contains(attrs, "mailto:") || strings.HasPrefix(inner, "www.") && address == ` href="http://`+shown+`"` || strings.HasPrefix(inner, "http") && address == ` href="`+shown+`"` {
-				href = "" // adres wpisany w tekście sam staje się odnośnikiem
+				href = "" // an address typed in the text becomes a link by itself
 			}
 		case "em", "strong", "del", "code", "pre":
 			if tag == "pre" && !end {
@@ -133,7 +133,7 @@ func look(htmlText string) []string {
 	return out
 }
 
-// unescaped zamienia kody %XX na znaki, a samotny % zostawia.
+// unescaped turns %XX codes into characters and leaves a lone % as it is.
 func unescaped(address string) string {
 	return percent.ReplaceAllStringFunc(address, func(code string) string { c, _ := url.PathUnescape(code); return c })
 }
@@ -142,11 +142,11 @@ var percent = regexp.MustCompile(`%[0-9a-fA-F]{2}`)
 
 func meaning(src string) string {
 	blocks := look(string(markdown.Render([]byte(src))))
-	blocks = slices.DeleteFunc(blocks, func(b string) bool { return b == "p:" }) // akapit z samych odstępów
+	blocks = slices.DeleteFunc(blocks, func(b string) bool { return b == "p:" }) // a paragraph of spaces only
 	return strings.Join(blocks, "\n")
 }
 
-// normal to źródło bez tego, co czytanie ujednolica: końców wierszy i pustych wierszy na samym początku.
+// normal is the source without what reading normalises: line endings and empty lines at the very start.
 func normal(src string) string {
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	for {
@@ -161,7 +161,7 @@ func normal(src string) string {
 	}
 }
 
-// checkRoundTrip: nietknięty dokument wraca co do znaku, a zapisany od nowa znaczy to samo.
+// checkRoundTrip: an untouched document comes back character for character, and one written anew means the same.
 func checkRoundTrip(src string, same func(string) string) string {
 	doc := mdedit.Parse(src)
 	data, err := json.Marshal(doc)
@@ -212,7 +212,7 @@ func TestSpecExamples(t *testing.T) {
 			src = strings.ReplaceAll(strings.TrimPrefix(src, "\n"), "→", "\t")
 			count++
 			if src == "&#9;foo" || strings.HasPrefix(src, "\\\t") {
-				continue // tabulator staje się odstępem
+				continue // a tab becomes a space
 			}
 			if msg := checkRoundTrip(src, strings.Clone); msg != "" {
 				bad++
@@ -232,7 +232,7 @@ func TestSpecExamples(t *testing.T) {
 	}
 }
 
-// shows: w bloku jest coś widocznego; odstępy liczą się tylko w kodzie.
+// shows: the block has something visible; spaces count only in code.
 func shows(b mdedit.Block) bool {
 	for _, sp := range b.Spans {
 		if strings.TrimSpace(sp.Text) != "" || sp.Marks&mdedit.Code != 0 && strings.Trim(sp.Text, "\n") != "" {
@@ -242,7 +242,7 @@ func shows(b mdedit.Block) bool {
 	return false
 }
 
-// htmlOf to dokument edytora tak, jak go widać na stronie.
+// htmlOf is the editor document as it is seen on the page.
 func htmlOf(doc []mdedit.Block) string {
 	var out strings.Builder
 	depth := -1
@@ -371,8 +371,8 @@ func randomDoc(r *rand.Rand) []mdedit.Block {
 			}
 			b.Spans = []mdedit.Span{{Text: text + []string{"", "\n\tif x {", "\n```\n  y", "\n~~~"}[r.IntN(4)]}}
 		}
-		if b.Kind == mdedit.Table { // te same fragmenty w dwóch kolumnach, drugi wiersz krótszy
-			if strings.Contains(b.Text(), `\|`) { // w komórce tego kodem zapisać się nie da
+		if b.Kind == mdedit.Table { // the same pieces in two columns, the second row shorter
+			if strings.Contains(b.Text(), `\|`) { // in a cell this cannot be written as a code
 				for j := range b.Spans {
 					b.Spans[j].Marks &^= mdedit.Code
 				}
@@ -388,16 +388,16 @@ func randomDoc(r *rand.Rand) []mdedit.Block {
 
 var markLetters = regexp.MustCompile(`⟨[sedc]⟩`)
 
-// bare to sam tekst, bez wyróżnień.
+// bare is the text alone, without marks.
 func bare(s string) string { return markLetters.ReplaceAllString(s, "") }
 
-// bareOpen nie liczy też pustych wierszy na końcu kodu: niedomknięty blok w punkcie listy zabiera odstęp za sobą.
+// bareOpen also ignores empty lines at the end of code: an unclosed block in a list item takes the space after it.
 func bareOpen(s string) string { return codeTail.ReplaceAllString(bare(s), "$1") }
 
 var codeTail = regexp.MustCompile(`(?:\n;)+(\n[a-z]+[0-9]*(?:true|false| [^\n]*)?:|$)`)
 
-// TestRandomDocuments: to, co ktoś zrobił w edytorze, po zapisie czyta się tak samo. Tekst musi zgadzać się zawsze;
-// wyróżnienie może przepaść w zbitkach, których markdown nie umie zapisać.
+// TestRandomDocuments: what someone made in the editor reads the same after saving. The text must always agree;
+// a mark may be lost in clusters that markdown cannot write.
 // REQ: CTL-029
 func TestRandomDocuments(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
@@ -426,11 +426,11 @@ func TestRandomDocuments(t *testing.T) {
 	t.Logf("%d of %d documents lost a mark", lost, total)
 }
 
-// glued: gomdgo v0.1.1 gubi ostatnią komórkę wiersza tabeli zakończonego ukośnikiem, np. "a | b\\" nad "--- | ---".
+// glued: gomdgo v0.1.1 loses the last cell of a table row that ends with a backslash, e.g. "a | b\\" above "--- | ---".
 var glued = regexp.MustCompile(`(?m)\|.*\\[ \t]*$`)
 
-// TestRandomSources składa źródła z samych początków bloków, znaczników i kodów znaków i sprawdza je także wtedy, gdy zmienił się tylko jeden blok,
-// a jego sąsiedzi wracają co do znaku.
+// TestRandomSources builds sources from block starts, markers and character codes only, and checks them also when only one block changed,
+// and its neighbours come back character for character.
 // REQ: CTL-029
 func TestRandomSources(t *testing.T) {
 	r := rand.New(rand.NewPCG(7, 9))
@@ -474,7 +474,7 @@ func FuzzRoundTrip(f *testing.F) {
 			t.Skip()
 		}
 		if strings.Contains(src, "``") {
-			t.Skip() // gomdgo v0.1.1 gubi kod po niesparowanej serii, np. "```a ``b`c`` `d`"
+			t.Skip() // gomdgo v0.1.1 loses the code after an unpaired run, e.g. "```a ``b`c`` `d`"
 		}
 		if glued.MatchString(src) {
 			t.Skip()

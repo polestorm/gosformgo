@@ -18,8 +18,8 @@ import (
 
 const root = ".."
 
-// Plik, który biblioteka przyjmuje, przechodzi też schemat 1.1: asercje nie odrzucają niczego, co parser
-// uważa za poprawne.
+// A file the library accepts also passes the 1.1 schema: the assertions reject nothing the parser considers
+// valid.
 // REQ: FMT-009
 func TestSchemaAcceptsEveryFormOfTheRepository(t *testing.T) {
 	if _, err := Schema(); err != nil {
@@ -55,14 +55,14 @@ func TestSchemaAcceptsEveryFormOfTheRepository(t *testing.T) {
 	t.Logf("%d form files valid by the XSD 1.1 schema, %v in all", count, took)
 }
 
-// Reguła złamana w pliku: parser i schemat 1.1 odrzucają go z tym samym kodem i w tym samym wierszu. Reguły
-// całego formularza (najwyżej jeden <debug>) schemat stawia na <form>, bo asercja widzi tylko swój element
-// i to, co w nim; wiersz jest wtedy wierszem formularza.
+// A rule broken in the file: the parser and the 1.1 schema reject it with the same code and on the same line.
+// The schema puts the rules of the whole form (at most one <debug>) on <form>, because an assertion sees only its
+// own element and what is in it; the line is then the line of the form.
 // REQ: FMT-009
 func TestSchemaAgreesWithTheParser(t *testing.T) {
 	wrap := func(body string) string { return "<form name=\"F\">\n" + body + "\n</form>" }
 	cases := []struct{ name, src, code string }{
-		// Nazwy zaczynające się od „form:” to reguły całego formularza.
+		// Names that start with „form:” are rules of the whole form.
 		{"type and onclick", wrap(`<button caption="a" type="save" onclick="Go"/>`), sform.CodeConflict},
 		{"question option without a question", wrap(`<button caption="a" onclick="Go" confirmskip="true"/>`), sform.CodeConflict},
 		{"same yes and no", wrap(`<button caption="a" onclick="Go" confirm="Sure?" confirmyes="X" confirmno="X"/>`), sform.CodeConflict},
@@ -139,8 +139,8 @@ func TestSchemaAgreesWithTheParser(t *testing.T) {
 	}
 }
 
-// Włączone sprawdzanie nie zmienia wyniku Parse dla poprawnego pliku, a do błędów parsera nie dokłada
-// drugiego z tym samym kodem.
+// Checking turned on does not change the result of Parse for a valid file, and does not add to the parser's
+// errors a second one with the same code.
 // REQ: FMT-009
 func TestEnable(t *testing.T) {
 	if err := Enable(); err != nil {
@@ -157,8 +157,8 @@ func TestEnable(t *testing.T) {
 	}
 }
 
-// Schemat danych generowany z formularza (sform.DataSchema, ADR 0061) przyjmuje dane każdego przykładu galerii
-// i odrzuca wartość nie w swoim typie, nieznaną nazwę i nieznane pole wiersza.
+// The data schema generated from the form (sform.DataSchema, ADR 0061) accepts the data of every gallery example
+// and rejects a value not of its type, an unknown name and an unknown row field.
 // REQ: DATA-005
 func TestDataSchema(t *testing.T) {
 	compile := func(form *sform.Form) *xsd.Set {

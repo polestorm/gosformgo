@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// Wybór zapisu, wartości w klamrach i listy programu bez struktury Go (ADR 0047, krok 4). Zapis to struktura
-// złożona w czasie działania jak wiersz siatki: ukryty klucz Key_, pole pokazywane po wyborze (znacznik
-// sform:"text") i kolumny listy. Pole wyboru to programLookup, jak pole wyboru podglądu; kolumna siatki
-// type="lookup" ma taki zapis w polu wiersza.
+// Record picker, values in braces and lists of a program without a Go struct (ADR 0047, step 4). A record is a struct
+// assembled at run time like a grid row: a hidden key Key_, the field shown after a choice (tag
+// sform:"text") and the list columns. A picker field is programLookup, like a picker field of the preview; a grid
+// column type="lookup" has such a record in the row field.
 
 // FinderProgram is what a Program also has when its forms have lookups (ADR 0047). The finder is the source
 // the file names, or, without it, the name of the lookup field or "Grid.Field" for a column of a grid.
@@ -34,10 +34,10 @@ type ItemProgram interface {
 	Items(w *Window, source string) ([]Item, error)
 }
 
-// programLookup to pole wyboru zapisu w strukturze okna programu bez struktury Go.
+// programLookup is a record picker field in the window struct of a program without a Go struct.
 type programLookup struct {
 	Lookup[struct{}]
-	row reflect.Value // wybrany zapis
+	row reflect.Value // chosen record
 	key string        // finder
 	d   *programWindow
 }
@@ -56,7 +56,7 @@ func (l *programLookup) clear() {
 	l.Clear()
 }
 
-// findRecords pyta program o zapisy i składa z nich []zapis.
+// findRecords asks the program for records and assembles []record from them.
 func (d *programWindow) findRecords(key string, typ reflect.Type, text string) reflect.Value {
 	out := reflect.MakeSlice(reflect.SliceOf(typ), 0, 0)
 	rows, err := d.p.(FinderProgram).Find(d.w, key, text)
@@ -76,7 +76,7 @@ func (d *programWindow) findRecords(key string, typ reflect.Type, text string) r
 	return out
 }
 
-// recordTypeOf składa typ zapisu findera: klucz, pole pokazywane po wyborze i kolumny listy.
+// recordTypeOf assembles the record type of a finder: the key, the field shown after a choice and the list columns.
 func recordTypeOf(p Program, form, finder, display string, columns []string) (reflect.Type, []string) {
 	fp, ok := p.(FinderProgram)
 	if !ok {
@@ -109,7 +109,7 @@ func recordTypeOf(p Program, form, finder, display string, columns []string) (re
 	return reflect.StructOf(fields), nil
 }
 
-// lookupRecord to typ zapisu elementu <lookup> (pole albo edytor kolumny) i jego finder.
+// lookupRecord is the record type of a <lookup> element (a field or a column editor) and its finder.
 func lookupRecord(p Program, form string, n *Node, finder string) (reflect.Type, []string) {
 	var columns []string
 	for _, col := range n.Children {
@@ -121,7 +121,7 @@ func lookupRecord(p Program, form string, n *Node, finder string) (reflect.Type,
 	return recordTypeOf(p, form, finder, lookupDisplay(n), columns)
 }
 
-// isRecord: pole to zapis programu bez struktury (ma ukryty klucz).
+// isRecord: the field is a record of a program without a struct (it has a hidden key).
 func isRecord(t reflect.Type) bool {
 	if t.Kind() != reflect.Struct {
 		return false
@@ -130,7 +130,7 @@ func isRecord(t reflect.Type) bool {
 	return ok
 }
 
-// recordValue to zapis dla programu: Row albo nil, gdy nic nie wybrano.
+// recordValue is the record for the program: a Row, or nil when nothing is chosen.
 func recordValue(v reflect.Value) any {
 	if v.IsZero() {
 		return nil
@@ -138,7 +138,7 @@ func recordValue(v reflect.Value) any {
 	return programRow(v)
 }
 
-// supplied podaje wiązaniu procedury wartości w klamrach, list i finderów; zero, gdy nazwa nie jest żadną z nich.
+// supplied gives the binding the procedures for values in braces, lists and finders; zero when the name is none of them.
 func (d *programWindow) supplied(name string) reflect.Value {
 	for _, v := range d.form.Contract.Values {
 		if v.Name != name {
@@ -197,7 +197,7 @@ func (d *programWindow) supplied(name string) reflect.Value {
 	return reflect.Value{}
 }
 
-// needs sprawdza, czy program ma interfejsy, których formularz potrzebuje.
+// needs checks whether the program has the interfaces the form needs.
 func needs(p Program, c Contract) []string {
 	var problems []string
 	if _, ok := p.(ValueProgram); !ok && len(c.Values) > 0 {

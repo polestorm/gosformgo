@@ -9,9 +9,9 @@ import (
 )
 
 // REQ: CTL-055
-// TestAppbar: pasek aplikacji pokazuje nazwę i wersję od programu, osobę tylko wtedy, gdy program ją podaje, style
-// z App.Themes; wybór stylu obowiązuje w następnych oknach i trafia do magazynu ustawień, a zamknięcie zamyka okna
-// użytkownika, woła App.Quit i prowadzi na stronę „aplikacja zamknięta”.
+// TestAppbar: the app bar shows the name and version from the program, the person only when the program gives it,
+// styles from App.Themes; the style choice holds in the next windows and goes to the settings store, and closing
+// closes the user's windows, calls App.Quit and leads to the "application closed" page.
 func TestAppbar(t *testing.T) {
 	const src = `<form name="Main"><appbar><user/><themes/><close/></appbar><edit name="A" caption="A"/></form>`
 	form, err := Parse(strings.NewReader(src))
@@ -22,7 +22,7 @@ func TestAppbar(t *testing.T) {
 	var quit atomic.Int32
 	app := NewApp("pl")
 	app.Name, app.Version, app.Themes, app.Settings = "Produkty", "0.3.1", []string{"storm", "laboratory"}, store
-	// Style nazwane daje program (zwykle sform/styles); tu dwa jak z pakietu i jeden, którego nie ma na liście.
+	// Named styles come from the program (usually sform/styles); here two as from the package and one not on the list.
 	app.Styles = []Style{{Name: "storm", Captions: map[string]string{"en": "Storm", "pl": "Burza"}}, {Name: "laboratory", Captions: map[string]string{"en": "Laboratory"}}, {Name: "coffee"}}
 	app.Quit = func(any) { quit.Add(1) }
 	if err := app.AddProgram(&scripted{}, form); err != nil {
@@ -43,12 +43,12 @@ func TestAppbar(t *testing.T) {
 
 	c.arg = "storm"
 	c.send("theme", "", nil)
-	c.arg = "coffee" // spoza listy: nic się nie zmienia
+	c.arg = "coffee" // outside the list: nothing changes
 	c.send("theme", "", nil)
 	if data, _ := store.Load("local", appSettings); !strings.Contains(string(data), `"storm"`) {
 		t.Errorf("the store keeps %s", data)
 	}
-	app.stored = nil // jak po ponownym uruchomieniu: wybór wraca z magazynu
+	app.stored = nil // as after a restart: the choice comes back from the store
 	if _, _, again := wb.open("/"); !strings.Contains(again, `data-sf-theme="storm"`) || !strings.Contains(again, `<option value="storm" selected>`) {
 		t.Error("the next window should have the chosen look")
 	}
@@ -63,7 +63,7 @@ func TestAppbar(t *testing.T) {
 		t.Errorf("the closed page:\n%s", body)
 	}
 	for i := 0; quit.Load() == 0 && i < 500; i++ {
-		time.Sleep(time.Millisecond) // App.Quit biegnie we własnej gorutynie
+		time.Sleep(time.Millisecond) // App.Quit runs in its own goroutine
 	}
 	if quit.Load() != 1 {
 		t.Error("App.Quit was not called")
@@ -84,9 +84,9 @@ func TestAppbar(t *testing.T) {
 }
 
 // REQ: APP-017
-// TestQuitCloses: z App.QuitCloses zamknięcie z paska zamyka okna użytkownika i woła App.Quit jak zwykle, ale
-// odpowiedź każe stronie zamknąć okno (z tekstem na wypadek, gdy przeglądarka nie pozwoli) zamiast przejść na
-// stronę zamknięcia; strony przechodzą bez nowych wpisów w historii. Bez opcji nic z tego.
+// TestQuitCloses: with App.QuitCloses closing from the bar closes the user's windows and calls App.Quit as usual,
+// but the answer tells the page to close the window (with a text in case the browser does not allow it) instead of
+// going to the closing page; pages navigate without new history entries. Without the option none of this.
 func TestQuitCloses(t *testing.T) {
 	const src = `<form name="Main"><appbar><close/></appbar><edit name="A" caption="A"/></form>`
 	form, err := Parse(strings.NewReader(src))
@@ -131,9 +131,9 @@ func TestQuitCloses(t *testing.T) {
 }
 
 // REQ: CTL-059
-// TestQuitConfirm: <close confirm> pyta przed zamknięciem jak przycisk. Odmowa zostawia aplikację; zgoda zamyka ją
-// w zdarzeniu odpowiedzi, więc stronę zamknięcia albo zamknięcie okna dostaje okno pytania. Zgoda z „Nie pokazuj
-// więcej” obowiązuje dla całej aplikacji, a askagain ją przywraca.
+// TestQuitConfirm: <close confirm> asks before closing like a button. A refusal keeps the application; consent
+// closes it in the answer event, so the confirmation window gets the closing page or the window close. Consent
+// with „Nie pokazuj więcej” ("Do not show again") holds for the whole application, and askagain restores it.
 func TestQuitConfirm(t *testing.T) {
 	const src = `<form name="Main"><appbar><close confirm="Czy na pewno zamknąć program?" confirmskip="true"/></appbar><edit name="A" caption="A"/></form>`
 	form, err := Parse(strings.NewReader(src))
@@ -157,7 +157,7 @@ func TestQuitConfirm(t *testing.T) {
 			t.Fatalf("App.Quit called %d times, want %d", quit.Load(), want)
 		}
 	}
-	// asks: zamknięcie z paska otwiera okno pytania i odpowiada w nim; zwraca odpowiedź okna pytania.
+	// asks: closing from the bar opens the confirmation window and answers in it; returns the answer of that window.
 	asks := func(button string, tick bool) eventResponse {
 		t.Helper()
 		c, path, _ := wb.open("/")
@@ -187,13 +187,13 @@ func TestQuitConfirm(t *testing.T) {
 	for _, rt := range app.instances {
 		t.Errorf("window %s still open", rt.path)
 	}
-	// Zgoda na stałe: następne zamknięcie bez pytania.
+	// Permanent consent: the next closing without a question.
 	c, _, _ := wb.open("/")
 	if resp := c.send("quit", "", nil); resp.Go != "../../"+closedPath {
 		t.Errorf("the remembered question should not be asked again: %+v", resp)
 	}
 	waitQuit(2)
-	// askagain przywraca pytanie; z QuitCloses zgoda zamyka okno pytania.
+	// askagain restores the question; with QuitCloses consent closes the confirmation window.
 	app.AskAgain("local")
 	app.QuitCloses = true
 	if resp := asks("A2", false); resp.Go != "" || resp.Close == nil {

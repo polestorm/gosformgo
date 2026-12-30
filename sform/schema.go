@@ -9,12 +9,12 @@ import (
 	"strings"
 )
 
-// Schemat XSD 1.0 wyprowadzony z rejestru (ADR 0004 pkt 22, ADR 0042). Służy podpowiedziom w edytorach XML
-// i podstawowej poprawności; reguł, których XSD 1.0 nie wyrazi (atrybut zależny od innego, type razem
-// z onclick, kolejność menu i paska stanu), pilnuje tylko parser. Nazwy kontrolek formularza pilnuje xs:unique
-// na elemencie głównym (formNamed); nazw w wierszu tabeli i w liście zapisów nie obejmuje. Każdy element ma własny typ
-// złożony, więc ta sama nazwa atrybutu może znaczyć co innego w dwóch elementach (type na kolumnie i na
-// przycisku). Globalny jest tylko element główny: plik może zaczynać się tylko od niego.
+// XSD 1.0 schema derived from the registry (ADR 0004 point 22, ADR 0042). It serves hints in XML editors and basic
+// validity; rules XSD 1.0 cannot express (an attribute depending on another, type together with onclick, the order
+// of the menu and the status bar) are checked only by the parser. xs:unique on the root element (formNamed) checks
+// the names of the form's controls; it does not cover names in a grid row and in a record list. Every element has
+// its own complex type, so the same attribute name may mean different things in two elements (type on a column and
+// on a button). Only the root element is global: a file can start only with it.
 
 // Schema writes the XML Schema (XSD 1.0) of the format, made from Vocabulary. Editors use it for hints; it
 // accepts every file the library accepts, but checks less: Parse stays the full check. A form file points to
@@ -159,17 +159,17 @@ func writeSchema(w io.Writer, v11 bool) error {
 	return err
 }
 
-// xsiSpace to przestrzeń nazw atrybutów, którymi plik wskazuje schemat edytorowi.
+// xsiSpace is the namespace of the attributes with which a file points an editor to the schema.
 const xsiSpace = "http://www.w3.org/2001/XMLSchema-instance"
 
-// schemaAttr: element główny może wskazać schemat (xsi:noNamespaceSchemaLocation) i zadeklarować do tego
-// przedrostek xsi; to wskazówka dla edytora, nie część formularza.
-// schemaDoc to opis ze słownika jako xs:documentation: edytory XML pokazują go w podpowiedzi.
+// schemaAttr: the root element may point to the schema (xsi:noNamespaceSchemaLocation) and declare the xsi prefix
+// for it; this is a hint for the editor, not part of the form.
+// schemaDoc is the description from the vocabulary as xs:documentation: XML editors show it in a hint.
 func schemaDoc(doc string) string {
 	return `<xs:annotation><xs:documentation xml:lang="en">` + escapeData(doc) + `</xs:documentation></xs:annotation>`
 }
 
-// attrDoc to opis atrybutu we własnym wierszu albo nic.
+// attrDoc is the attribute's description on its own line, or nothing.
 func attrDoc(a AttributeInfo) string {
 	if a.Doc == "" {
 		return ""
@@ -177,7 +177,7 @@ func attrDoc(a AttributeInfo) string {
 	return "      " + schemaDoc(a.Doc) + "\n"
 }
 
-// enumeration to wartość z listy, z opisem, gdy go ma.
+// enumeration is a value from the list, with a description when it has one.
 func enumeration(a AttributeInfo, v string) string {
 	if d := a.ValueDocs[v]; d != "" {
 		return fmt.Sprintf("<xs:enumeration value=%q>%s</xs:enumeration>", v, schemaDoc(d))
@@ -192,7 +192,8 @@ func schemaAttr(n *Node, ra xml.Attr) bool {
 	return (ra.Name.Space == "xmlns" && ra.Name.Local == "xsi") || (ra.Name.Space == xsiSpace && ra.Name.Local == "noNamespaceSchemaLocation")
 }
 
-// assertTest to test asercji z komentarzem XPath, który niesie kod i komunikat błędu parsera (Schema11).
+// assertTest is the test of an assertion with an XPath comment that carries the code and message of the parser's
+// error (Schema11).
 func assertTest(a AssertInfo) string {
 	return "(: " + a.Code + ": " + a.Message + " :) " + a.Test
 }
@@ -212,15 +213,15 @@ func AssertOf(test string) (code, message string, ok bool) {
 	return code, message, found && strings.HasPrefix(code, "sform.")
 }
 
-// xmlAttr przygotowuje tekst do atrybutu w cudzysłowie; apostrofy XPath zostają czytelne.
+// xmlAttr prepares text for an attribute in double quotes; XPath apostrophes stay readable.
 func xmlAttr(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", `"`, "&quot;").Replace(s)
 }
 
-// formNamed to elementy, których nazwa należy do formularza (jedna przestrzeń, sform.duplicate-name): wszystkie
-// z atrybutem name poza elementem głównym i poza tymi, które mogą stać w zasięgu tabeli albo listy zapisów
-// (rowScope, innerNames: tam nazwy należą do wiersza). Selektor xs:unique nie zna warunków, więc element, który
-// może stać i tu, i tam, nie wchodzi do niego wcale; dziś takim elementem jest tylko <action> i to wyłącznie w środku.
+// formNamed are the elements whose name belongs to the form (one space, sform.duplicate-name): all with a name
+// attribute except the root element and those that may stand in the scope of a grid or a record list (rowScope,
+// innerNames: there the names belong to the row). The xs:unique selector knows no conditions, so an element that
+// may stand both here and there is not included at all; today the only such element is <action>, and only inside.
 func formNamed() []string {
 	inside := map[string]bool{}
 	var walk func(k string)

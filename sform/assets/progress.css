@@ -1,4 +1,4 @@
-/* Postęp długiej operacji: tekst, pasek i przycisk przerwania. */
+/* Progress of a long operation: text, bar and the interrupt button. */
 .sf-progress-text { margin-bottom: 0.25rem; color: var(--sf-muted); }
 .sf-progress-row { display: flex; gap: 0.5rem; align-items: center; }
 .sf-progress progress { flex: 1 1 auto; height: 0.75rem; accent-color: var(--sf-accent); }

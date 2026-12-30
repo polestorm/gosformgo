@@ -1,157 +1,161 @@
-# 0054 Aplikacje w sform i edytor napisany w sform (rozeznanie)
+# 0054 Applications in sform and an editor written in sform (survey)
 
-Status: **rozeznanie** · 2026-12-21 (prośba Michała w sesji SFORM). Nic tu nie jest postanowione; wszystkie punkty
-to **[P]**. Pytania po stronie języka zadane sesji PASCAL; jej odpowiedź jest w sekcji „Strona Pascala”.
+Status: **survey** · 2026-12-21 (Michał's request in the SFORM session). Nothing here is decided; all points are
+**[P]**. Questions on the language side were put to the PASCAL session; its answer is in the section "The Pascal
+side".
 
-## Kontekst
+## Context
 
-Michał (2026-12-21): chciałby kiedyś rozwinąć sform poza formularze, żeby budować aplikacje webowe. W sesji STUDIO
-padło pytanie, czy edytor slogic studio (`gostudiogo`) ma być napisany w sform i slogic, „jak Delphi napisane
-w Delphi”; Michał chce tego, ale dziś ani slogic, ani opis interfejsu nie mają potrzebnych narzędzi i kontrolek
-(gostudiogo ADR 0001 pyt. 6: „raczej użyjemy *pas”). Pytanie: co zmienić w gopasgo i w sform, żeby współpracowały
-jak dziś slogic, czy najpierw potrzebne są obiekty w Pascalu, i czy opis interfejsu ma zostać w tej składni, czy
-iść w stronę `.dfm`.
+Michał (2026-12-21): he would like, some day, to develop sform beyond forms, to build web applications. In the
+STUDIO session the question came up whether the slogic studio editor (`gostudiogo`) should be written in sform and
+slogic, „jak Delphi napisane w Delphi” ("like Delphi written in Delphi"); Michał wants that, but today neither slogic
+nor the interface description has the necessary tools and controls (gostudiogo ADR 0001 question 6: „raczej użyjemy
+*pas” – "we will rather use *pas"). The question: what to change in gopasgo and in sform so that they work together
+as slogic does today, whether objects in Pascal are needed first, and whether the interface description should keep
+this syntax or move towards `.dfm`.
 
-Punkt wyjścia: gosformgo ADR 0036 (most sform–gopasgo, pkt 1–8, którego los pkt 15 zostawił otwarty) i ADR 0047
-(program bez struktury Go: `App.AddProgram`, `Program.Handle`, `Window.Get`/`Set`). Na tym drugim stoi dziś slogic;
-most do Pascala stanąłby na nim tak samo, więc sform nie potrzebuje niczego pascalowego (ADR 0036 pkt 7).
+Starting point: gosformgo ADR 0036 (the sform–gopasgo bridge, points 1–8, whose fate point 15 left open) and ADR 0047
+(program without a Go struct: `App.AddProgram`, `Program.Handle`, `Window.Get`/`Set`). slogic stands on the latter
+today; a bridge to Pascal would stand on it the same way, so sform needs nothing Pascal-specific (ADR 0036 point 7).
 
-## Co edytor robi dziś i co z tego sform już ma
+## What the editor does today and what sform already has of it
 
-Edytor `gostudiogo` to strona z własnym skryptem (ok. 1300 wierszy JS) i serwer w Go. Jego części i odpowiedniki
-w sform:
+The `gostudiogo` editor is a page with its own script (about 1300 lines of JS) and a server in Go. Its parts and
+their counterparts in sform:
 
-| Część edytora | sform dziś | Brak |
+| Editor part | sform today | Missing |
 |---|---|---|
-| układ: panele z rozdzielaczami, chowanie paneli | `<split>`, `<status>`, `<menu>`, `<toolbar>`, `<appbar>` | chowanie panelu przez użytkownika |
-| drzewo plików projektu | `<tree>` | menu kontekstowe, przeciąganie |
-| karta na każdy otwarty plik | `<tabs>` ze stałymi kartami z pliku | **kontrolki tworzone w czasie działania** (A) |
-| edytor kodu: kolory, numery wierszy, błędy przy wierszu, cofanie | `<edit lines>`, kolory przez program jak `App.Markdown` | **kontrolka kodu** (B) |
-| podgląd formularza na żywo, zaznaczanie elementu, wstawianie z palety | `sform.Preview` (bez trybu projektowania) | **osadzony formularz w trybie projektu** (C) |
-| lista właściwości znacznika pod kursorem | `<grid>` z edytorem na kolumnę | **edytor na wiersz** (D) |
-| błędy podczas pisania, dziennik działającego programu | zdarzenie po zmianie, strumień `~presence` (ADR 0053) | **częste zdarzenia i wysyłka od programu** (E) |
-| działający program w panelu | — | ramka z adresem innej aplikacji (F) |
-| okno bazy: tabela tabel, edytor kolumn, podgląd wierszy | `<grid>` edytowalny, `GridProgram` | nic istotnego |
-| okna modalne, pytania, potwierdzenia | `ShowModal`, `Confirm`, `confirm` | nic |
-| program biurkowy: okno `--app`, koniec z oknem | `LastPageClosed`, `QuitCloses` | nic |
+| layout: panels with splitters, hiding panels | `<split>`, `<status>`, `<menu>`, `<toolbar>`, `<appbar>` | hiding a panel by the user |
+| project file tree | `<tree>` | context menu, dragging |
+| a tab for each open file | `<tabs>` with fixed tabs from the file | **controls created at run time** (A) |
+| code editor: colours, line numbers, errors at the line, undo | `<edit lines>`, colours by the program like `App.Markdown` | **code control** (B) |
+| live form preview, selecting an element, inserting from a palette | `sform.Preview` (no design mode) | **embedded form in design mode** (C) |
+| property list of the tag under the cursor | `<grid>` with an editor per column | **editor per row** (D) |
+| errors while typing, log of the running program | event after a change, the `~presence` stream (ADR 0053) | **frequent events and sending from the program** (E) |
+| the running program in a panel | — | a frame with the address of another application (F) |
+| database window: table of tables, column editor, row preview | editable `<grid>`, `GridProgram` | nothing significant |
+| modal windows, questions, confirmations | `ShowModal`, `Confirm`, `confirm` | nothing |
+| desktop program: `--app` window, end with the window | `LastPageClosed`, `QuitCloses` | nothing |
 
-Szkielet okna już jest. Brakuje sześciu rzeczy; każda przyda się też zwykłym aplikacjom, nie tylko edytorowi.
+The window skeleton is already there. Six things are missing; each will also be useful to ordinary applications,
+not only to the editor.
 
-## Braki w sform, od najważniejszego
+## Gaps in sform, most important first
 
-A. **Fragmenty tworzone w czasie działania (ramki, jak `TFrame`).** Dziś drzewo formularza jest stałe: plik mówi,
-   ile jest kart i pól. Edytor ma tyle kart, ile otwartych plików. Propozycja bez języka szablonów (ADR 0002
-   odrzucił mustache i XPath): fragment to osobny plik `EditorFrame.sform.xml` z korzeniem `<frame>`, a kontener
-   w formularzu mówi tylko, jakie fragmenty przyjmuje (`<tabs name="Files" of="EditorFrame"/>`). Program dodaje
-   i usuwa egzemplarze (`Window.AddFrame("Files", key, arg)`, `RemoveFrame`), a klucz kontrolki w egzemplarzu
-   to `Files[key].Code`. To największa zmiana w rdzeniu: klucze, stan, `Get`/`Set`, zdarzenia i odbiorca tekstowy
-   muszą znać egzemplarz. Ten sam mechanizm daje ponowne użycie (wspólny blok adresu w wielu formularzach, DRY)
-   i listy kart w aplikacjach webowych.
-B. **Kontrolka kodu `<code>`.** Pole wielowierszowe z kolorami składni, numerami wierszy, wcięciem Tab
-   i znacznikami błędów przy wierszach. Kolory liczy program przez zaczep `App` (jak `App.Markdown`; w rodzinie
-   `gohighlightgo`), bo sform nie zna języków. Wartość to tekst; osobno pozycja kursora i lista problemów
-   `(wiersz, kolumna, tekst, waga)` od programu. Podejście z edytora (przezroczyste pole nad kolorowanym tekstem)
-   da się przenieść.
-C. **Osadzony formularz w trybie projektu.** Kontrolka, której wartością jest tekst innego formularza sform,
-   a strona rysuje go jak `Preview`; kliknięcie elementu daje zdarzenie z jego kluczem i wierszem w pliku,
-   upuszczenie z palety daje miejsce wstawienia. Pliku nie zmienia sform, tylko program (zasada edytora: tekst jest
-   jedynym źródłem prawdy). Tego potrzebuje głównie edytor; zwykła aplikacja nie.
-D. **Edytor na wiersz w tabeli (lista właściwości).** Dziś edytor ma kolumna. Lista właściwości to dwie kolumny,
-   nazwa i wartość, a rodzaj edytora (tak/nie, lista, liczba, tekst) zależy od wiersza. Albo `type` z pola wiersza
-   w `<grid>`, albo osobny element `<properties>`.
-E. **Częste zdarzenia i wysyłka od programu.** Błędy podczas pisania wymagają zdarzenia w trakcie pisania (z
-   odczekaniem, np. 300 ms bez klawisza), a dziennik działającego programu wymaga, żeby program wysłał zmianę bez
-   zdarzenia strony. Strumień zdarzeń z ADR 0053 można uogólnić na wysyłkę zmian do strony. Druga strona tego
-   punktu: strona wysyła dziś przy każdym zdarzeniu wartości wszystkich pól; przy kilku plikach po kilka tysięcy
-   wierszy trzeba wysyłać tylko zmienione.
-F. **Ramka z innym adresem** (działający program w panelu). Prosta: element z adresem od programu, tylko lokalny
-   albo z tego samego źródła.
+A. **Fragments created at run time (frames, like `TFrame`).** Today the form tree is fixed: the file says how many
+   tabs and fields there are. The editor has as many tabs as open files. Proposal without a template language
+   (ADR 0002 rejected mustache and XPath): a fragment is a separate file `EditorFrame.sform.xml` with the root
+   `<frame>`, and a container in the form only says which fragments it accepts (`<tabs name="Files"
+   of="EditorFrame"/>`). The program adds and removes instances (`Window.AddFrame("Files", key, arg)`,
+   `RemoveFrame`), and the key of a control in an instance is `Files[key].Code`. This is the biggest change in the
+   core: keys, state, `Get`/`Set`, events and the text renderer must know the instance. The same mechanism gives
+   reuse (a shared address block in many forms, DRY) and tab lists in web applications.
+B. **Code control `<code>`.** A multi-line field with syntax colours, line numbers, Tab indentation and error
+   markers at lines. The program computes the colours through an `App` hook (like `App.Markdown`; in the family
+   `gohighlightgo`), because sform does not know languages. The value is text; separately the cursor position and a
+   list of problems `(line, column, text, severity)` from the program. The editor's approach (a transparent field
+   over the coloured text) can be carried over.
+C. **Embedded form in design mode.** A control whose value is the text of another sform form, and the page draws it
+   like `Preview`; clicking an element gives an event with its key and line in the file, dropping from the palette
+   gives an insertion point. sform does not change the file, only the program does (the editor's principle: the
+   text is the single source of truth). Mainly the editor needs this; an ordinary application does not.
+D. **Editor per row in a grid (property list).** Today a column has the editor. A property list is two columns,
+   name and value, and the kind of editor (yes/no, list, number, text) depends on the row. Either `type` from a row
+   field in `<grid>`, or a separate element `<properties>`.
+E. **Frequent events and sending from the program.** Errors while typing need an event during typing (with a delay,
+   e.g. 300 ms without a key), and the log of a running program needs the program to send a change without a page
+   event. The event stream from ADR 0053 can be generalised to sending changes to the page. The other side of this
+   point: today the page sends the values of all fields with every event; with several files of a few thousand
+   lines each, only the changed ones must be sent.
+F. **A frame with another address** (the running program in a panel). Simple: an element with an address from the
+   program, local only or from the same origin.
 
-Później, nie dla pierwszej wersji: przeciąganie między kontrolkami w ogóle, menu kontekstowe, chowanie i dokowanie
-paneli, dziedziczenie formularzy (jak dziedziczenie wizualne w Delphi).
+Later, not for the first version: dragging between controls in general, context menus, hiding and docking panels,
+form inheritance (like visual inheritance in Delphi).
 
-## Składnia: XML czy coś jak `.dfm`
+## Syntax: XML or something like `.dfm`
 
-Propozycja: **zostaje XML**, a ramki (A) biorą z `.dfm` to, co w nim naprawdę potrzebne. Powody:
+Proposal: **XML stays**, and frames (A) take from `.dfm` what is really needed in it. Reasons:
 
-- `.dfm` opisuje obiekty z właściwościami i współrzędnymi (`Left`, `Top`, `Width`); sform celowo nie ma wyglądu
-  ani współrzędnych (ADR 0002, 0046), więc zostałaby z `.dfm` sama składnia `object … end`.
-- XML ma schemat (`schema/sform.xsd`, ADR 0042), który sprawdza plik w każdym edytorze, a edytor zmienia tekst
-  z zachowaniem komentarzy (gostudiogo ADR 0001 pkt 1); obie rzeczy działają dziś.
-- Gdy formularze pisze edytor, składnia pliku waży mniej niż przy pisaniu ręcznym.
-- Krótszy zapis da się dodać kiedyś jako drugą składnię tego samego drzewa (parser i rejestr są wspólne), jeśli
-  XML okaże się uciążliwy. Nie ma potrzeby robić tego teraz.
+- `.dfm` describes objects with properties and coordinates (`Left`, `Top`, `Width`); sform deliberately has no look
+  and no coordinates (ADR 0002, 0046), so only the `object … end` syntax would remain of `.dfm`.
+- XML has a schema (`schema/sform.xsd`, ADR 0042) that checks the file in any editor, and the editor changes the text
+  while keeping comments (gostudiogo ADR 0001 point 1); both work today.
+- When forms are written by an editor, the file syntax matters less than when writing by hand.
+- A shorter notation can be added some day as a second syntax of the same tree (the parser and the registry are
+  shared), if XML turns out to be tiresome. There is no need to do it now.
 
-## Strona Pascala (gopasgo)
+## The Pascal side (gopasgo)
 
-Stan według repozytorium (2026-12-21): są rekordy z metodami i właściwościami (ADR 0006, 0009), moduły gospodarza
-z metodami w Go i `Call.Self`, `unit` z wołaniem procedur z Go (`CompileUnit`, `Module.New`, `Instance.Call`,
-ADR 0007), daty i `Currency`. Czyli to, czego ADR 0036 pkt 2–5 wymagał od gopasgo do mostu, już jest. Poza zakresem
-są klasy, wskaźniki, typy proceduralne i warianty.
+State according to the repository (2026-12-21): there are records with methods and properties (ADR 0006, 0009),
+host modules with methods in Go and `Call.Self`, `unit` with calling procedures from Go (`CompileUnit`, `Module.New`,
+`Instance.Call`, ADR 0007), dates and `Currency`. So what ADR 0036 points 2–5 required from gopasgo for the bridge is
+already there. Out of scope are classes, pointers, procedural types and variants.
 
-Ocena sesji SFORM (do porównania z odpowiedzią PASCAL niżej):
+Assessment by the SFORM session (to compare with the PASCAL answer below):
 
-- **Obiekty nie są potrzebne na start.** W Delphi edytor w Delphi potrzebował klas, bo kontrolki VCL to klasy
-  dziedziczone przez program. U nas kontrolki są w sform (Go), a skrypt dostaje je jako rekordy gospodarza
-  z uchwytem. Stan edytora (lista otwartych plików, szkice, historia cofania) da się trzymać w tablicach
-  dynamicznych rekordów. Słownik i lista napisów lepiej jako moduł gospodarza niż w języku.
-- **Typy proceduralne nie są potrzebne,** bo zdarzenia wiążą się po nazwie (`FilesChange`). Egzemplarz ramki (A)
-  dochodzi jako argument (`procedure CodeChange(const Key: string)`).
-- **Ciężką pracę robią moduły gospodarza w Go:** parsowanie sform, kolorowanie, sprawdzanie programu, pliki
-  projektu. Skrypt w Pascalu jest wtedy klejem interfejsu, tak jak w Delphi IDE kompilator był osobną biblioteką.
-  Edytor „w Pascalu” znaczy więc: logika okien w Pascalu, usługi w Go.
-- **Most** (ADR 0036 pkt 7: osobne repozytorium, zależne od wydanych tagów obu projektów) generuje moduł gospodarza
-  z kontraktu formularza: rekord na kontrolkę, właściwości `Value`, `Visible`, `Enabled`, procedury `ShowModal`,
-  `Confirm`, `Close`.
+- **Objects are not needed to start.** In Delphi, the editor in Delphi needed classes, because VCL controls are
+  classes inherited by the program. Here the controls are in sform (Go), and the script gets them as host records
+  with a handle. The editor state (list of open files, drafts, undo history) can be kept in dynamic arrays of
+  records. A dictionary and a string list are better as a host module than in the language.
+- **Procedural types are not needed,** because events bind by name (`FilesChange`). The frame instance (A) comes as
+  an argument (`procedure CodeChange(const Key: string)`).
+- **The heavy work is done by host modules in Go:** sform parsing, colouring, program checking, project files. The
+  Pascal script is then the interface glue, just as in the Delphi IDE the compiler was a separate library. An editor
+  "in Pascal" therefore means: window logic in Pascal, services in Go.
+- **The bridge** (ADR 0036 point 7: a separate repository, depending on released tags of both projects) generates a
+  host module from the form contract: a record per control, properties `Value`, `Visible`, `Enabled`, procedures
+  `ShowModal`, `Confirm`, `Close`.
 
-**Odpowiedź sesji PASCAL** (2026-12-21, stan gopasgo na 3c047f9, bez pomiarów) zgadza się z tą oceną. Taki
-edytor się da napisać, jeśli Pascal jest klejem i obsługą zdarzeń, a tekst, drzewa, słowniki i historia cofania
-żyją w Go za uchwytami. Jako „Delphi w Delphi” z całym stanem w skrypcie dziś za mało.
+**The PASCAL session's answer** (2026-12-21, gopasgo state at 3c047f9, no measurements) agrees with this assessment.
+Such an editor can be written if Pascal is the glue and the event handling, and text, trees, dictionaries and undo
+history live in Go behind handles. As "Delphi in Delphi" with all the state in the script, it is not enough today.
 
-- Wystarczą tablice rekordów i indeksy. Słownik powinien być modułem gospodarza. Tekst plików i cofanie powinny
-  być w kontrolce po stronie Go, bo napisy UTF-16 z semantyką wartości kosztują przy MB tekstu.
-- Brak typów proceduralnych nie blokuje kontrolek tworzonych w czasie działania, jeśli zdarzenie dostaje
-  identyfikator nadawcy (`TabClose(Handle)`). Odpadają porównywarki (sortuje Go) i wywołania zwrotne
-  (zamiast nich nazwa procedury jako napis).
-- **Obiektów PASCAL dziś nie rekomenduje.** Klasa bez dziedziczenia wnosi niewiele ponad rekordy z metodami
-  i właściwościami. Pełne klasy wymagają zmiany ADR 0001 pkt 7 gopasgo, sterty z `nil`, `Create`/`Free`
-  i wykrywaniem użycia po `Free`, `is`/`as`, a w praktyce także `try`/`finally`. To dużo prób na dcc64 (K3)
-  i największy możliwy krok dla gopasgo.
-- **Długo żyjąca instancja** jest przewidziana (`Module.New`, `Instance.Call`, `Steps` na wywołanie). Luki:
-  `Memory` ogranicza pojedynczy przydział, a nie sumę instancji; nie ma testu wielogodzinnej sesji; błąd
-  wykonania w zdarzeniu może zostawić stan zmieniony w połowie.
-- **Braki do mostu poza ADR 0036:**
-  - obsługa błędów gospodarza wzorcem `TryOpen(...): Boolean`, bez wyjątków (`try`/`except` dziś
-    `syn.unsupported`);
-  - brak wywołań Go→skrypt w trakcie wywołania (VM nie jest wielowejściowa), więc zdarzenia idą kolejką. sform
-    i tak tak działa: zdarzenia jednego okna są po kolei, a `ShowModal` czeka w Go;
-  - argumenty `Instance.Call` tylko skalarne;
-  - przeładowanie kodu kończy się nową instancją ze stanem od zera;
-  - debugera nie ma, a w edytorze napisanym w sobie samym prędzej czy później będzie potrzebny.
+- Arrays of records and indexes are enough. A dictionary should be a host module. File text and undo should be in a
+  control on the Go side, because UTF-16 strings with value semantics are costly with MB of text.
+- The lack of procedural types does not block controls created at run time, if the event gets the sender's
+  identifier (`TabClose(Handle)`). Comparators (Go sorts) and callbacks (instead, the procedure name as a string)
+  drop out.
+- **PASCAL does not recommend objects today.** A class without inheritance adds little over records with methods and
+  properties. Full classes require changing gopasgo ADR 0001 point 7, a heap with `nil`, `Create`/`Free` and
+  detection of use after `Free`, `is`/`as`, and in practice also `try`/`finally`. That is a lot of trials on dcc64
+  (K3) and the biggest possible step for gopasgo.
+- **A long-lived instance** is provided for (`Module.New`, `Instance.Call`, `Steps` per call). Gaps: `Memory` limits a
+  single allocation, not the sum of instances; there is no test of a multi-hour session; a run-time error in an event
+  can leave the state changed halfway.
+- **Gaps for the bridge beyond ADR 0036:**
+  - host error handling with the pattern `TryOpen(...): Boolean`, without exceptions (`try`/`except` is
+    `syn.unsupported` today);
+  - no Go→script calls during a call (the VM is not re-entrant), so events go through a queue. sform works that way
+    anyway: events of one window come one after another, and `ShowModal` waits in Go;
+  - `Instance.Call` arguments are scalar only;
+  - reloading the code ends with a new instance with state from zero;
+  - there is no debugger, and an editor written in itself will sooner or later need one.
 
-Każdy z tych braków wymaga decyzji Michała po stronie gopasgo. Do pierwszej próby (pkt 2–3 niżej) wystarczą:
-limit pamięci instancji i, ewentualnie, rekord jako argument `Instance.Call`. Klucz ramki (A) przejdzie jako napis.
+Each of these gaps needs Michał's decision on the gopasgo side. For the first trial (points 2–3 below) these are
+enough: an instance memory limit and, possibly, a record as an `Instance.Call` argument. The frame key (A) will pass
+as a string.
 
-## Proponowana kolejność
+## Proposed order
 
-1. **Decyzja Michała:** czy most do Pascala wraca jako druga droga obok slogic (ADR 0036 pkt 15 zostawił to
-   otwarte). sform nie musi wybierać: oba języki stoją na `AddProgram`.
-2. **Pierwsza próba mostu** na polach tekstowych i przyciskach (plan z ADR 0036), po v0.1.0 sform i pierwszym
-   wydaniu gopasgo.
-3. **sform: A, E i B**, w tej kolejności. Każdy z nich przyda się zwykłym aplikacjom, a razem wystarczą na mały
-   program próbny: notatnik z drzewem plików, kartami z edytorem kodu i zapisem.
-4. **sform: C, D i F** i edytor właściwy.
-5. **Obiekty w Pascalu** tylko wtedy, gdy próba z pkt 3 pokaże stałe obejścia (np. równoległe tablice zamiast
-   jednej struktury, ręczne liczniki uchwytów).
+1. **Michał's decision:** whether the bridge to Pascal comes back as a second path next to slogic (ADR 0036 point 15
+   left this open). sform does not have to choose: both languages stand on `AddProgram`.
+2. **First trial of the bridge** on text fields and buttons (the plan from ADR 0036), after sform v0.1.0 and the
+   first gopasgo release.
+3. **sform: A, E and B**, in this order. Each of them will be useful to ordinary applications, and together they are
+   enough for a small trial program: a notepad with a file tree, tabs with a code editor, and saving.
+4. **sform: C, D and F** and the editor proper.
+5. **Objects in Pascal** only if the trial from point 3 shows permanent workarounds (e.g. parallel arrays instead of
+   one structure, manual handle counters).
 
-To samo (A i E, potem adresy stron i nawigacja między nimi) jest pierwszym krokiem do aplikacji webowych poza
-formularzami.
+The same thing (A and E, then page addresses and navigation between them) is the first step towards web applications
+beyond forms.
 
-## Decyzja Michała z 2026-12-21
+## Michał's decision of 2026-12-21
 
-- **[U] Edytor napisany w sform odkładamy na dalszą przyszłość** („przeniesienie slogic studio zostawię na dalszą
-  przyszłość”).
-- **[U] Sesja PASCAL oszacuje adaptery**, które pozwoliłyby przepisać programy demonstracyjne slogic na Pascala,
-  i to, czego do tego dziś brakuje (prośbę przekazuje Michał).
-- **[U] Sesja SFORM zostaje przy interfejsie.** Punkty A–F czekają tu jako lista możliwych prac, bez decyzji
-  o kolejności i bez zlecenia.
+- **[U] We postpone the editor written in sform to the more distant future** („przeniesienie slogic studio zostawię
+  na dalszą przyszłość” – "I will leave moving slogic studio for the more distant future").
+- **[U] The PASCAL session will estimate the adapters** that would allow the slogic demo programs to be rewritten in
+  Pascal, and what is missing for that today (Michał passes on the request).
+- **[U] The SFORM session stays with the interface.** Points A–F wait here as a list of possible work, without a
+  decision on order and without an assignment.

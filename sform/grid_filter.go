@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Filtr tabeli przeglądowej (ADR 0012, etap 4b): jeden warunek na kolumnę, rodzaje warunków według typu pola.
-// Warunek wpisuje użytkownik albo ustawia program; pliku formularza dotyczy tylko „filterable”.
+// Filter of a browse grid (ADR 0012, stage 4b): one condition per column, kinds of condition by the field type.
+// The user types the condition or the program sets it; only "filterable" concerns the form file.
 
 // FilterOp is the kind of a condition on one column.
 type FilterOp string
@@ -44,7 +44,7 @@ type Filter struct {
 	To    any
 }
 
-// Rodzaje pól z punktu widzenia filtra.
+// Field kinds from the filter's point of view.
 const (
 	kindOfText   = "text"
 	kindOfNumber = "number"
@@ -59,7 +59,7 @@ var filterOps = map[string][]FilterOp{
 	kindOfBool:   {FilterEquals},
 }
 
-// Znaki porównań są takie same w każdym języku; słowa pochodzą z katalogu komunikatów.
+// Comparison signs are the same in every language; the words come from the message catalogue.
 var filterGlyphs = map[FilterOp]string{
 	FilterLess: "<", FilterLessEq: "≤", FilterGreater: ">", FilterGreaterEq: "≥",
 }
@@ -122,7 +122,7 @@ func (st *browseState) filterOf(field string) (Filter, bool) {
 	return Filter{}, false
 }
 
-// asDecimal zamienia dowolne pole liczbowe na liczbę dziesiętną do porównań.
+// asDecimal turns any numeric field into a decimal number for comparisons.
 func asDecimal(v reflect.Value) Decimal {
 	switch x := v.Interface().(type) {
 	case Decimal:
@@ -144,17 +144,17 @@ func sameDay(a, b time.Time) bool {
 	return ay == by && am == bm && ad == bd
 }
 
-// dayOf obcina czas do dnia: warunki na datach dotyczą dni, także gdy pole ma godzinę.
+// dayOf cuts the time down to the day: conditions on dates concern days, also when the field has an hour.
 func dayOf(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
-// matches mówi, czy wartość pola spełnia warunek (tabela z wierszami w pamięci).
+// matches tells whether the field value meets the condition (grid with rows in memory).
 func matches(v reflect.Value, f Filter) bool {
 	v, ok := filled(v)
 	if !ok {
-		return f.Op == FilterEmpty // pusta komórka spełnia tylko warunek „pusta”
+		return f.Op == FilterEmpty // an empty cell meets only the "empty" condition
 	}
 	switch fieldKind(v.Type()) {
 	case kindOfBool:
@@ -208,7 +208,7 @@ func matches(v reflect.Value, f Filter) bool {
 	return true
 }
 
-// compares rozstrzyga porównania i zakres; order porównuje pole z granicą (false: granicy nie podano).
+// compares decides comparisons and range; order compares the field with a bound (false: no bound given).
 func compares(f Filter, order func(limit any) (int, bool)) bool {
 	c, ok := order(f.Value)
 	switch f.Op {
@@ -231,7 +231,7 @@ func compares(f Filter, order func(limit any) (int, bool)) bool {
 	return true
 }
 
-// parseFilterValue czyta tekst wpisany przez użytkownika według rodzaju pola; code to komunikat błędu.
+// parseFilterValue reads the text typed by the user according to the field kind; code is the error message.
 func parseFilterValue(kind, text string, loc locale) (value any, code string) {
 	text = strings.TrimSpace(text)
 	switch kind {
@@ -253,7 +253,7 @@ func parseFilterValue(kind, text string, loc locale) (value any, code string) {
 	return text, ""
 }
 
-// showFilterValue to tekst, który trafia z powrotem do pola filtra, w zapisie kolumny (col może być nil).
+// showFilterValue is the text that goes back into the filter field, in the column's notation (col may be nil).
 func showFilterValue(v any, col *Node, loc locale) string {
 	switch x := v.(type) {
 	case string:
@@ -268,13 +268,13 @@ func showFilterValue(v any, col *Node, loc locale) string {
 	return ""
 }
 
-// filterEvent przyjmuje warunek ze strony: {"field","op","value","to"}. Kolumna musi być widoczna i mieć
-// filtr dozwolony przez formularz, a rodzaj warunku musi pasować do typu pola.
+// filterEvent accepts a condition from the page: {"field","op","value","to"}. The column must be visible and have
+// a filter allowed by the form, and the kind of condition must fit the field type.
 func filterEvent(rt *Runtime, n *Node, tb gridBinding, arg string) {
 	readFilter(rt, n, tb, arg, rt.locale())
 }
 
-// readFilter czyta warunek, w którym liczby są zapisane według loc.
+// readFilter reads a condition in which numbers are written according to loc.
 func readFilter(rt *Runtime, n *Node, tb gridBinding, arg string, loc locale) {
 	var req struct{ Field, Op, Value, To string }
 	if json.Unmarshal([]byte(arg), &req) != nil {
@@ -293,7 +293,7 @@ func readFilter(rt *Runtime, n *Node, tb gridBinding, arg string, loc locale) {
 	if st.filterOp == nil {
 		st.filterOp, st.filterErr, st.filterText = map[string]FilterOp{}, map[string]string{}, map[string][2]string{}
 	}
-	// Wybrany rodzaj warunku zostaje także wtedy, gdy wartości jeszcze nie ma.
+	// The chosen kind of condition stays also when there is no value yet.
 	st.filterOp[req.Field] = op
 	delete(st.filterErr, req.Field)
 	clear := func() {
@@ -326,18 +326,18 @@ func readFilter(rt *Runtime, n *Node, tb gridBinding, arg string, loc locale) {
 		filter.To = v
 	}
 	if filter.Value == nil && filter.To == nil {
-		clear() // puste pole zdejmuje warunek
+		clear() // an empty field removes the condition
 		return
 	}
 	st.setFilter(filter)
 }
 
-// filterableField: kolumna pola jest widoczna i formularz pozwala ją filtrować.
+// filterableField: the field's column is visible and the form allows filtering it.
 func filterableField(rt *Runtime, grid *Node, field string) bool {
 	return fieldAllows(rt, grid, field, "filterable")
 }
 
-// filterCell to to, co rysowanie musi wiedzieć o filtrze jednej kolumny.
+// filterCell is what the drawing must know about the filter of one column.
 type filterCell struct {
 	kind      string
 	op        FilterOp
@@ -346,7 +346,7 @@ type filterCell struct {
 	err       string
 }
 
-// renderFilter rysuje warunek kolumny w wierszu filtrów: rodzaj warunku i wartość.
+// renderFilter draws the condition of a column in the filter row: the kind of condition and the value.
 func renderFilter(r *renderer, n *Node, field, label string, fc filterCell, enabled bool) {
 	loc := r.st.loc()
 	id := r.id(n) + "-filter-" + field
@@ -407,8 +407,8 @@ func renderFilter(r *renderer, n *Node, field, label string, fc filterCell, enab
 	r.b.WriteString("</div>")
 }
 
-// filterCellOf składa stan filtra kolumny: warunek przyjęty przez program albo to, co użytkownik wpisał
-// i czego nie dało się odczytać.
+// filterCellOf assembles the filter state of a column: the condition accepted by the program, or what the user typed
+// and what could not be read.
 func filterCellOf(st *browseState, kind, field string, col *Node, loc locale) filterCell {
 	fc := filterCell{kind: kind, op: filterOps[kind][0]}
 	if op, ok := st.filterOp[field]; ok {

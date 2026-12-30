@@ -1,9 +1,9 @@
-/* Narzędzia pola (ADR 0048): ikony wewnątrz pola przy prawej krawędzi, widoczne przy wskazaniu myszą albo
-   fokusie; pole ma na nie miejsce od początku, więc tekst się nie przesuwa. Pusta wartość nie ma czego kopiować ani
-   czyścić. */
+/* Field tools (ADR 0048): icons inside the field at the right edge, visible on mouse hover or focus; the field has
+   room for them from the start, so the text does not shift. An empty value has nothing to copy or
+   clear. */
 .sf-field-tools-box { position: relative; display: block; width: 100%; }
 .sf-field-tools-box > .sf-input { padding-right: 3.2rem; }
-/* Przy polu jednowierszowym ikony stoją na środku wysokości, przy kilku wierszach w górnym rogu. */
+/* In a single-line field the icons stand at mid height, with several lines in the top corner. */
 .sf-field-tools { position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%); display: inline-flex; gap: 0; visibility: hidden; }
 .sf-field-tools-box > textarea + .sf-field-tools { top: 0.3rem; transform: none; }
 .sf-field-tools-box:is(:hover, :focus-within):not([data-sf-empty]) > .sf-field-tools { visibility: visible; }
@@ -11,6 +11,6 @@
   display: inline-flex; padding: 0.15rem; font: inherit; color: var(--sf-muted); background: transparent; border: 0;
   border-radius: var(--sf-radius); cursor: pointer;
 }
-.sf-field-tool .sf-svg { width: 1.05em; height: 1.05em; margin: 0; vertical-align: 0; } /* o 1–2 px mniejsze od zwykłych */
+.sf-field-tool .sf-svg { width: 1.05em; height: 1.05em; margin: 0; vertical-align: 0; } /* 1–2 px smaller than the ordinary ones */
 .sf-field-tool:hover { color: var(--sf-text); background: var(--sf-bg); }
 .sf-field-tool.sf-copied { color: var(--sf-accent); }

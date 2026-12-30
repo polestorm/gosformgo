@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// Tabela przeglądowa (ADR 0012, etap 4a): wiersze ze źródła, kolumny wybrane przez formularz, wskazanie,
-// akcje na wierszu, strony i sortowanie. Dzieli element <grid> i typ Grid[R] z tabelą edytowalną.
+// Browse grid (ADR 0012, stage 4a): rows from the source, columns chosen by the form, selection, actions on
+// a row, pages and sorting. It shares the <grid> element and the Grid[R] type with the editable grid.
 
 // SortKey is one key of a grid's order: a field of the row and the direction.
 type SortKey struct {
@@ -28,34 +28,34 @@ type Query struct {
 	Filters []Filter
 }
 
-// browseState to stan przeglądania jednej tabeli, niezależny od typu wiersza.
+// browseState is the browsing state of one grid, independent of the row type.
 type browseState struct {
 	pageSize int
-	page     int // od 1
+	page     int // from 1
 	sort     []SortKey
 	total    int
-	loaded   bool   // strona ze źródła jest aktualna
-	err      string // błąd źródła
-	at       int    // wiersz, którego dotyczy rysowana albo wykonywana akcja; -1 poza nią
-	key      int    // numer pola wiersza ze znacznikiem `sform:"key"`, -1 gdy brak
+	loaded   bool   // the page from the source is up to date
+	err      string // source error
+	at       int    // the row a drawn or executed action concerns; -1 outside of it
+	key      int    // index of the row field with the `sform:"key"` tag, -1 when there is none
 
 	editState
-	own     map[string]string // komunikaty biblioteki w komórkach; inny tekst błędu należy do programu
-	checked map[int]bool      // wiersze zaznaczone przez użytkownika (multiselect)
-	look    cellLookup        // lista podpowiedzi otwarta w komórce (lookup.go)
+	own     map[string]string // library messages in cells; any other error text belongs to the program
+	checked map[int]bool      // rows selected by the user (multiselect)
+	look    cellLookup        // suggestion list open in a cell (lookup.go)
 
-	// Układ ustawiony przez użytkownika (grid_layout.go).
+	// Layout set by the user (grid_layout.go).
 	order  []string
 	hidden map[string]bool
 	width  map[string]int
 
 	filters    []Filter
-	filterOp   map[string]FilterOp  // pole: rodzaj warunku wybrany przez użytkownika, także bez wartości
-	filterErr  map[string]string    // pole: komunikat o wartości, której nie dało się odczytać
-	filterText map[string][2]string // pole: to, co wtedy wpisał użytkownik
+	filterOp   map[string]FilterOp  // field: kind of condition chosen by the user, also without a value
+	filterErr  map[string]string    // field: message about a value that could not be read
+	filterText map[string][2]string // field: what the user typed then
 }
 
-// sortBy porządkuje według pola: drugie kliknięcie tego samego pola odwraca kierunek; wraca na pierwszą stronę.
+// sortBy orders by a field: a second click on the same field reverses the direction; goes back to the first page.
 func (st *browseState) sortBy(field string) {
 	desc := len(st.sort) > 0 && st.sort[0].Field == field && !st.sort[0].Desc
 	st.sort, st.page, st.loaded = []SortKey{{field, desc}}, 1, false
@@ -97,7 +97,7 @@ func (t *Grid[R]) Total() int {
 
 func (t *Grid[R]) state() *browseState { return &t.b }
 
-// load pobiera stronę ze źródła; false znaczy, że tabela nie ma źródła i pokazuje Rows.
+// load fetches a page from the source; false means the grid has no source and shows Rows.
 func (t *Grid[R]) load(q Query) bool {
 	if t.Source == nil {
 		return false
@@ -108,12 +108,12 @@ func (t *Grid[R]) load(q Query) bool {
 	}
 	rows, total, err := t.Source(q)
 	t.Rows, t.b.total, t.b.err, t.Selected, t.errors = rows, total, "", -1, nil
-	t.b.checked = nil // numery wierszy dotyczyły poprzedniej strony
+	t.b.checked = nil // row indexes referred to the previous page
 	if err != nil {
 		t.Rows, t.b.total, t.b.err = nil, 0, err.Error()
 		return true
 	}
-	// Wskazanie wraca na ten sam rekord, jeśli jest na pobranej stronie.
+	// The selection returns to the same record if it is on the fetched page.
 	for i := range rows {
 		if selected != nil && reflect.ValueOf(&rows[i]).Elem().Field(t.b.key).Interface() == selected {
 			t.Selected = i
@@ -124,9 +124,9 @@ func (t *Grid[R]) load(q Query) bool {
 
 var stringerType = reflect.TypeFor[fmt.Stringer]()
 
-// showable mówi, czy tabela umie pokazać pole tego typu, i czy to liczba (wyrównanie do prawej).
+// showable tells whether the grid can show a field of this type, and whether it is a number (right alignment).
 func showable(t reflect.Type) (ok, num bool) {
-	t = valueType(t) // komórka, która bywa pusta, pokazuje się jak jej wartość
+	t = valueType(t) // a cell that can be empty shows like its value
 	switch {
 	case t == decimalType:
 		return true, true
@@ -148,7 +148,7 @@ func showable(t reflect.Type) (ok, num bool) {
 	return false, false
 }
 
-// showField zamienia wartość pola wiersza na tekst komórki.
+// showField turns the value of a row field into the cell text.
 func showField(v reflect.Value, loc locale) string {
 	v, ok := filled(v)
 	if !ok {
@@ -181,14 +181,14 @@ func showField(v reflect.Value, loc locale) string {
 	return ""
 }
 
-// compareField porządkuje dwie wartości tego samego pola. Teksty porównuje bez wielkości liter, ale bez
-// znajomości alfabetu języka (ADR 0012 pkt 15).
+// compareField orders two values of the same field. It compares texts ignoring case, but without
+// knowledge of the language's alphabet (ADR 0012 point 15).
 func compareField(a, b reflect.Value) int {
 	a, okA := filled(a)
 	b, okB := filled(b)
 	switch {
 	case !okA || !okB:
-		return cmp.Compare(btoi(!okA), btoi(!okB)) // pusta komórka po wypełnionych
+		return cmp.Compare(btoi(!okA), btoi(!okB)) // an empty cell after filled ones
 	}
 	switch x := a.Interface().(type) {
 	case Decimal:
@@ -225,7 +225,7 @@ func btoi(b bool) int {
 	return 0
 }
 
-// isBrowse: tabela przeglądowa nie ma kolumn albo ma kolumny wskazujące pola źródła.
+// isBrowse: a browse grid has no columns or has columns that point to fields of the source.
 func isBrowse(n *Node) bool {
 	cols := gridColumns(n)
 	return len(cols) == 0 || cols[0].attrs["field"].Raw != ""
@@ -244,10 +244,10 @@ func childrenOf(n *Node, kind string) []*Node {
 	return out
 }
 
-// columnSortable: możliwość z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
+// columnSortable: the capability from the grid is the default for columns, a column can turn it off.
 func columnSortable(grid, col *Node) bool { return columnAllows(grid, col, "sortable") }
 
-// columnAllows: możliwość (sortable, filterable…) z tabeli jest domyślna dla kolumn, kolumna może ją wyłączyć.
+// columnAllows: a capability (sortable, filterable…) from the grid is the default for columns, a column can turn it off.
 func columnAllows(grid, col *Node, able string) bool {
 	if v, ok := col.attrs[able]; ok {
 		return v.Raw == "true"
@@ -255,34 +255,34 @@ func columnAllows(grid, col *Node, able string) bool {
 	return grid.attrs[able].Raw == "true"
 }
 
-// browseInfo to wszystko, co rysowanie musi wiedzieć o stanie tabeli przeglądowej.
+// browseInfo is everything the drawing must know about the state of a browse grid.
 type browseInfo struct {
-	fields []string        // kolumny źródła, gdy formularz nie wymienia żadnej
-	num    map[string]bool // pola liczbowe
-	rows   []int           // numery wierszy (w Rows) do pokazania, po kolei
-	first  int             // numer pierwszego pokazanego wiersza wśród wszystkich, od 1
+	fields []string        // columns of the source, when the form names none
+	num    map[string]bool // numeric fields
+	rows   []int           // row indexes (in Rows) to show, in order
+	first  int             // number of the first shown row among all of them, from 1
 	page   int
 	pages  int
 	total  int
 	sort   []SortKey
 	err    string
-	kind   map[string]string // rodzaj pola dla filtra
+	kind   map[string]string // field kind for the filter
 	filter func(field string) filterCell
-	active int // liczba warunków filtra
+	active int // number of filter conditions
 	order  []string
 	hidden map[string]bool
 	width  map[string]int
 
-	editors map[string]*Node // pole → edytor, dla kolumn, które wolno zmieniać
+	editors map[string]*Node // field → editor, for columns that may be changed
 	editing int
-	undo    func(row int) bool // wiersz jest nowy albo zmieniony i można go cofnąć
+	undo    func(row int) bool // the row is new or changed and can be undone
 	checked map[int]bool
-	summary map[string]string // pole → tekst w wierszu podsumowania
+	summary map[string]string // field → text in the summary row
 }
 
-// Podgląd bez programu: nagłówki z pliku, bez wierszy.
+// Preview without a program: headers from the file, no rows.
 func (s staticState) browse(grid *Node) browseInfo {
-	// Podgląd zna tylko edytory wpisane w kolumny; te z typu pola pojawiają się dopiero z programem.
+	// The preview knows only editors written in the columns; those from the field type appear only with a program.
 	editors := map[string]*Node{}
 	for _, col := range gridColumns(grid) {
 		if len(col.Children) == 1 && columnAllows(grid, col, "editable") {
@@ -295,7 +295,7 @@ func (s staticState) browse(grid *Node) browseInfo {
 func (s staticState) browseCell(*Node, int, string) string             { return "" }
 func (s staticState) actionState(*Node, *Node, int) (visible, on bool) { return true, true }
 
-// fileSort to porządek początkowy z pliku: kolumny z sorted, w kolejności zapisu.
+// fileSort is the initial order from the file: columns with sorted, in the order they are written.
 func fileSort(grid *Node) []SortKey {
 	var keys []SortKey
 	for _, col := range gridColumns(grid) {
@@ -326,10 +326,10 @@ func (rt *Runtime) browse(grid *Node) browseInfo {
 		}
 	}
 
-	if !st.loaded && st.editing < 0 { // strona nie zmienia się pod wierszem w edycji
+	if !st.loaded && st.editing < 0 { // the page does not change under a row in editing
 		q := Query{Limit: st.pageSize, Offset: (st.page - 1) * st.pageSize, Sort: slices.Clone(st.sort), Filters: slices.Clone(st.filters)}
 		if tb.load(q) && st.pageSize > 0 && tb.rowsValue().Len() == 0 && st.total > 0 {
-			// Strona za ostatnią (wiersze ubyły): pokaż ostatnią, która istnieje.
+			// Page past the last one (rows went away): show the last one that exists.
 			st.page = (st.total + st.pageSize - 1) / st.pageSize
 			q.Offset = (st.page - 1) * st.pageSize
 			tb.load(q)
@@ -344,7 +344,7 @@ func (rt *Runtime) browse(grid *Node) browseInfo {
 		info.total, info.first = st.total, (st.page-1)*st.pageSize+1
 		info.summary = sourceSummary(rt, grid, tb.totals())
 	} else {
-		// Wiersze w pamięci: tabela sama porządkuje i dzieli na strony; Rows zostaje nietknięte.
+		// Rows in memory: the grid orders them and splits them into pages itself; Rows stays untouched.
 		value := rt.shownValues(grid, rows)
 		if len(st.filters) > 0 {
 			info.rows = slices.DeleteFunc(info.rows, func(i int) bool {
@@ -379,7 +379,7 @@ func (rt *Runtime) browse(grid *Node) browseInfo {
 		}
 	}
 	if e := st.editing; e >= 0 && e < rows.Len() && !slices.Contains(info.rows, e) {
-		info.rows = append(info.rows, e) // wiersz w edycji jest widoczny także wtedy, gdy filtr albo strona by go schowały
+		info.rows = append(info.rows, e) // the row in editing is visible also when the filter or the page would hide it
 	}
 	info.page, info.pages, info.sort, info.err = st.page, 1, st.sort, st.err
 	if st.pageSize > 0 {
@@ -388,8 +388,8 @@ func (rt *Runtime) browse(grid *Node) browseInfo {
 	return info
 }
 
-// shownValues daje wartość pola do filtra i porządku. Kolumna z listą szuka i porządkuje według etykiet, czyli
-// tego, co widać; etykiety liczy się raz na wiersz, bo pozycje może podawać program.
+// shownValues gives the field value for the filter and the order. A column with a list searches and orders by
+// labels, that is by what is visible; labels are computed once per row, because the program may supply the items.
 func (rt *Runtime) shownValues(grid *Node, rows reflect.Value) func(field string, row int) reflect.Value {
 	labels := map[string][]reflect.Value{}
 	return func(field string, row int) reflect.Value {
@@ -413,20 +413,20 @@ func (rt *Runtime) browseCell(grid *Node, row int, field string) string {
 	tb := rt.bound[grid.Key].ext.(gridBinding)
 	rows, st := tb.rowsValue(), tb.state()
 	was := st.at
-	st.at = row // pozycje listy mogą zależeć od wiersza
+	st.at = row // the list items may depend on the row
 	defer func() { st.at = was }()
 	return rt.columnText(columnOf(grid, field), rows.Index(row).FieldByName(field))
 }
 
-// columnText zamienia wartość na tekst według rodzaju kolumny: liczba ma tyle miejsc po przecinku, ile mówi
-// kolumna, kolumna type="date" pokazuje sam dzień, a pozycja listy swoją etykietę.
+// columnText turns a value into text according to the kind of column: a number has as many decimal places as
+// the column says, a type="date" column shows only the day, and a list item its label.
 func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 	v, ok := filled(v)
 	if !ok {
 		return ""
 	}
 	if col != nil && showsNumber(col) && fieldKind(v.Type()) == kindOfNumber {
-		return showNumber(asDecimal(v), col, rt.locale()) // kolumna bez type z format albo decimals
+		return showNumber(asDecimal(v), col, rt.locale()) // a column without type, with format or decimals
 	}
 	if col != nil && len(col.Children) == 1 {
 		ed := col.Children[0]
@@ -434,7 +434,7 @@ func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 			return showNumber(asDecimal(v), ed, rt.locale())
 		}
 		if t, ok := v.Interface().(time.Time); ok && !t.IsZero() {
-			return rt.locale().date(dayOf(t)) // edytor daty w kolumnie zna tylko dzień
+			return rt.locale().date(dayOf(t)) // the date editor in a column knows only the day
 		}
 		if el := vocabulary[ed.Kind]; v.Kind() == reflect.String {
 			switch {
@@ -448,7 +448,7 @@ func (rt *Runtime) columnText(col *Node, v reflect.Value) string {
 	return showField(v, rt.locale())
 }
 
-// actionState liczy widoczność i dostępność akcji osobno dla wiersza: wartości w klamrach czytają Row().
+// actionState computes visibility and availability of an action separately for a row: values in braces read Row().
 func (rt *Runtime) actionState(grid, action *Node, row int) (visible, enabled bool) {
 	st := rt.bound[grid.Key].ext.(gridBinding).state()
 	st.at = row
@@ -456,8 +456,8 @@ func (rt *Runtime) actionState(grid, action *Node, row int) (visible, enabled bo
 	return rt.boolProp(action, "visible", true), rt.boolProp(action, "enabled", true)
 }
 
-// gridEvent przyjmuje zdarzenia tabeli przeglądowej: zmianę porządku i strony, otwarcie wiersza i akcję.
-// Numer wiersza i nazwy przychodzą ze strony, więc każdą rzecz sprawdza się od nowa.
+// gridEvent accepts the events of a browse grid: a change of order and page, opening a row and an action.
+// The row index and the names come from the page, so each thing is checked anew.
 func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	tb := b.ext.(gridBinding)
 	st := tb.state()
@@ -469,7 +469,7 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	if editEvent(rt, n, verb, rest) {
 		return
 	}
-	// Inne zdarzenie tabeli najpierw zatwierdza wiersz w edycji; wiersz z błędem je wstrzymuje.
+	// Any other grid event first posts the row in editing; a row with an error holds it back.
 	if editorOf(rt, n).current() >= 0 {
 		if _, layout := map[string]bool{"width": true, "hide": true, "show": true, "move": true, "shift": true}[verb]; !layout && !editorOf(rt, n).post() {
 			return
@@ -502,7 +502,7 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 		if p, ok := eventIndex(rest, rt.browse(n).pages+1); ok && p >= 1 {
 			st.page, st.loaded = p, false
 			if tb.hasSource() {
-				*tb.selected() = -1 // inna strona to inne wiersze
+				*tb.selected() = -1 // another page means other rows
 			}
 		}
 	case "open":
@@ -525,8 +525,8 @@ func gridEvent(rt *Runtime, n *Node, b *binding, arg string) {
 	}
 }
 
-// renderBrowse rysuje tabelę przeglądową jako jedną jednostkę: nagłówki (z sortowaniem), wiersze z akcjami
-// i pasek stron.
+// renderBrowse draws a browse grid as one unit: headers (with sorting), rows with actions
+// and the page bar.
 func renderBrowse(r *renderer, n *Node, c ctx) {
 	st := r.st.(gridState)
 	visible, enabled := r.clickable(n, c)
@@ -536,7 +536,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 
 	type column struct {
 		field, label, class, order string
-		cell                       string // klasa komórek: sf-num, sf-mark (tak/nie na środku), sf-date
+		cell                       string // class of the cells: sf-num, sf-mark (yes/no in the middle), sf-date
 		num, filter                bool
 		resize, hide, move         bool
 		editor                     *Node
@@ -568,7 +568,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				co.order = s
 			}
 		} else if s := sortOf(field); s != "" {
-			co.order = s + " fixed" // posortowana na stałe: kierunek widać, ale nagłówek nie reaguje
+			co.order = s + " fixed" // permanently sorted: the direction is visible, but the header does not react
 		}
 		cols = append(cols, co)
 	}
@@ -593,7 +593,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	}
 	actions := gridActions(n)
 
-	// Układ użytkownika: kolejność, potem ukryte kolumny; lista kolumn pokazuje wszystkie.
+	// User layout: order, then hidden columns; the column list shows all of them.
 	var fields []string
 	byField := map[string]column{}
 	labels, canHide, canMove := map[string]string{}, map[string]bool{}, map[string]bool{}
@@ -612,7 +612,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		cols = append(cols, byField[fields[0]])
 	}
 	menu := slices.ContainsFunc(fields, func(f string) bool { return canHide[f] || canMove[f] })
-	// Edycja: co formularz dopuszcza i na co program teraz pozwala.
+	// Editing: what the form admits and what the program allows now.
 	open := enabled && !r.st.boolProp(n, "readonly", false)
 	always := editAlways(n)
 	editable := open && slices.ContainsFunc(cols, func(co column) bool { return co.editor != nil })
@@ -665,7 +665,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				width = strconv.Itoa(w)
 			}
 			if editable && !always && co.editor != nil {
-				// Kolumna od początku ma miejsce na swój edytor.
+				// The column has room for its editor from the start.
 				co.class = strings.TrimSpace(co.class + " sf-for-" + co.editor.Kind)
 			}
 			r.tag("th", a("scope", "col"), opt("class", co.class), opt("aria-sort", order), opt("data-sf-width", width),
@@ -692,13 +692,13 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 			r.esc(loc.msg("actions"))
 			r.b.WriteString("</span>")
 			if insertable {
-				rowIcon(r, r.id(n)+"-add", "insert", "add", loc.msg("add-row"), enabled) // nad ikonami wierszy
+				rowIcon(r, r.id(n)+"-add", "insert", "add", loc.msg("add-row"), enabled) // above the row icons
 			}
 			r.b.WriteString("</th>")
 		}
 		r.b.WriteString("</tr>")
 		if slices.ContainsFunc(cols, func(co column) bool { return co.filter }) {
-			// Wiersz filtrów: warunek pod nagłówkiem każdej kolumny, którą formularz pozwala filtrować.
+			// Filter row: a condition under the header of each column that the form allows to filter.
 			r.b.WriteString("\n<tr class=\"sf-filters\">")
 			if multi {
 				r.b.WriteString("<td></td>")
@@ -735,11 +735,11 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				class = "sf-selected"
 			}
 			if i == selected || (at == 0 && !slices.Contains(info.rows, selected)) {
-				tab = "0" // jeden wiersz na drodze klawisza Tab; po pozostałych chodzą strzałki
+				tab = "0" // one row on the path of the Tab key; the arrows move over the others
 			}
 			inEdit := editable && (always || i == info.editing)
 			if inEdit {
-				tab = "" // w wierszu są pola; Tab chodzi po nich
+				tab = "" // the row has fields; Tab moves over them
 				if !always {
 					class = strings.TrimSpace(class + " sf-editing")
 				}
@@ -769,12 +769,13 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					}
 					edit := "sf-cell-edit"
 					if co.cell == "sf-mark" {
-						edit += " sf-mark" // pole zaznaczenia w edycji stoi tam, gdzie znaczek poza nią
+						edit += " sf-mark" // the check box in editing stands where the mark stands outside of it
 					}
 					r.tag("td", a("class", edit))
 					if (!always || co.num) && co.editor.Kind != "check" {
-						// Niewidoczny tekst komórki trzyma szerokość kolumny taką, jak poza edycją. Gdy pola są widoczne
-						// stale, robi to tylko dla liczb: ucięta kwota wygląda jak inna kwota, a długi tekst rozpychałby tabelę.
+						// Invisible cell text keeps the column width the same as outside of editing. When the fields
+						// are visible all the time, it does this only for numbers: a cut amount looks like another
+						// amount, and long text would widen the grid.
 						size := "sf-cell-size"
 						if co.num {
 							size += " sf-num"
@@ -794,7 +795,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 				}
 				r.tag("td", opt("class", co.cell))
 				if text := st.browseCell(n, i, co.field); info.kind[co.field] == kindOfBool {
-					// Tak albo nie wygląda tak samo jak pole zaznaczenia w edycji; słowo zostaje dla czytnika ekranu.
+					// Yes or no looks the same as the check box in editing; the word stays for the screen reader.
 					r.tag("span", a("class", "sf-bool"), on("data-sf-on", text == loc.msg("cell-yes")))
 					r.tag("span", a("class", "sf-hidden-text"))
 					r.esc(text)
@@ -823,7 +824,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 					}
 				}
 				if editable || deletable {
-					// Stałe miejsce na dwie ikony: przejście w edycję niczego nie przesuwa.
+					// Fixed room for two icons: switching to editing moves nothing.
 					r.tag("span", a("class", "sf-row-tools"))
 					switch {
 					case undo || inEdit && !always:
@@ -845,7 +846,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 		}
 		r.b.WriteString("</tbody>\n")
 		if slices.ContainsFunc(cols, func(co column) bool { return co.summary != "" }) {
-			// Wiersz podsumowania: suma bez podpisu, pozostałe rodzaje z podpisem.
+			// Summary row: the sum without a caption, the other kinds with a caption.
 			r.b.WriteString("<tfoot><tr class=\"sf-summary\">")
 			if multi {
 				r.b.WriteString("<td></td>")
@@ -898,16 +899,17 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	r.end("div")
 }
 
-// rowIcon rysuje przycisk wiersza: samą ikonę, a nazwę niesie podpowiedź. Dwa miejsca na ikony mają stałe
-// identyfikatory, dzięki czemu kursor zostaje na ikonie, gdy odpowiedź programu podmieni tabelę.
+// rowIcon draws a row button: the icon alone, and the tooltip carries the name. The two icon places have fixed
+// identifiers, so the cursor stays on the icon when the program's answer replaces the grid.
 func rowIcon(r *renderer, id, verb, icon, name string, enabled bool) {
 	r.tag("button", a("type", "button"), a("id", id), a("class", "sf-button sf-icon"), a("data-sf-"+verb, ""), a("title", name), a("aria-label", name), on("disabled", !enabled))
 	r.icon(icon)
 	r.b.WriteString("</button>")
 }
 
-// cellClass to klasa komórek kolumny według rodzaju wartości: liczby do prawej, tak/nie na środku (pod środkiem
-// tytułu), daty z cyframi równej szerokości, żeby dni i miesiące stały w kolumnie jedne pod drugimi.
+// cellClass is the class of a column's cells by the kind of value: numbers to the right, yes/no in the middle (under
+// the middle of the title), dates with digits of equal width, so that days and months stand one under another in the
+// column.
 func cellClass(num bool, kind string) string {
 	switch {
 	case num:

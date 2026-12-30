@@ -1,44 +1,47 @@
-# 0053 Zamknięcie ostatniej strony aplikacji: `App.LastPageClosed`
+# 0053 Closing the application's last page: `App.LastPageClosed`
 
-Status: propozycja [P] · 2026-12-21 (zlecenie SLOGIC dla `runmode window;`, goslogicgo ADR 0001 pkt 147)
+Status: proposal [P] · 2026-12-21 (SLOGIC request for `runmode window;`, goslogicgo ADR 0001 point 147)
 
-## Kontekst
+## Context
 
-Program slogic uruchomiony w oknie aplikacji Edge/Chrome (`--app=`) ma się zakończyć, gdy użytkownik zamknie to
-okno, jak program biurkowy po zamknięciu ostatniego okna. Do tej pory program dowiadywał się o końcu tylko przez
-`<close>` w pasku aplikacji (`App.Quit`, ADR 0052) albo po wygaśnięciu egzemplarzy (30 minut). Brakowało kanału od
-strony do programu, który mówi „strona jeszcze jest” (ADR 0011: kanał od programu do strony czeka). Gospodarz nie
-powinien wstrzykiwać własnego skryptu w strony sform.
+A slogic program started in an Edge/Chrome application window (`--app=`) should end when the user closes that
+window, like a desktop program after its last window is closed. Until now the program learned about the end only
+through `<close>` in the app bar (`App.Quit`, ADR 0052) or after instances expired (30 minutes). There was no
+channel from the page to the program saying "the page is still here" (ADR 0011: the channel from the program to the
+page is pending). The host should not inject its own script into sform pages.
 
-## Decyzja
+## Decision
 
-1. **`App.LastPageClosed func(owner any)`**, opt-in. Bez niej strony niczego nie otwierają, a adres strumienia nie
-   istnieje (404): aplikacja serwerowa dla wielu użytkowników nic nie płaci. Funkcję woła się w osobnej gorutynie;
-   sform niczego nie kończy, o tym decyduje gospodarz.
-2. **Obecność przez otwarte żądanie.** Strona z funkcją dostaje `data-sf-presence` z adresem `~presence` (względem
-   korzenia programu) i otwiera tam `EventSource`. Program liczy otwarte strumienie według klucza właściciela.
-   Zamknięcie okna zrywa połączenie od razu, więc program wie o tym bez odpytywania. Odpytywanie co kilka sekund
-   odrzucono: Chrome dławi zegary w ukrytych kartach i zminimalizowanych oknach (raz na minutę), więc zminimalizowany
-   program uchodziłby za zamknięty.
-3. **Zwłoka 5 sekund.** Gdy licznik właściciela spadnie do zera, program czeka 5 s; nowy strumień w tym czasie
-   (przeładowanie, przejście do okna modalnego albo innego okna aplikacji, które w sform jest przejściem tej samej
-   karty) odwołuje wywołanie. Strumień zaczyna się od `retry: 1000`, więc zerwane połączenie (np. po uśpieniu
-   komputera albo z `WriteTimeout` serwera) wraca po sekundzie, w czasie zwłoki. Co 30 s idzie pusty komentarz dla
-   pośredników. Wywołanie jest jedno na każde zejście do zera; po nim nowa strona liczy się od początku.
-4. **Jedno połączenie na przeglądarkę.** Przeglądarka trzyma najwyżej 6 połączeń HTTP/1.1 do jednego serwera;
-   strumień w każdej karcie zablokowałby program przy kilku oknach. Strony dzielą się więc blokadą Web Locks
-   (nazwa z pełnym adresem strumienia): strumień otwiera tylko ta, która ją ma, a gdy zniknie, blokadę i strumień
-   przejmuje następna. Bez Web Locks (strona poza bezpiecznym kontekstem; `localhost` i `127.0.0.1` nim są) łączy się
-   każda strona.
-5. **Strony bez skryptu formularza** (strona „aplikacja zamknięta”, komunikat o wygaśnięciu) nie liczą się. Po
-   `<close>` program dostaje więc najpierw `App.Quit`, a po zwłoce także `LastPageClosed`.
-6. **Bez stron od startu** nie ma wywołania: liczy się tylko zejście do zera. Gospodarz, który chce zakończyć
-   program, gdy przeglądarka w ogóle się nie otworzyła, mierzy to sam.
+1. **`App.LastPageClosed func(owner any)`**, opt-in. Without it pages open nothing, and the stream address does not
+   exist (404): a multi-user server application pays nothing. The function is called in a separate goroutine; sform
+   ends nothing, the host decides that.
+2. **Presence through an open request.** A page with the function gets `data-sf-presence` with the address
+   `~presence` (relative to the program root) and opens an `EventSource` there. The program counts open streams by
+   owner key. Closing the window breaks the connection at once, so the program knows without polling. Polling every
+   few seconds was rejected: Chrome throttles timers in hidden tabs and minimised windows (once a minute), so a
+   minimised program would count as closed.
+3. **A 5-second delay.** When an owner's counter drops to zero, the program waits 5 s; a new stream in that time
+   (reload, moving to a modal window or to another application window, which in sform is a navigation of the same
+   tab) cancels the call. The stream starts with `retry: 1000`, so a broken connection (e.g. after the computer
+   sleeps, or from the server's `WriteTimeout`) comes back after a second, within the delay. Every 30 s an empty
+   comment goes out for intermediaries. There is one call for each drop to zero; after it a new page is counted from
+   the start.
+4. **One connection per browser.** A browser keeps at most 6 HTTP/1.1 connections to one server; a stream in every
+   tab would block the program with several windows. So pages share a Web Locks lock (named with the full stream
+   address): only the page that holds it opens the stream, and when it disappears, the next one takes over the lock
+   and the stream. Without Web Locks (a page outside a secure context; `localhost` and `127.0.0.1` are secure
+   contexts) every page connects.
+5. **Pages without the form script** (the "application closed" page, the expiry message) do not count. So after
+   `<close>` the program first gets `App.Quit`, and after the delay also `LastPageClosed`.
+6. **With no pages since start** there is no call: only a drop to zero counts. A host that wants to end the program
+   when the browser never opened measures that itself.
 
-## Skutki
+## Consequences
 
-- `Server.Shutdown` czeka na otwarte strumienie; gospodarz daje mu termin albo woła `Server.Close` (opis pola).
-- Nie sprawdzono, jak zachowują się „usypiane karty” Edge i oszczędzanie pamięci Chrome przy długo ukrytym oknie:
-  karta wyrzucona z pamięci zrywa strumień jak zamknięta. Okno aplikacji `--app=` jest oknem, nie kartą w tle, więc
-  zwykle tego nie dotyczy.
-- Strumień nie niesie dziś żadnych zdarzeń; może później posłużyć jako kanał od programu do strony (ADR 0011 pkt 13).
+- `Server.Shutdown` waits for open streams; the host gives it a deadline or calls `Server.Close` (field
+  description).
+- It has not been checked how Edge's "sleeping tabs" and Chrome's memory saver behave with a window hidden for a long
+  time: a tab discarded from memory breaks the stream like a closed one. An `--app=` application window is a window,
+  not a background tab, so this usually does not apply.
+- The stream carries no events today; later it may serve as the channel from the program to the page (ADR 0011
+  point 13).

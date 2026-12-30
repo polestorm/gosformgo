@@ -64,7 +64,8 @@ func newUndo(t *testing.T) (*liveClient, *undoTarget) {
 	return c, target
 }
 
-// Nowy wiersz z pustym polem wymaganym da się cofnąć; przycisk „Anuluj” stoi wtedy zamiast „Usuń”.
+// A new row with an empty required field can be undone; the "Anuluj" (Cancel) button then stands in place of "Usuń"
+// (Delete).
 // REQ: CTL-009
 func TestUndoNewRowInAlwaysEditedGrid(t *testing.T) {
 	for _, undo := range []string{"cancel:2", "delete:2", "cancel:"} {
@@ -87,7 +88,7 @@ func TestUndoNewRowInAlwaysEditedGrid(t *testing.T) {
 			t.Errorf("%s: the button should work again", undo)
 		}
 	}
-	// Bez deletable nowy wiersz też ma czym się cofnąć.
+	// Without deletable a new row also has a way to be undone.
 	c, target := newUndo(t)
 	c.tell("Plain", "insert:")
 	if page := gridHTML(c.get("/"), "Plain"); !strings.Contains(page, "data-sf-undo") {
@@ -105,7 +106,7 @@ func TestUndoChangedRowInAlwaysEditedGrid(t *testing.T) {
 	c.send("change", "Lines.0.Note", map[string]any{"Lines": 0, "Lines.0.Note": "x"})
 	c.send("change", "Lines.0.Note", map[string]any{"Lines": 0, "Lines.0.Note": "xy"})
 	c.tell("Lines", "look-clear:0.Product:")
-	c.tell("Lines", "cancel:1") // ten wiersz nie ma czego cofać
+	c.tell("Lines", "cancel:1") // this row has nothing to undo
 	if target.cancels != 0 || target.Lines.Rows[0].Note != "xy" {
 		t.Fatalf("cancelled the wrong row: %+v", target.Lines.Rows)
 	}
@@ -113,7 +114,7 @@ func TestUndoChangedRowInAlwaysEditedGrid(t *testing.T) {
 	if target.Lines.Rows[0] != (undoLine{undoProduct{"Kod 1"}, "a"}) || target.cancels != 1 {
 		t.Errorf("the row should be what it was before the first change: %+v", target.Lines.Rows[0])
 	}
-	// Błąd w jednym wierszu nie wstrzymuje usunięcia innego, a wiersz z błędem dalej czeka na poprawkę.
+	// An error in one row does not hold back the deletion of another, and the row with the error keeps waiting for a fix.
 	c.tell("Lines", "look-clear:1.Product:")
 	c.tell("Lines", "delete:0")
 	if len(target.Lines.Rows) != 1 || target.Lines.Rows[0].Note != "b" {
@@ -129,16 +130,16 @@ func TestUndoChangedRowInAlwaysEditedGrid(t *testing.T) {
 	}
 }
 
-// Wyjście z pola wybiera zapis, gdy wpisany tekst wskazuje tylko jeden.
+// Leaving the field chooses a record when the typed text points to only one.
 // REQ: CTL-015
 func TestLeavingLookupKeepsUnambiguousText(t *testing.T) {
 	c, target := newUndo(t)
 	c.tell("Lines", "insert:")
 	for _, step := range []struct{ text, want string }{
-		{"Kod", ""}, {"brak", ""}, {"", ""}, // kilka zapisów, żaden, nic nie wpisano
-		{"kod 1", "Kod 1"}, // pasuje też „Kod 10”, ale nazwa jest dokładnie taka
-		{"2", "Kod 2"},     // jedyny pasujący
-		{"Kod", "Kod 2"},   // niejednoznaczne: zostaje poprzedni wybór
+		{"Kod", ""}, {"brak", ""}, {"", ""}, // several records, none, nothing typed
+		{"kod 1", "Kod 1"}, // "Kod 10" matches too, but the name is exactly this one
+		{"2", "Kod 2"},     // the only matching one
+		{"Kod", "Kod 2"},   // ambiguous: the previous choice stays
 	} {
 		c.tell("Lines", "look-find:2.Product:"+step.text)
 		c.tell("Lines", "look-leave:2.Product:"+step.text)
@@ -146,12 +147,12 @@ func TestLeavingLookupKeepsUnambiguousText(t *testing.T) {
 			t.Errorf("leaving %q chose %q, want %q", step.text, got, step.want)
 		}
 	}
-	// Szybkie Tab: program nie zdążył pokazać listy.
+	// Fast Tab: the program did not manage to show the list.
 	c.tell("Lines", "look-leave:2.Product:Kod 10")
 	if got := target.Lines.Rows[2].Product.Code; got != "Kod 10" {
 		t.Errorf("chose %q", got)
 	}
-	// Lista otwarta strzałką pokazuje wszystko, nie tylko wybrany zapis.
+	// A list opened with the arrow shows everything, not only the chosen record.
 	c.tell("Lines", "look-open:2.Product:")
 	if page := gridHTML(c.get("/"), "Lines"); strings.Count(page, "data-sf-pick=") != 3 || !strings.Contains(page, `value="Kod 10"`) {
 		t.Errorf("the opened list:\n%s", page)
@@ -163,7 +164,7 @@ func TestLeavingLookupKeepsUnambiguousText(t *testing.T) {
 		t.Error("the list of a form field should show every record")
 	}
 	c2.tell("Supplier", "leave:alfabet")
-	c2.tell("Supplier", "leave:Alfabet") // bez zmiany
+	c2.tell("Supplier", "leave:Alfabet") // no change
 	c2.tell("Supplier", "leave:alf")
 	if target2.Supplier.Row.ID != 3 || target2.changes != 1 || slices.Contains(target2.asked, "Alfabet") {
 		t.Errorf("row %+v, %d changes, asked %q", target2.Supplier.Row, target2.changes, target2.asked)
@@ -173,7 +174,7 @@ func TestLeavingLookupKeepsUnambiguousText(t *testing.T) {
 	}
 }
 
-// Zmiana w innym wierszu nie może zgubić wiersza z błędem.
+// A change in another row must not lose the row with an error.
 // REQ: CTL-009
 func TestSecondChangedRowKeepsTheFirstWaiting(t *testing.T) {
 	c, target := newUndo(t)

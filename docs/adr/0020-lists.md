@@ -1,15 +1,15 @@
-# 0020 Listy do układania: `<sortlist>` i `<transfer>`
+# 0020 Lists to arrange: `<sortlist>` and `<transfer>`
 
-Status: przyjęta w części [U], reszta [P] do potwierdzenia · 2026-12-15
+Status: accepted in part [U], the rest [P] to be confirmed · 2026-12-15
 
-## Kontekst
+## Context
 
-Michał potrzebuje listy, której kolejność układa użytkownik przeciąganiem, i dwóch paneli „Dostępne” i „Wybrane”,
-między którymi pozycje się przenosi.
+Michał needs a list whose order the user arranges by dragging, and two panels „Dostępne” ("Available") and „Wybrane”
+("Selected"), between which items are moved.
 
-## Decyzja
+## Decision
 
-1. **[U] Dwa osobne elementy:**
+1. **[U] Two separate elements:**
 
    ```xml
    <sortlist name="Columns" label="Kolumny wydruku" onchange="ColumnsChange">
@@ -19,25 +19,28 @@ między którymi pozycje się przenosi.
    <transfer name="Auditors" label="Audytorzy" source="People" ordered="true" required="true"/>
    ```
 
-2. **[P] `sform.SortList` ma `Items []Item`**: pozycje w bieżącej kolejności. Na początku są to `<item>` z pliku,
-   a program może wpisać własne. Osobnego źródła (`source`) nie ma, bo lista i tak należy do programu.
-3. **[P] `sform.Transfer` ma `Values []string`**: wartości wybranych. Wszystkie pozycje podaje plik albo `source`,
-   jak w `<choice>`. Wartość, której nie ma wśród pozycji, widać wśród wybranych; nic nie znika po cichu.
-4. **[P] `ordered="true"`** pozwala układać kolejność wybranych. Bez niego stoją w kolejności wszystkich pozycji.
-   `required="true"` znaczy co najmniej jedną wybraną.
-5. **[P] Trzy równorzędne sposoby**: mysz (przeciągnięcie, a w panelach dwuklik), klawisze (Alt ze strzałką
-   przesuwa, Enter przenosi, Delete usuwa z wybranych, Shift i Ctrl albo Cmd zaznaczają kilka, litera szuka)
-   i przyciski. Palcem przeciąga się za uchwyt, bo reszta listy się przewija.
-6. **[P] Pozycja wyłączona stoi na swoim miejscu**, w liście i w panelu; pozostałe układają się wokół niej.
-7. **[P] Układa program.** Strona pamięta tylko zaznaczenie. Wysyła prośbę z wartościami pozycji, nie z numerami,
-   więc zmiana listy przez program w międzyczasie nie przesunie czego innego. `onchange` tylko przy rzeczywistej
-   zmianie.
-8. **[U] Pole szukania nad „Dostępne”** (`filterable="true"`). Szuka strona, bez względu na wielkość liter i znaki
-   diakrytyczne; słowa mogą być w dowolnej kolejności. Wpisanie zaznacza pierwszą pasującą pozycję, Enter ją
-   przenosi, Esc czyści pole. Odfiltrowanych pozycji nie da się przenieść.
+2. **[P] `sform.SortList` has `Items []Item`**: the items in the current order. At the start these are the `<item>`
+   from the file, and the program may write its own. There is no separate source (`source`), because the list
+   belongs to the program anyway.
+3. **[P] `sform.Transfer` has `Values []string`**: the values of the selected items. All items are given by the file
+   or `source`, as in `<choice>`. A value that is not among the items is visible among the selected; nothing
+   disappears silently.
+4. **[P] `ordered="true"`** allows arranging the order of the selected items. Without it they stand in the order of
+   all items. `required="true"` means at least one selected.
+5. **[P] Three equal ways**: the mouse (dragging, and in the panels double click), keys (Alt with an arrow
+   moves, Enter transfers, Delete removes from the selected, Shift and Ctrl or Cmd select several, a letter searches)
+   and buttons. With a finger one drags by the handle, because the rest of the list scrolls.
+6. **[P] A disabled item stays in its place**, in the list and in the panel; the others arrange around it.
+7. **[P] The program arranges.** The page remembers only the selection. It sends a request with the item values,
+   not numbers, so a change of the list by the program in the meantime will not move something else. `onchange`
+   only on an actual change.
+8. **[U] A search field above „Dostępne” ("Available")** (`filterable="true"`). The page searches, regardless of
+   letter case and diacritics; words may be in any order. Typing selects the first matching item, Enter
+   transfers it, Esc clears the field. Filtered-out items cannot be transferred.
 
-## Czego nie ma
+## What is not there
 
-- szukania przez program (`Find`, jak w `<lookup>`): wszystkie pozycje są na stronie, więc lista tysięcy się tu nie nadaje;
-- przeciągania między różnymi kontrolkami;
-- obu elementów w kolumnie tabeli.
+- searching by the program (`Find`, as in `<lookup>`): all items are on the page, so a list of thousands does not
+  fit here;
+- dragging between different controls;
+- both elements in a grid column.

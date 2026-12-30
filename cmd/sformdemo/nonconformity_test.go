@@ -6,7 +6,7 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 )
 
-// Reguły karty niezgodności, których plik formularza nie opisuje.
+// Rules of the nonconformity report that the form file does not describe.
 func TestNonconformityRules(t *testing.T) {
 	f := &NonconformityForm{}
 	if _, err := sform.Bind(parse(nonconformityForm), f); err != nil {

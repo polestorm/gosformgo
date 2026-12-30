@@ -1,9 +1,9 @@
-// Ramka przewijana w bok: pokazuje, po której stronie schowały się kolumny, a strzałka je odsłania.
+// A frame that scrolls sideways: it shows on which side columns are hidden, and an arrow reveals them.
 (function () {
   "use strict";
   var sform = window.sform;
   if (!sform) return;
-  var places = {}; // przewinięcie ramek: odpowiedź programu podmienia element, a widok ma zostać
+  var places = {}; // scroll position of the frames: the program response replaces the element, and the view must stay
   var known = new WeakSet();
   var sizes = new ResizeObserver(function (list) {
     var frames = new Set(list.map(function (entry) { return entry.target.closest(".sf-scroll"); }));
@@ -20,8 +20,8 @@
 
   function mark(frame) {
     var area = frame.firstElementChild, table = area.querySelector("table");
-    if (!table || !area.clientWidth) return; // ramka niewidoczna; odezwie się po pokazaniu
-    // Przyklejona kolumna przycisków zasłania prawy brzeg, więc dane kończą się przed nią.
+    if (!table || !area.clientWidth) return; // the frame is invisible; it will respond once shown
+    // The sticky button column covers the right edge, so the data end before it.
     var last = table.querySelector("th.sf-actions");
     var edge = last && getComputedStyle(last).position === "sticky" ? last.offsetWidth : 0;
     var box = area.getBoundingClientRect(), head = table.rows[0] && table.rows[0].getBoundingClientRect();
@@ -35,7 +35,7 @@
       var side = Number(strip.getAttribute("data-sf-side")), button = strip.firstElementChild;
       var hide = (side < 0 ? left : rest) <= 1;
       if (hide && button === document.activeElement) {
-        // Strzałka znika po dojściu do końca, więc kursor przechodzi na przeciwną.
+        // An arrow disappears on reaching the end, so the cursor moves to the opposite one.
         var other = frame.querySelector('[data-sf-side="' + -side + '"]');
         other.hidden = false;
         other.firstElementChild.focus({ preventScroll: true });
@@ -73,9 +73,9 @@
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 
-  // Przed powrotem kursora do pola, żeby samo pole mogło jeszcze przewinąć ramkę do siebie.
+  // Before the cursor returns to the field, so that the field itself can still scroll the frame to itself.
   sform.hooks.applied.push(function () { scan(); return null; });
-  // Elementy podmienione poza zwykłą odpowiedzią (postęp długiej procedury).
+  // Elements replaced outside an ordinary response (progress of a long procedure).
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   scan();
 })();

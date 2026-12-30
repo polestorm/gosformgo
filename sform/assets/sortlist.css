@@ -1,4 +1,4 @@
-/* Lista pozycji do układania i przenoszenia: <sortlist> i panele <transfer>. */
+/* A list of items to arrange and move: <sortlist> and the panels of <transfer>. */
 .sf-sortlist { display: flex; gap: 0.5rem; align-items: flex-start; max-width: 28rem; }
 .sf-list {
   flex: 1; min-width: 0; min-height: calc(var(--sf-control) * 2); max-height: 18rem; margin: 0; padding: 0.2rem; overflow: auto; list-style: none;
@@ -15,7 +15,7 @@
 .sf-list li[aria-disabled] { color: var(--sf-off); }
 .sf-list li[aria-selected="true"] { background: color-mix(in srgb, var(--sf-accent) 18%, var(--sf-surface)); }
 .sf-list:focus-visible li.sf-active { outline: 1px dotted var(--sf-accent); outline-offset: -1px; }
-/* Uchwyt: sześć kropek; na ekranie dotykowym tylko on zaczyna przeciąganie, reszta listy się przewija. */
+/* Handle: six dots; on a touch screen only it starts dragging, the rest of the list scrolls. */
 .sf-grip {
   flex: none; width: 0.6rem; height: 1rem; touch-action: none; opacity: 0.6;
   background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 0.3rem 0.33rem;
@@ -23,7 +23,7 @@
 .sf-list li[aria-disabled] .sf-grip { visibility: hidden; }
 .sf-dragging, .sf-dragging .sf-list li { cursor: grabbing !important; }
 .sf-list li.sf-drag { opacity: 0.45; }
-/* Kopia przeciąganej pozycji. */
+/* A copy of the dragged item. */
 .sf-ghost {
   position: fixed; top: 0; left: 0; z-index: 20; max-width: 20rem; box-sizing: border-box; display: flex; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem;
   color: var(--sf-text); background: var(--sf-surface); border: 1px solid var(--sf-accent); border-radius: var(--sf-radius);

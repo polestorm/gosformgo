@@ -1,5 +1,5 @@
 <form name="MatrixForm" caption="Macierz" width="wide">
-  <!-- Wiersz podaje w levels poziom każdego pola, po kolei od lewej. Program dostaje Row, Column i Level(). -->
+  <!-- A row gives in levels the level of each cell, in order from the left. The program gets Row, Column and Level(). -->
   <matrix name="Risk" caption="Ryzyko" required="true" onchange="RiskChange">
     <level value="low" caption="Małe" tone="success"/>
     <level value="medium" caption="Średnie" tone="warning"/>

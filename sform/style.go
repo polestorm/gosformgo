@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// Style programu jako całość (ADR 0066): kolory, kroje i pliki, które arkusz wskazuje, w jednym miejscu. Rdzeń ma
-// tylko wygląd podstawowy (systemowy, jasny, ciemny); style nazwane przychodzą z App.Styles, zwykle z pakietu
-// sform/styles, i trafiają do programu, który je włączył.
+// The program's styles as a whole (ADR 0066): colours, fonts and the files the style sheet points to, in one
+// place. The core has only the basic look (system, light, dark); named styles come from App.Styles, usually from
+// the package sform/styles, and go to the program that turned them on.
 
 // Style is a named look of a program, whole: the variables of the theme, the fonts it uses and any other file
 // its style sheet points to. Add styles to App.Styles, usually all of them with styles.Install from the package
@@ -31,7 +31,7 @@ type Style struct {
 	Files fs.FS
 }
 
-// caption: nazwa stylu w języku; bez niej angielska, a bez tej sama nazwa.
+// caption: the style's name in the language; without it the English one, and without that the name itself.
 func (s Style) caption(lang string) string {
 	if c := s.Captions[lang]; c != "" {
 		return c
@@ -42,7 +42,7 @@ func (s Style) caption(lang string) string {
 	return s.Name
 }
 
-// styleNames: nazwy stylów w kolejności listy.
+// styleNames: the names of the styles in the order of the list.
 func styleNames(styles []Style) []string {
 	out := make([]string, 0, len(styles))
 	for _, s := range styles {
@@ -51,7 +51,8 @@ func styleNames(styles []Style) []string {
 	return out
 }
 
-// fullStylesheet: arkusz biblioteki, potem style programu, na końcu jego własny arkusz (App.CSS), który może je zmienić.
+// fullStylesheet: the library's style sheet, then the program's styles, and at the end its own style sheet
+// (App.CSS), which may change them.
 func fullStylesheet(styles []Style, own string) string {
 	var b strings.Builder
 	b.WriteString(Stylesheet())
@@ -66,8 +67,8 @@ func fullStylesheet(styles []Style, own string) string {
 	return b.String()
 }
 
-// serveStyleFile podaje plik stylu spod style/: pierwszy styl, który go ma. Pliki się nie zmieniają w czasie pracy
-// programu, więc przeglądarka może je zatrzymać.
+// serveStyleFile serves a style file from under style/: the first style that has it. The files do not change
+// while the program runs, so the browser may keep them.
 func serveStyleFile(w http.ResponseWriter, r *http.Request, styles []Style) {
 	name := r.PathValue("file")
 	if !fs.ValidPath(name) {
@@ -84,7 +85,7 @@ func serveStyleFile(w http.ResponseWriter, r *http.Request, styles []Style) {
 		}
 		kind := mime.TypeByExtension(path.Ext(name))
 		if path.Ext(name) == ".woff2" {
-			kind = "font/woff2" // nie każdy system zna to rozszerzenie
+			kind = "font/woff2" // not every system knows this extension
 		}
 		if kind == "" {
 			kind = "application/octet-stream"

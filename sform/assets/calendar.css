@@ -1,4 +1,4 @@
-/* Plan miesiąca: siatka dni z wpisami. */
+/* Month plan: a grid of days with entries. */
 .sf-calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.5rem 0.75rem; }
 .sf-calendar-month { margin-right: auto; }
 .sf-calendar-head strong + .sf-calendar-month { margin-left: 0.75rem; color: var(--sf-muted); }

@@ -8,25 +8,26 @@ import (
 	"strings"
 )
 
-// Zdarzenia wspólne (ADR 0045): kliknięcie, zatrzymanie myszy, wejście kursora i wyjście, jak OnClick, OnEnter
-// i OnExit w Delphi. Element ich nie wymienia: dopisuje je register według rodzaju elementu, więc słownik,
-// schemat i opis dla slogic biorą je z jednego miejsca. Strona wysyła takie zdarzenie tylko wtedy, gdy program
-// go słucha, bo każde przejście kursora i każde zatrzymanie myszy to wymiana z programem.
+// Shared events (ADR 0045): click, mouse hover, cursor enter and exit, like OnClick, OnEnter and OnExit in Delphi.
+// The element does not list them: register adds them by the kind of element, so the vocabulary, the schema and the
+// description for slogic take them from one place. The page sends such an event only when the program listens to
+// it, because every cursor move and every mouse hover is an exchange with the program.
 
-// sharedEvents to zdarzenia wspólne w stałej kolejności: atrybut i przyrostek procedury z events="by-name".
+// sharedEvents are the shared events in a fixed order: the attribute and the procedure suffix with events="by-name".
 var sharedEvents = []struct{ attr, suffix string }{
 	{"onclick", "Click"}, {"onenter", "Enter"}, {"onexit", "Exit"}, {"onhover", "Hover"},
 }
 
-// focusable: element może dostać kursor (pole, przycisk, siatka, drzewo, kalendarz).
+// focusable: the element can get the cursor (field, button, grid, tree, calendar).
 func (e *element) focusable() bool { return e.control || e.clickable || e.event != nil }
 
-// passive: element pokazuje coś, ale kursora nie dostaje (notatka, postęp, historia); ma kliknięcie i najechanie.
+// passive: the element shows something but does not get the cursor (note, progress, history); it has click and
+// hover.
 func (e *element) passive() bool { return !e.container && !e.focusable() }
 
-// sharedFor podaje zdarzenia wspólne elementu: kontener ma wejście i wyjście, element, który dostaje kursor,
-// wszystkie cztery, a element bez kursora kliknięcie i najechanie. Nic nie dostaje element bez nazwy, formularz,
-// paski na górze i na dole ani elementy z samymi zdarzeniami własnymi (menu, pasek narzędzi, akcja wiersza).
+// sharedFor gives the element's shared events: a container has enter and exit, an element that gets the cursor all
+// four, and an element without the cursor click and hover. Nothing goes to an element without a name, the form,
+// the bars at the top and the bottom, or elements with only their own events (menu, toolbar, row action).
 func sharedFor(e *element) []string {
 	if _, named := e.attrs["name"]; !named || e.root || e.top || e.bottom || e.ownEventsOnly {
 		return nil
@@ -40,9 +41,9 @@ func sharedFor(e *element) []string {
 	return []string{"onclick", "onenter", "onexit", "onhover"}
 }
 
-// addSharedEvents dopisuje zdarzenia wspólne do atrybutów elementu. Mapa atrybutów bywa wspólna dla kilku
-// elementów (stateAttrs), więc element dostaje własną kopię. Zdarzenia elementu z wierszami nie dostają numeru
-// wiersza.
+// addSharedEvents adds the shared events to the element's attributes. The attribute map is sometimes shared by
+// several elements (stateAttrs), so the element gets its own copy. The events of an element with rows do not get
+// the row number.
 func addSharedEvents(e *element) {
 	events := sharedFor(e)
 	if len(events) == 0 {
@@ -59,15 +60,15 @@ func addSharedEvents(e *element) {
 	}
 }
 
-// isShared: atrybut to zdarzenie wspólne.
+// isShared: the attribute is a shared event.
 func isShared(key string) bool {
 	return slices.ContainsFunc(sharedEvents, func(s struct{ attr, suffix string }) bool { return s.attr == key })
 }
 
-// listens zbiera zdarzenia wspólne, których słucha program: procedury z atrybutów i, przy events="by-name",
-// metody {Name}Click, {Name}Enter, {Name}Exit i {Name}Hover, jeśli program je ma. Metoda o takiej nazwie z inną
-// sygnaturą jest błędem, jak przy kliknięciu przycisku (ADR 0004 pkt 18). Kliknięcie elementu, który i tak je
-// zgłasza (przycisk), zostaje przy swojej dotychczasowej drodze.
+// listens collects the shared events the program listens to: procedures from the attributes and, with
+// events="by-name", the methods {Name}Click, {Name}Enter, {Name}Exit and {Name}Hover, if the program has them. A
+// method of such a name with a different signature is an error, as with a button click (ADR 0004 point 18). The
+// click of an element that reports it anyway (a button) stays on its existing path.
 func (rt *Runtime) listens(find func(string) reflect.Value) (problems []string) {
 	byName := rt.form.Root.attrs["events"].Raw == "by-name"
 	for _, n := range rt.form.order {
@@ -104,7 +105,7 @@ func (rt *Runtime) listens(find func(string) reflect.Value) (problems []string) 
 	return problems
 }
 
-// inRow: element stoi w wierszu (kolumna siatki), gdzie nazwy należą do wiersza.
+// inRow: the element stands in a row (a grid column), where the names belong to the row.
 func inRow(f *Form, n *Node) bool {
 	for m := f.parent[n]; m != nil; m = f.parent[m] {
 		if vocabulary[m.Kind].rowScope {
@@ -114,7 +115,7 @@ func inRow(f *Form, n *Node) bool {
 	return false
 }
 
-// listenJSON to mapa dla strony: klucz elementu → zdarzenia, których słucha program, w stałej kolejności.
+// listenJSON is the map for the page: element key → the events the program listens to, in a fixed order.
 func (rt *Runtime) listenJSON() string {
 	if len(rt.listen) == 0 {
 		return ""
@@ -123,12 +124,12 @@ func (rt *Runtime) listenJSON() string {
 	for key, evs := range rt.listen {
 		out[key] = slices.Sorted(maps.Keys(evs))
 	}
-	b, _ := json.Marshal(out) // klucze map JSON są sortowane, więc wynik jest stały
+	b, _ := json.Marshal(out) // JSON map keys are sorted, so the result is stable
 	return string(b)
 }
 
-// sharedEvent wykonuje zdarzenie wspólne przysłane przez stronę. Wejście, kliknięcie i najechanie wymagają
-// elementu widocznego i dostępnego; wyjście przychodzi zawsze, bo użytkownik już wyszedł.
+// sharedEvent performs a shared event sent by the page. Enter, click and hover require a visible and available
+// element; exit always comes through, because the user has already left.
 func (rt *Runtime) sharedEvent(kind, key string) {
 	method := rt.listen[key][kind]
 	n := rt.form.byKey[key]
@@ -141,7 +142,7 @@ func (rt *Runtime) sharedEvent(kind, key string) {
 	rt.call(method)
 }
 
-// onScreen: element i wszystkie kontenery nad nim są widoczne.
+// onScreen: the element and all the containers above it are visible.
 func (rt *Runtime) onScreen(n *Node) bool {
 	for m := n; m != nil; m = rt.form.parent[m] {
 		if !rt.boolProp(m, "visible", true) {

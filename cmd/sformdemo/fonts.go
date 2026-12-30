@@ -11,10 +11,10 @@ import (
 	"github.com/polestorm/gosformgo/sform/styles"
 )
 
-// Kroje do porównania leżą w pakiecie sform/styles (ADR 0066) razem z licencjami i pochodzeniem; demo podaje je
-// pod /play/fonts/ dla strony porównania i dla wyboru kroju na formularzach.
+// The typefaces to compare live in the package sform/styles (ADR 0066) with their licences and provenance; the demo
+// serves them under /play/fonts/ for the comparison page and for choosing a typeface on the forms.
 
-// demoFont to krój do wyboru na stronie kontrolek. Slug nazywa go w atrybucie data-demo-font.
+// demoFont is a typeface to choose on the controls page. Slug names it in the attribute data-demo-font.
 type demoFont struct{ slug, family, fallback, about string }
 
 var demoFonts = []demoFont{
@@ -33,7 +33,8 @@ var demoFonts = []demoFont{
 	{"source-serif-4", "Source Serif 4", "serif", "szeryfowy, klasyczny"},
 }
 
-// fontsCSS: reguły @font-face i wybór kroju atrybutem strony. Podwojony atrybut wygrywa z krojem motywu.
+// fontsCSS: @font-face rules and the choice of typeface by a page attribute. The doubled attribute wins over the
+// theme's typeface.
 func fontsCSS() string {
 	var b strings.Builder
 	b.WriteString(styles.FontFaces("/play/fonts/"))
@@ -52,7 +53,8 @@ func fontOptions() string {
 	return b.String()
 }
 
-// fontsPage zestawia kroje na tym samym tekście: etykiety, liczby w kolumnie, polskie litery i znaki łatwe do pomylenia.
+// fontsPage sets the typefaces side by side on the same text: labels, numbers in a column, Polish letters and
+// look-alike characters.
 func fontsPage(themes string) []byte {
 	var cards strings.Builder
 	for _, f := range demoFonts {
@@ -70,7 +72,7 @@ func fontsPage(themes string) []byte {
 	return []byte(strings.NewReplacer("{{themes}}", themes, "{{fonts}}", cards.String()).Replace(string(page)))
 }
 
-// serveFont podaje plik kroju; pliki się nie zmieniają, więc przeglądarka może je zatrzymać.
+// serveFont serves a typeface file; the files do not change, so the browser may keep them.
 func serveFont(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("file")
 	data, err := fs.ReadFile(styles.Fonts, name)

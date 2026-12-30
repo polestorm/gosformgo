@@ -6,9 +6,10 @@ import (
 	"strings"
 )
 
-// Podział źródła na bloki według strategii z dodatku do specyfikacji CommonMark, z tabelami GFM. Każdy wiersz najpierw dopasowuje otwarte kontenery od korzenia w dół, potem może zacząć nowe bloki,
-// a to, co zostanie, jest treścią ostatniego otwartego bloku. Wynik to drzewo z zakresami wierszy; co z niego umie
-// zmieniać edytor, rozstrzyga parse.go.
+// Splitting the source into blocks by the strategy from the appendix to the CommonMark specification, with GFM
+// tables. Every line first matches the open containers from the root down, then may start new blocks, and what is
+// left is the content of the last open block. The result is a tree with line ranges; parse.go decides what of it
+// the editor can change.
 
 type nodeKind int
 
@@ -16,14 +17,14 @@ const (
 	rootNode nodeKind = iota
 	quoteNode
 	listNode
-	itemNode // ostatni kontener
+	itemNode // last container
 	paraNode
 	tableNode
-	headingNode   // od znaków #
-	underlineNode // podkreślony
+	headingNode   // from # characters
+	underlineNode // underlined
 	ruleNode
 	fenceNode
-	codeNode // z samego wcięcia
+	codeNode // made only by indentation
 	htmlNode
 )
 
@@ -33,24 +34,24 @@ type node struct {
 	up          *node
 	kids        []*node
 	depth       int
-	first, last int // wiersze źródła; last to ostatni niepusty
+	first, last int // lines of the source; last is the last non-empty one
 
-	text   []string // akapit: wiersze bez wcięcia; blok kodu: wiersze kodu
-	indent int      // punkt: wcięcie treści; blok kodu: wcięcie płotu
+	text   []string // paragraph: lines without indentation; code block: lines of code
+	indent int      // item: indentation of the content; code block: indentation of the fence
 
-	marker  byte // lista i punkt: znak po numerze albo sam znak
+	marker  byte // list and item: the character after the number, or the marker alone
 	ordered bool
 	number  int
 
-	fence  string // same znaki płotu
+	fence  string // the fence characters alone
 	info   string
-	shut   bool     // płot jest domknięty
-	ending []string // HTML kończący się na jednym z tych napisów, a bez nich pustym wierszem
+	shut   bool     // the fence is closed
+	ending []string // HTML ending at one of these strings, and without them at an empty line
 }
 
 func (n *node) container() bool { return n.kind <= itemNode }
 
-// tail to ostatni blok w środku, jeśli jest jeszcze otwarty.
+// tail is the last block inside, if it is still open.
 func (n *node) tail() *node {
 	if k := len(n.kids); k > 0 && n.kids[k-1].open {
 		return n.kids[k-1]
@@ -58,17 +59,18 @@ func (n *node) tail() *node {
 	return nil
 }
 
-// maxNest ogranicza zagnieżdżenie kontenerów: głębszego dokumentu nikt nie pisze ręcznie, a czas rośnie z głębokością.
+// maxNest limits the nesting of containers: nobody writes a deeper document by hand, and the time grows with the
+// depth.
 const maxNest = 100
 
 type outline struct {
 	root *node
-	tip  *node // najgłębszy otwarty blok
-	n    int   // bieżący wiersz
-	deep bool  // przekroczone maxNest: drzewa nie wolno używać
+	tip  *node // the deepest open block
+	n    int   // current line
+	deep bool  // maxNest exceeded: the tree must not be used
 }
 
-// blocksOf czyta bloki; ok jest fałszem, gdy zagnieżdżenie przekracza maxNest.
+// blocksOf reads the blocks; ok is false when the nesting exceeds maxNest.
 func blocksOf(lines []string) (root *node, ok bool) {
 	p := &outline{root: &node{open: true}}
 	p.tip = p.root
@@ -83,7 +85,7 @@ func blocksOf(lines []string) (root *node, ok bool) {
 	return p.root, true
 }
 
-// add dopisuje otwarty blok; lista, która nie może go zawierać, kończy się.
+// add appends an open block; a list that cannot contain it ends.
 func (p *outline) add(at *node, n *node) *node {
 	for (at.kind == listNode) != (n.kind == itemNode) {
 		p.closeTo(at.up)
@@ -96,7 +98,7 @@ func (p *outline) add(at *node, n *node) *node {
 	return n
 }
 
-// closeTo zamyka wszystko poniżej n.
+// closeTo closes everything below n.
 func (p *outline) closeTo(n *node) {
 	for p.tip != n {
 		t := p.tip
@@ -120,8 +122,8 @@ var (
 	htmlAlone = regexp.MustCompile("^<(?:[a-zA-Z][a-zA-Z0-9-]*(?:[ \\t]+[a-zA-Z_:][a-zA-Z0-9_.:-]*(?:[ \\t]*=[ \\t]*(?:[^ \\t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*[ \\t]*/?|/[a-zA-Z][a-zA-Z0-9-]*[ \\t]*)>[ \\t]*$")
 )
 
-// htmlStart: siedem początków bloku HTML ze specyfikacji. Ostatni, dowolny cały znacznik sam w wierszu, nie przerywa
-// akapitu.
+// htmlStart: the seven starts of an HTML block from the specification. The last one, any complete tag alone on a
+// line, does not interrupt a paragraph.
 func htmlStart(s string, inText bool) (ending []string, ok bool) {
 	switch {
 	case htmlText.MatchString(s):
@@ -154,14 +156,14 @@ func (p *outline) html(n *node, line string) {
 func (p *outline) line(s string) {
 	c := &cursor{s: s}
 
-	// 1. Otwarte kontenery, do których wiersz należy.
+	// 1. The open containers the line belongs to.
 	at := p.root
 	next := at.tail()
 	for next != nil && next.container() && p.continues(next, c) {
 		at, next = next, next.tail()
 	}
 
-	// para to akapit albo tabela, których wiersz może być dalszym ciągiem; lazy: mimo braku znaku kontenera.
+	// para is a paragraph or a table whose continuation the line may be; lazy: despite the missing container marker.
 	var para *node
 	lazy := false
 	switch {
@@ -184,7 +186,7 @@ func (p *outline) line(s string) {
 		return at
 	}
 
-	// 2. Początki nowych bloków.
+	// 2. Starts of new blocks.
 	for !p.deep {
 		indent, j := c.indent()
 		if j == len(s) {
@@ -231,7 +233,7 @@ func (p *outline) line(s string) {
 					p.closeTo(para.up)
 					return
 				}
-				// Same definicje odnośników nie mają czego podkreślać; kreski zaczynają coś nowego.
+				// Link definitions alone have nothing to underline; the dashes start something new.
 				p.closeTo(at)
 				para, inText = nil, false
 			}
@@ -247,7 +249,7 @@ func (p *outline) line(s string) {
 			item := node{kind: itemNode, marker: rest[width-1], ordered: m[1] != ""}
 			item.number, _ = strconv.Atoi(m[1])
 			if inText && (empty || item.ordered && item.number != 1) {
-				break // taki punkt nie przerywa akapitu
+				break // such an item does not interrupt a paragraph
 			}
 			if at.kind != listNode || at.ordered != item.ordered || at.marker != item.marker {
 				list := item
@@ -268,7 +270,7 @@ func (p *outline) line(s string) {
 		break
 	}
 
-	// 3. Pusty wiersz, dalszy ciąg tekstu albo nowy akapit.
+	// 3. An empty line, a continuation of text or a new paragraph.
 	if c.blank() {
 		p.closeTo(at)
 		return
@@ -280,7 +282,7 @@ func (p *outline) line(s string) {
 	para.last = p.n
 }
 
-// continues: czy wiersz należy do otwartego kontenera; zużywa znak cytatu albo wcięcie.
+// continues: whether the line belongs to an open container; it consumes the quote marker or the indentation.
 func (p *outline) continues(n *node, c *cursor) bool {
 	indent, j := c.indent()
 	empty := j == len(c.s)
@@ -295,7 +297,7 @@ func (p *outline) continues(n *node, c *cursor) bool {
 		n.last = p.n
 	case itemNode:
 		if empty {
-			return len(n.kids) > 0 // punkt może zacząć się najwyżej jednym pustym wierszem
+			return len(n.kids) > 0 // an item may start with at most one empty line
 		}
 		if indent < n.indent {
 			return false
@@ -305,7 +307,7 @@ func (p *outline) continues(n *node, c *cursor) bool {
 	return true
 }
 
-// takes dopisuje wiersz do otwartego bloku kodu albo HTML; fałsz znaczy, że blok skończył się wcześniej.
+// takes appends a line to an open code or HTML block; false means that the block ended earlier.
 func (p *outline) takes(n *node, c *cursor) bool {
 	indent, j := c.indent()
 	empty := j == len(c.s)
@@ -337,7 +339,8 @@ func (p *outline) takes(n *node, c *cursor) bool {
 	return true
 }
 
-// table: wiersz kresek pod tekstem, który ma tyle samo komórek, zamienia ostatni wiersz tekstu w nagłówek tabeli.
+// table: a line of dashes under a text that has the same number of cells turns the last line of text into a table
+// header.
 func (p *outline) table(para *node, rest string) bool {
 	k := len(para.text) - 1
 	if !tableRule.MatchString(rest) || !strings.Contains(rest+para.text[k], "|") || cells(rest) != cells(para.text[k]) ||
@@ -355,15 +358,15 @@ func (p *outline) table(para *node, rest string) bool {
 	return true
 }
 
-// openEscape mówi, czy wiersz kończy się ukośnikiem, który niczego nie poprzedza. Taki wiersz nie jest nagłówkiem
-// tabeli, tak jak w gomdgo: wiersz `a\` nad `-|` zostaje akapitem.
+// openEscape reports whether the line ends with a backslash that precedes nothing. Such a line is not a table
+// header, as in gomdgo: the line `a\` above `-|` stays a paragraph.
 func openEscape(line string) bool {
 	line = strings.TrimRight(line, " \t")
 	n := len(line) - len(strings.TrimRight(line, "\\"))
 	return n%2 == 1
 }
 
-// cells liczy komórki wiersza tabeli; skrajne kreski są opcjonalne, a kreska po ukośniku nie dzieli.
+// cells counts the cells of a table row; the outer bars are optional, and a bar after a backslash does not split.
 func cells(line string) int {
 	line = strings.TrimPrefix(strings.Trim(line, " \t"), "|")
 	count, pending := 0, false
@@ -386,7 +389,7 @@ func cells(line string) int {
 var definition = regexp.MustCompile(`^` + linkLabel + `:[ \t]*\n?[ \t]*(<(?:[^<>\n\\]|\\.)*>|[^\x00-\x20\x7f<][^\x00-\x20\x7f]*)` +
 	`(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:"(?:[^"\\]|\\(?s:.))*"|'(?:[^'\\]|\\(?s:.))*'|\((?:[^()\\]|\\(?s:.))*\)))?[ \t]*(?:\n|$)`)
 
-// definitions mówi, ile wierszy od początku akapitu zajmują definicje odnośników.
+// definitions says how many lines from the start of the paragraph the link definitions take.
 func definitions(text []string) int {
 	lines := 0
 	for rest := strings.Join(text, "\n"); rest != ""; {
@@ -406,7 +409,7 @@ func definitions(text []string) int {
 	return lines
 }
 
-// balanced: adres bez nawiasów kątowych musi mieć nawiasy okrągłe do pary.
+// balanced: an address without angle brackets must have its parentheses in pairs.
 func balanced(address string) bool {
 	depth := 0
 	for i := 0; i < len(address) && address[0] != '<' && depth >= 0; i++ {
@@ -422,14 +425,14 @@ func balanced(address string) bool {
 	return depth == 0
 }
 
-// cursor to miejsce w wierszu liczone w kolumnach: tabulator sięga do następnej kolumny podzielnej przez 4, a gdy
-// struktura zużyje tylko jego część, reszta zostaje jako odstępy (pad).
+// cursor is a place in the line counted in columns: a tab reaches to the next column divisible by 4, and when the
+// structure consumes only part of it, the rest stays as spaces (pad).
 type cursor struct {
 	s            string
 	at, col, pad int
 }
 
-// indent podaje szerokość odstępów przed treścią i miejsce jej pierwszego znaku.
+// indent gives the width of the whitespace before the content and the position of its first character.
 func (c *cursor) indent() (width, next int) {
 	width, col := c.pad, c.col
 	for next = c.at; next < len(c.s); next++ {
@@ -449,7 +452,7 @@ func (c *cursor) blank() bool {
 	return next == len(c.s)
 }
 
-// skip zużywa najwyżej tyle kolumn odstępu.
+// skip consumes at most this many columns of whitespace.
 func (c *cursor) skip(columns int) {
 	for ; columns > 0; columns-- {
 		if c.pad == 0 {
@@ -467,7 +470,7 @@ func (c *cursor) skip(columns int) {
 	}
 }
 
-// advance zużywa znaki, które nie są odstępem.
+// advance consumes characters that are not whitespace.
 func (c *cursor) advance(n int) { c.at, c.col = c.at+n, c.col+n }
 
 func (c *cursor) rest() string { return strings.Repeat(" ", c.pad) + c.s[c.at:] }
