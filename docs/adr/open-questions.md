@@ -123,7 +123,8 @@ State on 2026-12-15. A resolution goes to an ADR, and the entry disappears from 
   - row keys: a row may have no key (an empty `Row.Key`, e.g. a table without a primary key); a key of several
     columns is encoded by the program into one opaque text. Within one page either every row has a key or none
     has, and keys are unique (otherwise `sform.bad-value` from `Rows`). Without keys the selection is a position
-    on the current page and is dropped when the page is loaded again; a row event reports an empty key;
+    on the current page and is dropped when the page is loaded again; a row event (`onselect`, `onopen`; a click
+    in the grid is a shared event without a row) reports an empty key;
   - the row type depends only on the list of column types (fields `C0`, `C1`…, names mapped at the API
     boundary), so tables with the same signature share one type; a cache of at most 4096 signatures and at most 500
     columns (`sform.limit` beyond), because Go never frees types made by `reflect.StructOf`;
