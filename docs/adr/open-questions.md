@@ -109,3 +109,26 @@ State on 2026-12-15. A resolution goes to an ADR, and the entry disappears from 
   (worse for Michał), an empty `execCommand` edit. Own checking would remove this difference too.
 - ~~**Preview under a public name (STUDIO's report, 2026-12-22).**~~ Resolved: `Preview.Guarded`, preview only
   (Michał, 2026-12-22; ADR 0062).
+- **A grid whose columns the program gives at run time** (SLOGIC's request, 2026-12-31, after Michał's decision in
+  goslogicgo ADR 0001 points 192–196: a slogic program browses a database it does not know). Proposal, nothing built;
+  it becomes ADR 0068 once Michał decides the three questions at the end. Proposal [P]:
+  - notation `<grid name="Rows" columns="program" …/>` (`columns`: `file`, the default, or `program`); such a grid
+    has no `<column>`, no editing, lookups or `summary` (`sform.conflict`, with an XSD 1.1 assertion), and is
+    read-only; sorting, filters and paging as in a program grid today; a program grid without columns and without
+    the attribute stays an error;
+  - `Window.SetColumns(grid string, cols []Column) error` with `Column{Name, Caption string; Type Type; Width
+    string}`; a name is any text, unique in the list; `Rows` and `Query` use these names; `SetColumns` starts sorting,
+    filters, the page and the selection from zero; no columns (before the first call or `nil`) is a valid empty
+    grid and `Rows` is not called;
+  - row keys: a row may have no key (an empty `Row.Key`, e.g. a table without a primary key); a key of several
+    columns is encoded by the program into one opaque text. Within one page either every row has a key or none
+    has, and keys are unique (otherwise `sform.bad-value` from `Rows`). Without keys the selection is a position
+    on the current page and is dropped when the page is loaded again; a row event reports an empty key;
+  - the row type depends only on the list of column types (fields `C0`, `C1`…, names mapped at the API
+    boundary), so tables with the same signature share one type; a cache of at most 4096 signatures and at most 500
+    columns (`sform.limit` beyond), because Go never frees types made by `reflect.StructOf`;
+  - many columns scroll sideways in the existing `.sf-scroll-area`; a gallery example and a preview hook with a
+    few sample columns.
+  Questions for Michał: (1) `columns="program"` or a separate element; (2) the user's column layout (order,
+  widths, hidden) is not saved for such a grid, since one grid shows different tables; (3) the limits 4096 and
+  500. About a day of work; FuzzForm, FuzzEvent and FuzzData then need 24 core hours again before v0.2.0.
