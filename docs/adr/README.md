@@ -73,5 +73,6 @@ the content; the point numbers stayed, because the code, the tests and the decis
 | [0065](0065-chart.md) | chart `<chart>`: values as in `<grid>` from `*.sdata.xml`, a chart from the rows of a grid (`source`, to be assessed), drawing through `App.Chart`, without it a table; accepted, step 1 implemented | 1 |
 | [0066](0066-styles-package.md) | styles as a whole in the package `sform/styles` (colours, fonts, icons), `styles.Install`, `sform.Style` and `App.Styles`; the core with the basic look; 7 new styles | 1 |
 | [0067](0067-godecimalgo.md) | `sform.Decimal` is the type from `godecimalgo` v0.1.1 (up to 200 digits, `Quo`/`Round` with a rounding mode, no `==`), the core's first dependency; a program result rounded to the field's places | 1 |
+| [0068](0068-program-columns.md) | a grid whose columns the program gives at run time: `columns="program"`, `Window.SetColumns`, read-only, no saved layout, rows without keys allowed, limits 500 columns and 4096 type lists; accepted, not built | 1 |
 
 Questions without a decision: [open-questions.md](open-questions.md). Form examples: [../examples.md](../examples.md).

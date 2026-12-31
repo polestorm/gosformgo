@@ -109,7 +109,7 @@ State on 2026-12-15. A resolution goes to an ADR, and the entry disappears from 
   (worse for Michał), an empty `execCommand` edit. Own checking would remove this difference too.
 - ~~**Preview under a public name (STUDIO's report, 2026-12-22).**~~ Resolved: `Preview.Guarded`, preview only
   (Michał, 2026-12-22; ADR 0062).
-- **A grid whose columns the program gives at run time** (SLOGIC's request, 2026-12-31, after Michał's decision in
+- ~~**A grid whose columns the program gives at run time**~~ Resolved: ADR 0068 (Michał, 2026-12-31). (SLOGIC's request, 2026-12-31, after Michał's decision in
   goslogicgo ADR 0001 points 192–196: a slogic program browses a database it does not know). Proposal, nothing built;
   it becomes ADR 0068 once Michał decides the three questions at the end. Proposal [P]:
   - notation `<grid name="Rows" columns="program" …/>` (`columns`: `file`, the default, or `program`); such a grid
