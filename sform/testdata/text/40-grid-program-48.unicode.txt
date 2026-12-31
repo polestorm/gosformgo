@@ -1,0 +1,20 @@
+Tabela: kolumny z programu
+══════════════════════════
+
+Kolumny tej tabeli podaje program, gdy okno jest
+otwarte, np. po wyborze tabeli bazy danych
+(columns="program"). Podgląd pokazuje kilka
+przykładowych kolumn.
+
+Wiersze tabeli
+┌────┬────────┬────────┬────────────┬────────┐
+│ Id │ Name   │ Amount │ Created    │ Active │
+├────┼────────┼────────┼────────────┼────────┤
+│  1 │ Name 1 │      1 │ 2026-12-17 │   ☑    │
+│  2 │ Name 2 │      8 │ 2026-12-20 │   ☐    │
+│  3 │ Name 3 │      5 │ 2026-12-23 │   ☑    │
+│  4 │ Name 4 │      2 │ 2026-12-26 │   ☐    │
+│  5 │ Name 5 │      9 │ 2026-12-29 │   ☑    │
+│  6 │ Name 6 │      6 │ 2027-01-01 │   ☐    │
+└────┴────────┴────────┴────────────┴────────┘
+1–6 of 16

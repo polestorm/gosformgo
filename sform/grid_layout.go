@@ -35,7 +35,7 @@ var gridAbilities = []string{"sortable", "filterable", "resizable", "hideable", 
 
 // gridSettable: a browse grid has something to set when the form allows anything from the list.
 func gridSettable(n *Node) bool {
-	if !isBrowse(n) {
+	if !isBrowse(n) || n.attrs["columns"].Raw == "program" { // one grid shows different tables (ADR 0068 point 5)
 		return false
 	}
 	for _, able := range gridAbilities {
@@ -73,7 +73,7 @@ func gridFields(rt *Runtime, grid *Node) []string {
 		rowType := rt.bound[grid.Key].ext.(gridBinding).rowsValue().Type().Elem()
 		for i := range rowType.NumField() {
 			if f := rowType.Field(i); f.IsExported() {
-				if ok, _ := showable(f.Type); ok {
+				if ok, _ := showable(f.Type); ok && f.Name != rowKey {
 					out = append(out, f.Name)
 				}
 			}

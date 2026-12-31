@@ -2,7 +2,7 @@
 
 Status: **[U] accepted** (Michał, 2026-12-31, three answers „A”: the notation `columns="program"`, no saved column
 layout, the limits 500 and 4096). The other points are Claude's proposal **[P]**, accepted by SLOGIC for
-goslogicgo. Not built yet.
+goslogicgo. Implemented on 2026-12-31 (`program_grid.go`, `programColumns` in `grid.go`, requirement APP-020).
 
 ## Context
 
@@ -38,7 +38,8 @@ without columns was an error.
    current page and is dropped when the page is loaded again. The row comes with `onselect` and `onopen` (a click in
    the grid is a shared event without a row); without keys they report an empty key.
 7. **[U] Limits:** at most 500 columns in one grid and at most 4096 different lists of column types in one process;
-   beyond either, `SetColumns` returns `sform.limit` and the grid stays empty. Reason: rows are structs made by
+   beyond either, `SetColumns` returns `sform.too-large` (`CodeTooLarge`, the existing code for limits; the proposal said
+   `sform.limit`, a code that does not exist) and the grid keeps its columns. Reason: rows are structs made by
    `reflect.StructOf`, and Go never frees those types. The row type depends only on the list of column types (fields
    `C0`, `C1` …, the program's names are mapped at the API boundary), so tables with the same types in the same order
    share one type.
@@ -47,6 +48,12 @@ without columns was an error.
    sample columns, and the gallery gets an example.
 
 ## Consequences
+
+- Built as proposed, with these details: the preview shows five sample columns (`Id`, `Name`, `Amount`, `Created`,
+  `Active`); the data schema from the form (`DataSchema`) lets the rows of such a grid have fields of any name with
+  a text value; a Go struct with such a grid is a binding error (`App.AddProgram` only); a program grid without
+  `<column>` and without `columns="program"` is now reported when the form is added (before, it showed only the
+  hidden key); the gallery example is `40-grid-program`.
 
 - About a day of work with tests (schema, races, the event fuzzer with columns replaced).
 - The library changes, so `FuzzForm`, `FuzzEvent` and `FuzzData` need 24 core hours again before v0.2.0.

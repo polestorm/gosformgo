@@ -455,6 +455,8 @@ func (p *previewer) fill(v reflect.Value, c rowColumn, i int) {
 		v.Set(reflect.ValueOf(time.Date(y, m, d+i*3, 0, 0, 0, 0, time.Local)))
 	case v.Kind() == reflect.Bool:
 		v.SetBool(i%2 == 0)
+	case v.Kind() == reflect.Int:
+		v.SetInt(int64(i + 1))
 	case v.Kind() == reflect.Struct:
 		for f := range v.NumField() {
 			v.Field(f).SetString(fmt.Sprintf("%s %d", p.label(v.Type().Field(f).Name), i+1))
@@ -488,6 +490,11 @@ func previewGridField(p *previewer, n *Node) any {
 	count := 5
 	if size, _ := strconv.Atoi(n.attrs["pagesize"].Raw); size > 0 {
 		count = min(2*size+size/2+1, 60)
+	}
+	if n.attrs["columns"].Raw == "program" {
+		// The program gives the columns only while it runs; the preview shows a few, like a table of a database.
+		return &previewGrid{all: p.rows([]rowColumn{{name: "Id", typ: reflect.TypeFor[int]()}, {name: "Name", typ: reflect.TypeFor[string]()},
+			{name: "Amount", typ: decimalType}, {name: "Created", typ: timeType}, {name: "Active", typ: reflect.TypeFor[bool]()}}, count)}
 	}
 	return &previewGrid{all: p.rows(p.rowColumns(n), count)}
 }

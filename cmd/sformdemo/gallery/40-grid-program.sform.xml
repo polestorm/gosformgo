@@ -1,0 +1,4 @@
+<form name="TableBrowseForm" caption="Tabela: kolumny z programu">
+  <note>Kolumny tej tabeli podaje program, gdy okno jest otwarte, np. po wyborze tabeli bazy danych (columns="program"). Podgląd pokazuje kilka przykładowych kolumn.</note>
+  <grid name="Rows" caption="Wiersze tabeli" columns="program" sortable="true" filterable="true" hideable="true" pagesize="6" onopen="RowOpen"/>
+</form>

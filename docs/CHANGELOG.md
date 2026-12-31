@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A grid whose columns the program gives while the window is open (ADR 0068): `<grid columns="program">` and
+  `Window.SetColumns` with `Column{Name, Caption, Type, Width}`. Such a grid is read-only and its layout is not
+  saved. A row may have no key. `SetColumns` starts sorting, filters and the page again; there are limits of
+  500 columns and 4096 lists of column types.
+- A grid of a program without `<column>` and without `columns="program"` is now an error when the form is added;
+  before, it showed only the hidden key of the rows.
+
 ## v0.1.0 (2026-12-30)
 
 The first release. Release tags are signed from this one on.

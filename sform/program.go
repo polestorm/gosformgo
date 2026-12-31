@@ -86,6 +86,7 @@ func programClass(p Program, form *Form) (*formClass, error) {
 	problems = append(problems, needs(p, c)...)
 	var fields []reflect.StructField
 	rowTypes, records, finders := map[string]reflect.Type{}, map[string]reflect.Type{}, map[string]string{}
+	given := map[string]bool{} // grids whose columns the program gives (ADR 0068)
 	for _, f := range c.Fields {
 		spec := vocabulary[f.Element]
 		if f.Element == "lookup" {
@@ -102,6 +103,18 @@ func programClass(p Program, form *Form) (*formClass, error) {
 		}
 		if f.Element == "grid" {
 			for _, gc := range c.Grids {
+				if gc.Name == f.Name && gc.Program {
+					if _, ok := p.(GridProgram); !ok {
+						problems = append(problems, fmt.Sprintf("<grid> %s: the program needs the methods Columns and Rows (sform.GridProgram)", f.Name))
+					}
+					typ, _ := columnRowType(nil)
+					rowTypes[f.Name], given[f.Name] = typ, true
+					continue
+				}
+				if gc.Name == f.Name && len(gc.Columns) == 0 {
+					problems = append(problems, fmt.Sprintf(`<grid> %s: a grid of a program needs <column> elements, or columns="program" when the program gives them`, f.Name))
+					continue
+				}
 				if gc.Name == f.Name {
 					typ, more := gridRowType(p, name, f.Name, gc.Columns, func(field string) (reflect.Type, []string) {
 						for _, col := range gridColumns(form.byKey[f.Name]) {
@@ -171,7 +184,7 @@ func programClass(p Program, form *Form) (*formClass, error) {
 		v := reflect.New(typ)
 		for grid, row := range rowTypes {
 			t := v.Elem().FieldByName(grid).Addr().Interface().(*programGrid)
-			t.all, t.name = reflect.New(reflect.SliceOf(row)).Elem(), grid
+			t.all, t.name, t.program = reflect.New(reflect.SliceOf(row)).Elem(), grid, given[grid]
 		}
 		for field, rec := range records {
 			l := v.Elem().FieldByName(field).Addr().Interface().(*programLookup)
@@ -324,6 +337,9 @@ func (d *programWindow) attach(u *UserError, row int) bool {
 	}
 	t, ok := b.ext.(*programGrid)
 	if !ok {
+		return false
+	}
+	if column = t.field(column); column == "" {
 		return false
 	}
 	if _, has := t.all.Type().Elem().FieldByName(column); !has {

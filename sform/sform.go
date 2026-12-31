@@ -92,6 +92,9 @@ type Variable struct {
 type GridContract struct {
 	Name    string
 	Columns []Field
+	// Program: the program gives the columns while the window is open (columns="program", ADR 0068);
+	// Columns is then empty.
+	Program bool
 }
 
 // Supplied is a value the program has to provide under a name used in braces.

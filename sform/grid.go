@@ -124,35 +124,41 @@ func init() {
 		defaults: map[string]string{"editing": "row"},
 		doc:      "A table of rows from the program, for browsing or for editing.",
 		docs: map[string]string{
-			"caption":        "The title of the table.",
-			"editable":       "Whether the user may edit the cells of the columns that allow it.",
-			"insertable":     "Whether the user may add rows.",
-			"deletable":      "Whether the user may delete rows.",
-			"confirmdelete":  "A question the user must accept before a row is deleted.",
-			"editing":        "How the rows turn into fields.",
-			"editing=row":    "One row at a time, entered with F2, a double click, Enter or the Edit button.",
-			"editing=always": "Every row is fields all the time.",
-			"multiselect":    "Whether the user may select many rows.",
-			"dragselect":     "Whether the user may select or unselect rows by dragging over them; needs multiselect.",
-			"nextonenter":    "Whether Enter moves to the next cell of the row.",
-			"pagesize":       "The number of rows on one page; the table has numbered pages.",
-			"onselect":       "The procedure called when the user selects a row; it gets the row number.",
-			"onopen":         "The procedure called when the user opens a row with Enter or a double click; it gets the row number.",
-			"onnewrow":       "The procedure called when a new row starts, to give it its first values.",
-			"onpost":         "The procedure called when the user saves a row whose required cells are filled.",
-			"ondelete":       "The procedure called when the user deletes a row.",
-			"oncancel":       "The procedure called after the user drops the changes of a row.",
-			"onchange":       "The procedure called when a cell changes; it gets the row number.",
+			"caption":         "The title of the table.",
+			"columns":         "Where the columns of the table come from.",
+			"columns=file":    "From the column elements in the file.",
+			"columns=program": "From the program while the window is open (Window.SetColumns); the table is read-only.",
+			"editable":        "Whether the user may edit the cells of the columns that allow it.",
+			"insertable":      "Whether the user may add rows.",
+			"deletable":       "Whether the user may delete rows.",
+			"confirmdelete":   "A question the user must accept before a row is deleted.",
+			"editing":         "How the rows turn into fields.",
+			"editing=row":     "One row at a time, entered with F2, a double click, Enter or the Edit button.",
+			"editing=always":  "Every row is fields all the time.",
+			"multiselect":     "Whether the user may select many rows.",
+			"dragselect":      "Whether the user may select or unselect rows by dragging over them; needs multiselect.",
+			"nextonenter":     "Whether Enter moves to the next cell of the row.",
+			"pagesize":        "The number of rows on one page; the table has numbered pages.",
+			"onselect":        "The procedure called when the user selects a row; it gets the row number.",
+			"onopen":          "The procedure called when the user opens a row with Enter or a double click; it gets the row number.",
+			"onnewrow":        "The procedure called when a new row starts, to give it its first values.",
+			"onpost":          "The procedure called when the user saves a row whose required cells are filled.",
+			"ondelete":        "The procedure called when the user deletes a row.",
+			"oncancel":        "The procedure called after the user drops the changes of a row.",
+			"onchange":        "The procedure called when a cell changes; it gets the row number.",
 		},
 		asserts: []AssertInfo{
 			{Test: `not(@dragselect and not(string(@multiselect) = 'true'))`, Code: CodeConflict, Message: `dragselect needs multiselect="true"`},
 			{Test: `not(@confirmdelete and not(string(@deletable) = 'true'))`, Code: CodeConflict, Message: `confirmdelete needs deletable="true"`},
 			{Test: `not(string(@editing) = 'always' and (@sortable or @filterable or @pagesize))`, Code: CodeConflict, Message: `sortable, filterable and pagesize do not go with editing="always"`},
+			{Test: `not(string(@columns) = 'program' and column)`, Code: CodeConflict, Message: `a grid with columns="program" has no <column>`},
+			{Test: `not(string(@columns) = 'program' and (@editable or @insertable or @deletable or @confirmdelete or string(@editing) = 'always' or @onnewrow or @onpost or @ondelete or @oncancel or @onchange))`, Code: CodeConflict, Message: `a grid with columns="program" is read-only`},
 		},
 		attrs: attrs(stateAttrs, map[string]attrSpec{
 			"name": required(name), "caption": textRef, "enabled": lock(boolRef), "readonly": lock(boolRef), "onchange": event,
 			"sortable": boolLit, "filterable": boolLit, "resizable": boolLit, "hideable": boolLit, "movable": boolLit, "pagesize": intLit,
 			"editable": boolLit, "insertable": boolLit, "deletable": boolLit, "editing": enum("row", "always"), "multiselect": boolLit, "dragselect": boolLit, "nextonenter": boolLit,
+			"columns":  enum("file", "program"),
 			"onnewrow": event, "onpost": event, "ondelete": event, "oncancel": event, "onselect": event, "onopen": event,
 		}, confirmDeleteAttrs),
 		children: []string{"column", "action"},
@@ -163,6 +169,9 @@ func init() {
 			}
 			if _, ok := n.attrs["confirmdelete"]; ok && n.attrs["deletable"].Raw != "true" {
 				p.fail(n.Line, CodeConflict, `confirmdelete needs deletable="true"`)
+			}
+			if n.attrs["columns"].Raw == "program" {
+				programColumns(p, n)
 			}
 			if editAlways(n) {
 				// Fields all the time: the rows stand in the program's order and all at once.
@@ -448,6 +457,9 @@ func (rt *Runtime) cellError(grid *Node, row int, cell *Node) string {
 func bindGrid(field reflect.Value, name string, c Contract) (*binding, string) {
 	var columns []Field
 	for _, t := range c.Grids {
+		if t.Name == name && t.Program && !columnsGiven(field) {
+			return nil, fmt.Sprintf(`<grid> %s has columns="program": its columns come from a program without a Go struct (App.AddProgram), not from a field`, name)
+		}
 		if t.Name == name {
 			columns = t.Columns
 		}
@@ -538,7 +550,7 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 	}
 	if len(gridColumns(n)) == 0 {
 		for _, f := range info.fields {
-			fields, labels[f], hideable[f] = append(fields, f), f, n.attrs["hideable"].Raw == "true"
+			fields, labels[f], hideable[f] = append(fields, f), info.label(f), n.attrs["hideable"].Raw == "true"
 		}
 	}
 	all := arrange(info.order, fields)
@@ -582,4 +594,37 @@ func textGrid(t *texter, n *Node, w int, c textCtx) block {
 		out = append(out, t.cut(fmt.Sprintf("%d%s%d %s %d", info.first, t.g.span, info.first+len(info.rows)-1, loc.msg("of"), info.total), w))
 	}
 	return t.partLabel(n, "caption", w, out)
+}
+
+// columnsGiven: the field is a grid whose row type sform makes, a program's or the preview's, not a Go Grid[R].
+func columnsGiven(field reflect.Value) bool {
+	switch field.Addr().Interface().(type) {
+	case *programGrid, *previewGrid:
+		return true
+	}
+	return false
+}
+
+// gridEditing are the attributes of editing rows, which a grid with columns="program" cannot have (ADR 0068).
+var gridEditing = []string{"editable", "insertable", "deletable", "confirmdelete", "onnewrow", "onpost", "ondelete", "oncancel", "onchange"}
+
+// programColumns checks a grid whose columns the program gives (ADR 0068): no <column>, nothing of editing; the
+// contract says the program gives the columns.
+func programColumns(p *parser, n *Node) {
+	if len(gridColumns(n)) > 0 {
+		p.fail(gridColumns(n)[0].Line, CodeConflict, `a grid with columns="program" has no <column>`)
+	}
+	for _, key := range gridEditing {
+		if _, ok := n.attrs[key]; ok {
+			p.fail(n.Line, CodeConflict, `a grid with columns="program" is read-only: %s does not go with it`, key)
+		}
+	}
+	if editAlways(n) {
+		p.fail(n.Line, CodeConflict, `a grid with columns="program" is read-only: editing="always" does not go with it`)
+	}
+	for i := range p.contract.Grids {
+		if p.contract.Grids[i].Name == n.attrs["name"].Raw {
+			p.contract.Grids[i].Program = true
+		}
+	}
 }

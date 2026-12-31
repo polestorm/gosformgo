@@ -188,6 +188,9 @@ func (g *dataSchema) control(ctl reflect.Value, n *Node) string {
 		rec := b.rowsValue().Type().Elem()
 		return g.rows(rec, b.state().parent)
 	case rowsHolder:
+		if n.attrs["columns"].Raw == "program" {
+			return g.givenRows()
+		}
 		return g.typeOf(b.rowsValue().Type(), nil)
 	}
 	if plainControl(ctl) {
@@ -277,6 +280,14 @@ func (g *dataSchema) record(t reflect.Type) string {
 	}
 	fmt.Fprintf(&g.types, "  <xs:complexType name=\"%s\">\n    <xs:sequence>%s</xs:sequence>\n    <xs:attribute name=\"name\" type=\"xs:string\"/>\n  </xs:complexType>\n", name, g.fields(t, -1))
 	return name
+}
+
+// givenRows are the rows of a grid whose columns the program gives (ADR 0068): fields of any name, each with a value
+// as text, because the form does not know the columns.
+func (g *dataSchema) givenRows() string {
+	field := g.named("given field", ">\n    <xs:simpleContent><xs:extension base=\"xs:string\"><xs:attribute name=\"name\" type=\"xs:string\" use=\"required\"/></xs:extension></xs:simpleContent>")
+	row := g.named("given row", ">\n    <xs:sequence><xs:element name=\"field\" type=\"d:"+field+"\" minOccurs=\"0\" maxOccurs=\"unbounded\"/></xs:sequence>\n    <xs:attribute name=\"name\" type=\"xs:string\"/>")
+	return g.named("rows "+row, ">\n    <xs:sequence><xs:element name=\"row\" type=\"d:"+row+"\" minOccurs=\"0\" maxOccurs=\"unbounded\"/></xs:sequence>\n    <xs:attribute name=\"name\" type=\"xs:string\"/>")
 }
 
 // rows is a list of rows; parent ≥ 0 is a tree: a row has fields without the parent and child rows after them.

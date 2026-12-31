@@ -257,7 +257,9 @@ func columnAllows(grid, col *Node, able string) bool {
 
 // browseInfo is everything the drawing must know about the state of a browse grid.
 type browseInfo struct {
-	fields []string        // columns of the source, when the form names none
+	fields []string          // columns of the source, when the form names none
+	labels map[string]string // field → header and width given by the program (columns="program"), else the field
+	widths map[string]string
 	num    map[string]bool // numeric fields
 	rows   []int           // row indexes (in Rows) to show, in order
 	first  int             // number of the first shown row among all of them, from 1
@@ -278,6 +280,14 @@ type browseInfo struct {
 	undo    func(row int) bool // the row is new or changed and can be undone
 	checked map[int]bool
 	summary map[string]string // field → text in the summary row
+}
+
+// label is the header of a field of a grid that names no columns.
+func (info browseInfo) label(field string) string {
+	if l, ok := info.labels[field]; ok {
+		return l
+	}
+	return field
 }
 
 // Preview without a program: headers from the file, no rows.
@@ -317,12 +327,24 @@ func (rt *Runtime) browse(grid *Node) browseInfo {
 		return filterCellOf(st, info.kind[field], field, columnOf(grid, field), rt.locale())
 	}
 	rowType := tb.rowsValue().Type().Elem()
+	given, _ := tb.(interface {
+		columnInfo(field string) (caption, width string, ok bool)
+	})
 	for i := range rowType.NumField() {
 		f := rowType.Field(i)
-		if ok, num := showable(f.Type); ok && f.IsExported() {
+		if ok, num := showable(f.Type); ok && f.IsExported() && f.Name != rowKey {
 			info.fields = append(info.fields, f.Name)
 			info.num[f.Name] = num
 			info.kind[f.Name] = fieldKind(f.Type)
+			if given == nil {
+				continue
+			}
+			if caption, width, ok := given.columnInfo(f.Name); ok {
+				if info.labels == nil {
+					info.labels, info.widths = map[string]string{}, map[string]string{}
+				}
+				info.labels[f.Name], info.widths[f.Name] = caption, width
+			}
 		}
 	}
 
@@ -588,7 +610,7 @@ func renderBrowse(r *renderer, n *Node, c ctx) {
 	}
 	if len(declared) == 0 {
 		for _, field := range info.fields {
-			add(field, field, "", func(able string) bool { return n.attrs[able].Raw == "true" })
+			add(field, info.label(field), strings.TrimSpace(widthClass(info.widths[field])), func(able string) bool { return n.attrs[able].Raw == "true" })
 		}
 	}
 	actions := gridActions(n)

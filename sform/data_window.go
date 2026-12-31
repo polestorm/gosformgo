@@ -124,6 +124,9 @@ func controlData(ctl reflect.Value, n *Node) (DataValue, bool) {
 		return treeData(b)
 	case rowsHolder:
 		v, ok := encodeData(b.rowsValue())
+		if t, given := b.(*programGrid); given && t.program {
+			renameFields(v.Rows, t.column)
+		}
 		return v, ok
 	}
 	if plainControl(ctl) {
@@ -235,6 +238,20 @@ func setControlData(dv *DataValue, ctl reflect.Value, n *Node) error {
 	case treeBinding:
 		return setTreeData(dv, b, what)
 	case rowsHolder:
+		if t, given := b.(*programGrid); given && t.program {
+			named := *dv
+			named.Rows = slices.Clone(dv.Rows)
+			for i := range named.Rows {
+				named.Rows[i].Fields = slices.Clone(named.Rows[i].Fields)
+			}
+			renameFields(named.Rows, func(name string) string {
+				if f := t.field(name); f != "" {
+					return f
+				}
+				return name // decodeData reports the unknown field
+			})
+			dv = &named
+		}
 		if err := decodeData(dv, b.rowsValue(), what); err != nil {
 			return err
 		}
@@ -350,4 +367,13 @@ func finderData(f Finder) string {
 		return f.Grid + "." + f.Field
 	}
 	return ""
+}
+
+// renameFields gives the fields of rows other names: those of the program in a grid whose columns it gives (ADR 0068).
+func renameFields(rows []DataValue, name func(string) string) {
+	for i := range rows {
+		for j := range rows[i].Fields {
+			rows[i].Fields[j].Name = name(rows[i].Fields[j].Name)
+		}
+	}
 }

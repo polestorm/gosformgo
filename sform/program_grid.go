@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
+	"strings"
+	"sync"
 )
 
 // Grids of a program without a Go struct (ADR 0047, step 3). A row is a struct assembled at run time: a field for
@@ -57,6 +60,170 @@ type programGrid struct {
 	all  reflect.Value // []row
 	name string
 	d    *programWindow
+	// program: the program gives the columns (columns="program", ADR 0068); cols are those it gave last, and the
+	// row field of cols[i] is "C<i>".
+	program bool
+	cols    []Column
+}
+
+// Column is one column of a grid whose columns the program gives while the window is open (columns="program",
+// ADR 0068).
+type Column struct {
+	// Name is the column in Query and Row.Values: any text, unique in the list, such as a database column.
+	Name string
+	// Caption is the header; empty means the name.
+	Caption string
+	Type    Type
+	// Width is "" (as wide as the values), "narrow", "wide" or "fill", as on <column>.
+	Width string
+}
+
+// The limits of grids with columns from the program (ADR 0068 point 7). Rows are structs made by reflect.StructOf,
+// which Go never frees, so one type serves every list with the same column types in the same order.
+const (
+	maxProgramColumns = 500
+	maxColumnTypes    = 4096
+)
+
+var columnTypes struct {
+	sync.Mutex
+	of    map[string]reflect.Type
+	limit int // maxColumnTypes; a test lowers it
+}
+
+// columnRowType is the row type for a list of columns: the key, then C0, C1… in the types of the columns.
+func columnRowType(cols []Column) (reflect.Type, error) {
+	var sig strings.Builder
+	fields := []reflect.StructField{{Name: rowKey, Type: reflect.TypeFor[string](), Tag: `sform:"key"`}}
+	for i, c := range cols {
+		sig.WriteString(string(c.Type) + ",")
+		fields = append(fields, reflect.StructField{Name: "C" + strconv.Itoa(i), Type: programTypes[c.Type]})
+	}
+	columnTypes.Lock()
+	defer columnTypes.Unlock()
+	if t, ok := columnTypes.of[sig.String()]; ok {
+		return t, nil
+	}
+	if columnTypes.of == nil {
+		columnTypes.of, columnTypes.limit = map[string]reflect.Type{}, maxColumnTypes
+	}
+	if len(columnTypes.of) >= columnTypes.limit {
+		return nil, &Error{Code: CodeTooLarge, Message: fmt.Sprintf("more than %d different lists of column types", columnTypes.limit)}
+	}
+	t := reflect.StructOf(fields)
+	columnTypes.of[sig.String()] = t
+	return t, nil
+}
+
+// SetColumns gives the columns of a grid with columns="program" and starts it again: sorting, filters, the page,
+// the selection and the user's layout go back to the start, and the grid asks Rows for its first page. No columns
+// is an empty grid, for which Rows is not called. The error has a stable code; the grid then keeps its columns.
+func (w *Window) SetColumns(grid string, cols []Column) error {
+	t, _, err := w.grid(grid, "\x00") // the row does not matter
+	if t == nil {
+		return err
+	}
+	if !t.program {
+		return &Error{Code: CodeBadReference, Message: fmt.Sprintf(`the grid %s has its columns in the file, not columns="program"`, grid)}
+	}
+	if len(cols) > maxProgramColumns {
+		return &Error{Code: CodeTooLarge, Message: fmt.Sprintf("the grid %s: %d columns, at most %d", grid, len(cols), maxProgramColumns)}
+	}
+	seen := map[string]bool{}
+	for _, c := range cols {
+		switch {
+		case c.Name == "":
+			return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: a column without a name", grid)}
+		case seen[c.Name]:
+			return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: the column %q is given twice", grid, c.Name)}
+		case programTypes[c.Type] == nil:
+			return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: the column %q has the type %q (text, int, decimal, bool, date or datetime)", grid, c.Name, c.Type)}
+		case !slices.Contains([]string{"", "narrow", "wide", "fill"}, c.Width):
+			return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: the column %q has the width %q (narrow, wide or fill)", grid, c.Name, c.Width)}
+		}
+		seen[c.Name] = true
+	}
+	typ, err := columnRowType(cols)
+	if err != nil {
+		return err
+	}
+	t.cols = slices.Clone(cols)
+	t.all = reflect.New(reflect.SliceOf(typ)).Elem()
+	st := &t.b
+	st.sort, st.filters, st.filterOp, st.filterErr, st.filterText = nil, nil, nil, nil, nil
+	st.order, st.hidden, st.width, st.checked = nil, nil, nil, nil
+	st.page, st.total, st.err, st.loaded = 1, 0, "", false
+	t.Selected, t.errors = -1, nil
+	return nil
+}
+
+// field is the row field of a column the program names; "" when there is no such column.
+func (t *programGrid) field(name string) string {
+	if !t.program {
+		return name
+	}
+	for i, c := range t.cols {
+		if c.Name == name {
+			return "C" + strconv.Itoa(i)
+		}
+	}
+	return ""
+}
+
+// column is the program's name of a row field.
+func (t *programGrid) column(field string) string {
+	if !t.program {
+		return field
+	}
+	if i, err := strconv.Atoi(strings.TrimPrefix(field, "C")); err == nil && strings.HasPrefix(field, "C") && i >= 0 && i < len(t.cols) {
+		return t.cols[i].Name
+	}
+	return field
+}
+
+// columnInfo gives the header and the width of a row field for drawing; false for a grid with columns in the file.
+func (t *programGrid) columnInfo(field string) (caption, width string, ok bool) {
+	if !t.program {
+		return "", "", false
+	}
+	for i, c := range t.cols {
+		if "C"+strconv.Itoa(i) == field {
+			if c.Caption == "" {
+				return c.Name, c.Width, true
+			}
+			return c.Caption, c.Width, true
+		}
+	}
+	return "", "", false
+}
+
+// rowFor is the program's row of a grid row: the key and the values under the program's names.
+func (t *programGrid) rowFor(v reflect.Value) Row {
+	r := programRow(v)
+	if t.program {
+		named := make(map[string]any, len(r.Values))
+		for k, x := range r.Values {
+			named[t.column(k)] = x
+		}
+		r.Values = named
+	}
+	return r
+}
+
+// fromProgram turns the program's names of a row into row fields; an unknown name is an error.
+func (t *programGrid) fromProgram(r Row) (Row, error) {
+	if !t.program {
+		return r, nil
+	}
+	out := Row{Key: r.Key, Values: make(map[string]any, len(r.Values))}
+	for k, x := range r.Values {
+		f := t.field(k)
+		if f == "" {
+			return r, &Error{Code: CodeBadReference, Message: fmt.Sprintf("the grid %s has no column %s", t.name, k)}
+		}
+		out.Values[f] = x
+	}
+	return out, nil
 }
 
 func (t *programGrid) rowsValue() reflect.Value { return t.all }
@@ -77,12 +244,33 @@ func (t *programGrid) load(q Query) bool {
 	if t.Selected >= 0 && t.Selected < t.all.Len() {
 		selected = t.all.Index(t.Selected).FieldByName(rowKey).String()
 	}
+	if t.program && len(t.cols) == 0 { // no columns yet: an empty grid, without asking the program
+		t.Selected, t.errors, t.b.checked, t.b.err, t.b.total = -1, nil, nil, "", 0
+		t.all.Set(reflect.MakeSlice(t.all.Type(), 0, 0))
+		return true
+	}
+	if t.program {
+		for i := range q.Sort {
+			q.Sort[i].Field = t.column(q.Sort[i].Field)
+		}
+		for i := range q.Filters {
+			q.Filters[i].Field = t.column(q.Filters[i].Field)
+		}
+	}
 	rows, total, err := t.d.p.(GridProgram).Rows(t.d.w, t.name, q)
 	t.Selected, t.errors, t.b.checked, t.b.err = -1, nil, nil, ""
 	t.all.Set(reflect.MakeSlice(t.all.Type(), 0, len(rows)))
 	t.b.total = 0
+	if err == nil && t.program {
+		err = rowKeys(t.name, rows)
+	}
 	if err == nil {
 		for _, r := range rows {
+			r, e := t.fromProgram(r)
+			if e != nil {
+				err = e
+				break
+			}
 			v, e := newGridRow(t.all.Type().Elem(), r, t.name)
 			if e != nil {
 				err = e
@@ -103,6 +291,27 @@ func (t *programGrid) load(q Query) bool {
 		}
 	}
 	return true
+}
+
+// rowKeys checks the keys of a page of a grid with columns from the program (ADR 0068 point 6): every row has a
+// key or none has, and keys are unique, because the selection comes back to its row by the key.
+func rowKeys(grid string, rows []Row) error {
+	keyed := 0
+	seen := map[string]bool{}
+	for _, r := range rows {
+		if r.Key == "" {
+			continue
+		}
+		if seen[r.Key] {
+			return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: the key %q is given to two rows", grid, r.Key)}
+		}
+		seen[r.Key] = true
+		keyed++
+	}
+	if keyed > 0 && keyed < len(rows) {
+		return &Error{Code: CodeBadValue, Message: fmt.Sprintf("the grid %s: %d of %d rows have a key; give every row a key or none", grid, keyed, len(rows))}
+	}
+	return nil
 }
 
 // newGridRow assembles a grid row from a program row.
@@ -234,6 +443,9 @@ func (w *Window) SetCell(grid, key, column string, value any) error {
 	if err != nil {
 		return err
 	}
+	if t.program {
+		return readOnlyGrid(grid)
+	}
 	f := t.all.Index(i).FieldByName(column)
 	if column == rowKey || !f.IsValid() {
 		return &Error{Code: CodeBadReference, Message: fmt.Sprintf("the grid %s has no column %s", grid, column)}
@@ -268,6 +480,9 @@ func (w *Window) SetRow(grid, key string, row Row) error {
 	if err != nil {
 		return err
 	}
+	if t.program {
+		return readOnlyGrid(grid)
+	}
 	v, err := newGridRow(t.all.Type().Elem(), row, grid)
 	if err != nil {
 		return err
@@ -279,6 +494,10 @@ func (w *Window) SetRow(grid, key string, row Row) error {
 	}
 	w.recheck(grid, i, columns...)
 	return nil
+}
+
+func readOnlyGrid(grid string) error {
+	return &Error{Code: CodeBadReference, Message: fmt.Sprintf(`the grid %s has columns="program" and is read-only`, grid)}
 }
 
 // Refresh fetches the page of the grid from the program again, for example when a value its query uses has
@@ -303,7 +522,7 @@ func (d *programWindow) rowArgs(n *Node, row int) Args {
 			if row < 0 || row >= t.all.Len() {
 				return Args{"row": ""}
 			}
-			r := programRow(t.all.Index(row))
+			r := t.rowFor(t.all.Index(row))
 			return Args{"row": r.Key, "values": r.Values}
 		}
 	}

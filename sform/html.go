@@ -306,16 +306,17 @@ func (r *renderer) part(n *Node, name, tag, class string, draw func()) {
 }
 
 // sizing turns layout hints into classes; there are no numbers in the form file.
-func (r *renderer) sizing(n *Node) string {
-	class := ""
-	switch w := r.lit(n, "width"); w {
+func (r *renderer) sizing(n *Node) string { return widthClass(r.lit(n, "width")) }
+
+// widthClass is the class of a width word, with a space before it; "" for none.
+func widthClass(w string) string {
+	switch w {
 	case "":
+		return ""
 	case "fill":
-		class += " sf-fill" // takes the space left over by the others
-	default:
-		class += " sf-w-" + w
+		return " sf-fill" // takes the space left over by the others
 	}
-	return class
+	return " sf-w-" + w
 }
 
 // control describes the current state of a control with a value, gathered once before it is drawn.

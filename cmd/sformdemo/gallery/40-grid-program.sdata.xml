@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="TableBrowseForm" at="2026-12-31T21:42:24">
+  <value name="Rows">
+    <row><field name="Id">1</field><field name="Name">Name 1</field><field name="Amount">1</field><field name="Created">2026-12-31</field><field name="Active">true</field></row>
+    <row><field name="Id">2</field><field name="Name">Name 2</field><field name="Amount">8</field><field name="Created">2027-01-03</field></row>
+    <row><field name="Id">3</field><field name="Name">Name 3</field><field name="Amount">5</field><field name="Created">2027-01-06</field><field name="Active">true</field></row>
+    <row><field name="Id">4</field><field name="Name">Name 4</field><field name="Amount">2</field><field name="Created">2027-01-09</field></row>
+    <row><field name="Id">5</field><field name="Name">Name 5</field><field name="Amount">9</field><field name="Created">2027-01-12</field><field name="Active">true</field></row>
+    <row><field name="Id">6</field><field name="Name">Name 6</field><field name="Amount">6</field><field name="Created">2027-01-15</field></row>
+    <row><field name="Id">7</field><field name="Name">Name 7</field><field name="Amount">3</field><field name="Created">2027-01-18</field><field name="Active">true</field></row>
+    <row><field name="Id">8</field><field name="Name">Name 8</field><field name="Amount">10</field><field name="Created">2027-01-21</field></row>
+    <row><field name="Id">9</field><field name="Name">Name 9</field><field name="Amount">7</field><field name="Created">2027-01-24</field><field name="Active">true</field></row>
+    <row><field name="Id">10</field><field name="Name">Name 10</field><field name="Amount">4</field><field name="Created">2027-01-27</field></row>
+    <row><field name="Id">11</field><field name="Name">Name 11</field><field name="Amount">1</field><field name="Created">2027-01-30</field><field name="Active">true</field></row>
+    <row><field name="Id">12</field><field name="Name">Name 12</field><field name="Amount">8</field><field name="Created">2027-02-02</field></row>
+    <row><field name="Id">13</field><field name="Name">Name 13</field><field name="Amount">5</field><field name="Created">2027-02-05</field><field name="Active">true</field></row>
+    <row><field name="Id">14</field><field name="Name">Name 14</field><field name="Amount">2</field><field name="Created">2027-02-08</field></row>
+    <row><field name="Id">15</field><field name="Name">Name 15</field><field name="Amount">9</field><field name="Created">2027-02-11</field><field name="Active">true</field></row>
+    <row><field name="Id">16</field><field name="Name">Name 16</field><field name="Amount">6</field><field name="Created">2027-02-14</field></row>
+  </value>
+</data>
