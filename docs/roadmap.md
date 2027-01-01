@@ -37,7 +37,7 @@ Order and scope: ADR 0001. We update the column "State" after every step.
 | before v0.1.0 | form data `*.sdata.xml` (ADR 0061): step 1 — reading, writing, `Window.Data`/`LoadData`, `Preview.Data`, data files of the gallery and the tab „Dane” (Data) on `/play/`, XSD 1.1 schema of the data from the form, `sform data`/`dataschema`/`check` with data; next `<data>` in the form file | step 1 done 2026-12-22 |
 | after v0.1.0 | an initial sform from a Go struct, one-off, and functions copying between the model and the form (ADR 0003 points 11–12), one tool | — |
 | v0.1.0 | fuzzing (24 core hours per fuzzer) and the release | done 2026-12-30 |
-| after v0.1.0 | a grid whose columns the program gives, `columns="program"` and `Window.SetColumns` (ADR 0068, for slogic browsing a database it does not know) | done 2026-12-31; fuzzing again before v0.2.0 |
+| after v0.1.0 | a grid whose columns the program gives, `columns="program"` and `Window.SetColumns` (ADR 0068, for slogic browsing a database it does not know) | done 2026-12-31; fuzzed and released in v0.2.0 on 2027-01-01 |
 | later | after the release the designer as a design mode in the HTML renderer, keeping the comments and formatting of the file (ADR 0006 point 29) | — |
 
 ## State of the MVP criteria (ADR 0001)

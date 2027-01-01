@@ -7,7 +7,7 @@ contains no logic. `gosformgo` reads such a file, checks it without the program,
 name and draws it; today in a browser window served from the program itself. Pure Go: no cgo; the only dependency
 outside the standard library is `godecimalgo`, the decimal numbers of the go*go family.
 
-**Status: v0.1.0, an early release. The format, the API and the layout of the code may still change between 0.x versions.**
+**Status: v0.2.0, an early release. The format, the API and the layout of the code may still change between 0.x versions.**
 
 How it differs from other ways of building a user interface in Go:
 
@@ -73,7 +73,7 @@ Where it is weaker, by design or for now:
 - character masks are not supported yet, and the named field formats are mostly Polish (tax, personal and company
   numbers, post codes);
 - tested mainly in Chrome; Safari and Firefox get less attention;
-- an early release (v0.1.0): tried on our own forms only; each fuzzer has 24 core hours on the released code, the longest run 9 hours wall clock.
+- an early release (v0.2.0): tried on our own forms only; each fuzzer has 24 core hours on the released code, the longest run 9 hours wall clock.
 
 ## Contents
 
@@ -133,7 +133,7 @@ with `Window.Ask`. `cmd/sformdemo` shows all of it.
 
 ## Status
 
-v0.1.0 (2026-12-30), the first release, see [docs/roadmap.md](docs/roadmap.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md). The
+v0.2.0 (2027-01-01), after v0.1.0 (2026-12-30), the first release; see [docs/roadmap.md](docs/roadmap.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md). The
 criteria of the first release are in [ADR 0001](docs/adr/0001-scope-and-acceptance.md); the release and its tests are in
 [docs/test-log.md](docs/test-log.md).
 
@@ -145,8 +145,10 @@ commit 8ba70be (P16, 15 hours wall clock), gave `FuzzEvent`, `FuzzFormats` and `
 7.2 and 8.9 core hours, both fixed since. On commit 312145b the two of them found one more case each, after 5.2 and
 3.9 core hours, also fixed; after those fixes each ran 24 core hours without findings, `FuzzRoundTrip` on 5c85563
 (M6, 4 hours wall clock) and `FuzzForm` on f60f97b (P16, 3 hours wall clock). `FuzzEvent`, `FuzzFormats` and
-`FuzzData` then ran 24 core hours each on commit 1cc7a3a (P16, 9 hours wall clock), without findings. Every fuzzer
-thus has 24 core hours without findings on the current code; the longest of these runs is 9 hours wall clock.
+`FuzzData` then ran 24 core hours each on commit 1cc7a3a (P16, 9 hours wall clock), without findings. For v0.2.0 (grids with columns from the program),
+`FuzzForm`, `FuzzEvent` and `FuzzData` ran 24 core hours each on commit be091d8 (pgx1, 7.2 hours wall clock), without
+findings; the code of `FuzzFormats` and `FuzzRoundTrip` has not changed since. Every fuzzer thus has 24 core hours
+without findings on the current code; the longest of these runs is 9 hours wall clock.
 
 ## The test corpus
 

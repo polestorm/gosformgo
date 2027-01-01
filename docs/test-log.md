@@ -11,6 +11,7 @@ No release yet. One fuzzer so far, `FuzzRoundTrip` (the rich-text editor); the f
 | Version | Date | Library code | Depends on |
 |---|---|---|---|
 | v0.1.0 | 2026-12-30 | commit `f60f97b`; `62a1c2c` only translates comments (the same tokens), and the later commits up to the tagged one change only tests, the demo, `.gitattributes` and documents | `github.com/polestorm/godecimalgo` v0.1.1 |
+| v0.2.0 | 2027-01-01 | commit `be091d8`; the later commits up to the tagged one change only documents | `github.com/polestorm/godecimalgo` v0.1.1 |
 
 Fuzzing of this code: every fuzzer has 24 core hours without findings, `FuzzForm` on f60f97b, `FuzzRoundTrip` on
 5c85563 (its code has not changed since), `FuzzEvent`, `FuzzFormats` and `FuzzData` on 1cc7a3a (the code of f60f97b);
@@ -139,3 +140,8 @@ counted), binaries built on the station with `-fuzz` (`gathering baseline covera
 job `gosformgo/gosformgo-be091d8`, no pause. No failing input, so no new seeds; the job's fuzz cache was removed
 afterwards. `FuzzFormats` and `FuzzRoundTrip` were not in this campaign: be091d8 does not change field formats or the
 editor (`internal/mdedit`, `cmd/sformdemo` editor code), so their runs on 1cc7a3a and 5c85563 still cover that code.
+
+Release v0.2.0 (2027-01-01): `FuzzForm`, `FuzzEvent` and `FuzzData` have 24 core hours without findings on be091d8
+(the campaign above); `FuzzFormats` and `FuzzRoundTrip` keep their runs on 1cc7a3a and 5c85563, because their code
+has not changed since v0.1.0. CI on be091d8 passed on Ubuntu,
+macOS and Windows with Go 1.26 and stable (run 53035738221), the race step included.

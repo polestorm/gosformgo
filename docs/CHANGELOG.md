@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.2.0 (2027-01-01)
+
 - A grid whose columns the program gives while the window is open (ADR 0068): `<grid columns="program">` and
   `Window.SetColumns` with `Column{Name, Caption, Type, Width}`. Such a grid is read-only and its layout is not
   saved. A row may have no key. `SetColumns` starts sorting, filters and the page again; there are limits of
