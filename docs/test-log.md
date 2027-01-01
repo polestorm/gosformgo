@@ -125,3 +125,17 @@ built on the station with `-fuzz` (`gathering baseline coverage` at the start of
 `gosformgo/gosformgo-1cc7a3a`, run by the SLOGIC session. No failing input, so no new seeds; the job's fuzz cache was
 removed afterwards. Together with `FuzzRoundTrip` on 5c85563 (the editor and its package `internal/mdedit` have not
 changed since) and `FuzzForm` on f60f97b, every fuzzer has 24 core hours without findings on the current code.
+
+## After v0.1.0
+
+| Fuzzer | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzForm` | pgx1 (linux/arm64, GB10) | 2026-12-31 22:30 – 2027-01-01 05:42 | 7.2 h | 6 | 24 (7.2 h × 6 × 10/18) | 975.2 million | 1882 | none |
+| `FuzzEvent` | pgx1 (linux/arm64, GB10) | 2026-12-31 22:30 – 2027-01-01 05:42 | 7.2 h | 6 | 24 (7.2 h × 6 × 10/18) | 23.1 million | 3657 | none |
+| `FuzzData` | pgx1 (linux/arm64, GB10) | 2026-12-31 22:30 – 2027-01-01 05:42 | 7.2 h | 6 | 24 (7.2 h × 6 × 10/18) | 1243.4 million | 1424 | none |
+
+Commit be091d8 (grids with columns from the program, ADR 0068), the three fuzzers at once (18 processes, 10 fast cores
+counted), binaries built on the station with `-fuzz` (`gathering baseline coverage` at the start of each log), Go 1.27.5;
+job `gosformgo/gosformgo-be091d8`, no pause. No failing input, so no new seeds; the job's fuzz cache was removed
+afterwards. `FuzzFormats` and `FuzzRoundTrip` were not in this campaign: be091d8 does not change field formats or the
+editor (`internal/mdedit`, `cmd/sformdemo` editor code), so their runs on 1cc7a3a and 5c85563 still cover that code.
